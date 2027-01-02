@@ -15,11 +15,11 @@ import {
 import { charts, type Cloth, type Patch } from "./wear-mesh";
 import type { Torso } from "./wear-torso";
 
-/** Six groups of four overlapping plates, suspended separately below the cuirass. */
-export function kusazuri(cloth: Cloth, fit: Fit, { at }: Torso, hem: number) {
-	const step = Math.PI / 3;
-	for (let i = 0; i < 6; i++) {
-		const a = i * step;
+/** Independently suspended groups of overlapping plates. */
+export function kusazuri(cloth: Cloth, fit: Fit, { at }: Torso, hem: number,groups=6,plates=4) {
+    const step = 2*Math.PI / groups;
+    for (let i = 0; i < groups; i++) {
+        const a = i * step;
 		const inside: V3 = [0, fit.y(hem), 0];
 		const point = (s: number, down: number, out: number) => {
 			const turn = a + s * step * 0.46;
@@ -35,7 +35,7 @@ export function kusazuri(cloth: Cloth, fit: Fit, { at }: Torso, hem: number) {
 				);
 			cloth.band(strap(-0.008), strap(0.078), inside);
 		}
-		for (let j = 0; j < 4; j++) {
+		for (let j = 0; j < plates; j++) {
 			const start = 0.046 + j * 0.055;
 			const edge = (d: number, out: number, v: number) =>
 				[-1, -0.5, 0, 0.5, 1].map((s) =>

@@ -135,6 +135,8 @@ export const hairKinds: HairKind[] = [
 		[0, 0.85],
 	),
 	worn("chonmage", "丁髷", [0, 0], [18, 85], [0, 1]),
+	worn("futatsuori", "二折の髷", [0, 0], [18, 85], [0, 1]),
+	worn("binsogi", "鬢そぎの垂髪", [0, 0], [18, 85], [0, 1]),
 	worn("shimada", "島田髷風の日本髪", [0, 0], [18, 85], [0, 1]),
 ];
 export const hats: { name: string; label: string }[] = [

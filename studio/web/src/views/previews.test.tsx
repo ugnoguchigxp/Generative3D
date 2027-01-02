@@ -75,6 +75,7 @@ it("opens each tool from home without reading the program", async () => {
 	).toEqual([
 		"/theater",
 		"/generative3d",
+		"/simulations",
 		"/backdrops",
 		"/people",
 		"/parts",

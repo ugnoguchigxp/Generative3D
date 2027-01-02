@@ -4,6 +4,7 @@ import { parseArgs } from "node:util";
 import tailwind from "bun-plugin-tailwind";
 import { buildWithNeighbours, workers } from "../shared/making/build";
 import { buildPreviews } from "./previews";
+import { buildDrives } from "../shared/making/drives";
 
 export async function buildWeb(
 	outdir: string,
@@ -34,6 +35,7 @@ export async function buildWeb(
 	const index = outputs.find((output) => output.path.endsWith(".html"));
 	if (!index) throw new Error("The web build did not produce index.html.");
 	await buildPreviews(outdir, inputs);
+	await buildDrives(outdir, inputs);
 
 	// Publish the HTML after its hashed assets are available.
 	await rename(index.path, resolve(outdir, "index.html"));

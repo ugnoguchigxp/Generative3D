@@ -385,7 +385,10 @@ export function bottomLines(
 	ink: Inks,
 ) {
 	if (cut.shape === "skirt") {
-		charts.body.within(() => skirtLines(charts.body, kind, cut, ink));
+		charts.body.within(() => {
+skirtLines(charts.body, kind, cut, ink);
+if(kind.details.includes("nihiki"))for(const y of [.38,.455])charts.body.line([[-.5,y],[.5,y]],"#f1e8d5",.021);
+});
 		return;
 	}
 	charts.hips.within(() => {

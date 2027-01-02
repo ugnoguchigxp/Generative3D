@@ -1,7 +1,7 @@
 import sharp from "sharp";
 import { expect, pictured, test } from "./studio";
 
-test("the home page leads to six tools and leaves loading to the chosen one", async ({
+test("the home page leads to seven tools and leaves loading to the chosen one", async ({
 	page,
 }) => {
 	const early: string[] = [];
@@ -25,7 +25,7 @@ test("the home page leads to six tools and leaves loading to the chosen one", as
 				return `${Math.round(width)}×${Math.round(height)}`;
 			}),
 		);
-	await expect(links).toHaveCount(6);
+	await expect(links).toHaveCount(7);
 	await page
 		.locator('a[href="/generative3d"] img')
 		.evaluate((img: HTMLImageElement) => img.decode());
@@ -56,7 +56,7 @@ test("the home page leads to six tools and leaves loading to the chosen one", as
 		page.getByRole("list", { name: "エピソード一覧" }),
 	).toBeVisible();
 	await page.getByRole("link", { name: "ホーム" }).click();
-	await expect(links).toHaveCount(6);
+	await expect(links).toHaveCount(7);
 	await page.goto("/#excluded");
 	await expect(page).toHaveURL(/\/theater#excluded$/);
 	await expect(page.locator("#excluded h3")).toBeInViewport();

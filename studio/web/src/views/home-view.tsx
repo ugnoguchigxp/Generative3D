@@ -5,11 +5,18 @@ import {
 	Boxes,
 	Clapperboard,
 	ContactRound,
+	Forklift,
 	Library,
 	Layers,
 	Mountain,
 } from "lucide-react";
 import { backdrops, mug } from "@shared/stage/gallery";
+
+export const simulationPictures = {
+	forklift: new URL("../../assets/simulation-forklift.webp", import.meta.url)
+		.href,
+	car: new URL("../../assets/simulation-car.webp", import.meta.url).href,
+};
 
 export const features = [
 	{
@@ -25,6 +32,13 @@ export const features = [
 		text: "見たい場面を言葉で頼み、続けて直す",
 		icon: Box,
 		images: [new URL("../../assets/chat-preview.webp", import.meta.url).href],
+	},
+	{
+		to: "/simulations",
+		name: "3Dシミュレーション",
+		text: "フォークリフトと4輪ラジコンを試す",
+		icon: Forklift,
+		images: [simulationPictures.forklift, simulationPictures.car],
 	},
 	{
 		to: "/backdrops",

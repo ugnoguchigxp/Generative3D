@@ -1,4 +1,5 @@
 /** Tailoring on the body's unwrapped surface. The centre back straddles both ends of the chart. */
+import {sengokuFronts,sengokuSleeves} from "./sengoku-trim";
 import type { Detail, TopCut } from "../wear-kind";
 import type { Inks } from "../wear-lines";
 import type { Pen, Spot } from "../wear-paint";
@@ -16,6 +17,7 @@ function band(p: Pen, y: number, c: string, w: number) {
 	);
 }
 export const edoFronts: Trim = {
+ ...sengokuFronts,
 	okashiDo(p, cut, ink) {
 		// Plain black lames. The two shoulder fastenings stop at the top of the breastplate.
 		p.area(
@@ -140,6 +142,7 @@ export const edoFronts: Trim = {
 	},
 };
 export const edoSleeves: Trim = {
+ ...sengokuSleeves,
 	kote(p, _cut, ink) {
 		// Dark splints on a cloth sleeve, leaving the elbow free.
 		p.area(

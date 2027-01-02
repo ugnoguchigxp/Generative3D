@@ -161,6 +161,7 @@ export const parts = {
 		files: [
 			"src/people/worlds/jidaigeki-hair.ts",
 			"src/people/worlds/jidaigeki-trim.ts",
+ "src/people/worlds/sengoku-attach.ts",
 		],
 		words: [...own(campHats), ...own(edoHair)],
 	},

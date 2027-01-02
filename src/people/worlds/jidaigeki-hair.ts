@@ -1,11 +1,14 @@
 /** Hair drawn back from the temples, either folded onto the shaved crown or pinned in a loop. */
 import type { Hairdo } from "../hair";
-import { grown, tight } from "../hair-cuts";
+import { cuts, grown, tight } from "../hair-cuts";
 import { add, dirOf, type P, type Skull } from "../hair-head";
 import type { Solids } from "../hair-mesh";
 import type { Shape } from "../hat-shapes";
 
+import {sengokuHats} from "./sengoku-hats";
+
 export const campHats = {
+ ...sengokuHats,
 	sandogasa: {
 		label: "旅の三度笠",
 		weave: "straw",
@@ -47,7 +50,17 @@ function chonmage(all: Solids, skull: Skull, how: Hairdo) {
 	}
 	if (how.hat !== "none" && how.hat !== "headband") return;
 	const top = skull.at(dirOf(0, 0), 0);
-	for (let i = -2; i <= 2; i++) {
+	if (how.kind === "futatsuori") {
+        // The queue doubles back on itself above the nape, higher and shorter than the Edo fold.
+        for(let i=-3; i<=3; i++){
+            const path: P[] = [skull.at(dirOf(53,180),.007),skull.at(dirOf(36,180),.012)];
+            for (const [y,z] of [[.008,-.061],[.039,-.047],[.054,-.023],[.055,-.009],[.045,.001],[.033,-.007],[.019,-.044]] as const)
+                path.push(add(top,[i*.004,y,z],skull.big));
+            all.lock(path,{wide:.013,thick:.016,root:1,full:18,strip:i+3,line:.26});
+        }
+        return;
+    }
+    for (let i = -2; i <= 2; i++) {
 		const path: P[] = [
 			skull.at(dirOf(48, 180), 0.006),
 			skull.at(dirOf(35, 180), 0.013),
@@ -100,4 +113,17 @@ function shimada(all: Solids, skull: Skull, how: Hairdo, next: () => number) {
 		});
 	}
 }
-export const edoHair = { chonmage, shimada };
+// Straight hair down the back. The shorter temple locks stop at the jaw.
+function binsogi(all: Solids, skull: Skull, how: Hairdo, next: () => number) {
+    grown(all,skull,how,{...cuts.long, lift:[12,10,16,18], frame:[73,94], flare:10, tuft:[16,20],sheet:undefined},next);
+    for(const side of [-1,1]) for(let i=0;i<5;i++){
+        const path=[44,53,65,78,90].map(d=>skull.at(dirOf(d,side*(43+i*4)),.012));
+        const [x,y,z]=path.at(-1)!;
+        const low=skull.chin+(.023+i*.002)*skull.big;
+        for(const t of [.32,.65,.94,1]){
+            path.push([x+side*.008*t,y+(low-y)*t,z+.015*t]);
+        }
+        all.lock(path,{wide:.019,thick:.012,strip:i,root:.5,full:38,line:.25});
+    }
+}
+export const edoHair = { chonmage, shimada, futatsuori:chonmage, binsogi };

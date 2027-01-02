@@ -46,6 +46,7 @@ import {
 import { hanger } from "./wear-hang";
 import { type Order, orders, padsOf } from "./wear-order";
 import { sleeve } from "./wear-sleeve";
+import {rakusu} from "./worlds/sengoku-attach";
 import { torso } from "./wear-torso";
 
 export type { Choice } from "./wear-kind";
@@ -119,7 +120,9 @@ function upper(cloth: Cloth, fit: Fit, order: Order) {
 			deep: 0.067,
 			out: 0.01,
 		});
-	if (has("okashiDo")) kusazuri(cloth, fit, body, cut.hem);
+	if (has("rakusu")) rakusu(cloth,fit,body);
+ if(has("tosei"))kusazuri(cloth,fit,body,cut.hem,7,5);
+ if (has("okashiDo")) kusazuri(cloth, fit, body, cut.hem);
 	if (cut.collar === "crossed")
 		crossedOver(cloth, fit, order.kind, cut, body, !!order.within);
 	if (has("tie")) {

@@ -2,7 +2,7 @@
 
 Generative3D では、JSON と three.js で映像を作れます。[chat](#chat) では、質問に合わせて模型を動かし、条件を変えて結果を比べられます。マグカップのような小物から、街並みや太陽系まで、同じ部品をシアターや解説、[Eumenes](https://github.com/ugnoguchigxp/eumenes) の会話背景に使えます。
 
-[初回準備](studio/README.md#始め方)を済ませて `bun run dev` を実行すると、[ホーム](http://localhost:4413/)からシアター、[chat](http://localhost:4413/generative3d)、背景プレビュー、著名人プロフィール、[部品図鑑](http://localhost:4413/parts)を開けます。
+[初回準備](studio/README.md#始め方)を済ませて `bun run dev` を実行すると、[ホーム](http://localhost:4413/)からシアター、[chat](http://localhost:4413/generative3d)、[3Dシミュレーション](http://localhost:4413/simulations)、背景プレビュー、著名人プロフィール、[部品図鑑](http://localhost:4413/parts)を開けます。
 
 <table>
   <tr>

@@ -40,7 +40,7 @@ export function crossedStrips(on: On, kind: Kind, woven: Woven, trim: string) {
 			own.line([at(across, 0), at(across, 1)], line, 0.0062);
 		own.line([at(0, 0.003), at(1, 0.003)], line, 0.004);
 	});
-	strip("lapel", [0, parts.under], white, (at, own) =>
+	strip("lapel", [0, parts.under], has("scarletLining") ? "#b23b32" : white, (at, own) =>
 		own.line([at(0.1, 0), at(0.1, 1)], inks(white, trim).line, 0.0056),
 	);
 	const sash = inks(trim, trim);

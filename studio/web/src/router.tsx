@@ -12,6 +12,11 @@ import {
 } from "./routes/home-route";
 import { rootRoute } from "./routes/root-route";
 import { scenesRoute } from "./routes/scenes-route";
+import {
+	simulationsRoute,
+	forkliftRoute,
+	carRoute,
+} from "./routes/simulations-route";
 import { videoRoute } from "./routes/video-route";
 
 const routeTree = rootRoute.addChildren([
@@ -20,6 +25,9 @@ const routeTree = rootRoute.addChildren([
 	chatStartRoute,
 	lessonsRoute,
 	chatRoute,
+	simulationsRoute,
+	forkliftRoute,
+	carRoute,
 	backdropsRoute,
 	peopleRoute,
 	partsRoute,

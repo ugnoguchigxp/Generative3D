@@ -1,5 +1,6 @@
 /** From the battle camp to the post town. Dress, weapons and the identity of the wearer are independent. */
 import { c, kind, type TopCut } from "../wear-kind";
+import {sengoku, sengokuTops,sengokuOvers,stripedHakama} from "./sengoku";
 import { kimono } from "./old-japan";
 import {
 	both,
@@ -136,7 +137,9 @@ const garments: World["garments"] = {
 			details: ["ironLames", "guards"],
 			colours: [ink, red],
 		}),
+ ...sengokuTops,
 	],
+ bottom:[stripedHakama],
 	over: [
 		kind({
 			name: "okashiDo",
@@ -180,6 +183,7 @@ const garments: World["garments"] = {
 			details: ["openBand", "campBorder", "familyRoundels"],
 			colours: [red, ink],
 		}),
+ ...sengokuOvers,
 	],
 };
 
@@ -413,5 +417,6 @@ export const jidaigeki: World = {
 				trim: [gold],
 			},
 		},
-	],
+	...sengoku,
+ ],
 };
