@@ -418,6 +418,23 @@ export function woundLines(
 			ink.line,
 			0.004,
 		);
+		if (cut.drapeTrim)
+			for (const s of [-1, 1]) {
+				const stripe = (off: number, colour: string, width: number) =>
+					leg.line(
+						[
+							[s * (wide - off), 1.06],
+							[s * (wide - off), 1.06 - long],
+						],
+						colour,
+						width,
+					);
+				stripe(0.026, ink.line, 0.027);
+				stripe(0.026, cut.drapeTrim, 0.021);
+				stripe(0.046, cut.drapeTrim, 0.005);
+				for (let k = 0; k < 23; k++)
+					leg.dot(s * (wide - 0.026), 0.04 + k * 0.045, 0.009, ink.line);
+			}
 	});
 }
 /** The blouse under a sari, the borders of its cloth, and the end that goes over the shoulder. */

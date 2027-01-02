@@ -13,10 +13,31 @@ mug.values; // 変えられる値の表
 
 返るのは数と名前だけです。three.js も、画面も、サーバーも要りません。塗り方は、使う側が材料の名前から決めます。
 
+神具の名前から台本の小道具と値を調べるときは、[北欧神話の小道具](norse-props.md)を参照してください。
+
 ## いまある物
+
+[弥生から室町の小道具40組の設定例](japan-props.md)は時代ごとに引けます。
 
 | 物 | 値 | 動く所 |
 | --- | --- | --- |
+| `hiogi` [檜扇・紙扇](../catalog/props/hiogi.md) | `kind`、`open`、`trim`、`leaves`、`long` | |
+| `shitsurai` [几帳・御簾・屏風・長旗・陣幕・掻盾](../catalog/props/shitsurai.md) | `kind`、`trim`、`open`、`crest`、`panels`、`scale` | |
+| `courtpage` [折り文・木簡・呪符・経巻・絵巻・具注暦](../catalog/props/courtpage.md) | `kind`、`trim`、`open`、`read` | |
+| `courtdesk` [六壬式盤・硯箱・灯台・箏](../catalog/props/courtdesk.md) | `kind`、`angle`、`trim` | |
+| `saho` [笏・幣・柄香炉・茶筅・茶杓・柄杓・数珠・撥](../catalog/props/saho.md) | `kind`、`trim`、`length` | |
+| `utsuwa` [弥生土器・木臼・茶碗・膳・鼓](../catalog/props/utsuwa.md) | `kind`、`trim`、`scale`、`cover` | |
+| `ine` [摘み穂・収穫籠・銭差し](../catalog/props/ine.md) | `kind`、`count`、`sag` | |
+| `ishibocho` [石包丁](../catalog/props/ishibocho.md) | 固定形 | |
+| `dotaku` [銅鐸](../catalog/props/dotaku.md) | 固定形 | |
+| `biwa` [楽琵琶](../catalog/props/biwa.md) | 固定形 | |
+| `nohmask` [能面（女面）](../catalog/props/nohmask.md) | 固定形 | |
+| `ebira` [箙と予備の矢](../catalog/props/ebira.md) | `arrows`、`trim` | |
+| `tategine` [竪杵](../catalog/props/tategine.md) | `long` | |
+| `shovel` シャベル・木鍬・木鋤 | `blade`（鉄・木鍬・木鋤）、`long`、`wide`、`wood` | |
+| `artbox` [画材と手稿](../catalog/props/artbox.md) | `kind`（テンペラの練り台、手稿、画材箱）、`page`（白紙・アーチ・注記入り）、`pigment`（顔料の色） | |
+| `artpanel` [制作中の絵](../catalog/props/artpanel.md) | `support`（画架・足場付きの壁）、`phase`（下地、原寸下絵、転写、線描、部分着彩、完成） | |
+| `arttool` [工房の手道具](../catalog/props/arttool.md) | `kind`（尖り・歯付き・平ノミ、左官ごて、転写用の粉袋、手鏡） | |
 | `apparatus` 体操の器具。[体育館](gyms.md)に置く | `kind`（跳馬の台 `vault`・踏み切り板 `board`・あん馬 `pommel`・つり輪 `rings`・平行棒 `parallel`・鉄棒 `highbar`・段違い平行棒 `uneven`・平均台 `beam`）、`pads`（張り地の色）。高さと大きさは国際の規格どおりで変えられない | |
 | `ballgoal` 屋内の球技のゴールと網。ハンドボール、フットサル、ゴールボール、アイスホッケー | `wide`・`tall`（柱と棒の内側。1.2〜9 m、0.9〜2.4 m）、`deep`（床での奥行き）、`bands`（2色の縞の有無）、`frame`（柱の色）。原点がゴールラインで、口は +z | |
 | `barbell` バーベル | `rests`（床・4 m 角の台の上）、`discs`（片側の円盤の数。1〜4）、`lead`（円盤の色） | |
@@ -26,7 +47,7 @@ mug.values; // 変えられる値の表
 | `bigscreen` 大型パネル。テレビ、会議用の車輪付き、案内板、吊り下げ、多面の壁 | `inches`（1枚の対角。32〜110インチ）、`turned`（横・縦）、`across`（横の枚数。1〜5）・`rows`（縦の枚数。1〜4）、`curve`（曲がり。1÷半径 m。0 は平ら）、`stands`（テレビの脚・車輪の台・重い板の台・床までの柱形・天井から吊る棒・壁に付けるだけ）、`up`（床から画面の下までか、吊る棒の長さ）、`edge`（枠の幅）、`shows`（[映る物](#計算機と画面)）、`stuff` | |
 | `bin` 屋外のゴミ箱 | `high`・`wide`、`kind`（木の桟・塗った鉄・飾りの無い筒） | |
 | `bipolar` エジソン型の発電機（1890年ごろ）。鉄の下の2本のコイル、その足もとで回る電機子 | `high`（つり輪まで。0.5〜2.6 m）、`words`（銘板の字。英数字）、`yoke`（上の箱の横の色）、`base`（台の色） | 電機子がベルト車と一緒に回る（`armature`） |
-| `blade` 片手で振る抜き身 | `long`、`blade`（反った片刃・まっすぐな両刃）、`edge`（傷みなし・大きく欠けた刃）、`metal` | |
+| `blade` 片手で振る抜き身 | `long`、`blade`（反った片刃・まっすぐな両刃）、`hilt`（通常・フレイの剣 `freyr`）、`edge`（傷みなし・大きく欠けた刃）、`metal` | |
 | `barrel` 樽 | `high`・`wide`、`belly`（膨らみ。0 は酒樽のようにまっすぐ）、`hoops`（たが。竹・鉄）、`wood` | |
 | `basket` 籐や竹のかご | `wide`、`side`（側の高さ）、`handle`（弦の有無）、`holds`（なし・パン・果物・乾いたパスタ）、`woven`（ひもを巻き上げた側 `coils`・竹ひごを編んだ側 `splints`）、`stuff`（籐・濃い籐・わら・竹） | |
 | `board` 黒板とホワイトボード。[手で書いた字](#黒板とホワイトボード)が載る | `kind`（緑の黒板・黒い黒板・白い板・`wood` 墨で書いた木の板）、`words`（書いてある文。240字まで）、`letters`（字の高さ。0.02〜0.8 m）、`hand`（ていねい・さらさら・なぐり書き）、`slant`（行の傾き。−12〜12度、正で右上がり）、`thick`（線の太さの倍率）、`ink`（白墨か黒・黄・赤・青・緑）、`runs`（横書き・縦書き）、`from`（上の隅から・真ん中に）、`wiped`（消した跡。0〜1）、`wide`（0.25〜3.6 m）・`face`（書く面の高さ）・`up`（床から書く面まで）、`stands`（車輪の台・イーゼル・`posts` 2本の柱・なし。台本では、なしは部屋の壁に掛かる）、`behind`（裏に何もない・白紙の面・同じ文）、`frame`（枠）、`tray`（受け皿。道具あり・空・なし） | |
@@ -34,10 +55,10 @@ mug.values; // 変えられる値の表
 | `boatbalance` 机の上の滑車の実験。糸の両端に、同じ重さのおもちゃの船が2そう | `high`、`hang`（右の船がまんなかより下がる割合。−1〜1）、`wood` | 滑車が回る（`pulley`）。船（`left`・`right`）と糸（`left-string`・`right-string`）は別に動かせる |
 | `boatcart` 船を荷物ごと載せ、線路で坂を上げ下げする鉄の台車。蹴上インクラインの物 | `long`（6〜12 m）、`gauge`（線路の幅。まんなかから、まんなかまで）、`high`、`stuff`（黒い鉄・灰色の塗装）。レールの上面は、車輪のつばの下から 0.03 m 上 | 4本の車軸が回る（`axle-0`〜`axle-3`） |
 | `bollard` 車止めの杭。船をつなぐ杭にもなる | `high`・`wide`、`kind`（鉄・石・木） | |
-| `bow` 弓。片手で握り、弦を張り、引いて射る | `long`（0.8〜1.8 m）、`like`（まっすぐな形・両端が反り返った形）、`wood` | 腕木がしなり、弦が動き、矢が離れる |
+| `bow` 弓。片手で握り、弦を張り、引いて射る | `long`（0.8〜2.3 m）、`like`（まっすぐな形・両端が反り返った形・和弓）、`wood` | 腕木がしなり、弦が動き、矢が離れる |
 | `boxingring` ボクシングのリング | `wide`（綱の内側。4.9〜7.3 m）、`up`（床の高さ。0.2〜1.2 m）、`canvas`（床の色） | |
 | `briefcase` 革の手さげかばん。片手で提げる | `wide`・`body`（持ち手を除いた高さ）・`deep`、`stuff` | |
-| `bracelet` 腕輪 | `kind`（バングル・オープンカフ・チェーン・ビーズ連）、`wide`（内径）、`thick`（太さ）、`count`（1〜3本）、`charm`（なし・しずく・玉）、`stuff`、`accent` | |
+| `bracelet` 腕輪 | `kind`（バングル・オープンカフ・チェーン・ビーズ連・ドラウプニル `draupnir`）、`wide`（内径）、`thick`（太さ）、`count`（1〜3本）、`charm`（なし・しずく・玉）、`stuff`、`accent` | |
 | `cablewinch` 坂の上の、ロープを巻く大きな輪と、2組の歯車で回す初期のモーター | `round`（輪の直径）、`turns`（ロープを巻く回数）、`words`（モーターの札。英数字）、`stuff`（モーターの塗装） | 輪（`drum`）、間の軸（`second`）、モーター（`motor`）。歯の比は 14:68 と 14:56 |
 | `calculator` 計算機。字と数字は入っていない（[映像で足す](film.md#数を見せる道具)） | `kind`（1950年代の、電気で歯車を回す機械 `geared`・手のひらの電卓 `pocket`）、`stuff`（種類に合わせる・生成り・灰色・緑・黒い樹脂） | |
 | `cactus` 柱サボテン | `high`、`arms`（腕の数。0〜5）、`thick`（高さに対する太さ） | |
@@ -57,6 +78,7 @@ mug.values; // 変えられる値の表
 | `deskmic` 会議用の卓上マイク | `rise`（首の高さ）、`reach`（話者側への張り出し）、`live`（赤い表示灯の点灯・消灯）。台座の底面中央が原点で、話者は +z 側 | |
 | `door` 扉と、その枠。壁の穴に入れる | `kind`（鏡板・平ら・ガラス・板張り・両開き・格子・引き戸）、`head`（上の形。平ら・アーチ・丸・尖り・馬蹄）、`wide`・`high`、`open`（開き具合。0〜1）、`stuff` | |
 | `drivingseat` 運転席。車かバスのハンドルが、横の柱の腕に付いている。飛行機の操縦桿は、足の間の柱に付く | `seat`（座面の高さ）、`back`（背の高さ）、`wheel`（車・バス・操縦桿 `yoke`・なし。なしは助手席）、`cover`（張り地） | ハンドルが手前へ回り込み、左右に回る |
+| `draftcompass` [作図コンパス](../catalog/props/draftcompass.md) | `kind`（作図・両針・比例）、`spread`（開き角5〜84度）、`ratio`（比例の倍率1.25〜4） | 支点の上下の脚が逆向きに回って開く |
 | `dustboard` 砂をしいた、計算用の低い板。指で書いて、ならして消す | `wide`・`deep`、`sand`（砂の深さ）、`feet`（足の高さ。0 は床に置く）、`wood` | |
 | `eyewear` メガネ・サングラス | `shape`（丸・ボストン・四角・ウェリントン・キャットアイ・ティアドロップ）、`rim`（フルリム・ハーフリム・縁なし）、`wide`・`tall`・`thick`、`bridge`（単橋・二重橋）、`lens`（透明・スモーク・緑・琥珀）、`frame` | 左右のつるがたたまる |
 | `fence` 柵1つ分。並べてつなぐ | `wide`・`high`、`kind`（横木・縦の板・鉄の棒・石の手すり） | |
@@ -68,7 +90,7 @@ mug.values; // 変えられる値の表
 | `gate` 上に開く大きな戸。ガレージや倉庫の壁の穴に入れる | `kind`（箱に巻き上がるシャッター・天井の下へ滑り込む板戸）、`wide`・`high`（戸が上がる先の0.3 m を入れた高さ）、`open`（上がり具合。0〜1）、`rails`（板戸のレールの長さの上限）、`stuff`（灰色・白・緑・青の塗装、アルミ、亜鉛めっき、黒い鋼） | |
 | `gears` 噛み合って回る歯車の組。台付き | `kind`（1つ・2つ・3つの列・遊星歯車・かさ歯車・ウォーム）、`teeth`（回す側の歯の数。10〜30）、`others`（回される側。10〜48）、`module`（歯の大きさ。0.003〜0.03 m）、`metal`、`stand`（台の材料） | どの歯車も、歯の数の比どおりの角度で回る（[計算](algorithms.md#歯車algorithmsgear)） |
 | `glassplate` ガラスの写真乾板。写っている絵は[映像で足す](film.md) | `wide`・`tall`・`thick`、`stands`（寝かせる・後ろの支えで立てかける）、`slip`（隅の紙の有無） | |
-| `hammer` 槌 | `long`、`head`（頭の長さ）、`shape`（四角・丸）、`stuff`（鉄・木・金）、`wood`（柄） | |
+| `hammer` 槌 | `long`（0.32〜1 m）、`head`（頭の長さ、0.095〜0.24 m）、`shape`（四角・丸・ミョルニル `mjolnir`）、`stuff`（鉄・木・金）、`wood`（柄） | |
 | `hanging` 布と紙。のれん・掛け軸・貼り紙・短冊・横断幕 | `kind`、`words`（`\n` で行を分ける。短冊は1行が1枚）、`colour`（7色か、いつもの色）、`wide`・`long`（0 はその種類のふつう）、`hangs`（壁・2本の柱） | |
 | `hitchrail` 馬をつなぐ横木 | `wide`・`high`、`thick`、`rings`（手綱を通す鉄の輪の数）、`wood` | |
 | `hob` 台に載せるこんろ | `wide`・`deep`・`high`、`stuff`（ステンレス・黒い鋼・ほうろう） | つまみが回り、火がつく |
@@ -91,13 +113,19 @@ mug.values; // 変えられる値の表
 | `monitor` [机に置くモニター](#計算機と画面) | `kind`（ブラウン管・初期の液晶・薄型）、`inches`（9〜57。ブラウン管は24まで）、`ratio`（4:3〜32:9）、`turned`（横・縦）、`curve`（曲がり。0.55 が 1800R、1 が 1000R。薄型だけ）、`stands`（台の脚・二股の脚・アーム・なし）、`up`（机から画面の下まで）、`tilt`（後ろへの傾き）、`shows`（映る物）、`lights`（裏と下の光）、`stuff` | |
 | `monument` 段の上の石碑 | `high`、`kind`（とがった石柱・玉の載る柱・立てた石） | |
 | `mouse` [マウス](#計算機と画面) | `kind`（1984年の四角い1ボタン・90年代の2ボタンのボール式・98年の丸型・ホイール付き・薄い一枚もの・ゲーム用・縦に握る形・トラックボール）、`size`（ふつうを1とした倍率）、`hand`（右手用・左手用）、`lies`（ふつうに置く・裏返す。裏のボールや光が見える）、`cord`、`lights`、`stuff` | |
+| `drinkinghorn` 角杯 | `long`、`wide`（口径）、`curl`（反り）、`stuff`、`metal`（口金）。細い端は閉じる | |
+| `gjallarhorn` ギャラルホルン | `long`、`wide`、`curl`、`stuff`、`metal`。細い端が吹き口 | |
+| `cauldron` 大釜 | `wide`（胴径）、`metal`（鉄・銅・真鍮） | |
+| `runetablet` ルーンの石板・木札 | `wide`、`stuff`（石・木）、`ink`（文字の色） | |
+| `smithforge` 鍛冶炉とふいご | `kind`（一組・炉・ふいご）、`fire`（赤い炭・消し炭） | |
 | `mug` マグ。耳を無くすと湯のみ | `high`・`wide`、`belly`（膨らみ）、`ear`、`drink`（注ぐと入る物。紅茶・緑茶・コーヒー・牛乳・水）、`stuff` | |
-| `necklace` ネックレス（平置き形） | `kind`（チェーン・真珠連・チョーカー・カラー）、`drop`（長さ）、`thick`（太さ）、`pendant`（なし・しずく・丸・ひし形・十字）、`pendantSize`、`metal`、`gem` | |
+| `necklace` ネックレス（平置き形） | `kind`（チェーン・真珠連・チョーカー・カラー・管玉）、`drop`（長さ）、`thick`（太さ）、`pendant`（なし・しずく・丸・ひし形・十字・勾玉）、`pendantSize`、`metal`、`gem` | |
 | `oillamp` 油の灯り | `high`（炎を除く）・`wide`、`stands`（受け皿のある軸・低い足）、`stuff`（青磁・素焼き・せっ器・真鍮・鉄） | 火がともる |
+| `sculpture` [大理石の胸像と蝋の習作](../catalog/props/sculpture.md) | `stage`（角材、荒彫り、完成、蝋の習作）、`stand`（彫刻台の有無） | |
 | `paintbrush` [油彩筆](#油彩筆) | `kind`（平筆・丸平筆・短平筆・丸筆・扇筆）、柄の `long`・`thick`・`shaft`、口金の `metal`・`grooves`、穂の `wide`・`tuft`・`hair`・`wear`、絵の具の `paint`・`load` | |
 | `palette` [油彩用パレット](#油彩用パレット) | `paint1`〜`paint8`（外周の絵の具）、`mix1`〜`mix3`（中央の塗り跡）、`load`（量）、`kind`・`wide`・`deep`・`thick`・`stuff` | |
 | `peltonwheel` ペルトン水車。噴き出す水を、縁に並べた二つ割りのおわんで受ける。横にベルト車 | `wide`（おわんのまんなかまでの直径）、`cups`（おわんの数）、`frame`（枠の材料） | 水車とベルト車が一緒に回る（`shaft`）。水は `pours` から出る |
-| `pen` 筆記具 | `like`（ペン・鉛筆・筆・羽根ペン・棒きれ）、`long` | |
+| `pen` 筆記具 | `like`（ペン・鉛筆・筆・羽根ペン・棒きれ・木炭・銀筆・赤と黒のチョーク）、`long` | |
 | `phone` 電話 | `like`（画面の付いた板・受話器）、`long`、`stuff`（黒・白・青のプラスチック） | |
 | `pistol` 拳銃。構えるだけで、撃つ部品は無い | `long`、`like`（`flat`・`revolver`・`single-action-army`）、`stuff`（黒い鋼・鋼・真鍮）、`grip`（握り。くるみ・黒いプラスチック・白い陶） | |
 | `refstand` 審判台 | `up`（立つ所か座る所の高さ。0.8〜2.1 m。1.45 m より高いと座る台になる）、`pads` | |
@@ -106,25 +134,27 @@ mug.values; // 変えられる値の表
 | `photo` 台に立つ、写真の画面 | `shows`（馬・車）、`mark`（隅に、出どころの小さな字があるか）、`says`（下の帯の文。14字まで）、`wide`、`up`（下の縁の高さ） | |
 | `pillar` 柱 | `kind`（角・丸・台と頭のある柱・石に載る丸太・細い柱・H形鋼）、`wide`・`high`、`stuff` | |
 | `planter` 植木鉢と、植えた物 | `wide`、`pot`（鉢の高さ）、`kind`（素焼き・石・木の長鉢）、`plant`（丸く刈った木・花・茂み）。土、枝、葉、新芽、花びら、花の中心は別の部品 | |
-| `plate` 皿。高くすると鉢 | `wide`・`high`、`rim`（縁の幅）、`uneven`（手作りのゆがみ）、`stuff` | |
+| `plate` 皿。高くすると鉢 | `wide`・`high`、`rim`（縁の幅）、`uneven`（手作りのゆがみ）、`stuff`（木皿なら `oak`、`walnut`） | |
 | `podseat` 殻に囲まれた席。前方の客室の物で、倒すと寝台になる | `wide`・`long`、`seat`（席の幅）、`wall`（壁の高さ。1.1 m で座る人が隠れ、1.5 m で個室）、`lies`（倒れ具合。0 は席、1 は寝台）、`side`（棚の側。乗り降りは反対側）、`door`（引き戸。なし・開く・半分・閉じる）、`screen`、`table`、`bedding`（なし・枕・枕と掛け布団）、`cover`・`shell`・`trim` | |
 | `quantum` 量子コンピュータ。円板を重ねて吊った冷凍機 | `high`、`wide`（いちばん上の円板）、`stages`（円板の数。4〜8）、`narrows`（下へ行くほど小さくなる割合）、`lines`（細い線の多さ）、`vessel`（白い筒。なし・上半分だけ・全部）、`stands`（枠・ガラスの箱・天井）、`chip`（いちばん下。覆いの筒・むき出しのチップ）、`lights`、`metal`（金・銅・銀）、`stuff` | |
 | `ricebale` 米俵。2つ以上は積み重なる | `many`（1〜10）、`long`・`thick` | |
 | `ring` 指輪 | `size`（内径）、`wide`（幅）、`profile`（甲丸・平打ち・ひねり）、`stone`（なし・丸・角・オーバル・印台）、`stoneSize`、`metal`、`gem` | |
 | `rowseat` 横に並ぶ、背の倒れる席。飛行機や特急の物 | `across`（1〜4人）、`each`（1人の幅）、`seat`・`back`（高さ）、`recline`（倒れ具合）、`padding`（薄い・厚い）、`arms`（細い・布張り・広い）、`table`（背の机。なし・閉じる・開く）、`screen`（背の画面の幅。0 は無し）、`rest`（足置き。なし・棒・ふくらはぎの台）、`foot`（脚・回る台）、`cover`・`linen`・`shell` | |
-| `scabbard` 腰に差す剣 | `long`、`blade`、`holds`（剣・なし。無ければ空の鞘）、`stuff`（黒漆・朱漆・くるみ）、`metal` | |
+| `scabbard` 腰に差す剣・吊るす太刀 | `long`、`blade`（反り・直剣・太刀）、`holds`（剣・なし。無ければ空の鞘）、`stuff`（黒漆・朱漆・くるみ）、`metal` | |
 | `serverrack` サーバーラック。横に並べた列、開いた枠、60年代のテープ装置にもなる | `kind`（箱・開いた枠・テープ装置）、`high`・`wide`・`deep`、`many`（並べる台数。1〜6）、`holds`（取り混ぜ・サーバー・ディスク・通信機器・ブレード）、`full`（埋まり具合。0〜1）、`door`（なし・ガラス・網）、`cords`（ケーブルの多さ）・`loose`（その乱れ）、`lights`、`power`、`stuff` | |
-| `shield` 盾。伏せて置き、裏の握りを片手で持つ | `wide`、`shape`（丸・下のとがった形）、`stuff`（なら・くるみ・革・青い塗り・鋼）、`metal`（縁と中央の金具） | |
+| `regalia` [神々の杖、雷霆、麦束、ザクロ](../catalog/props/regalia.md)。片手で持つ | `kind`（双蛇杖は有翼と翼なしを選べる）、`scale`（0.85〜1.1倍） | |
+| `lyre` [竪琴](../catalog/props/lyre.md)。両手で支える | `strings`（5〜10弦、標準7弦） | |
+| `shield` 盾。伏せて置き、裏の握りを片手で持つ | `wide`、`shape`（丸・下のとがった形・アテナの梟 `owl`・アレスの交差槍 `ares`）、`stuff`（なら・くるみ・革・青い塗り・鋼）、`metal`（縁と中央の金具） | |
 | `sofa` ソファ。狭くすると1人掛け | `wide`・`deep`・`high`、`seat`（座面の高さ）、`clear`（床からの隙間。0 は床まで）、`arms`（箱形・丸い・木の枠・なし）、`back`（クッション・固い張り・縦の畝）、`plump`（柔らかさ）、`pillows`（小さい枕。なし・1つ・2つ）、`cover`、`wood` | |
-| `spear` 槍。木の柄に、葉の形の穂先と、後ろの石突き。寝かせて置き、片手で持つ | `long`、`metal`（穂先と石突き）、`wood` | |
-| `staff` 棒 | `long`・`thick`、`like`（丸い棒・握りの曲がった杖・木の枝・平たい物差し）、`wood` | |
+| `spear` 槍と薙刀。寝かせて置き、片手で持つ | `blade`（葉形・薙刀・三叉槍 `trident`・二叉槍 `bident`・グングニル `gungnir` は隻眼と双翼付きで色固定）、`long`、`metal`（穂先と石突き）、`wood` | |
+| `staff` 棒 | `long`・`thick`、`like`（丸い棒・握りの曲がった杖・木の枝・ヤドリギ `mistletoe`・平たい物差し）、`wood` | |
 | `stall` 布の屋根の屋台 | `wide`・`high`、`crates`（台の上の木箱の有無） | |
 | `stele` 字を彫る石。石碑か、壁にはめる額 | `kind`（自然石の板 `slab`・ふちのある額 `panel`）、`wide`・`high`・`deep`、`stuff`。字は[映像で彫る](../film/engraved.ts) | |
-| `stool` 腰掛け | `high`・`wide`、`seat`（丸・四角）、`legs`（3本・4本）、`splay`（脚の開き）、`wood` | |
+| `stool` 腰掛け | `high`・`wide`、`seat`（丸・四角・床几）、`legs`（3本・4本）、`splay`（脚の開き）、`wood` | |
 | `strap` 棒に並ぶ吊り革。上の端が天井 | `wide`（棒の長さ）、`many`（本数）、`high`（天井から輪の下まで）、`bar`（天井から棒まで）、`ring`（輪の形。丸・三角・しずく）、`stuff`（輪）・`band`（帯）・`metal`（棒） | |
 | `suitcase` 車輪が二つ付いた、固い旅行かばん | `wide`・`body`（箱の高さ）・`deep`、`wheel`（車輪の高さ）、`out`（取っ手を引き出した長さ）、`stuff`（青・緑・灰・黒） | 傾けて、車輪で転がす |
 | `surround` コートを囲む無地の低い板 | `wide`・`high`、`stuff` | |
-| `sword` 刀と剣 | `long`、`blade`（反った片刃・まっすぐな両刃）、`sheath`（黒漆・朱漆・くるみ・抜き身）、`metal`（鍔と柄頭） | |
+| `sword` 刀と剣 | `long`、`blade`（反った片刃・まっすぐな両刃）、`hilt`（通常・フレイの剣 `freyr`）、`sheath`（黒漆・朱漆・くるみ・抜き身）、`metal`（鍔と柄頭） | |
 | `table` 机。食卓、事務机、座卓、丸い小机、台所の台、壁付けの台 | `wide`（0.3〜3 m）・`deep`・`high`（0.2〜1.15 m。座卓は0.33、食卓は0.72、立って使う台は0.95）、`top`（上から見た形。四角・角丸・丸・長円・八角・半円・耳付きの一枚板）、`thickness`（天板の厚み。1がふつう）、`trim`（縁。角を落とす・薄く見せる・半円・段・金属の帯）、`stuff`（天板の材料。木・はぎ板・大理石2種・御影石・コンクリート・ガラス・漆・塗装・鋼・真鍮）、`stands`（丸い脚・四角い脚・開いた脚・1本脚・X形・両端の板・枠・箱）、`base`（脚の材料）、`leg`（脚の太さ）、`below`（なし・棚板・引き出し）、`cloth`（掛け布。なし・細長い布・短い布・床まで）、`wood`、`fabric` | |
 | `tabletennis` 卓球台とネット。2.74×1.525×0.76 m | `top`（台の色。青・緑・紺・くすんだ青） | |
 | `tap` 蛇口 | `high`、`reach`（先の長さ）、`fall`（水の落ちる高さ）、`stuff` | レバーを押し下げると、水が流れる |
@@ -194,6 +224,15 @@ chest({ kind: "jewel", wide: 0.215, deep: 0.15, high: 0.095, thick: 0.007,
 - 商標は各社の物です。形は変えず、その会社や製品を指すときだけに使います。
 
 GLB は、`bun scripts/thing.ts logo --mark=<名前>` で書き出します。1点 5,000 バイト以下で、板を付けても同じです（利用者の決定、2026-12-26。`test/web-things.test.ts` が確かめます）。木の台も付けると、`deepseek`・`amazon`・`instagram` だけが越えます（5.1〜5.5 KB）。曲線が多くて越えるロゴは、`marks` の `fine` で、曲線からずれてよい幅を、板の無いとき（`alone`）と載せたとき（`board`）で別々に広げます。半回転しても同じ形のロゴは `turns` を付けると、半分だけがファイルに入ります。
+
+## ルネサンスの工房
+
+[工房の小道具を作業から選ぶ](art-tools.md)と、作図、石彫、素描、壁画などの台本例を探せます。[工房の作業着と徒弟](../catalog/people/worlds/renaissance.md)も選べます。手に持つ物は握り位置、コンパスは支点と左右の脚の回転軸を持ちます。寸法や開き具合を撮影ごとに変えられるよう、パラメトリックな関数で組んでいます。
+
+- **石彫**　`sculpture` は既存の彫像の頭部と同じ形状計算を使います。荒彫りは母岩を残し、仕上げでは同じ顔の肩と衣のひだまで見せます。蝋の習作は同じ形の38%です。石工の槌は `hammer({ long: 0.34, head: 0.11, shape: "round", stuff: "iron" })`、歯付きノミは `arttool({ kind: "claw" })` で作れます。
+- **作図**　`draftcompass({ kind: "proportional", ratio: 2, spread: 24 })` は長い側の針の間隔が短い側の2倍です。台本の `comeOpen` で84度まで開きます。手稿では橋のアーチと、右から左に鏡文字で書いた ARCO を見せられます。
+- **絵画**　`artpanel` は板絵と壁画のどちらも、同じ輪郭から転写用の点、線、色面を作ります。画架の三脚は黒板や看板と共通です。絵や彫刻の段階は場面を替えて見せます。手道具の動きは素材の形や色を変えません。
+- **絵の具**　`artbox({ kind: "tempera", pigment: "ochre" })` と `paintbrush({ paint: "ochre" })` は同じ顔料の色を使います。机の上の一式は1個の小道具です。
 
 ## 油彩筆
 

@@ -18,7 +18,7 @@ const extra = [
 	"catalog/people/*.json",
 	partsPreview,
 	...partsFiles,
-	"scripts/cast/{form,store}.ts",
+	"scripts/cast/{form,store,words}.ts",
 	"scripts/explain/**/*",
 	"scripts/play/tales/*.json",
 	"works/*/{main,episode}.json",

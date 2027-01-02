@@ -3,6 +3,9 @@ import { Session, type Domain } from "./core/session";
 import { sky } from "./models/seasons";
 import { town } from "./models/bridges";
 import { gears } from "./models/gears";
+import { recordedDrive } from "./models/drive";
+import records from "./models/drive-records.json";
+import { drawDrive } from "./views/drive";
 import { skyPicture } from "./views/sky";
 import { drawBridges } from "./views/bridges";
 import { drawGears } from "./views/gears";
@@ -42,8 +45,10 @@ function entry<M extends object>(domain: Domain<M>, draw: Draw<M>) {
 		};
 	};
 }
+const runs = recordedDrive(records);
 export const registry = {
 	sky: entry(sky, skyPicture),
 	town: entry(town, drawBridges),
 	gears: entry(gears, drawGears),
+	drive: entry(runs.domain, drawDrive(runs)),
 } as const;

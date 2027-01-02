@@ -47,7 +47,7 @@ const io = new NodeIO()
 		KHRMeshQuantization,
 	])
 	.registerDependencies({ "meshopt.decoder": MeshoptDecoder });
-/** How much of its size one is at least. (One of several has the room of the largest: seats without those who sit there, or a casket with a lower lid.) */
+/** How much of its size one is at least. (One of several has the room of the largest: seats without those who sit there, or a podium with a different sign.) */
 const leastOf = (name: ModelName, alone: number) =>
 	all.filter((it) => it.name === name).length > 1 ? 0.65 : alone;
 // The files omit people in their seats and trees drawn on top of the soil or scales.
@@ -121,26 +121,6 @@ test("the theater carries both GLBs for the tower experiment", async () => {
 	);
 	for (const file of ["stonetower", "stonetower-drop"])
 		expect(page).toContain(`"${file}.glb":"`);
-});
-
-test("the wave reaches the boat and holds until the cut after the prayer", async () => {
-	const { rises, subsides } = models.breaker.plays;
-	const sea = await io.read(join(folder, "breaker.glb"));
-	const parts = sea
-		.getRoot()
-		.listNodes()
-		.map((node) => node.getName());
-	expect(parts).toEqual(expect.arrayContaining(["swell", "spray"]));
-
-	const before = playedAt(rises.swell, 0);
-	const high = playedAt(rises.swell, 3);
-	expect(before.size[1]).toBeLessThan(0.01);
-	expect(high.to[0]).toBeLessThan(before.to[0]);
-	expect(high.size[1]).toBeGreaterThan(0.9);
-	expect(playedAt(rises.swell, 60).size[1]).toBeGreaterThan(0.9);
-	expect(playedAt(subsides.swell, 0).to).toEqual(high.to);
-	expect(playedAt(subsides.swell, 2.5).size[1]).toBeLessThan(0.01);
-	expect(playedAt(subsides.spray, 2.5).seen).toBe(false);
 });
 
 test("the fieldmotor trial changes contacts before the shaft slows to reverse", async () => {
@@ -400,36 +380,25 @@ test.each(all.filter(({ model }) => model.falls))(
 	},
 );
 
-test("what is taken out of a casket has room in it", () => {
-	const { room } = models.casket.opens;
-	for (const { size } of [models.skull, models.portrait]) {
-		const [wide, high, deep] = size;
-		// (As it is held: it goes in as it comes out.)
-		expect(wide).toBeLessThan(room[0]);
-		expect(high).toBeLessThan(room[1]);
-		expect(deep).toBeLessThan(room[2]);
-	}
-});
-
 test("a lid is shut at 0, and hands stay with it as it opens", () => {
-	const casket = modelled.casket!();
-	const { left, right } = casket.opens!.grips(0);
+	const podium = modelled.podium!();
+	const { left, right } = podium.opens!.grips(0);
 	expect(left.palm[0]).toBeCloseTo(-right.palm[0]);
 	const [, , near] = left.palm;
 	const heights = [0, 0.3, 0.6, 1].map(
-		(much) => casket.opens!.grips(much).left.palm[1],
+		(much) => podium.opens!.grips(much).left.palm[1],
 	);
 	expect(heights).toEqual(heights.toSorted((a, b) => a - b));
 	// Whoever opens it stands on the side of -z.
 	expect(near).toBeLessThan(-0.1);
-	casket.dispose();
+	podium.dispose();
 });
 
 test("a prop of which nothing is asked, or what is not to be had, is the usual one", () => {
-	expect(fileOf("casket")).toBe("casket-gold");
-	expect(fileOf("portrait", { shows: "nobody" })).toBe("portrait-lady");
-	expect(fileOf("casket", { stuff: "lead" })).toBe("casket-lead");
-	expect(fileOf("skull", { stuff: "lead" })).toBe("skull");
+	expect(fileOf("podium")).toBe("podium-ring");
+	expect(fileOf("podium", { sign: "nobody" })).toBe("podium-ring");
+	expect(fileOf("podium", { sign: "wedge" })).toBe("podium-wedge");
+	expect(fileOf("scroll", { sign: "wedge" })).toBe("scroll");
 	for (const name of Object.keys(models) as ModelName[])
 		expect(fileNames as string[]).toContain(fileOf(name));
 });
@@ -467,12 +436,12 @@ test("a page has the models that its work is drawn with, and one with faults is 
 	const thing = (prop: unknown, values?: unknown) => ({
 		props: [{ name: "it", prop, values }],
 	});
-	expect(await carried(thing("casket"))).toEqual(["casket-gold"]);
+	expect(await carried(thing("podium"))).toEqual(["podium-ring"]);
 	expect(await carried(thing("flip-phone"))).toEqual(["flip-phone"]);
-	expect(await carried(thing("casket", { stuff: "lead" }))).toEqual([
-		"casket-lead",
+	expect(await carried(thing("podium", { sign: "wedge" }))).toEqual([
+		"podium-wedge",
 	]);
-	expect(await carried(thing("casket", null))).toEqual(["casket-gold"]);
+	expect(await carried(thing("podium", null))).toEqual(["podium-ring"]);
 	for (const work of [null, {}, { props: [null, 3] }, thing("tub"), thing(3)])
 		expect(await carried(work)).toEqual([]);
 });
@@ -509,7 +478,7 @@ test("a file that does not come is told to whoever waits for it, and is no error
 		{ preconnect: own.preconnect },
 	);
 	try {
-		const [alone, waited] = [modelled.skull!(), modelled.scales!()];
+		const [alone, waited] = [modelled.scroll!(), modelled.scales!()];
 		await expect(waited.ready).rejects.toThrow("scales: 404");
 		await Bun.sleep(5);
 		expect(loose).toEqual([]);

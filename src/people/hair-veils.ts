@@ -250,7 +250,11 @@ export function veil(all: Solids, skull: Skull) {
 		const edge = mix(98, 128, smooth(0.1, 0.5, t));
 		const next = across.map((i) => {
 			const a = angle(edge, i);
-			const need = bodyAt(a, y) + 0.016;
+			// A fold can cross the cloth between two rows. Clear the nearby back
+			// and shoulder as well, allowing for the pleat and the inner lining.
+			const need =
+				Math.max(bodyAt(a, y - 0.018), bodyAt(a, y), bodyAt(a, y + 0.018)) +
+				0.028;
 			const hang = from[i]! * mix(1, 0.94, smooth(0, 0.3, t)) + 0.03 * t;
 			return Math.max(need, hang, far[i]! - 0.014);
 		});

@@ -102,8 +102,13 @@ const when: Record<string, string> = {
 	work: "today, at their work",
 	occasion: "today, on a day or at an hour that has its own clothes",
 	oldJapan: "Japan before 1868, as in its old tales",
+	jidaigeki:
+		"Sengoku and Edo Japan, swordsmen, Tokaido travellers, town officers, firefighters, foot soldiers and commanders",
+	japanPeriods:
+		"Japan in the Yayoi, Asuka, Heian, Kamakura and Muromachi periods, including the court, onmyoji and warriors",
 	taisho: "Japan from 1890 to 1926",
 	ancient: "Greece, Rome, Egypt, the lands of the Bible",
+	greekMyth: "Greek gods of Olympus, the underworld and healing",
 	threeKingdoms:
 		"China in the late Eastern Han and Three Kingdoms, including Zhuge Liang (kongming), Liu Bei and Guan Yu",
 	medieval: "medieval Europe, and fairy tales of kings, wizards and forests",

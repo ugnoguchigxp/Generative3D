@@ -1,5 +1,6 @@
 /** What is asked of an AI for a model: to say what is wanted, to write it, to mend it, and to draw it better. */
 import { z } from "zod";
+import { namedCostumes } from "../write/catalog";
 import type { Prompt } from "../write/round";
 import { type Described, type Plan, planForm, type Values } from "./forms";
 
@@ -54,6 +55,14 @@ export const planPrompt = (
 			: scene
 				? "今見えている物：場面（台本で動く劇）"
 				: "今見えている物：無し",
+		...(!model &&
+		!scene &&
+		!said.length &&
+		namedCostumes(request).some(({ label }) => label === request.trim())
+			? [
+					"登録された役名だけの頼みです。その役の演者を見せる scene を選びます。",
+				]
+			: []),
 		`頼み：${request}`,
 	].join("\n\n"),
 	schema: schemaOf(planForm),

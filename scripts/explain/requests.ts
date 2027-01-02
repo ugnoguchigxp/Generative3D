@@ -7,9 +7,10 @@ import {
 	type Town,
 } from "../../src/explain/models/bridges";
 import { gears, type Gears } from "../../src/explain/models/gears";
+import { drive, type Drive } from "../../src/explain/models/drive";
 import { type Op, guide, rulesFor } from "../../src/explain/core/protocol";
 
-export type Model = Sky | Town | Gears;
+export type Model = Sky | Town | Gears | Drive;
 export type Request = {
 	question: string;
 	now: Model;
@@ -18,21 +19,26 @@ export type Request = {
 	priorQuestion?: string;
 };
 const lessons = {
-	sky: () => guide(rulesFor(sky.commands)),
+	drive: () => guide(new Map(Object.entries(drive.commands))),
+	sky: () => guide(new Map(Object.entries(sky.commands))),
 	town: () =>
-		guide(rulesFor(town.commands)) +
+		guide(new Map(Object.entries(town.commands))) +
 		"\n地点 " +
 		places.map((id) => id + "=" + place[id]).join(" ") +
 		"。橋 " +
 		original.map((l) => l.id + "=" + l.name).join(" ") +
 		"。左上と左下には二本ずつある。どちらか特定できなければclarify。中央は島間のe。",
-	gears: () => guide(rulesFor(gears.commands)),
+	gears: () => guide(new Map(Object.entries(gears.commands))),
 };
-export const lessonDetails = (key: string) => lessons[key as Model["topic"]]();
+export const commonLessonCommands = () => guide(rulesFor({}));
+export const lessonDetails = (key: string, includeCommon = true) =>
+	(includeCommon ? commonLessonCommands() + "\n" : "") +
+	lessons[key as Model["topic"]]();
 export const topics: string[] = [
 	"sky",
 	"town",
 	"gears",
+	"drive",
 ] satisfies Model["topic"][];
 export const normalize = (s: string) =>
 	s.normalize("NFKC").replace(/[\s、。!?！？]/gu, "");
@@ -126,6 +132,33 @@ function parseTown(q: string, m: Town): Op[] {
 		return single("select", candidates(q)[0]);
 	return [];
 }
+export function parseDrive(q: string): Op[] {
+	const request = q.replace(/^(?:4輪|四輪)?ラジコン(?:カー)?(?:を|で|の)?/, "");
+	if (
+		/^(左折|右折|直進)(?:させて|して|する|の走行|を見せて|させるとどこまで進む)?$/.test(
+			request,
+		) ||
+		/^(左|右)に曲が(?:って|る)$/.test(request)
+	)
+		return single(
+			"direction",
+			request.startsWith("左")
+				? "left"
+				: request.startsWith("右")
+					? "right"
+					: "straight",
+		);
+	const floor =
+		/^(?:床の)?摩擦(?:係数)?を?(0\.8|0\.35)(?:にして|に|では)?$/.exec(request);
+	if (floor) return single("friction", floor[1]);
+	if (
+		/^(?:4輪|四輪)?ラジコン(?:カー)?(?:の走行を見せて|を走らせて|の走行)$/.test(
+			q,
+		)
+	)
+		return single("direction", "left");
+	return [];
+}
 function parseGears(q: string): Op[] {
 	if (
 		/^(?:繰り上げの)?爪を?(?:外す|外して|なしにして|なくして|取って)$/.test(q)
@@ -166,7 +199,9 @@ export function local(text: string, m: Model, comparing = false): Op[] {
 			? parseSky(rest, m)
 			: m.topic === "town"
 				? parseTown(rest, m)
-				: parseGears(rest);
+				: m.topic === "drive"
+					? parseDrive(rest)
+					: parseGears(rest);
 	if (rest && !ops.length)
 		return single(
 			/どちら|どれ|どっち|これ|この橋|左上|左下|それ/.test(q)

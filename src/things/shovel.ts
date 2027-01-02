@@ -1,4 +1,12 @@
-import { bent, line, meshOf, post, solid, swept } from "../algorithms/solid";
+import {
+	plate,
+	bent,
+	line,
+	meshOf,
+	post,
+	solid,
+	swept,
+} from "../algorithms/solid";
 import { gently, mix } from "../algorithms/vector";
 import { thing } from "./kit/thing";
 import { woods } from "./kit/woods";
@@ -17,6 +25,11 @@ export const shovel = thing({
 	means:
 		"A shovel for both hands, to dig with: a blade of old iron on a shaft of wood that has a bar across its end",
 	values: {
+		blade: {
+			means: "iron scoop, wooden spade or angled wooden hoe",
+			usual: "iron",
+			of: ["iron", "suki", "kuwa"],
+		},
 		long: {
 			means: "how long all of it is, from the bar to the point of its blade",
 			usual: 1.12,
@@ -31,7 +44,7 @@ export const shovel = thing({
 		},
 		wood: { means: "what wood its shaft is of", usual: "oak", of: woods },
 	},
-	make({ long, wide, wood }) {
+	make({ long, wide, wood, blade }) {
 		// (Along x to its point; and all of it is turned round in the end.)
 		const [end, tip] = [BAR / 2 - long / 2, long / 2];
 		const [shoulder, neck] = [tip - BLADE, tip - BLADE - SOCKET];
@@ -57,53 +70,73 @@ export const shovel = thing({
 			{ sides: 10, bevel: 0.006 },
 		);
 		const iron = solid();
-		// (Its socket goes over into the middle of the blade.)
-		swept(
-			iron,
-			line([
-				[neck, rise(neck), 0],
-				[shoulder, 0.05, 0],
-				[shoulder + 0.09, 0.012, 0],
-			]),
-			[
-				(t) => mix(SHAFT * 1.22, 0.008, gently((t - 0.45) / 0.55)),
-				(t) => SHAFT * mix(1.22, 1.1, t),
-			],
-			{ rows: 8, sides: 10, even: 1 },
-		);
-		const first = iron.position.length / 3;
-		const half = wide / 2;
-		const broad = (t: number) =>
-			wide *
-			(t < 0.1
-				? mix(0.86, 1, gently(t / 0.1))
-				: Math.sqrt(
-						Math.max(0.004, 1 - Math.max(0, (t - 0.42) / 0.58) ** 2.4),
-					));
-		swept(
-			iron,
-			line([
-				[shoulder, 0.003, 0],
-				[tip, 0.003, 0],
-			]),
-			[0.006, broad],
-			{ rows: 13, sides: 10, even: 1 },
-		);
-		// (Hollow from side to side, and its point a little up; at the shoulders its edge is rolled over to tread on.)
-		bent(
-			iron,
-			([x, y, z]) => {
-				const t = (x - shoulder) / BLADE;
-				const side = Math.min(1, Math.abs(z) / half);
-				const roll = 0.012 * (1 - gently(t / 0.08)) * side;
-				return [
-					x,
-					y + DISH * side ** 2 * (1 - 0.35 * t) + 0.012 * t ** 2 + roll,
-					z,
-				];
-			},
-			first,
-		);
+		if (blade !== "iron") {
+			const h = blade === "kuwa" ? 0.228 : 0.05;
+			post(shaft, [neck, rise(neck), 0], [shoulder, h, 0], [SHAFT, 0.041], {
+				bevel: 0,
+			});
+			const reach = blade === "kuwa" ? 0.13 : BLADE;
+			plate(
+				iron,
+				[
+					[shoulder - 0.035, h],
+					[shoulder, h + 0.028],
+					[shoulder + reach, 0.012],
+					[shoulder + reach - 0.004, 0],
+					[shoulder - 0.018, h - 0.008],
+				],
+				"z",
+				[-wide / 2, wide / 2],
+			);
+		} else {
+			// (Its socket goes over into the middle of the blade.)
+			swept(
+				iron,
+				line([
+					[neck, rise(neck), 0],
+					[shoulder, 0.05, 0],
+					[shoulder + 0.09, 0.012, 0],
+				]),
+				[
+					(t) => mix(SHAFT * 1.22, 0.008, gently((t - 0.45) / 0.55)),
+					(t) => SHAFT * mix(1.22, 1.1, t),
+				],
+				{ rows: 8, sides: 10, even: 1 },
+			);
+			const first = iron.position.length / 3;
+			const half = wide / 2;
+			const broad = (t: number) =>
+				wide *
+				(t < 0.1
+					? mix(0.86, 1, gently(t / 0.1))
+					: Math.sqrt(
+							Math.max(0.004, 1 - Math.max(0, (t - 0.42) / 0.58) ** 2.4),
+						));
+			swept(
+				iron,
+				line([
+					[shoulder, 0.003, 0],
+					[tip, 0.003, 0],
+				]),
+				[0.006, broad],
+				{ rows: 13, sides: 10, even: 1 },
+			);
+			// (Hollow from side to side, and its point a little up; at the shoulders its edge is rolled over to tread on.)
+			bent(
+				iron,
+				([x, y, z]) => {
+					const t = (x - shoulder) / BLADE;
+					const side = Math.min(1, Math.abs(z) / half);
+					const roll = 0.012 * (1 - gently(t / 0.08)) * side;
+					return [
+						x,
+						y + DISH * side ** 2 * (1 - 0.35 * t) + 0.012 * t ** 2 + roll,
+						z,
+					];
+				},
+				first,
+			);
+		}
 		/** Where the lower hand has it: a little beyond the middle, as its blade is heavy. */
 		const low = 0.02;
 		const load = solid();
@@ -130,7 +163,11 @@ export const shovel = thing({
 		return {
 			parts: [
 				{ name: "shaft", stuff: wood, shape: meshOf(shaft) },
-				{ name: "blade", stuff: "iron", shape: meshOf(iron) },
+				{
+					name: "blade",
+					stuff: blade === "iron" ? "iron" : wood,
+					shape: meshOf(iron),
+				},
 			],
 			grips: {
 				both: {
@@ -146,7 +183,9 @@ export const shovel = thing({
 					},
 				},
 			},
-			uses: { dig: { at: [-tip, 0.018, 0] } },
+			uses: {
+				dig: { at: [blade === "kuwa" ? -shoulder - 0.13 : -tip, 0.018, 0] },
+			},
 			seconds: [
 				{
 					name: "earth",

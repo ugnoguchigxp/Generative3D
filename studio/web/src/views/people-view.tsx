@@ -50,25 +50,29 @@ function Biography({ person }: { person: Profile }) {
 
 const normalize = (value: string) =>
 	value
-		.normalize("NFKC")
+		.normalize("NFKD")
+		// Allow "Cezanne" while preserving Japanese voicing marks.
+		.replace(/[\u0300-\u036f]/g, "")
+		.normalize("NFC")
 		.toLowerCase()
-		.replace(/[\s・.-]/g, "")
+		.replace(/[\s・=.-]/g, "")
 		.replaceAll("ルネッサンス", "ルネサンス");
 async function directory({ signal }: { signal: AbortSignal }) {
 	const response = await fetch("/assets/profiles.json", { signal });
 	if (!response.ok) throw Error("人物台帳を読み込めませんでした。");
 	const profiles: Profile[] = await response.json();
-	return profiles.map((person) => ({
-		person,
-		text: [
-			...person.names,
-			person.line,
-			person.profile ?? "",
-			...(person.outfits ?? []).map((o) => o.label),
-		]
-			.map(normalize)
-			.join("\n"),
-	}));
+	return profiles.map((person) => {
+		const names = person.names.map(normalize);
+		const keywords = (person.keywords ?? []).map(normalize);
+		const text = [
+			...names,
+			...keywords,
+			normalize(person.line),
+			normalize(person.profile ?? ""),
+			...(person.outfits ?? []).map((o) => normalize(o.label)),
+		].join("\n");
+		return { person, names, keywords, text };
+	});
 }
 
 function Directory({
@@ -80,7 +84,18 @@ function Directory({
 	const [selected, select] = useState<Profile>();
 	const [limit, setLimit] = useState(40);
 	const term = normalize(query);
-	const found = entries.filter(({ text }) => text.includes(term));
+	const words = query.trim().split(/\s+/).map(normalize);
+	// Keep matches in biographies, but show the person bearing the name first.
+	const rank = ({ names, keywords }: (typeof entries)[number]) => {
+		if (names.includes(term)) return 0;
+		if (names.some((name) => name.includes(term))) return 1;
+		return keywords.includes(term) ? 2 : 3;
+	};
+	const found = term
+		? entries
+				.filter(({ text }) => words.every((word) => text.includes(word)))
+				.sort((a, b) => rank(a) - rank(b))
+		: entries;
 	const person = selected ?? found[0]?.person;
 	const list = useRef<HTMLDivElement>(null);
 	return (

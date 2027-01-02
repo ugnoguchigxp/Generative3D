@@ -54,6 +54,7 @@ export type Staged = Making & {
 	away?: true;
 	hand?: "one";
 	wears?: Worn;
+	gild?: StuffName;
 	file?: HouseholdFile | ((asked?: Asked) => HouseholdFile);
 	stands?: true;
 	within?: StuffName;

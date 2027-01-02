@@ -15,6 +15,7 @@ import { choices, spare, traits } from "../scripts/write/people";
 import { misasked } from "../scripts/play/asked";
 import { beards } from "../src/people/choices";
 import { rowsOut } from "../scripts/write/mend";
+import { namedCostumes } from "../scripts/write/catalog";
 import { round } from "../scripts/write/round";
 import { canned } from "./canned";
 import { peachWork, registered, twoScenes, type Raw } from "./play.fixture";
@@ -196,6 +197,30 @@ test("the digest says where nobody can walk, and what nothing can be done to", (
 	expect(text).toContain("- stone (nothing): ");
 	expect(text).toContain("- giant-peach (pickUp, putDown, drift): ");
 	expect(text).toContain("- river-flow, from upstream to shallows: ");
+});
+
+test("a Japanese role title supplies a costume without picking a named person", async () => {
+	const pope = { label: "教皇", costume: "work.pope" };
+	for (const text of ["教皇", "教皇を出して", "ローマ教皇"])
+		expect(namedCostumes(text)).toEqual([pope]);
+	expect(namedCostumes("神父")).toEqual([
+		{ label: "神父", costume: "work.priest" },
+	]);
+	const person = {
+		id: "actor",
+		name: pope.label,
+		person: { seed: 10, costume: pope.costume },
+	};
+	const { ask, prompts } = canned(answered([{ op: "addCast", person }]));
+	const { written } = await round(
+		{ ...nothing, text: "教皇" },
+		registered,
+		ask,
+	);
+	expect(prompts[0]!.user).toContain(JSON.stringify([pope]));
+	expect(prompts[0]!.user).not.toContain("leo-xiv");
+	expect(prompts[0]!.user).not.toContain("pope-francis");
+	expect(written?.work.cast).toEqual([person]);
 });
 
 test("a work that passes is asked for once", async () => {

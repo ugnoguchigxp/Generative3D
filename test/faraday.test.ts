@@ -20,16 +20,13 @@ import {
 	CUTS,
 	DIPPED,
 	DRAWS,
-	FOLLOWS,
 	HEIGHTS,
 	KICK,
 	LEAP,
 	leapt,
 	LINGERS,
-	LINKS,
 	metAt,
 	NEEDLES,
-	OPENS,
 	passedAt,
 	PASSES,
 	PLUNGE,
@@ -159,7 +156,6 @@ test.each([
 	["circlepage", "runs", "runner-large"],
 	["circlerises", "turns", "wire-live"],
 	["needlering", "eight", "lap"],
-	["horsering", "", "horse"],
 	["coilneedle", "often", "bar"],
 	["tuggedline", "tugs", "line"],
 	["ringlines", "", "loop-1"],
@@ -167,7 +163,6 @@ test.each([
 	["wheelhouse", "", "magnet"],
 	["linestosigns", "goes-out", "wave-0"],
 	["unseenlines", "swells", "line-4"],
-	["followmagnet", "", "magnet"],
 	["fantrain", "", "train"],
 ] as const)(
 	"%s %s goes on for as long as anybody looks",
@@ -205,9 +200,6 @@ test("with the current down and the north of the magnet up, all goes round with 
 	};
 	expect(playedAt(runner, 2).turn).toBeGreaterThan(playedAt(runner, 1).turn);
 	expect(playedAt(large, 6).turn).toBeGreaterThan(playedAt(large, 5).turn);
-	expect(
-		playedAt(asPlays(faraday.horsering.plays)[""].horse!, 2).spin,
-	).toBeGreaterThan(0);
 	// The red end of the magnet, that is its north, is up where the wire goes.
 	const parts = await partsOf("circlerises");
 	const { node, min, max } = parts.get("stands")!;
@@ -809,21 +801,6 @@ test("the needle of the tube leans as somebody plunges the magnet into that, and
 	expect(rim.max.x - rim.min.x).toBeGreaterThan(thick * 1.2);
 });
 
-test("the magnet over the plate goes after it, the same way and more slowly", () => {
-	const plays = asPlays(faraday.followmagnet.plays)[""];
-	const spin = (part: string, t: number) => playedAt(plays[part]!, t).spin;
-	expect(spin("plate", FOLLOWS.plate)).toBe(spin("plate", 0));
-	expect(spin("magnet", FOLLOWS.magnet)).toBe(spin("magnet", 0));
-	expect(FOLLOWS.magnet).toBeGreaterThan(FOLLOWS.plate);
-	for (const t of [5, 20, 60]) {
-		const [plate, magnet] = ["plate", "magnet"].map(
-			(it) => spin(it, t + 1) - spin(it, t),
-		) as [number, number];
-		expect(magnet).toBeGreaterThan(0);
-		expect(plate).toBeGreaterThan(magnet);
-	}
-});
-
 test("the waves go out before the telephone comes, and it is lit after that; all three needles lean at once", () => {
 	const plays = asPlays(faraday.linestosigns.plays)["goes-out"];
 	expect(playedAt(plays["wave-0"]!, WAVES.from + 0.05).seen).toBe(true);
@@ -851,39 +828,4 @@ test("a spark comes only while the bottle is turned", () => {
 		expect(spins("bottle", at)).toBeGreaterThan(spins("wheel", at));
 		expect(spins("wheel", at)).toBeGreaterThan(0);
 	}
-});
-
-test("a ring of iron opens out to the bar that the lines swell from, and one place of the plate is the wire that cuts them", async () => {
-	const { ring, disc } = asPlays(faraday.madeplain.plays);
-	const [parts, lines] = [
-		await partsOf("madeplain"),
-		await partsOf("unseenlines"),
-	];
-	const { swells, cuts } = asPlays(faraday.unseenlines.plays);
-	const bar = (t: number) => {
-		const all = Array.from({ length: LINKS }, (_, k) => {
-			const { x, y } = middle(parts.get(`link-${k}`)!);
-			const { to } = playedAt(ring[`link-${k}`]!, t);
-			return new Vector3(x + to[0], y + to[1], 0);
-		});
-		return { first: all[0]!, last: all.at(-1)!, all };
-	};
-	// Its two ends touch at first, and all of it is as far from its middle.
-	const closed = bar(0);
-	expect(closed.first.distanceTo(closed.last)).toBeLessThan(0.16);
-	const hub = new Vector3(0, 0.84 + OPENS.up, 0);
-	for (const it of closed.all)
-		expect(it.distanceTo(hub)).toBeCloseTo(OPENS.ring, 2);
-	// In the end it lies as the iron of the other board does, no longer and no shorter.
-	const { min, max } = lines.get("iron")!;
-	const open = bar(OPENS.till);
-	const half = (parts.get("link-0")!.max.x - parts.get("link-0")!.min.x) / 2;
-	expect(open.first.x - half).toBeCloseTo(min.x, 1);
-	expect(open.last.x + half).toBeCloseTo(max.x, 1);
-	for (const it of open.all) expect(it.y).toBeCloseTo((min.y + max.y) / 2, 2);
-	// The wire is where the next picture has it, and so is what is left of the plate.
-	expect(playedAt(ring.rod!, 9).to).toEqual(playedAt(swells.rod!, 0).to);
-	expect(playedAt(disc.rod!, 9).to).toEqual(playedAt(cuts.rod!, 0).to);
-	expect(playedAt(disc.rod!, 9).seen).toBe(true);
-	expect(playedAt(disc.plate!, 9).seen).toBe(false);
 });

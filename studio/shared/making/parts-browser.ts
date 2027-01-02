@@ -1,9 +1,21 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { repositoryRoot } from "../root";
 
 export const partsPreview =
 	"verification-reports/parts-browser-2026-12-31/index.html";
+
+export function stageFiles(root: string) {
+	return new Set(
+		new Bun.Glob("src/props/modelled/assets/*.glb").scanSync(root),
+	);
+}
+
+export function partNote(root: string, path: string) {
+	if (!/^catalog\/(?:[\w-]+\/)+[\w-]+\.md$/.test(path)) return "";
+	const file = join(root, path);
+	return existsSync(file) ? readFileSync(file, "utf8") : "";
+}
 
 // Only the reviewed copy of the standalone preview can supply executable code.
 // Other reports and locally edited HTML must never run under the app's origin.

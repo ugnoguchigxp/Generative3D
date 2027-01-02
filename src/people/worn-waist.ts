@@ -23,7 +23,7 @@ const CLEAR = 0.004;
 /** What hangs beside them is not what a belt goes round. */
 const ARMS = /shoulder|arm|elbow|hand|thumb|index|middle|ring|pinky/;
 
-export function belts(_: Model, rig: Rig) {
+export function belts(_: Model, rig: Rig, slung = false) {
 	const bone = rig.names.indexOf("hips");
 	const arms = new Set(
 		rig.names.flatMap((name, i) => (ARMS.test(name) ? [i] : [])),
@@ -58,10 +58,12 @@ export function belts(_: Model, rig: Rig) {
 				// (Of what it has round its near end only the belt's own place counts.)
 				if (part[i]! < 0) thick = Math.max(thick, Math.abs(part[i + 1]!));
 			}
+		const way = slung ? new Vector3(0.12, -0.22, -0.97).normalize() : WAY;
 		const [near, off] = [
-			WAY.clone().negate(),
-			out.clone().addScaledVector(WAY, -out.dot(WAY)).normalize(),
+			way.clone().negate(),
+			out.clone().addScaledVector(way, -out.dot(way)).normalize(),
 		];
+		if (slung) middle.y -= 0.144;
 		const place = new Matrix4()
 			.makeBasis(near, off, near.clone().cross(off))
 			.setPosition(
@@ -69,7 +71,7 @@ export function belts(_: Model, rig: Rig) {
 					.clone()
 					.addScaledVector(out, far + thick + CLEAR)
 					// (All of it is twice as long as it goes to its far end.)
-					.addScaledVector(WAY, -2 * HELD * end),
+					.addScaledVector(way, -2 * HELD * end),
 			);
 		const many = flat.length / 3;
 		const laid = new Float32Array(flat.length);

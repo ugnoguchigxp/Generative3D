@@ -352,54 +352,8 @@ const throughTheHole = {
 	},
 } satisfies Record<string, Plays>;
 
-// --- the reed goes from right to left, and then round ---
-const ROW = 0.058;
-const TOP = 0.3225;
-const reed: Key[] = [
-	...[0, 1, 2].flatMap((row): Key[] => [
-		{ at: row, to: [0, 0, row * ROW] },
-		{ at: row + 0.8, to: [-0.36, 0, row * ROW] },
-		{ at: row + 0.9, to: [-0.18, 0.04, (row + 0.5) * ROW] },
-	]),
-	...sampled(3.2, 2.4, 16, (part) => {
-		const at = Math.PI / 2 + 2 * Math.PI * part;
-		return {
-			to: [
-				0.44 + 0.075 * Math.cos(at) - 0.62,
-				0,
-				-(-0.185 + 0.075 * Math.sin(at) - 0.038),
-			] as V,
-		};
-	}),
-	{ at: 5.9, to: [0.06, 0.05, 0.2] },
-];
-
 export const whichLight = {
 	...whichLightActed,
-	threelights: {
-		...moves,
-		label: "暗い壁の三つの光",
-		means:
-			"A dark wall with three round lights on it, one of which goes out; or with one that goes aside",
-		size: [3.2, 1.8, 0.02],
-		straight: 0,
-		...choices(
-			"threelights",
-			"the light on the right goes out, or the only one goes to the right",
-			{
-				"right-out": {
-					"light-2": {
-						keys: [{ at: 0 }, { at: 0.1, seen: false }, { at: 2, seen: true }],
-					},
-				},
-				goes: {
-					"light-0": hidden,
-					"light-1": goes(LAMPS[2]),
-					"light-2": hidden,
-				},
-			},
-		),
-	},
 	eyelines: {
 		...moves,
 		label: "目とつぼの間の線",
@@ -412,34 +366,6 @@ export const whichLight = {
 			"lines go out to the pot, the pot goes farther away, lines come in, both ways in turn, those that go out are given up, or only their heads turn round",
 			looking,
 		),
-	},
-	copydesk: {
-		...moves,
-		label: "本を写す机",
-		means:
-			"A low table with an open book and a sheet; a reed writes the lines and the circle once more",
-		size: [1.9, 0.63, 0.92],
-		straight: 1.5,
-		plays: {
-			"": {
-				pen: { keys: reed },
-				...Object.fromEntries(
-					[0, 1, 2].map((row) => [
-						`row-${row}`,
-						{
-							about: [0.62, TOP, -0.038 + row * ROW] as V,
-							keys: [
-								{ at: row, size: [0, 1, 1] as V },
-								{ at: row + 0.8, size: 1 },
-							],
-						},
-					]),
-				),
-				...Object.fromEntries(
-					[0, 1, 2, 3].map((arc) => [`arc-${arc}`, from(3.8 + arc * 0.6)]),
-				),
-			},
-		},
 	},
 	windowleft: {
 		...moves,

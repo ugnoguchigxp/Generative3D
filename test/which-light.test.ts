@@ -133,12 +133,10 @@ test("the wall is bright all over, or in bands, or has round lights", () => {
 
 test("the lamp that is carried and its light stay on one line with the hole", () => {
 	const { carried } = asPlays(whichLight.doorlamps.plays);
-	const { goes } = asPlays(whichLight.threelights.plays);
 	for (const t of [0, 1, 2, 3.5]) {
 		const lamp = playedAt(carried["lamp-1"]!, t).to[0];
 		expect(playedAt(carried["flame-1"]!, t).to[0]).toBe(lamp);
 		expect(playedAt(carried["dot-1"]!, t).to[0]).toBeCloseTo(-lamp, 6);
-		expect(playedAt(goes["light-1"]!, t).to[0]).toBeCloseTo(-lamp, 6);
 	}
 	expect(playedAt(carried["lamp-1"]!, 3).to[0]).toBeLessThan(0);
 });

@@ -186,6 +186,7 @@ export const tacks = [
 	"girdle",
 	"blinders",
 	"saddle",
+	"wagura",
 ] as const;
 
 const dial = (means: string) => ({ means, usual: 0, least: -1, most: 1 });
@@ -252,7 +253,7 @@ export const horseValues = {
 	feather: dial("how much more hair it has about its feet"),
 	tack: {
 		means:
-			"what it has on: a halter of leather, a bridle with reins, a halter with a broad girdle, that with large blinders beside the eyes that let it see only what is before it, or a saddle and a bridle",
+			"what it has on: a halter of leather, a bridle with reins, a halter with a broad girdle, that with large blinders beside the eyes that let it see only what is before it, a saddle and a bridle, or a Japanese saddle with high bows, breast straps and stirrups",
 		usual: "none",
 		of: tacks,
 	},

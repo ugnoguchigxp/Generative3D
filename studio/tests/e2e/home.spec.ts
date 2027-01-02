@@ -91,6 +91,58 @@ test("parts open from home, support search and survive a reload", async ({
 	).toBeVisible();
 });
 
+test("parts in a town are searchable by what they are", async ({ page }) => {
+	await page.goto("/parts");
+	const parts = page.frameLocator('iframe[title="部品の一覧と検索"]');
+	const query = parts.getByRole("searchbox", { name: "部品を検索" });
+	await query.fill("草履");
+	const filters = parts.getByRole("complementary", { name: "絞り込み" });
+	if (!(await filters.count())) {
+		await expect(parts.locator("li:visible")).toContainText([
+			"garden/assets/sandals.glb",
+		]);
+		return;
+	}
+	const cards = parts.locator("#cards");
+	await expect(cards).toContainText("parts/garden/sandals");
+	const buildings = filters.getByRole("button", { name: /^建物/ });
+	await buildings.click();
+	await expect(cards).not.toContainText("parts/garden/sandals");
+	await query.clear();
+	const ids = cards.locator(".lineid");
+	await expect(ids).toHaveCount(42);
+	for (const id of await ids.allTextContents())
+		expect(id).toMatch(
+			/^algorithms\/(?:(?:house|norse-house|castle|landmark)#.+|japanese-house|station)$/,
+		);
+	await pictured(page, "studio-parts-buildings");
+	await query.fill("カフェの椅子");
+	await expect(cards).toContainText("一致する部品がありません");
+	await query.fill("木組みの家");
+	await expect(cards).toContainText("algorithms/house#timber");
+	await query.fill("姫路城");
+	await expect(cards).toContainText("algorithms/landmark#himeji");
+	await buildings.click();
+	for (const [term, category, id] of [
+		["街灯", /^屋外設備・石碑/, "things/lamppost"],
+		["柱", /^建築部材・内装/, "things/pillar"],
+		["字を彫る石", /^屋外設備・石碑/, "things/stele"],
+		["跳ね橋", /^街並み・橋/, "algorithms/bridge#dutch"],
+	] as const) {
+		await query.fill(term);
+		await filters.getByRole("button", { name: category }).click();
+		await expect(cards).toContainText(id);
+		await expect(cards).not.toContainText("algorithms/house#");
+	}
+	await filters.getByRole("button", { name: /^街並み・橋/ }).click();
+	await query.fill("建物 レタス");
+	await expect(cards).toContainText("一致する部品がありません");
+	await query.fill("レタス");
+	await filters.getByRole("button", { name: /^動物・植物/ }).click();
+	await expect(cards).toContainText("parts/ringtown/lettuce");
+	await expect(cards).toContainText("models/ringtown/lettuce");
+});
+
 test("the explanation handles a question, its model and the two layouts", async ({
 	page,
 }) => {
@@ -157,6 +209,58 @@ test("a profile includes the pictured person, dates and sources", async ({
 	await expect(
 		page.getByRole("heading", { name: "Generative3D" }),
 	).toBeVisible();
+});
+
+test("finds nine painters by name, studio clothes and portrait details", async ({
+	page,
+}) => {
+	await page.goto("/people");
+	const search = page.getByRole("searchbox");
+	await expect(search).toBeVisible({ timeout: 15000 });
+	await search.fill("印象派の画家");
+	const entries = page.locator(".people-list button");
+	const painters = [
+		"ゴッホ",
+		"モネ",
+		"マネ",
+		"モリゾ",
+		"カサット",
+		"ルノワール",
+		"ドガ",
+		"ピサロ",
+		"セザンヌ",
+	];
+	await expect(entries).toHaveCount(painters.length);
+	for (const name of painters)
+		await expect(
+			entries.locator("strong").filter({ hasText: name }),
+		).toHaveCount(1);
+	const heading = page.getByRole("article").getByRole("heading", { level: 2 });
+	const outfits = page.getByRole("combobox", { name: "衣装" });
+	for (const name of painters) {
+		await search.fill(name);
+		await expect(heading).toContainText(name);
+		await expect(outfits.locator("option")).toHaveCount(4);
+	}
+	for (const [term, name] of [
+		["ひまわり 麦わら帽子", "ゴッホ"],
+		["印象派 ベレー帽", "モネ"],
+		["シルクハット 草上の昼食", "マネ"],
+		["印象派 スミレ", "モリゾ"],
+		["印象派 白ひげ", "ピサロ"],
+		["後期印象派 黒ひげ", "セザンヌ"],
+	] as const) {
+		await search.fill(term);
+		await expect(entries).toHaveCount(1);
+		await expect(heading).toContainText(name);
+	}
+	await search.fill("印象派のアトリエの仕事着");
+	await expect(entries).toHaveCount(painters.length);
+	await entries.filter({ hasText: "クロード・モネ" }).click();
+	await outfits.selectOption({ index: 2 });
+	await expect(outfits).toHaveValue(/アトリエ/);
+	await expect(heading).toHaveText("クロード・モネ");
+	await expect(page.getByRole("article").locator("canvas")).toBeVisible();
 });
 
 test("compares faces on the same model and pauses a motion clip", async ({

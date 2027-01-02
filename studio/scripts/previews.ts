@@ -9,6 +9,7 @@ import {
 	courtPeople,
 	askFor,
 	everybody,
+	inWords,
 } from "../shared/making/build";
 import type { Profile } from "../shared/schemas/profiles";
 import { repositoryRoot } from "../shared/root";
@@ -61,12 +62,23 @@ export async function buildPreviews(outdir: string, inputs?: Set<string>) {
 	await buildScenePreviews(outdir);
 
 	const profiles: Profile[] = (await everybody())
-		.filter((person) => person.kind === "real")
+		// Named figures from literature and myth need a cited profile. Episode-only roles stay in the cast.
+		.filter(
+			(person) =>
+				person.kind === "real" ||
+				((person.kind === "fiction" || person.kind === "legend") &&
+					person.profile &&
+					person.sources?.length),
+		)
 		.map((person) => {
 			const { id, names, line, profile, sources, face, born, died } = person;
+			const { terms, hair, beard, clothes } = inWords(person);
 			return {
 				id,
 				names,
+				keywords: [...terms, hair, beard, clothes].filter(
+					(word): word is string => !!word,
+				),
 				line,
 				profile,
 				sources,

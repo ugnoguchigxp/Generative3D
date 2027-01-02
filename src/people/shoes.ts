@@ -108,8 +108,10 @@ export function shoemaker(model: Model, rig: Rig) {
 			const top = covered
 				? Math.min(full, (drawn.hem + 0.03) * lerp(1, foot.scale, 0.5))
 				: full;
-			if (kind.straps)
-				(kind.straps === "cords" ? thong : straps)(mesh, foot, socked);
+			if (kind.straps === "cords")
+				thong(mesh, foot, socked, kind.name === "waraji");
+			else if (kind.straps === "bands")
+				straps(mesh, foot, socked, kind.name === "wingedSandals");
 			else {
 				const room =
 					(shape.room ?? 0.007) +
@@ -188,7 +190,7 @@ export function shoemaker(model: Model, rig: Rig) {
 			mesh.piece(
 				"shoes",
 				shoeArt(
-					kind.name,
+					kind.name === "wingedSandals" ? "sandals" : kind.name,
 					wear.shoeColour,
 					trim,
 					kind.turned && shape.shaft ? wear.shoeTie : "",
@@ -196,7 +198,12 @@ export function shoemaker(model: Model, rig: Rig) {
 			),
 		];
 		if (!wraps.empty())
-			pieces.push(wraps.piece("wraps", wrapsArt(wear.wrapsColour)));
+			pieces.push(
+				wraps.piece(
+					"wraps",
+					wrapsArt(wear.wrapsColour, wear.wraps === "suneate"),
+				),
+			);
 		if (!long.empty())
 			pieces.push(
 				long.piece(

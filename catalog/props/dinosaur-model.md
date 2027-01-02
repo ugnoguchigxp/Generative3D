@@ -5,9 +5,8 @@
 - 使える所: JSON の台本
 - 別名: 恐竜、イグアノドン、草食恐竜、古生物、恐竜模型、生きた姿、dinosaur
 - 向く: イグアノドンの体つきや尾を横から見る場面。
-- 向かない: 骨格を見せる場面には `props/iguanodon`。歩く姿は作品用の `film/iguanodon/animal`。
+- 向かない: 骨格を見せる場面には `film/iguanodon/skeleton`。歩く姿は作品用の `film/iguanodon/animal`。
 - 置き方: `stages/room`（机を無し、幅12・奥行き10・高さ4 m）の `floor-middle`。
-- 近い物: `props/fossiltooth` は歯の化石を手元で見せられる。
 
 ```json
 { "format": 2, "title": "生きていた姿のイグアノドンの復元模型", "seed": 1,

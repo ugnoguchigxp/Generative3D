@@ -1,10 +1,14 @@
 /** Every world and role that may be asked for by name: "gaslight.inventor", or "gaslight" for anybody of that time. */
 import type { Outfit } from "./outfit";
 import { ancient } from "./worlds/ancient";
+import { asgard } from "./worlds/asgard";
 import { baroque } from "./worlds/baroque";
 import { future } from "./worlds/future";
 import { gaslight } from "./worlds/gaslight";
+import { greekMyth } from "./worlds/greek-myth";
 import { impressionism } from "./worlds/impressionism";
+import { japanPeriods } from "./worlds/japan-periods";
+import { jidaigeki } from "./worlds/jidaigeki";
 import { lands } from "./worlds/lands";
 import { medieval } from "./worlds/medieval";
 import { midcentury } from "./worlds/midcentury";
@@ -41,6 +45,10 @@ export const worlds: World[] = [
 	renaissance,
 	baroque,
 	impressionism,
+	japanPeriods,
+	greekMyth,
+	jidaigeki,
+	asgard,
 ];
 /** Every costume by its name, and every world by its own. */
 export const costumes: { name: string; label: string }[] = worlds.flatMap(

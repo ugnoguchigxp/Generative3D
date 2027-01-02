@@ -184,8 +184,8 @@ dress(settled({ seed: 13, costume: "medieval", wear: { topColour: "#4c658c" } })
 | `face`、`body` | つまみ81本と39本 |
 | `costume` | 衣装。世界と役（`ancient.teacher`）か、世界だけ（`ancient`） |
 | `kit`、`strong` | [チームの服](../../docs/players.md)と、左利き（`left`）。`wear` と `hair` に書いた値が `kit` より先に立つ |
-| `hair` | 髪38型、かぶり物43種、薄くなり方3通りと、長さ・量・分け目 |
-| `wear` | 上79種、上着43種、下37種、履物16種、柄24種とその大きさ・太さ・色、切り替え17種、胸の印7種、肩に掛ける布、腰に巻く物、かばん、手袋、靴下、眼鏡、耳飾り、首飾り、時計、帯、色、開けたボタン、まくった袖と裾、[仕立ての寸法](#北欧の服と靴)、脚絆 |
+| `hair` | 髪44型、かぶり物54種、薄くなり方3通りと、長さ・量・分け目 |
+| `wear` | 上101種、上着55種、下41種、履物17種、柄24種とその大きさ・太さ・色、切り替え17種、胸の印8種、肩に掛ける布、腰に巻く物、かばん、手袋、靴下、眼鏡、耳飾り、首飾り、時計、帯、色、開けたボタン、まくった袖と裾、[仕立ての寸法](#北欧の服と靴)、脚絆 |
 | `look` | 眉15種、ひげ16種（なしを含む）、髪19色、目6色、入れ墨、肌・眉・化粧などの数値。`tint`（0〜1）と `hue`（色相の角度。0 赤・120 緑・210 青）を書くと、現実には無い肌の色を重ねる。明るさは元の肌のまま。書かなければ付かない |
 | `times` | 体を何倍の大きさにするか（1〜4）。巨人用。シアターで演じる人だけに効き、作る画面と書き出す GLB は元の大きさのまま |
 | `mood`、`pose` | 表情8つの強さと、立ち姿10種 |
@@ -212,13 +212,17 @@ dress(settled({ seed: 13, costume: "medieval", wear: { topColour: "#4c658c" } })
 | `work` | 料理人、医師、駅員、工事の人、神父、教皇など、今の仕事 | 19 |
 | `occasion` | 結婚、喪服、卒業式、寝間着、雨の日、球技など | 12 |
 | `oldJapan` | 昔話の日本 | 9 |
+| `jidaigeki` | [戦国と江戸の時代劇](#戦国と江戸の時代劇)。剣客、旅人、町方、足軽、大将など | 14 |
+| `japanPeriods` | [日本の歴史衣装](#日本の歴史衣装)。弥生・飛鳥・平安・鎌倉・室町の13役と、人物12人の衣装24通り | 37 |
 | `taisho` | 明治・大正の日本 | 5 |
 | `ancient` | 古代の地中海と中東 | 8 |
+| `greekMyth` | [ギリシャ神話の神々](#ギリシャ神話の神々)16柱。アポロンとペルセポネは2着ずつ | 18 |
 | `threeKingdoms` | [後漢末・三国志](#三国志の衣装)の13人の衣装32通りと、文官、将軍、兵士、貴婦人、村人 | 37 |
 | `medieval` | 中世のヨーロッパとおとぎ話 | 13 |
 | `renaissance` | [イタリア・ルネサンス](#ルネサンスの衣装)の芸術家4人と、町の人、職人、徒弟、注文主 | 8 |
 | `baroque` | [バロックから帝政期](#バロックから帝政期の衣装)の6人の衣装10通りと、貴婦人、宮廷人、紳士、士官 | 14 |
 | `norse` | 千年ごろの北欧。アイスランド、グリーンランド、バイキングの船 | 3 |
+| `asgard` | [北欧神話](#北欧神話)。神々の礼装、旅装、戦乙女、巨人、鍛冶師、使者など | 13 |
 | `impressionism` | [印象派とその周辺の画家](#印象派の衣装)9人と、戸外制作、アトリエ、外出の服 | 12 |
 | `gaslight` | 19世紀末から1920年代 | 8 |
 | `western` | 西部劇の牧場の乗り手、保安官、町の住人 | 3 |
@@ -234,7 +238,76 @@ dress(settled({ seed: 13, costume: "medieval", wear: { topColour: "#4c658c" } })
 - その時代に無い物（眼鏡、腕時計、染めた髪など）は付かない。書けば付く。
 - 昔の日本、明治・大正、後漢末・三国志の衣装では、出自を省くと東アジア系の顔立ちになる。
 - 役は、服を決め打ちせず2〜4通りから番号で選ぶ。同じ役の人を並べても、写しにならない。
-- 三国志の演者には胴甲と兜がある。群衆用の鎧とかぶとは[歩兵の装備](#歩兵の装備)にある。
+- 日本の武者には大鎧と胴丸、三国志の演者には胴甲がある。群衆用の鎧とかぶとは[歩兵の装備](#歩兵の装備)にある。
+
+### 戦国と江戸の時代劇
+
+[衣装一覧と台本例](../../catalog/people/worlds/jidaigeki.md)から役を選んで `costume` に指定します。剣客は `jidaigeki.swordsman`、旅人と道連れは `jidaigeki.traveller` と `jidaigeki.companion`。戦記物で一人ずつ配役するときは `jidaigeki.ashigaru`、`jidaigeki.warrior`、`jidaigeki.commander` で陣笠、赤備え、陣羽織を選べます。武器は別に持たせます。
+
+「弥次さん」で[弥次郎兵衛](../../catalog/people/tochimenya-yajirobei.json)を引けます。顔と38歳という設定は創作です。台帳から引いた人を `yaji` とすると、`askFor(yaji)` で三度笠と道中着、`askFor(yaji, 38, "jidaigeki.innGuest")` で同じ顔と体格のまま浴衣に着替えます。
+
+笠だけを選ぶときは `hair.hat` に、縁が丸く下がる旅の三度笠なら `sandogasa`、足軽の陣笠なら `jingasa`、円錐形の菅笠なら `kasa` を指定します。
+
+足軽には江戸時代の[御貸具足](https://www.chiba-muse.or.jp/SONAN/kikaku/yoroi/okasip.htm)を参考にした衣装を使います。藍の小袖と籠手が `koteKosode`、袖なしの胴と草摺が `okashiDo`、臑当が `suneate` です。特定の合戦や軍勢の復元には、その時期の装備や合印を別途確かめてください。
+
+「木下藤吉郎」で[豊臣秀吉](../../catalog/people/toyotomi-hideyoshi.json)を引き、「衣装」で「木下藤吉郎・陣笠の足軽（23歳）」を選べます。`askFor(hideyoshi, 23)` が足軽姿、`askFor(hideyoshi)` が58歳の姿です。[木下藤吉郎という名乗り](https://www.museum.city.nagoya.jp/exhibition/owari_joyubi_news/hideyoshi_monjo/)は文書に残ります。若い顔と23歳という設定は創作です。若い姿だけひげやしわを変えるには、カードの `outfits` の該当する衣装に `"look": { "beard": "none", "foreheadLines": 0, "nasolabial": 0 }` を加えます。
+
+元の衣装を台帳に残したまま、[宮本武蔵](../../catalog/people/miyamoto-musashi.json)に襷掛けの稽古着を着せるなら、`settled({ ...askFor(musashi), costume: "jidaigeki.swordsman", wear: {} })` と書きます。`wear` に元の指定が残ると、衣装よりそちらが優先されます。
+
+### 日本の歴史衣装
+
+「著名人プロフィール」で名前を検索し、人物の「衣装」で着替えます。「北條政子」でも「北条政子」でも同じ人物です。諏訪頼重は[北条時行を支えた諏訪頼重](https://www.city.suwa.lg.jp/uploaded/attachment/44902.pdf#page=8)です。12人の顔は想像で作り、衣装を替えても顔と体格を引き継ぎます。
+
+| 人物 | 標準の衣装 | 着替え |
+| --- | --- | --- |
+| 聖徳太子 | 飛鳥の袍と冠 `shotoku` | — |
+| 紫式部 | 十二単 `murasaki` | 袿 `murasakiUchiki` |
+| 清少納言 | 深緑の唐衣と朱の袿の十二単 `shonagon` | 山吹色の袿 `shonagonUchiki` |
+| 光源氏 | 白い直衣 `genji` | 束帯 `genjiSokutai`、狩衣 `genjiKariginu` |
+| 安倍晴明 | 白い狩衣 `seimei` | 観星用の紺の狩衣 `seimeiNight` |
+| 源頼朝 | 束帯と冠 `yoritomo` | 大鎧 `yoritomoBattle` |
+| 源義経 | 大鎧 `yoshitsuneBattle` | 直垂 `yoshitsune` |
+| 北条政子 | 尼頭巾と袿 `masako` | 頭巾を外した袿姿 `masakoUchiki` |
+| 足利尊氏 | 直垂 `takauji` | 大鎧 `takaujiBattle` |
+| 諏訪頼重 | 浄衣 `yorishige` | 胴丸 `yorishigeBattle` |
+| 足利直義 | 直垂 `tadayoshi` | 胴丸 `tadayoshiBattle` |
+| 高師直 | 胴丸 `moronaoBattle` | 直垂 `moronao` |
+
+表の名前に `japanPeriods.` を付けます。台帳の安倍晴明を `seimei` とすると、`askFor(seimei)` が白、`askFor(seimei, 65, "japanPeriods.seimeiNight")` が紺です。ほかの演者にも `settled({ seed: 11, costume: "japanPeriods.seimei" })` で着せられます。`japanPeriods` だけなら、弥生の村人や鎌倉武士など13役から選びます。時代をそろえるには[衣装一覧と台本例](../../catalog/people/worlds/japan-periods.md)の役名まで指定します。
+
+光源氏は紫式部『源氏物語』の登場人物として登録しています。台帳では「光る君」でも検索できます。24歳の同じ顔で、`askFor(genji)` なら直衣、`askFor(genji, 24, "japanPeriods.genjiSokutai")` なら束帯です。
+
+平安貴族の男性装束には、[直衣](https://www.iz2.or.jp/fukushoku/f_disp.php?page_no=0000034) `heianNoshi`、[束帯](https://www.iz2.or.jp/fukushoku/f_disp.php?page_no=0000026) `heianNoble`、[狩衣](https://www.iz2.or.jp/fukushoku/f_disp.php?page_no=0000043) `heianKariginu` があります。直衣は立烏帽子と指貫に合わせ、袖と裾に下の衣の色を出しました。束帯は冠と石帯に裾の広い表袴を合わせます。女性の演者に男装させる場合は `settled({ seed: 58, sex: -1, age: 24, costume: "japanPeriods.heianNoshi" })` のように指定します。
+
+[吉野ヶ里の弥生の衣服](https://www.yoshinogari.jp/introduction/qa/)や風俗博物館の[女房装束](https://www.iz2.or.jp/fukushoku/f_disp.php?page_no=30)、[直垂](https://www.iz2.or.jp/fukushoku/f_disp.php?page_no=0000078)、[素襖](https://www.iz2.or.jp/fukushoku/f_disp.php?page_no=0000090)、[大鎧](https://costume.iz2.or.jp/costume/528.html)、[胴丸](https://costume.iz2.or.jp/costume/534.html)を参考にした舞台衣装です。冠や烏帽子、兜は立体で、勾玉と管玉、重ねの色、威の紐は布や鎧の表面に描いています。晴明の五芒星と北斗七星は演出用の模様です。
+
+### ギリシャ神話の神々
+
+「著名人プロフィール」または `bun scripts/cast.ts text "ギリシャ神話"` で16柱を探せます。人物の名前や別名で引くときは `bun scripts/cast.ts find "アテーナー" "アスクレピオス"` を使います。紹介と出典は人物ごとの登録にあります。姿は舞台用の創作で、年齢は見た目の目安です。
+
+[アポロン](../../catalog/people/apollo.json)は `askFor(apollo)` で金の鎧、`askFor(apollo, 24, "greekMyth.apolloLyrist")` で竪琴の奏者の長衣です。顔と月桂冠は共通です。胸の竪琴は飾りです。両手で支える[竪琴](../../catalog/props/lyre.md)は `lyre` で指定します。
+
+[ペルセポネ](../../catalog/people/persephone.json)の登録を `persephone` とすると、`askFor(persephone)` で地上の花衣、`askFor(persephone, undefined, "greekMyth.persephoneQueen")` で冥界の王衣です。顔、体形、巻き毛は同じまま、花冠が柘榴石の冠に、若草色の花衣が紫の外套とザクロの模様の長衣に替わります。
+
+[ポセイドン](../../catalog/people/poseidon.json)を「三叉の冠」、アテナを「フクロウの胸飾り」、アレスを「青銅胸甲」、ヘルメスを「翼のサンダル」で引けます。[衣装18通りの一覧](../../catalog/people/worlds/greek-myth.md)に髪型と装飾をまとめました。金の葉、真珠、色石の組み合わせは[メトロポリタン美術館のヘレニズム期の装身具](https://www.metmuseum.org/essays/hellenistic-jewelry)を参考にしています。
+
+| 配役 | 冠・兜と胸甲 | 肩と腰の作り |
+| --- | --- | --- |
+| ポセイドン | `tridentCrown` と `tideCuirass`。三叉の飾りと金の鱗 | `cloak` に波頭の肩当て。腰に18枚の垂れ |
+| アテナ | `atticHelmet` と `aegis`。フクロウの周りに青緑の鱗 | `cape` に青と金の肩当て。腰に22枚の垂れ |
+| アレス | `chalcidianHelmet` と `warCuirass`。胸と腹を打ち出し、二本の槍を交差させた胸飾り | `cloak` に赤銅色の肩当て。腰に16枚の垂れ |
+
+別の演者に着せるときは `hair.hat`、`wear.over`、`wear.shoulders` に上表の値を指定します。この3着の胸甲に `cloak` か `cape` を合わせると三段の肩当ても付きます。三叉の矛や蛇杖などを手に持つ場合は小道具を別に用意します。
+
+| 配役 | 別の演者にも使える装備 | 形を決めた資料 |
+| --- | --- | --- |
+| アテナ | `hair.hat: "atticHelmet"` | [アテナ・ニケ神殿の頭部像](https://www.theacropolismuseum.gr/en/athena-nike-temple-east-pediment-head-athena)に見られる跳ね上げた頬当てと、[アテネの銀貨](https://www.getty.edu/art/collection/object/109KKJ)のオリーブの葉と扇形の文様を組み合わせたアッティカ式 |
+| アレス | `hair.hat: "chalcidianHelmet"` | [クリーブランド美術館のカルキス式兜](https://www.clevelandart.org/art/2023.106)に沿った弓形の目の開口、鼻当て、顎に沿う頬当て。耳と口元が見える |
+| アポロン | `wear.over: "lyreCuirass"` | [紀元前4世紀の南イタリアの青銅胸甲](https://www.metmuseum.org/art/collection/search/256134)の胸と背の起伏を参考にし、[デルポイの白地杯](https://delphi.culture.gr/the-hymns-to-apollo-and-the-white-kylix/)の七弦の竪琴を胸飾りにした |
+
+神ごとの兜の選択、赤い馬毛の形と色、アポロンの金仕上げと腰の革の垂れは舞台用に決めました。顔の大半を覆う[コリント式兜](https://www.metmuseum.org/art/collection/search/256133)は、二人の目や口の動きを見せたい今回の配役から外しています。
+
+別の演者に着せる場合は[衣装の一覧と台本例](../../catalog/people/worlds/greek-myth.md)から選びます。例えば `settled({ seed: 8, costume: "greekMyth.athena" })` で兜とアイギスを着けます。ヘルメスの翼の旅帽は `hair.hat` の `wingedPetasos`、翼のサンダルは `wear.shoes` の `wingedSandals` で別々にも選べます。手に持つ杖や武器は[16柱の持ち物と指定値](../../spec/.todo/greek-myth-assets-2027-01-02.md#実装済みの手持ち小道具)から選び、台本の `props` に指定します。
 
 ### 三国志の衣装
 
@@ -343,7 +416,9 @@ settled({ seed: 23, costume: "threeKingdoms.zhaoYunBattle" }); // 銀の魚鱗�
 
 ### 印象派の衣装
 
-「著名人プロフィール」で「印象派のアトリエの仕事着」を検索すると、9人が並びます。人物を選び、「衣装」で下表の標準姿と、戸外制作 `impressionism.pleinAir`、アトリエ `impressionism.atelier`、外出 `impressionism.salon` を切り替えられます。着替えても顔、体格、髪型、ひげは共通です。
+「著名人プロフィール」で「印象派の画家」を検索すると、次の9人が並びます。「印象派」では、紹介文で印象派に触れているほかの人物も後に続きます。人物を選び、「衣装」で下表の標準姿と、戸外制作 `impressionism.pleinAir`、アトリエ `impressionism.atelier`、外出 `impressionism.salon` を切り替えられます。着替えても顔、体格、髪型、ひげは共通です。
+
+検索語を空白で区切ると、すべての語に当てはまる人に絞れます。たとえば「印象派 麦わら帽子」でゴッホ、「睡蓮 ベレー帽」でモネ、「草上の昼食 シルクハット」でマネが見つかります。帽子やひげは標準姿の特徴を使います。着替えは「印象派のアトリエの仕事着」などの衣装名で探せます。「ポスト印象派」と「後期印象派」はゴッホとセザンヌに当たります。
 
 | 人物と台帳での年齢 | `costume` | 標準の衣装と髪 |
 | --- | --- | --- |
@@ -386,6 +461,21 @@ settled({ seed: 23, costume: "threeKingdoms.zhaoYunBattle" }); // 銀の魚鱗�
 
 腰の装備は衣装と一緒に動きます。独立した舞台小道具には [`pistol` の `like: "single-action-army"`](../../catalog/props/pistol.md) を使います。見本は `bun scripts/people/look.ts world-western` で描けます。
 
+### 北欧神話
+
+[衣装一覧と台本例](../../catalog/people/worlds/asgard.md)から衣装だけを選べます。人物台帳では `bun scripts/cast.ts find "オーディン" "フリッグ" "ブリュンヒルド"` で名前を引けます。神話上の人物の顔、年齢、体格と衣装の配色は舞台用の創作です。
+
+| 配役 | 台帳の人物 ID | 衣装を替えるときの指定 |
+| --- | --- | --- |
+| オーディン | `odin` | 旅は `asgard.wanderer`、高座では `asgard.highSeat`、戦いでは `asgard.warLord` |
+| 『花嫁トール』の5人 | `thor`、`loki`、`freyja`、`heimdall`、`thrym` | トールとヘイムダルは `asgard.warrior`、ロキは `asgard.runner`、フレイヤは `asgard.queen`、スリュムは `asgard.jotun`。指定を省くと従来の姿 |
+| 運命の三女神 | `urdr`、`verdandi`、`skuld` | 3人とも `asgard.norn`。スクルドは `asgard.valkyrie` で戦乙女に |
+| 英雄伝説 | `brynhild`、`sigurd`、`gudrun` | ブリュンヒルドは `asgard.valkyrie` と `asgard.queen`、シグルズは `asgard.warrior` と `asgard.court`、グズルーンは `asgard.queen` |
+
+登録したオーディンを `odin` とすると、`settled(askFor(odin, undefined, "asgard.warLord"))` で同じ顔に兜と鎖帷子を合わせられます。泉に片目を預ける前の場面は `wear.glasses` を `none` にします。台帳の旅装は右肩で留めた `pinnedCloak` です。腕や上衣の裾が外套から出る姿勢には、前が開く `wear.shoulders: "cloak"` が向きます。
+
+テュールは右手を失う前の姿です。ヘルの明暗は長衣の左右で表現しました。巨人や小人は人型の体格の範囲で作ってあるので、場面ごとに必要な身長差を決めてください。
+
 ### 北欧の服と靴
 
 `costume: "norse.farmer"`（農場の人）、`norse.sailor`（船乗り。男だけ）、`norse.chief`（首長の家の人）で、千年ごろの服がそろいます。形は、次の値で変えます。値は `wear` に書きます。
@@ -398,7 +488,7 @@ settled({ seed: 23, costume: "threeKingdoms.zhaoYunBattle" }); // 銀の魚鱗�
 | `shoeHigh`（0〜1） | 履き口の高さ。0.3 までは甲の低い靴、その上は足首を覆う筒 | `turnshoes` |
 | `shoeToe`（0〜1） | つま先。0 で丸く、1 でとがる | 同じ |
 | `shoeTie` | 留め方。`none`、`toggles`（革の留め玉）、`thong`（革ひも） | 同じ |
-| `wraps`、`wrapsColour` | 脚絆。`none`、`wound`（巻く）と、その色 | どのズボンとも |
+| `wraps`、`wrapsColour` | `none`、`wound`（巻き脚絆）、`suneate`（篠臑当）、`shinGuards`（捕手用）とその色 | 脚絆と篠臑当は長靴と裸足では付かない |
 | `wrapsHigh`、`wrapsWide`（0〜1） | 巻く高さ（すねの半ばから膝下）と、布の幅 | 同じ |
 | `belt` | 革帯。`knife` は小刀と小袋を下げる。`none` で帯なしの上衣 | `norseTunic` |
 | `shoulders: "pinnedCloak"` | 右肩をブローチで留め、右腕を空ける外とう | どの服とも |

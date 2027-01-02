@@ -250,7 +250,7 @@ export type PropDrawn = {
 	 * many metres below a chin its hem hangs before them. `alike`: it has no wrong side. `nose`: where in it the end of
 	 * the nose is that it is on, from its middle.
 	 */
-	wears?: { on: Worn; low?: number; alike?: true; nose?: V };
+	wears?: { on: Worn; slung?: true; low?: number; alike?: true; nose?: V };
 	/** There if something is written on it by hand: has so much of that be there, 0 to 1, as if it were just being written. */
 	writes?(much: number): void;
 	/** How large it is for the light round it, from its middle, when it stands open so far. */

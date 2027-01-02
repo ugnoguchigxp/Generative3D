@@ -45,6 +45,15 @@ const station = {
 	},
 };
 const parts = {
+	drive: {
+		role: "lesson",
+		title: "4輪ラジコンの走行",
+		words:
+			"4輪ラジコン 四輪ラジコン ラジコンカー 左折 右折 直進 操舵 床の摩擦係数",
+		example: "4輪ラジコンを左折させて",
+		condition:
+			"前輪操舵と摩擦係数2通りの走行記録の比較。実機性能の推定は対象外。",
+	},
 	sky: {
 		role: "lesson",
 		title: "地軸と季節",

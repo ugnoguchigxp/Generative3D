@@ -113,13 +113,38 @@ export function inWords(it: OnFile) {
 				: undefined;
 		},
 	);
+	const greek = asked.costume?.startsWith("greekMyth.");
 	const garment = (part: "top" | "over" | "bottom") => {
 		const what = label(closet[part], wear[part]);
+		// The dye covers only the ground of an embroidered robe or a chased plate.
+		if (greek || wear[part] === "lyreCuirass" || wear[part] === "warCuirass")
+			return what;
 		return what && (colour(wear[`${part}Colour`]) ?? "") + what;
 	};
 	const dye = hairs[look?.hair as keyof typeof hairs]?.[0];
 	const eyes = glasses && `眼鏡（${glasses}）`;
+	// The bare crown under a chonmage is shaved for the hairstyle.
+	const hairline = hair.kind === "chonmage" ? "月代" : bare[hair.bald ?? ""];
+	const period = asked.costume?.startsWith("jidaigeki.");
+	// Search terms for the group of outfits, separate from the biography.
+	const terms = asked.costume?.startsWith("impressionism.")
+		? ["印象派", "印象主義", "Impressionism"]
+		: [];
+	if (greek) terms.push("ギリシャ神話", "ギリシア神話", "Greek mythology");
+	// The actors from Thor's wedding still wear their original costume by default.
+	if (
+		asked.costume?.startsWith("asgard.") ||
+		it.card?.outfits?.some(({ costume }) => costume.startsWith("asgard."))
+	)
+		terms.push("北欧神話", "エッダ", "Norse mythology", "Asgard");
+	if (period) terms.push("時代劇");
+	if (it.profile?.includes("ポスト印象派"))
+		terms.push("後期印象派", "Post-Impressionism");
+	if (look?.hair === "copper" && look.beard === "full")
+		terms.push("赤ひげ", "赤髭");
 	return {
+		terms,
+		beard,
 		sex: sex > 0 ? "男性" : sex < 0 ? "女性" : "人",
 		who: listed([
 			sex > 0 ? "男性" : sex < 0 ? "女性" : undefined,
@@ -132,13 +157,15 @@ export function inWords(it: OnFile) {
 			it.died === undefined ? undefined : year(it.died) + "没",
 			beard,
 			eyes,
-			hair.bald === "horseshoe" ? bare.horseshoe : undefined,
+			hair.bald === "horseshoe" && hair.kind !== "chonmage"
+				? bare.horseshoe
+				: undefined,
 		]),
 		face: listed([...new Set(marked), beard, eyes]),
 		hair: listed([
 			aged[look?.hair ?? ""] ?? (dye && dye + "の髪"),
 			label(hairKinds, hair.kind),
-			bare[hair.bald ?? ""],
+			hairline,
 			label(hats, hair.hat),
 		]),
 		clothes: listed([
@@ -147,8 +174,12 @@ export function inWords(it: OnFile) {
 			garment("top"),
 			garment("over"),
 			garment("bottom"),
+			period || wear.shoes === "wingedSandals"
+				? label(closet.shoes, wear.shoes)
+				: undefined,
 			label(closet.shoulders, wear.shoulders),
 			label(closet.necklace, wear.necklace),
+			label(closet.mark, wear.mark),
 			label(closet.waist, wear.waist),
 		]),
 	};

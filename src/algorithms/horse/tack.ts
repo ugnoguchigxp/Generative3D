@@ -20,7 +20,8 @@ export function tackOf(
 	flesh: Flesh,
 	ridden = false,
 ): Tack | undefined {
-	if (ridden && on !== "saddle") throw new RangeError("乗馬には鞍が必要です");
+	const saddled = on === "saddle" || on === "wagura";
+	if (ridden && !saddled) throw new RangeError("乗馬には鞍が必要です");
 	if (on === "none") return undefined;
 	const { high: H } = m;
 	const bits: V[] = [];
@@ -84,7 +85,7 @@ export function tackOf(
 		ring(cheek.at(-1)!, 0.024 * H);
 		ring(cheek[0]!, 0.02 * H);
 	}
-	const bridled = on === "bridle" || on === "saddle";
+	const bridled = on === "bridle" || saddled;
 	if (bridled) {
 		strap(leather, flesh, round(0.17, -0.1, -1.7, 1.7, 17), {
 			...tight,
@@ -150,7 +151,7 @@ export function tackOf(
 				0.047 * H,
 			);
 		}
-	if (on === "girdle" || on === "blinders" || on === "saddle") {
+	if (on === "girdle" || on === "blinders" || saddled) {
 		const z = bones.spots.forearm[2] - 0.13 * H;
 		const y = bones.spots.ribs[1] - 0.06 * H;
 		const many = 40;
@@ -169,11 +170,78 @@ export function tackOf(
 			{ wide: 0.055 * H, thick: 0.005 * H, closed: true },
 		);
 	}
-	if (on === "saddle") seat();
+	if (saddled) seat();
+	if (on === "wagura" && centre) {
+		const [, , z] = centre;
+		for (const s of [-1, 1]) {
+			const flank = (drop: number, fore: number) =>
+				comesOut(
+					flesh,
+					[0, centre![1] - drop * H, z + fore * H],
+					[s, 0, 0],
+					0.6 * H,
+				);
+			const start = flank(0.118, 0),
+				edge = flank(0.234, 0);
+			const side =
+				s * (Math.max(Math.abs(start[0]), Math.abs(edge[0])) + 0.026 * H);
+			const end: V = [side, start[1] - 0.286 * H, z];
+			const strapEnd: V = [side, edge[1], z];
+			const held = () => flesh.held(...start);
+			const ribbon = (
+				into: typeof leather,
+				line: V[],
+				wide: number,
+				depth: number,
+			) => {
+				const rows = line.map(([x, y, z]) => {
+					const c = into.corner([x, y, z + wide * H], [s, 0, 0], held());
+					into.corner([x, y, z - wide * H], [s, 0, 0], held());
+					for (const k of [1, -1])
+						into.corner(
+							[x + s * depth * H, y, z + k * wide * H],
+							[s, 0, 0],
+							held(),
+						);
+					return c;
+				});
+				for (let k = 1; k < rows.length; k++) {
+					const a = rows[k - 1]!,
+						b = rows[k]!;
+					for (const [u, v] of [
+						[0, 2],
+						[2, 3],
+						[3, 1],
+						[1, 0],
+					] as const)
+						into.face(a + u, a + v, b + v, b + u);
+				}
+			};
+			ribbon(leather, [start, strapEnd, end], 0.012, 0.004);
+			ribbon(
+				metal,
+				[
+					end,
+					add(end, [0, -0.052 * H, 0.009 * H]),
+					add(end, [s * 0.016 * H, -0.061 * H, -0.006 * H]),
+				],
+				0.041,
+				0.05,
+			);
+			strap(
+				leather,
+				flesh,
+				Array.from({ length: 11 }, (_, k) =>
+					flank(0.122 + (0.087 * k) / 10, 0.066 + (0.275 * k) / 10),
+				),
+				{ wide: 0.026 * H, thick: 0.008 * H },
+			);
+		}
+	}
 	return {
 		leather: leather.done(),
 		metal: metal.done(),
-		...(on === "saddle" && { cloth: cloth.done() }),
+		...(saddled && { cloth: cloth.done() }),
 		...(ridden &&
 			centre && {
 				mount: { seat: centre, left: bits[0]!, right: bits[1]!, width },
@@ -319,7 +387,10 @@ export function tackOf(
 			(t, u) =>
 				0.014 +
 				Math.max(0, 1 - Math.abs(u) * 2.4) *
-					(0.012 + 0.04 * Math.abs(t) ** 3 * (t < 0 ? 1.15 : 0.8)),
+					(0.012 +
+						(on === "wagura" ? 0.099 : 0.04) *
+							Math.abs(t) ** 3 *
+							(t < 0 ? 1.15 : 0.8)),
 		);
 	}
 }

@@ -89,6 +89,7 @@ const words: Named = {
 		girdle: "頭絡と腹帯",
 		blinders: "目隠し付き",
 		saddle: "鞍と手綱",
+		wagura: "和鞍と鐙・手綱",
 	},
 	leather: { brown: "茶", black: "黒", tan: "黄褐色", red: "赤茶" },
 };

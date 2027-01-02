@@ -240,90 +240,6 @@ function weigh(trial: "one" | "pair" | "swap" | "lift"): Plays {
 	};
 }
 
-// All hanging parts stay plumb, including when the rider slides along the tilted arm.
-function count(n: 2 | 3): Plays {
-	const stop = n === 2 ? 1.3 : 2.6;
-	const angles = [
-		{ at: 0, turn: -11 },
-		{ at: stop - 0.46, turn: -11 },
-		{ at: stop, turn: -2.3 },
-		{ at: stop + 0.25, turn: 1.4 },
-		{ at: stop + 0.72, turn: 0 },
-	];
-	const left: Played = {
-		with: "beam",
-		about: [-0.27, 0.91, 0],
-		keys: angles.map(({ at, turn }) => ({ at, turn: -turn })),
-	};
-	const right: Played = {
-		with: "beam",
-		about: [0.27, 0.91, 0],
-		keys: angles.map(({ at, turn }) => ({
-			at,
-			turn: -turn,
-			to: [0.27 * (n - 1) * Math.min(1, at / stop), 0, 0] as const,
-		})),
-	};
-	return {
-		beam: { about: [0, 0.91, 0], keys: angles },
-		left,
-		right,
-		"weight-0": { with: "right", ...still },
-		"weight-1": { with: "left", ...still },
-		"weight-2": { with: "left", ...still },
-		"weight-3": n === 3 ? { with: "left", ...still } : hidden,
-	};
-}
-
-// The spar stops before the chain is paid out. The stern stays at the waterline.
-// Solve the angle from the height of the pin in the prow relative to the stern.
-function lift(): Plays {
-	const spar: Key[] = [],
-		chain: Key[] = [],
-		claw: Key[] = [],
-		hull: Key[] = [];
-	for (let i = 0; i <= 96; i++) {
-		const at = i / 24;
-		const theta = (28 * (1 - Math.cos(Math.PI * Math.min(1, at / 2)))) / 2;
-		const a = (theta * Math.PI) / 180;
-		const x = 0.9 * (1 - Math.cos(a)),
-			rise = 0.9 * Math.sin(a);
-		const y = rise * (1 - Math.min(1, Math.max(0, (at - 3) / 0.54)) ** 2);
-		const angle =
-			Math.asin((0.4 + y) / Math.hypot(1.06, 0.4)) - Math.atan2(0.4, 1.06);
-		spar.push({ at, turn: theta });
-		chain.push({ at, to: [x, rise, 0], size: [1, 1 + (rise - y) / 0.528, 1] });
-		claw.push({ at, to: [x, y, 0] });
-		hull.push({ at, to: [x, y, 0], turn: (-angle * 180) / Math.PI });
-	}
-	return {
-		spar: { about: [0.35, 1.32, 0], keys: spar },
-		chain: { about: [-0.55, 1.32, 0], keys: chain },
-		claw: { keys: claw },
-		hull: { about: [-0.55, 0.62, 0], keys: hull },
-	};
-}
-
-const quarter = (from: number, to: number, hold = 0): Played => ({
-	about: [0, 0.92, 0],
-	// Keep the low corner on the ground as the rectangular page turns.
-	keys: Array.from({ length: 81 }, (_, i): Key => {
-		const u = i / 80;
-		const turn = from + (to - from) * u * u * (3 - 2 * u);
-		const angle = (turn * Math.PI) / 180;
-		const half = 0.725 * Math.sin(angle) + 0.92 * Math.cos(angle);
-		return { at: hold + u * (hold ? 1.3 : 1.6), turn, to: [0, half - 0.92, 0] };
-	}),
-});
-const withPage: Played = { with: "vellum", ...still };
-
-const appear = (at: number): Played => ({
-	keys: [
-		{ at: 0, seen: false },
-		{ at, seen: true },
-	],
-});
-
 export const archimedes = {
 	crownscale: {
 		...moves,
@@ -345,15 +261,6 @@ export const archimedes = {
 		means: "Compare two levels across 200 mm openings and magnify a millimetre",
 		size: [3.12, 1.423, 0.539],
 		plays: { "": magnify },
-	},
-	sixparts: {
-		...moves,
-		label: "筒を六つに分けた数え板",
-		means: "Six tiles for the cylinder, two for the cone and one for the ball",
-		size: [3.44, 0.874, 0.5],
-		plays: {
-			"": { bracket: appear(0.65), cone: appear(2.1), sphere: appear(5.4) },
-		},
 	},
 	wreathscale: {
 		...moves,
@@ -407,67 +314,5 @@ export const archimedes = {
 				crown: prediction,
 			},
 		),
-	},
-	notchbeam: {
-		...moves,
-		label: "等間隔の目盛りとおもり",
-		means: "One weight balances two or three by moving the hanger farther out",
-		size: [2.36, 0.986, 0.48],
-		...choices("notchbeam", "number of weights at the first left mark", {
-			two: count(2),
-			three: count(3),
-		}),
-	},
-	ironhand: {
-		...moves,
-		label: "船首をつかむ鉄の手",
-		means:
-			"A working model of the reported lifting and release of a ship at Syracuse",
-		size: [4.1, 1.408, 1.05],
-		straight: 0.36,
-		plays: { "": lift() },
-	},
-	underleaf: {
-		...moves,
-		label: "二つの向きに書かれた羊皮紙",
-		means: "A diagram of the overwritten manuscript with perpendicular lines",
-		size: [1.45, 1.84, 0.141],
-		pages: { any: { from: 0, to: 2.24, wide: 2.4 } },
-		...choices(
-			"underleaf",
-			"turn a leaf for reuse or turn it back to see the underlying lines",
-			{
-				reuse: {
-					vellum: quarter(90, 0),
-					under: withPage,
-					prayer: {
-						with: "vellum",
-						about: [0, 0.92, 0],
-						keys: [
-							{ at: 0, seen: false },
-							{ at: 1.7, seen: true },
-						],
-					},
-				},
-				read: {
-					// Hold the upright stroke through the answer before turning the page.
-					vellum: quarter(0, 90, 0.68),
-					under: withPage,
-					prayer: {
-						with: "vellum",
-						keys: [{ at: 0 }, { at: 2.2, seen: false }],
-					},
-				},
-			},
-		),
-	},
-	solidbeam: {
-		...moves,
-		label: "球と円すいと円柱のてこ",
-		means:
-			"The final balance of Method II, a sphere and cone twice as far from the pivot as a cylinder",
-		size: [2.56, 1.656, 0.84],
-		straight: 0.26,
-		plays: { "": { pair: appear(0.6), cylinder: appear(1.7) } },
 	},
 } as const satisfies Record<string, Model>;

@@ -15,7 +15,6 @@ import type {
 	Worn,
 } from "../../play/registered";
 import type { Bulk, CordEnd } from "../../player/drawn";
-import { akhnai } from "./akhnai";
 import { archimedes } from "./archimedes";
 import { bees } from "./bees";
 import { blankPlace } from "./blank-place";
@@ -25,12 +24,10 @@ import { fluffline } from "./fluffline";
 import { games } from "./games";
 import type { Holds } from "./handled";
 import { kaitai } from "./kaitai";
-import { oneDrop } from "./one-drop";
 import { mendeleev } from "./mendeleev";
 import { barking } from "./sheepdog";
 import { bridges } from "./bridges";
 import { desk } from "./desk";
-import { dinosaurs } from "./dinosaurs";
 import type { Rolls } from "./rolling";
 import {
 	drops,
@@ -105,7 +102,6 @@ import { livery } from "./livery";
 import { breathed } from "./breathed";
 import { weighed } from "./weighed";
 import { whichLight } from "./which-light";
-import { socrates } from "./socrates";
 import { darwin } from "./darwin";
 import { darwinSeeds } from "./darwin-seeds";
 import { asking } from "./asking";
@@ -264,7 +260,6 @@ const hungUp: Plays = {
 };
 
 export const models = {
-	...akhnai,
 	...archimedes,
 	...bees,
 	...desk,
@@ -272,13 +267,11 @@ export const models = {
 	...falling,
 	...fluffline,
 	...games,
-	...oneDrop,
 	...mendeleev,
 	...blankPlace,
 	...booking,
 	...weighed,
 	...whichLight,
-	...socrates,
 	...laches,
 	...athens,
 	...karakuri,
@@ -290,56 +283,8 @@ export const models = {
 	...asking,
 	...turing,
 	...breathed,
-	...dinosaurs,
 	...kaitai,
 	bridges,
-	casket: {
-		version: 1,
-		label: "飾り箱",
-		means:
-			"A casket on a stand of its own, with a cloth and a plate that says something of it: whoever opens it stands upright; nobody can carry it",
-		can: ["open"],
-		of: {
-			name: "stuff",
-			means: "what metal it is of, each made in a way of its own",
-			usual: "gold",
-			of: ["gold", "silver", "lead"],
-		},
-		size: [0.553, 0.833, 0.369],
-		opens: {
-			at: [0, 0.63, 0.147],
-			most: 1.95,
-			edge: [0.16, 0.638, -0.15],
-			inside: [0, 0.446, 0],
-			room: [0.42, 0.3, 0.24],
-		},
-		raised: true,
-	},
-	skull: {
-		version: 1,
-		label: "どくろ",
-		means:
-			"A skull with a letter rolled up in one eye; it looks at those who watch, whoever holds it",
-		can: ["pickUp", "putDown"],
-		size: [0.145, 0.209, 0.236],
-		grip: { palm: [0.066, 0.115, -0.03], into: [-1, 0, 0] },
-	},
-	portrait: {
-		version: 2,
-		label: "絵姿",
-		means:
-			"A small painting in a frame, large enough for a face; whoever holds it shows it to those who watch",
-		can: ["pickUp", "putDown"],
-		of: {
-			name: "shows",
-			means: "whom it shows, and in what frame",
-			usual: "lady",
-			of: ["lady", "fool"],
-		},
-		straight: 0,
-		size: [0.23, 0.29, 0.036],
-		grip: { palm: [0.115, 0.12, 0], into: [-1, 0, 0] },
-	},
 	scales: {
 		version: 1,
 		label: "天秤の台",
@@ -473,21 +418,6 @@ export const models = {
 		size: [0.272, 0.272, 0.056],
 		grip: { palm: [0.137, 0.196, 0], into: [-1, 0, 0] },
 	},
-	bay: {
-		version: 1,
-		label: "湾の模型",
-		means:
-			"A bay as a model on a stand, tilted towards those who watch: a tower, a hill and a lighthouse on its shore, a grey ship, and three rods from the shore that say where the ship is; nobody can carry it, nor stand where it is",
-		can: [],
-		of: {
-			name: "lines",
-			means:
-				"whether the three rods meet at the ship, or each says something else",
-			usual: "meets",
-			of: ["meets", "apart"],
-		},
-		size: [1.56, 1.3, 1],
-	},
 	jetliner: {
 		version: 2,
 		label: "旅客機",
@@ -531,21 +461,6 @@ export const models = {
 		can: ["comeOpen"],
 		plays: { "": barking },
 		size: [0.8, 1.35, 1.38],
-	},
-	stovecat: {
-		version: 1,
-		label: "ストーブと猫",
-		means:
-			"An iron stove with its pipe, and a cat that sits on it, leaps from it because it is hot, stays on a stool and turns its back on it when it has long been cold, or sleeps on it then; nobody can carry it, nor stand where it is",
-		can: [],
-		of: {
-			name: "does",
-			means:
-				"whether the cat sits on the hot stove, leaps from it, shuns it when it is cold, or sleeps on it when it is cold",
-			usual: "sits",
-			of: ["sits", "leaps", "shuns", "rests"],
-		},
-		size: [1.335, 1.665, 0.95],
 	},
 	calculator: {
 		version: 2,
@@ -914,13 +829,6 @@ export const models = {
 			inside: [0.05, 0.165, 0],
 			room: [0.92, 0.15, 0.18],
 		},
-	},
-	housefly: {
-		version: 1,
-		label: "ハエ",
-		means: "A housefly that sits on a table; nobody can take it",
-		can: [],
-		size: [0.012, 0.007, 0.015],
 	},
 	comb: {
 		version: 1,
@@ -1407,25 +1315,6 @@ export const models = {
 		},
 		size: [6.3, 3.36, 0.9],
 		straight: 0,
-	},
-	nametag: {
-		version: 1,
-		label: "名前の紙",
-		means:
-			"A folded card with six old Egyptian signs in a ring, which read MISAKI; it stands on a table and looks at those who watch, and letters come only while it stands there; or it is held in both hands",
-		can: ["pickUp", "putDown", "comeOpen"],
-		of: {
-			name: "does",
-			means:
-				"whether the letters under the signs are not there (unread) or come one after the other once it has come open, within five seconds (name-read)",
-			usual: "unread",
-			of: ["unread", "name-read"],
-		},
-		files: { unread: "nametag", "name-read": "nametag" },
-		plays: { unread: signs.unsaid, "name-read": signs.saysName },
-		size: [0.6, 0.268, 0.09],
-		straight: 0.04,
-		grip: { palm: [0.3, 0.1, 0], into: [-1, 0, 0] },
 	},
 	columncopy: {
 		version: 1,

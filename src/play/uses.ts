@@ -57,6 +57,7 @@ const held = [
 	"call",
 	"peep",
 	"breathe",
+	"blow",
 	"pull",
 	"treat",
 	"show",

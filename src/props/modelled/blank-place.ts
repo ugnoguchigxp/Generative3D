@@ -13,19 +13,6 @@ const board = {
 	pages: { any: { from: -0.3, to: 2, wide: 3.6 } },
 } as const;
 const gone: Played = { keys: [{ at: 0, seen: false }] };
-const until = (at: number): Played => ({
-	keys: [{ at: 0 }, { at, seen: false }],
-});
-/** It comes from before its place, larger, and goes in. */
-const seats = (about: V, at: number): Played => ({
-	about,
-	keys: [
-		{ at: 0, seen: false, to: [0, 0.2, 0.25], size: 1.28 },
-		{ at, seen: true },
-		{ at: at + 0.55 },
-		{ at: at + 1, to: [0, 0, 0], size: 1, way: "in" },
-	],
-});
 
 /** The cards by their files' names, the lightest first; they lie there as they do once they are folded. */
 const ROW = "Li Be B C N O F Na Mg Al Si P S Cl K".split(" ");
@@ -90,29 +77,6 @@ const folds: Plays = {
 		}),
 	),
 };
-
-/** Two places further to the left: under those that they are not like. */
-const packed: V = [-1.14, 0, 0];
-const known = { gallium: gone, germanium: gone };
-const closed = { "empty-al": gone, "empty-si": gone, ask: gone };
-const comes = (at: number, wait: number): Played => ({
-	keys: [
-		{ at: 0, seen: false, to: [-0.5, 0, 0] },
-		{ at, seen: true },
-		...(wait ? [{ at: at + wait }] : []),
-		{ at: at + wait + 0.6, to: packed, way: "out" },
-	],
-});
-
-/** All three go two places on together, and stay a little low until each is named and goes in. */
-const slides = (at: number): Played => ({
-	keys: [
-		{ at: 0.5, to: packed },
-		{ at: 1.3, to: [0, -0.07, 0], way: "out" },
-		{ at },
-		{ at: at + 0.3, to: [0, 0, 0], way: "in" },
-	],
-});
 
 /** How long it goes on in the water, from the second that it is let go. */
 const FIZZES = 12;
@@ -213,93 +177,6 @@ export const blankPlace = {
 			{ seven: line, folds },
 		),
 	},
-	elementgap: {
-		...board,
-		size: [3.6, 2, 0.028],
-		label: "空いたマスが二つある表",
-		means:
-			"Two rows of the table: zinc, arsenic and those after it under the light ones, with two empty places once like is under like",
-		...choices(
-			"elementgap",
-			"put them close, move three of them two places on, wait, or fill one place and then the other",
-			{
-				packed: {
-					...known,
-					...closed,
-					arsenic: comes(3.2, 2.7),
-					selenium: comes(10, 0),
-					bromine: comes(10.4, 0),
-				},
-				shifts: {
-					...known,
-					ask: gone,
-					arsenic: slides(1.7),
-					selenium: slides(4),
-					bromine: slides(7.2),
-					"empty-al": from(1.3),
-					"empty-si": from(1.3),
-				},
-				waits: { ...known, ask: { keys: [{ at: 0 }] } },
-				"seat-ga": { germanium: gone, gallium: seats([-0.855, 0.525, 0], 1.2) },
-				"seat-ge": { germanium: seats([-0.285, 0.525, 0], 1.8) },
-			},
-		),
-	},
-	elementcross: {
-		...board,
-		size: [3.6, 2, 0.036],
-		label: "空いたマスの、上下と左右",
-		means:
-			"An empty place with aluminium above, indium below, zinc to the left and arsenic beyond another empty one to the right",
-		...choices(
-			"elementcross",
-			"look at it from all four sides, or see what the middle of two says and what all four say",
-			{
-				around: {
-					middle: gone,
-					whole: gone,
-					weighed: gone,
-					down: from(3.7),
-					up: from(5.4),
-					right: from(7.2),
-					left: from(10.9),
-				},
-				middle: {
-					ask: until(7.3),
-					down: from(3.5),
-					up: from(4.2),
-					middle: {
-						keys: [
-							{ at: 0, seen: false },
-							{ at: 7.3, seen: true },
-							{ at: 11.7, seen: false },
-						],
-					},
-					right: from(8.9),
-					left: from(9.5),
-					whole: from(11.7),
-					weighed: from(0.4),
-				},
-			},
-		),
-	},
-	atomroom: {
-		...board,
-		size: [3.6, 2, 0.026],
-		label: "原子の重さと、場所の広さ",
-		means:
-			"The weight of an atom and the room that as many of them take up, for zinc, arsenic and what is between them",
-		plays: {
-			"": {
-				"zinc-weight": from(4.6),
-				"arsenic-weight": from(5.3),
-				"wanted-weight": from(6.4),
-				"zinc-room": from(12.2),
-				"arsenic-room": from(13.8),
-				"wanted-room": from(16.1),
-			},
-		},
-	},
 	tornmonth: {
 		...board,
 		size: [3.6, 2, 0.03],
@@ -314,25 +191,6 @@ export const blankPlace = {
 				guess: { answer: from(1.2), fifteen: gone },
 			},
 		),
-	},
-	monthstand: {
-		...moves,
-		label: "机に立てるカレンダー",
-		means:
-			"A month on two feet for a table; a slip of paper with a question mark goes over the fifteenth",
-		size: [0.488, 0.31, 0.15],
-		straight: 0.05,
-		plays: {
-			"": {
-				slip: {
-					keys: [
-						{ at: 0, seen: false, to: [0.02, 0.03, 0.12] },
-						{ at: 0.4, seen: true },
-						{ at: 1.1, to: [0, 0, 0], way: "in" },
-					],
-				},
-			},
-		},
 	},
 	cheeseshelf: {
 		version: 1,

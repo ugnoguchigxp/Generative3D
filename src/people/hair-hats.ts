@@ -8,6 +8,7 @@ import {
 	brimOf,
 	hatStuff,
 	isShaped,
+	openCrown,
 	type Shaped,
 	shaped,
 	shapes,
@@ -63,9 +64,10 @@ function roomUnder(hat: string) {
 			down < brimAt(brim, round) + 2 ? flat : free;
 	if (!isShaped(hat)) return;
 	return (down: number, round: number) => {
+		if (veiledCrown(hat) && veiled(down, round)) return flat;
 		const below = down - edgeOf(hat, round);
 		// Within a crown it stands up a little; below a band it swells again little by little.
-		if ((hat === "crown" || hat === "laurel") && below < -9) return 0.012;
+		if (openCrown(hat) && below < -9) return 0.012;
 		return below < 2 ? flat : flat + 0.0009 * (below - 2);
 	};
 }
@@ -75,7 +77,7 @@ function roomUnder(hat: string) {
  */
 function keptUnder(skull: Skull, hat: string): Skull["kept"] {
 	const own = brims[hat];
-	if (!(own || isShaped(hat)) || hat === "crown" || hat === "laurel") return;
+	if (!(own || isShaped(hat)) || openCrown(hat)) return;
 	const brim = isShaped(hat) ? brimOf(hat) : undefined;
 	const [cx, , cz] = skull.c;
 	return (p) => {
@@ -387,10 +389,12 @@ const makers: Record<
 };
 /** Nothing of the hair is seen. */
 export const covers = (hat: string) => /^(hijab|turban|hood)$/.test(hat);
+const veiledCrown = (hat: string) =>
+	hat === "polosVeil" || hat === "sacredVeil";
 /** Which hair is pinned up under it: it would come through the cloth or the brim behind. */
 export const tucks = (hat: string, kind: string) =>
 	(hat === "kerchief" && /[tT]ails?$|^braid$/.test(kind)) ||
-	(hat === "veil" &&
+	((hat === "veil" || veiledCrown(hat)) &&
 		/[tT]ails?$|^braid$|[bB]ob$|^long|Curls$|^shoulder$|^fluffy$|^afro$|^mediumWaves$|^curtain$/.test(
 			kind,
 		));
@@ -400,6 +404,17 @@ export function hatted(skull: Skull, how: Hairdo): Piece[] {
 	if (!make) return [];
 	const all = solids(skull);
 	make(all, skull, how);
+	if (veiledCrown(how.hat) && isShaped(how.hat)) {
+		const clothBack = solids(skull);
+		veil(clothBack, skull);
+		return [
+			...all.piece("hat", hatStuff(how.hatColour, how.hat)),
+			...clothBack.piece(
+				"hat",
+				cloth(how.hatTrimColour ?? "#ece1cf", "draped"),
+			),
+		];
+	}
 	if (how.hat === "kerchief" || how.hat === "headband")
 		return all.piece("hat", cotton(how.hatColour));
 	if (isShaped(how.hat))

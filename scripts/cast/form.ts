@@ -21,6 +21,8 @@ export const outfit = z.strictObject({
 	age: z.int().min(18).max(85),
 	label: line,
 	costume: line,
+	/** Grooming and signs of age may differ from the usual portrait. */
+	look: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
 });
 const asked = z.record(z.string(), z.unknown());
 const year = z.int().min(-3000).max(2026);

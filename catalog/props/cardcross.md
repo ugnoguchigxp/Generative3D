@@ -8,6 +8,6 @@
 - 置き方: `stages/room`（幅6.8×奥行き6×高さ3.2 m、style western、table wood）の `behind-table`
 - 時間: 動き出してから約9.4秒で4枚に枠が付き、そのまま残る
 - 撮り方: 上から見おろす胸までと膝までの寄りで全部入る。接写は上下の札が切れる
-- 近い物: 札を配って並べ替える物は `props/carddesk`、表のマスを使う図は `props/elementcross`
+- 近い物: 札を配って並べ替える物は `props/carddesk`
 
 <!-- 確かめた版 1-e9162e -->

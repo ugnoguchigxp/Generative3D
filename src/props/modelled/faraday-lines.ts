@@ -1,7 +1,6 @@
 /** What came of the wire that goes round: a plate that is turned, lines that nobody sees, and what he has on his table. Shapes and places in scripts/stage-props/faraday.py. */
 import type { V } from "../../algorithms/vector";
 import {
-	ALONE,
 	ALONG,
 	ARCS,
 	BOXED,
@@ -14,7 +13,6 @@ import {
 	DRAWS,
 	flap,
 	flashes,
-	FOLLOWS,
 	FROM_HOOK,
 	goesRound,
 	GROUPS,
@@ -23,7 +21,6 @@ import {
 	KICK,
 	kicked,
 	leaning,
-	LINKS,
 	LONG,
 	MAGNET,
 	marked,
@@ -33,8 +30,6 @@ import {
 	named,
 	only,
 	onRound,
-	OPENS,
-	opensOut,
 	OVER,
 	overAgain,
 	PAGE,
@@ -44,7 +39,6 @@ import {
 	pencilAt,
 	REACH,
 	SHEET,
-	SPOT,
 	swell,
 	swelledAt,
 	SWELLS,
@@ -54,7 +48,6 @@ import {
 	WAVES,
 	waves,
 	WHEEL,
-	wheeled,
 	wheels,
 } from "./faraday-moving";
 import { choices, each, from, hidden, moves, sampled } from "./karakuri";
@@ -419,108 +412,6 @@ export const faradayLines = {
 		full: true,
 		size: [3.19, 1.14, 1.94],
 	},
-	madeplain: {
-		...moves,
-		label: "やさしくかき直す板",
-		means:
-			"The dark board of `unseenlines` before there are any lines: a ring of iron opens out to be a straight bar, or one place is all that is left of a plate of copper; to be looked at from straight before it; nobody can carry it",
-		...choices(
-			"madeplain",
-			"a ring of iron with a wire on its left and another on its right: from 1 second on the left one goes, and but one place is left of the right one, and from 1.8 to 3.2 the ring opens out to be a bar (ring), or a plate of copper turns and stops, one place at its edge shines at 1.2 seconds, by 2.9 there is nothing but that, and at 3.9 it is over a magnet (disc); in the corner is a 3 or a 1, as with `unseenlines`",
-			{
-				ring: {
-					"no-1": hidden,
-					"coil-left": {
-						about: [-OPENS.ring, MIDDLE + OPENS.up, 0.05],
-						keys: [
-							{ at: 0, size: 1 },
-							{ at: 1, size: 1 },
-							{ at: 1.7, size: 0.02, way: "in" },
-							{ at: 1.7, seen: false },
-						],
-					},
-					"coil-right": {
-						about: [OPENS.ring, MIDDLE + OPENS.up, 0.05],
-						keys: [
-							{ at: 0, size: 1, to: [0, 0, 0] },
-							{ at: 1, size: 1, to: [0, 0, 0] },
-							{
-								at: 1.8,
-								size: 0.1,
-								to: [-OPENS.ring, SWELLS.wire - OPENS.up, 0.1],
-							},
-							{ at: 1.8, seen: false },
-						],
-					},
-					magnet: hidden,
-					plate: hidden,
-					...each("link", LINKS, opensOut),
-					rod: {
-						keys: [
-							{ at: 0, to: [0, SWELLS.wire, 0], seen: false },
-							{ at: 1.7, seen: true },
-						],
-					},
-					cords: {
-						about: [0, 0.02, 0],
-						keys: [
-							{
-								at: 0,
-								size: [1, (MIDDLE - 0.02 + SWELLS.wire) / (MIDDLE - 0.02), 1],
-								seen: false,
-							},
-							{ at: 1.7, seen: true },
-						],
-					},
-				},
-				disc: {
-					"no-3": hidden,
-					...each("link", LINKS, () => hidden),
-					...only(["coil-left", "coil-right"], hidden),
-					plate: {
-						about: [SPOT[0], MIDDLE + SPOT[1], 0],
-						keys: [
-							...sampled(0, 1, 10, wheeled),
-							{ at: ALONE.from, size: 1 },
-							{ at: ALONE.till, size: 0.04, way: "in" },
-							{ at: ALONE.till, seen: false },
-						],
-					},
-					magnet: {
-						about: [0, MIDDLE, 0],
-						keys: [
-							{ at: 0, size: [0.02, 1, 1], seen: false },
-							{ at: ALONE.till, seen: true },
-							{ at: ALONE.till + 0.5, size: 1, way: "out" },
-						],
-					},
-					rod: {
-						about: [0, MIDDLE, 0],
-						keys: [
-							{ at: 0, to: [...SPOT, 0], size: 1.8, seen: false },
-							{ at: ALONE.shown, seen: true },
-							{ at: ALONE.shown + 0.5, size: 1, way: "out" },
-							{ at: ALONE.comes, to: [...SPOT, 0] },
-							{ at: ALONE.there, to: [0, REACH[0], 0], way: "out" },
-						],
-					},
-					cords: {
-						about: [0, 0.02, 0],
-						keys: [
-							{
-								at: 0,
-								size: [1, (MIDDLE - 0.02 + REACH[0]) / (MIDDLE - 0.02), 1],
-								seen: false,
-							},
-							{ at: ALONE.there, seen: true },
-						],
-					},
-				},
-			},
-		),
-		straight: 0,
-		size: [3.6, 1.68, 0.43],
-	},
 	smallgear: {
 		...moves,
 		label: "机の上の実験道具",
@@ -679,30 +570,6 @@ export const faradayLines = {
 		},
 		hollow: [-0.115, 0.135, 0],
 		size: [0.418, 0.232, 0.11],
-	},
-	followmagnet: {
-		...moves,
-		label: "銅の板と、つるした磁石",
-		means:
-			"A round plate of copper that lies there, over which a bar magnet hangs on a thread, and touches nothing: from 1.2 seconds on the plate is turned by a wheel, and from 1.8 on the magnet goes round after it, more slowly; nobody can carry it",
-		plays: {
-			"": {
-				plate: {
-					about: [0, 0, 0],
-					keys: turnsOn(FOLLOWS.plate, FOLLOWS.round),
-				},
-				wheel: {
-					about: [1.2, 0, 0],
-					keys: turnsOn(FOLLOWS.plate, FOLLOWS.round * 2),
-				},
-				magnet: {
-					about: [0, 0, 0],
-					keys: turnsOn(FOLLOWS.magnet, FOLLOWS.slower, 20),
-				},
-			},
-		},
-		straight: 0.7,
-		size: [3, 1.736, 1.51],
 	},
 	fantrain: {
 		...moves,

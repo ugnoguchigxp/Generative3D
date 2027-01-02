@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
-import { Matrix4, Vector3 } from "three";
+import { Vector3 } from "three";
 import tale from "../scripts/play/tales/archimedes.json" with { type: "json" };
 import { isMp3 } from "../scripts/sound/mp3";
 import { eventOf, recordingsOf, saidIn, takesOf } from "../scripts/sound/score";
@@ -108,90 +108,6 @@ test("the bath's wet footprints appear one at a time after the overflow", () => 
 		const step = action["print-" + i]!;
 		expect(playedAt(step, 8 + i * 0.34).seen).toBeFalse();
 		expect(playedAt(step, 8.2 + i * 0.34).seen).toBeTrue();
-	}
-});
-
-test("the single weight balances two or three at the corresponding mark and hangs vertically", () => {
-	for (const n of [2, 3] as const) {
-		const action = archimedes.notchbeam.plays[n === 2 ? "two" : "three"];
-		const motion = playing(action, [0, 0, 0]);
-		for (const t of [4, 0, 1.75, 0.35, 4]) {
-			motion.set(t);
-			motion.object.updateMatrixWorld(true);
-			const right = motion.groups.get("weight-0")!;
-			expect(motion.groups.get("weight-3")!.visible).toBe(n === 3);
-			const at = (y: number) =>
-				new Vector3(0.27, y, 0).applyMatrix4(right.matrixWorld);
-			expect(at(0.91).x).toBeCloseTo(at(0.696).x, 6);
-			if (t === 4) {
-				expect(at(0.91).x).toBeCloseTo(0.27 * n, 6);
-				expect(at(0.91).y).toBeCloseTo(0.91, 6);
-			}
-		}
-	}
-});
-
-test("the hanging chain joins the spar and hook, the prow follows it and the stern stays afloat", () => {
-	const motion = playing(archimedes.ironhand.plays[""], [0, 0, 0]);
-	const at = (part: string, x: number, y: number) =>
-		new Vector3(x, y, 0).applyMatrix4(motion.groups.get(part)!.matrixWorld);
-	let raised: Matrix4 | undefined;
-	for (const t of [2, ...Array.from({ length: 97 }, (_, i) => i / 24)]) {
-		motion.set(t);
-		motion.object.updateMatrixWorld(true);
-		expect(
-			at("chain", -0.55, 1.32).distanceTo(at("spar", -0.55, 1.32)),
-		).toBeLessThan(0.00001);
-		expect(
-			at("chain", -0.55, 0.792).distanceTo(at("claw", -0.55, 0.792)),
-		).toBeLessThan(0.00001);
-		expect(
-			at("hull", -0.55, 0.62).distanceTo(at("claw", -0.55, 0.62)),
-		).toBeLessThan(0.00001);
-		expect(at("hull", -1.61, 0.22).y).toBeCloseTo(0.22, 6);
-		if (t === 2) {
-			const hull = motion.groups.get("hull")!.matrixWorld;
-			if (raised) expect(hull.equals(raised)).toBe(true);
-			raised = hull.clone();
-			expect(at("hull", -0.55, 0.62).y).toBeGreaterThan(1);
-		}
-	}
-	expect(at("hull", -0.55, 0.62).y).toBeCloseTo(0.62, 6);
-});
-
-test("the text is perpendicular and the thin script remains when the prayer layer is lifted", () => {
-	const { read, reuse } = archimedes.underleaf.plays;
-	expect(playedAt(reuse.vellum, 0).turn).toBe(90);
-	expect(playedAt(reuse.vellum, 2).turn).toBe(0);
-	expect(playedAt(read.vellum, 0.68).turn).toBe(0);
-	expect(playedAt(read.vellum, 1.33).turn).toBeCloseTo(45);
-	expect(playedAt(read.vellum, 2).turn).toBe(90);
-	expect(playedAt(read.prayer, 2).seen).toBe(true);
-	expect(playedAt(read.prayer, 2.3).seen).toBe(false);
-	expect(playedAt(read.under, 2.3).seen).toBe(true);
-});
-
-test("the bracket and two red tiles precede the answer by at least three seconds", () => {
-	const { bracket, cone, sphere } = archimedes.sixparts.plays[""];
-	expect(playedAt(bracket, 1).seen).toBe(true);
-	expect(playedAt(cone, 1).seen).toBe(false);
-	expect(playedAt(cone, 2.1).seen).toBe(true);
-	expect(playedAt(sphere, 5.1).seen).toBe(false);
-	expect(playedAt(sphere, 5.4).seen).toBe(true);
-});
-
-test("the lower corner remains on the floor on the way to both readings", () => {
-	for (const { vellum } of Object.values(archimedes.underleaf.plays)) {
-		for (let i = 0; i <= 200; i++) {
-			const { turn, to } = playedAt(vellum, i / 100);
-			const angle = (turn * Math.PI) / 180;
-			const bottom =
-				0.92 +
-				to[1] -
-				0.725 * Math.abs(Math.sin(angle)) -
-				0.92 * Math.abs(Math.cos(angle));
-			expect(Math.abs(bottom)).toBeLessThan(0.0003);
-		}
 	}
 });
 

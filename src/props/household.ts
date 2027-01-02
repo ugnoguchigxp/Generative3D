@@ -75,6 +75,7 @@ export function household(
 		pours,
 		uses = {},
 		within,
+		gild,
 	}: {
 		means: string;
 		size: V;
@@ -82,12 +83,22 @@ export function household(
 		pours?: { at: V; stuff: StuffName };
 		uses?: Made["uses"];
 		within?: StuffName;
+		/** The one surface that may be gilded, leaving the rest of the file alone. */
+		gild?: StuffName;
 	},
 ): Staged {
 	const parts = roomIn(size);
 	const made = thing({
 		means,
-		values: {},
+		values: gild
+			? {
+					skin: {
+						means: "finish of the skin",
+						usual: "natural",
+						of: ["natural", "gold"],
+					},
+				}
+			: {},
 		make: () => ({
 			parts,
 			grips: gripsOf(size, held),
@@ -104,7 +115,7 @@ export function household(
 			...(!twoHands && { hand: "one" as const }),
 			...(within && { within }),
 		}),
-		{ file },
+		{ file, ...(gild && { gild }) },
 	);
 }
 

@@ -64,6 +64,7 @@ bun run film frame examples/film/cup/main.json --at 1.5
 
 [Film の型](../film/types.ts) に合わせて duration を秒、fps を正の整数、size を幅と高さ、seed を整数で、`main.json` の `film` に書く。`create` でシーンと素材を準備し、Shot の `draw({frame, time})` でその瞬間の状態を作り、渡された renderer に描く。独自の合成結果は同じ寸法の canvas を返してもよい。`dispose` で作品が持つ形、材質、テクスチャーや描画先を解放する。レンダラーはホストが解放する。
 
+- [物理計算した動き](physics.md#シアターで使う)は、MuJoCo の4輪車と Physika の剛体を共通の `physicsClip` で秒ごとに読み出す。
 - [動き](../film/animation.ts) は秒から直接評価する。数値は `keyframes`、速度付きの軌道は `trajectory`、向きは `rotations`、繰り返しは `loop`。骨の局所回転を合成する `blendPose` とクリップを任意の秒で評価する `clipAt` の使い方は [film-animation](../.agents/skills/film-animation/SKILL.md) にある。
 - [2人の格闘](../film/fighting/) は、腰、足、手の行き先を秒ごとに書いた表から、2人の全身を決める。18歳からの人だけで、子どもは断る。手首、足首、首は人の曲がる範囲に収まる。手や腰の行き先は相手の体の場所でも書けるので、襟や袖をつかむ、背中に乗せて運ぶ動きも作れる。柔道の5つの技（小内刈、大外刈、背負投、巴投げ、巴投げ返し）は [judo](../film/fighting/judo/)、11秒の打ち合い（よける、受ける、打たれてよろける、倒れる）は [bout](../film/fighting/bout/) にある。どちらも `look.ts` で、素の床の上の動きだけを見られる。書き方は [1つの技](../film/fighting/judo/kouchi.ts)、技の足し方は [2人の組み合わせ](../film/fighting/judo/pair.ts) の `Throw` を見る。書いた動きは [釣り合いの計算](../film/fighting/balance.ts) に通す。体重を足の上に戻し、組んだ相手に寄りかかる分、打たれて押される分、宙を飛ぶ間の落ち方も、腰の位置を直して合わせる。直す量が30cmを超える所は、足の置き場所か時間の書き方が合っていないので、表の方を直す。投げる前に相手の重心が足から外れているか（崩し）も含めて、`test/film-fighting.test.ts` が確かめる。
 - [地震の揺れ](../film/quake.ts) は、できあがったカメラに後から重ねる。値の一覧は[下の表](#地震の揺れ)。

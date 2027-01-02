@@ -5,7 +5,18 @@ import type { Made } from "./person";
 import type { Piece } from "./piece";
 import { jointsOf, type Rig } from "./rig";
 import { add, anatomy, type Fit, fitted, sub, type V3 } from "./wear-body";
-import { bib, buckled, drape, legPockets, sash, tie } from "./wear-attach";
+import {
+	brooch,
+	bib,
+	buckled,
+	drape,
+	kusazuri,
+	legPockets,
+	pteruges,
+	scaleRows,
+	sash,
+	tie,
+} from "./wear-attach";
 import { girdled, hungByStraps } from "./wear-north";
 import { artOf } from "./wear-art";
 import { collar } from "./wear-collar";
@@ -91,6 +102,24 @@ function upper(cloth: Cloth, fit: Fit, order: Order) {
 		tie(cloth, body.at, cut.waist, { turn: 0.22, long: 0.4 });
 	}
 	if (has("drape")) drape(cloth, fit, body, has("wound"));
+	const scaled = has("aegisBoss") || has("tridentPlate");
+	if (cut.brooch)
+		brooch(
+			cloth,
+			fit,
+			body,
+			cut.brooch,
+			has("drape") ? 0.018 : scaled ? 0.009 : 0,
+		);
+	if (scaled) scaleRows(cloth, fit, body);
+	if (cut.tabs) pteruges(cloth, fit, body, cut.hem, cut.tabs);
+	if (has("goldBelt") && cut.waist !== undefined)
+		belt(cloth, body.at, cut.waist + 0.035, {
+			chart: charts.body,
+			deep: 0.067,
+			out: 0.01,
+		});
+	if (has("okashiDo")) kusazuri(cloth, fit, body, cut.hem);
 	if (cut.collar === "crossed")
 		crossedOver(cloth, fit, order.kind, cut, body, !!order.within);
 	if (has("tie")) {

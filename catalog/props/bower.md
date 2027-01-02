@@ -9,6 +9,6 @@
 - 置き方: 作品では `stages/ship-outside`（`kind` を iwo-jima、`anchor` を starboard-out）の `under-the-anchor`
 - 時間: 0.5秒後に落ち始め、1.8秒で水に入り、5.6秒で最後の形になる。鎖は残る
 - 注意: 合図の前からいかりが宙に浮いて見える。舞台は値 `anchor` を starboard-out にして使う
-- 近い物: いかりの付いた船の模型は `props/coastship`
+- 近い物: 外輪の付いた蒸気船の模型は `props/steamship`
 
 <!-- 確かめた版 1-92ffdb -->

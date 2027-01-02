@@ -206,6 +206,7 @@ export function cape(
 	kind: string,
 	colour: string,
 	trim: string,
+	plate?: string,
 ): Piece[] {
 	if (kind === "none" || !shoulders.some(({ name }) => name === kind))
 		return [];
@@ -272,7 +273,80 @@ export function cape(
 		},
 		line: 1,
 	});
-	return [over.piece(mesh, "cape", capeArt(colour, trim, kind), true)];
+	const cloth = over.piece(mesh, "cape", capeArt(colour, trim, kind), true);
+	if (
+		(kind === "cloak" || kind === "cape") &&
+		(plate === "tideCuirass" || plate === "warCuirass" || plate === "aegis")
+	)
+		return [cloth, pauldrons(over, places, plate)];
+	return [cloth];
+}
+
+/** Overlapping shoulder plates following the same arm weights as the cloak underneath. */
+function pauldrons(over: Over, places: Vector3[][], plate: string) {
+	const mesh = builder();
+	const sea = plate === "tideCuirass",
+		war = plate === "warCuirass";
+	const { art, at } = swatch(
+		sea
+			? ["#19837e", "#f3b345", "#ffea9c", "#124656"]
+			: war
+				? ["#a44929", "#dc8842", "#ffd78a", "#652519"]
+				: ["#2a5b77", "#ce9233", "#ffe19d", "#142e45"],
+	);
+	const origin = new Vector3(0, over.middle, over.depth);
+	const skin = (dye: number) => ({
+		uv: () => at(dye),
+		bind: (p: Vector3) => over.bind(p, 1),
+		line: 0.72,
+	});
+	const n = 12;
+	for (const s of [-1, 1])
+		for (let j = 0; j < 3; j++) {
+			const course = (row: number, lift: number) =>
+				Array.from({ length: n + 1 }, (_, k) => {
+					const edge = j * 2 + row;
+					const path = places[edge]!;
+					const p = path[s > 0 ? k : path.length - 1 - k]!;
+					const dir = p.clone().sub(origin).normalize();
+					const curl = sea ? 0.026 * Math.sin((Math.PI * k) / n) ** 2 : 0;
+					const q = p
+						.clone()
+						.addScaledVector(dir, lift + 0.006 + (2 - j) * 0.002);
+					q.y += curl * (1 - row / 4);
+					return q;
+				});
+			const a = course(1, 0.005),
+				b = course(2, 0.013),
+				c = course(3, 0.013);
+			const toward = new Vector3(s, 0.5, 0);
+			mesh.loft([a, b, c], { ...skin(j === 1 ? 1 : 0), toward });
+			mesh.loft([c, course(3, 0)], {
+				...skin(3),
+				toward: new Vector3(0, -1, 0),
+			});
+			mesh.tube(c, 0.005, 6, skin(1));
+			mesh.tube([a[0]!, b[0]!, c[0]!], 0.005, 6, skin(2));
+			if (sea)
+				for (let k = 1; k < n; k += 2) {
+					const p = b[k]!.clone().add(new Vector3(s * 0.006, 0.003, 0));
+					mesh.tube([c[k]!, p, a[k]!], 0.003, 5, skin(2));
+				}
+			else
+				for (let k = 1; k < n; k += 3)
+					mesh.ball(
+						b[k]!,
+						[
+							new Vector3(0.008, 0, 0),
+							new Vector3(0, 0.008, 0),
+							new Vector3(0, 0, 0.008),
+						],
+						4,
+						6,
+						skin(2),
+					);
+		}
+	return over.piece(mesh, "pauldrons", art, true);
 }
 /** What holds a cloak together: a cord between two buttons under the throat, or a ring with a pin on the shoulder. */
 export function clasp(over: Over, kind: string, metal: string): Piece[] {

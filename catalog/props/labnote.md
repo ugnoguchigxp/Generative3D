@@ -8,7 +8,7 @@
 - 置き方: `stages/room`（幅7.6×奥行き6×高さ3.2 m、style western、table wood）の `behind-table`
 - 時間: `scattered` は約4.9秒、`again` は約9.7秒で書き終わる。`all` は動かない
 - 撮り方: 上から見おろす接写で数字が読める。胸までの寄りでは小さい。帳面の手前側に人が立つと、屋外の見下ろしの寄りでは人の体が帳面の下を隠す
-- 近い物: 同じ数を物差しに並べて比べる図は `props/densitybars`
+- 近い物: 水の何倍重いかを示す物差しの板は `props/waterscale`
 
 | 値 `does` | 起きること |
 | --- | --- |

@@ -290,6 +290,6 @@ export function solids(skull: Skull, drape?: (p: P) => P) {
 			},
 		];
 	}
-	return { lock, band, mass, plain, piece };
+	return { lock, band, mass, plain, take, piece };
 }
 export type Solids = ReturnType<typeof solids>;

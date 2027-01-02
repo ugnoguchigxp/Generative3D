@@ -200,26 +200,6 @@ const both = (keys: readonly Key[]): Plays => ({
 });
 const halfway = along(FIRST, 0, HALF);
 const two = (i: number) => FIRST + Math.floor(i / 2) * PACE;
-const setOut: Plays = {
-	...both([{ at: 0 }]),
-	...full,
-	lit: none,
-	well: none,
-};
-const shares: Plays = {
-	...both(halfway),
-	...drops(two),
-	lit: none,
-	well: none,
-};
-const oneDrinks: Plays = {
-	ruben: { keys: along(FIRST, 0, STAGES) },
-	shimon: stays,
-	pot: { with: "ruben", keys: [{ at: 0 }] },
-	...drops((i) => FIRST + i * PACE),
-	lit: lights(FIRST + STAGES * PACE),
-	well: none,
-};
 /** First one goes, faster, and gets there; then all is as it was; then both go. */
 const [QUICK, ANEW_AT, BOTH_GO] = [0.6, 8.36, 14.9] as const;
 const eachWay: Plays = {
@@ -323,32 +303,6 @@ const onTray = (plays: Plays): Plays => {
 			return [part, { ...it, keys, about: [a + TRAY.x, b, c + TRAY.z] }];
 		}),
 	);
-};
-/** On the floor the table is narrower from end to end than all of this is laid out for (scripts/stage-props/sandroad.py). */
-const NARROW = 1.3 / 1.72;
-const narrowed = (plays: Plays): Plays => {
-	const less = ([x, y, z]: V): V => [x * NARROW, y, z];
-	return Object.fromEntries(
-		Object.entries(plays).map(([part, { about, keys, ...it }]) => [
-			part,
-			{
-				...it,
-				...(about && { about: less(about) }),
-				keys: keys.map((key) => (key.to ? { ...key, to: less(key.to) } : key)),
-			},
-		]),
-	);
-};
-/** The jar goes from the side of one of them to the place between them. */
-const ofBoth: Plays = {
-	...full,
-	ruben: { keys: [{ at: 0.4 }, { at: 1.3, to: [0, 0, -0.043], way: "out" }] },
-	shimon: {
-		keys: [{ at: 0.4 }, { at: 1.3, to: [0.18, 0, 0.043], way: "out" }],
-	},
-	pot: { keys: [{ at: 0.4 }, { at: 1.3, to: [0.007, 0, -0.055], way: "out" }] },
-	lit: none,
-	well: none,
 };
 
 // --- the line that both read: three words, from the right to the left ---
@@ -574,44 +528,6 @@ export const road = {
 		plays: { "end-together": endTogether, "one-goes-on": oneGoesOn },
 		aloft: true,
 		size: [3.665, 0.01, 0.834],
-	},
-	sandroad: {
-		version: 2,
-		label: "問いの机",
-		means:
-			"A table with a road of six stages through sand to a town, two people of wood and six drops of water, which shows what comes of each answer; nobody can carry it",
-		can: ["comeOpen"],
-		of: {
-			name: "does",
-			means:
-				"what goes on once it has come open: nothing (set-out); both drink and get half of the way, by five seconds (shares); one drinks and gets to the town, whose windows light up, by ten seconds (one-drinks); both drink, and find a well half of the way, and get to the town by thirteen seconds (well-appears); one gets to the town by 4.2 seconds, all is as before after 8.4, and from 14.9 on both go, and get half of the way (each-way); or the jar is put between them, for it belongs to both (of-both)",
-			usual: "set-out",
-			of: [
-				"set-out",
-				"shares",
-				"one-drinks",
-				"well-appears",
-				"each-way",
-				"of-both",
-			],
-		},
-		files: {
-			"set-out": "sandroad",
-			shares: "sandroad",
-			"one-drinks": "sandroad",
-			"well-appears": "sandroad",
-			"each-way": "sandroad",
-			"of-both": "sandroad",
-		},
-		plays: {
-			"set-out": narrowed(setOut),
-			shares: narrowed(shares),
-			"one-drinks": narrowed(oneDrinks),
-			"well-appears": narrowed(wellAppears),
-			"each-way": narrowed(eachWay),
-			"of-both": narrowed(ofBoth),
-		},
-		size: [1.3, 1.036, 0.561],
 	},
 	sandtray: {
 		version: 1,

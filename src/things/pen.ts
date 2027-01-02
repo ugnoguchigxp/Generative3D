@@ -12,7 +12,17 @@ export const pen = thing({
 		like: {
 			means: "what it is",
 			usual: "pen",
-			of: ["pen", "pencil", "brush", "quill", "stick", "charcoal", "silverpoint", "sanguine", "blackchalk"],
+			of: [
+				"pen",
+				"pencil",
+				"brush",
+				"quill",
+				"stick",
+				"charcoal",
+				"silverpoint",
+				"sanguine",
+				"blackchalk",
+			],
 		},
 		long: {
 			means: "how long it is",
@@ -36,12 +46,25 @@ export const pen = thing({
 			blackchalk: 0.011,
 		}[like];
 		// (A stick is not even all along, and lies on where it is thickest.)
-		const r = (thick / 2) * (like === "stick" ? 1.04 : 1);
+		const r =
+			like === "silverpoint"
+				? 0.005
+				: (thick / 2) * (like === "stick" || like === "charcoal" ? 1.04 : 1);
 		const [tip, end] = [-long / 2, long / 2];
 		/** Where the point ends and what is held begins. */
 		const neck =
 			tip +
-			{ pen: 0.02, pencil: 0.018, brush: 0.032, quill: 0.012, stick: 0, charcoal: 0, silverpoint: 0.019, sanguine: 0.009, blackchalk: 0.009 }[like];
+			{
+				pen: 0.02,
+				pencil: 0.018,
+				brush: 0.032,
+				quill: 0.012,
+				stick: 0,
+				charcoal: 0,
+				silverpoint: 0.019,
+				sanguine: 0.009,
+				blackchalk: 0.009,
+			}[like];
 		const shaft = (from: number, wide: (t: number) => number, sides = 12) =>
 			swept(
 				body,
@@ -61,7 +84,12 @@ export const pen = thing({
 			const wide = (t: number) =>
 				thick * mix(0.62, 1, t) * (1 + 0.08 * Math.sin(17 * t + at));
 			shaft(tip, wide, 8);
-		} else shaft(neck, (t) => thick * ended(t), chalk ? 4 : like === "pencil" ? 6 : 12);
+		} else
+			shaft(
+				neck,
+				(t) => thick * ended(t),
+				chalk ? 4 : like === "pencil" ? 6 : 12,
+			);
 		if (!twig)
 			post(
 				point,
@@ -75,7 +103,9 @@ export const pen = thing({
 			);
 		const more = solid();
 		if (like === "silverpoint")
-			post(more, [neck, r, 0], [neck + 0.016, r, 0], [thick, thick + 0.001], { bevel: 0.0004 });
+			post(more, [neck, r, 0], [neck + 0.016, r, 0], [thick, thick + 0.001], {
+				bevel: 0.0004,
+			});
 		if (like === "pen") {
 			// (A clip, and a ring where it is taken apart.)
 			block(
@@ -131,7 +161,11 @@ export const pen = thing({
 					: [
 							{
 								name: "point",
-								stuff: chalk ? stuff[like] : like === "pen" || like === "silverpoint" ? ("steel" as const) : ("ink" as const),
+								stuff: chalk
+									? stuff[like]
+									: like === "pen" || like === "silverpoint"
+										? ("steel" as const)
+										: ("ink" as const),
 								shape: meshOf(point),
 							},
 						]),

@@ -586,6 +586,7 @@ export const doings = {
 	call: "電話で話す",
 	peep: "のぞく",
 	breathe: "吸う",
+	blow: "吹く",
 	pull: "相手の口もとで引っぱる",
 	treat: "相手の口の中をみる",
 	show: "見せる",
@@ -762,6 +763,11 @@ export const faces = {
 
 /** What may be asked of a thing (./made.ts), and the words to choose from: some of them stand for something else on a stage. */
 const values: Record<string, string> = {
+	spread: "脚の開き角（度）",
+	stage: "彫りの段階",
+	phase: "絵の仕上がり",
+	page: "手稿の内容",
+	pigment: "顔料の色",
 	gust: "突風までの秒",
 	falls: "滝の種類",
 	flow: "水の量（いつもの何倍）",
@@ -1011,6 +1017,38 @@ const values: Record<string, string> = {
 	hangs: "掛かる所",
 };
 const words: Record<string, string> = {
+	leaf: "葉形",
+	yumi: "和弓",
+	naginata: "薙刀",
+	shogi: "床几",
+	kuwa: "木鍬",
+	suki: "木鋤",
+	tachi: "太刀",
+	magatama: "勾玉",
+	compass: "作図コンパス",
+	dividers: "両針のディバイダー",
+	proportional: "比例コンパス",
+	point: "尖りノミ",
+	claw: "歯付きノミ",
+	trowel: "左官ごて",
+	pounce: "転写用の粉袋",
+	mirror: "手鏡",
+	ground: "白い下地",
+	cartoon: "穴を開けた原寸下絵",
+	transfer: "転写した点線",
+	underpaint: "部分着彩",
+	fresco: "木の足場と壁画",
+	rough: "荒彫り",
+	wax: "蝋の習作",
+	bench: "木の作業台",
+	tempera: "卵黄テンペラと顔料",
+	manuscript: "図入り手稿と定規",
+	case: "画材箱と筆洗い",
+	notes: "橋の図と鏡文字",
+	charcoal: "木炭",
+	silverpoint: "銀筆",
+	sanguine: "赤チョーク",
+	blackchalk: "黒チョーク",
 	american: "崩れた岩に落ちる、まっすぐな滝",
 	ribbon: "細くて高い滝",
 	steps: "段になった滝",
@@ -2137,6 +2175,101 @@ const ofRanks = {
 				: wordOf(word),
 };
 const plain = { valueOf, wordOf: (_: string, word: string) => wordOf(word) };
+const periodWords: Record<string, string> = {
+	tube: "管玉",
+	cypress: "檜扇",
+	paper: "紙扇",
+	kicho: "几帳",
+	misu: "御簾",
+	byobu: "屏風",
+	hata: "長旗",
+	jinmaku: "陣幕",
+	kaidate: "掻盾",
+	plum: "梅",
+	bars: "二つ引",
+	diamonds: "四つ菱",
+	branch: "花枝に結んだ文",
+	folded: "折り文",
+	poem: "短冊",
+	mokkan: "木簡",
+	hitogata: "人形（ひとがた）",
+	charm: "呪符",
+	order: "下文",
+	oath: "起請文",
+	sutra: "経巻",
+	emaki: "絵巻",
+	calendar: "具注暦",
+	shikiban: "六壬式盤",
+	suzuribako: "硯箱",
+	todai: "油皿の灯台",
+	koto: "箏",
+	shaku: "笏",
+	gohei: "御幣",
+	egoro: "柄香炉",
+	chasen: "茶筅",
+	chashaku: "茶杓",
+	hishaku: "柄杓",
+	juzu: "数珠",
+	bachi: "撥",
+	tsubo: "壺",
+	kame: "甕",
+	takatsuki: "高坏",
+	usu: "木臼",
+	chawan: "茶碗",
+	chaire: "茶入",
+	wan: "漆椀",
+	zen: "膳",
+	kotsuzumi: "小鼓",
+	otsuzumi: "大鼓",
+	rice: "稲穂",
+	basket: "稲穂の籠",
+	cash: "銭差し",
+	"lacquer-red": "朱漆",
+	"cotton-blue": "藍色",
+	"wool-green": "草色",
+	ink: "墨色",
+	gold: "金色",
+	off: "無し",
+	on: "有り",
+};
+const inCourt: typeof plain = {
+	valueOf: from({
+		...values,
+		kind: "種類",
+		open: "開き具合・巻き上げ量",
+		length: "柄の長さ（メートル）",
+		read: "巻き進めた割合",
+		scale: "倍率",
+		angle: "天盤の回転（度）",
+		panels: "面の数",
+		trim: "差し色",
+		crest: "紋",
+		leaves: "骨の数",
+		cover: "蓋",
+		arrows: "矢の残り",
+		sag: "紐のたわみ",
+		count: "穂や銭の数",
+	}),
+	wordOf: (_, word) =>
+		Object.hasOwn(periodWords, word) ? periodWords[word]! : wordOf(word),
+};
+const inAtelier: typeof plain = {
+	valueOf: from({
+		...values,
+		stand: "彫刻台",
+		support: "絵を描く場所",
+		ratio: "比例コンパスの倍率",
+	}),
+	wordOf: (_, word) =>
+		from({
+			...words,
+			flat: "平ノミ",
+			block: "大理石の角材",
+			polished: "磨いた胸像",
+			drawing: "線描",
+			painted: "完成画",
+		})(word),
+};
 const ofChest: typeof plain = {
 	valueOf: from({ ...values, kind: "箱の用途", thick: "板厚（メートル）" }),
 	wordOf: (_, word) => (word === "plain" ? "普通の箱" : wordOf(word)),
@@ -2190,67 +2323,92 @@ const inCastle: typeof plain = {
 };
 /** What the values are called of a stage that is like one of the registered ones, or of a thing. */
 export const calledIn = (like: string): typeof plain =>
-	like.startsWith("ship-")
-		? {
-				valueOf: from({
-					kind: "船種",
-					long: "全長",
-					wide: "船幅",
-					draught: "喫水",
-					freeboard: "乾舷",
-					outfit: "バークの装備",
-					canvas: "バークの帆",
-					paint: "船体の色",
-					wear: "傷み",
-					variant: "形の種",
-					motion: "航行状態",
-					shore: "まわりの陸地",
-					anchor: "いかり",
-				}),
-				wordOf: (_, word) =>
-					from({
-						...shipTitles,
-						standard: "標準",
-						survey: "測量船（ビーグル号）",
-						set: "満帆",
-						reefed: "縮帆",
-						furled: "帆を畳む",
-						own: "標準",
-						light: "淡い灰",
-						dark: "濃い灰",
-						navy: "紺",
-						new: "新品",
-						used: "使用中",
-						old: "古い",
-						moored: "停泊",
-						none: "無し",
-						harbour: "両側にある",
-						housed: "両方つり下げてある",
-						"starboard-out": "右は下ろしてある",
-						underway: "航行",
-					})(word),
-			}
-		: like === "room"
-			? inRoom
-			: like === "cockpit"
-				? inCockpit
-				: like === "horse"
-					? ofHorse
-					: like === "onlookers"
-						? ofOnlookers
-						: like === "ranks"
-							? ofRanks
-							: like === "frontier-street"
-								? ofFrontier
-								: like === "japanese-castle"
-									? inCastle
-									: like === "venice"
-										? inVenice
-										: (stationStages as readonly string[]).includes(like)
-											? inStation
-											: like === "chest"
-												? ofChest
-												: plain;
+	[
+		"pendant",
+		"hiogi",
+		"shitsurai",
+		"courtpage",
+		"courtdesk",
+		"saho",
+		"utsuwa",
+		"ine",
+		"ishibocho",
+		"dotaku",
+		"biwa",
+		"nohmask",
+		"ebira",
+		"tategine",
+	].includes(like)
+		? inCourt
+		: like.startsWith("ship-")
+			? {
+					valueOf: from({
+						kind: "船種",
+						long: "全長",
+						wide: "船幅",
+						draught: "喫水",
+						freeboard: "乾舷",
+						outfit: "バークの装備",
+						canvas: "バークの帆",
+						paint: "船体の色",
+						wear: "傷み",
+						variant: "形の種",
+						motion: "航行状態",
+						shore: "まわりの陸地",
+						anchor: "いかり",
+					}),
+					wordOf: (_, word) =>
+						from({
+							...shipTitles,
+							standard: "標準",
+							survey: "測量船（ビーグル号）",
+							set: "満帆",
+							reefed: "縮帆",
+							furled: "帆を畳む",
+							own: "標準",
+							light: "淡い灰",
+							dark: "濃い灰",
+							navy: "紺",
+							new: "新品",
+							used: "使用中",
+							old: "古い",
+							moored: "停泊",
+							none: "無し",
+							harbour: "両側にある",
+							housed: "両方つり下げてある",
+							"starboard-out": "右は下ろしてある",
+							underway: "航行",
+						})(word),
+				}
+			: like === "room"
+				? inRoom
+				: like === "cockpit"
+					? inCockpit
+					: like === "horse"
+						? ofHorse
+						: like === "onlookers"
+							? ofOnlookers
+							: like === "ranks"
+								? ofRanks
+								: like === "frontier-street"
+									? ofFrontier
+									: like === "japanese-castle"
+										? inCastle
+										: like === "venice"
+											? inVenice
+											: (stationStages as readonly string[]).includes(like)
+												? inStation
+												: like === "chest"
+													? ofChest
+													: [
+																"draftcompass",
+																"arttool",
+																"artpanel",
+																"artbox",
+																"sculpture",
+														  ].includes(like)
+														? inAtelier
+														: plain;
 /** (Some of their names stand for something else elsewhere: these are for spells alone.) */
 export const spellOf: NameOf = (name) =>
 	Object.hasOwn(spells, name)
@@ -2421,6 +2579,8 @@ function usedSo(
 			return `${own}が${tool}で話す`;
 		case "peep":
 			return `${own}が${tool}をのぞく`;
+		case "blow":
+			return `${own}が${tool}を吹く`;
 		case "breathe":
 			return `${own}が${tool}の中身を吸う`;
 		case "pull":

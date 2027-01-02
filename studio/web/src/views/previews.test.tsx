@@ -274,6 +274,47 @@ it("finds a Renaissance profile with either spelling of the period", async () =>
 	}
 });
 
+it("ranks aliases ahead of mentions and combines profile and clothing terms", async () => {
+	const user = open(
+		"/people",
+		Response.json([
+			{
+				id: "other",
+				names: ["画家"],
+				line: "マネや印象派と交流した",
+				face: "portrait",
+			},
+			{
+				id: "manet",
+				names: ["エドゥアール・マネ", "マネ"],
+				line: "画家",
+				keywords: ["印象派", "シルクハット"],
+				face: "photo",
+			},
+			{
+				id: "cezanne",
+				names: ["セザンヌ", "Paul Cézanne"],
+				line: "画家",
+				keywords: ["印象派", "黒ひげ"],
+				face: "photo",
+			},
+		]),
+	);
+	const search = await screen.findByRole("searchbox");
+	for (const [term, who, count] of [
+		["マネ", "エドゥアール・マネ", "2人"],
+		["印象派", "エドゥアール・マネ", "3人"],
+		["印象派　黒ひげ", "セザンヌ", "1人"],
+		["Paul Cezanne", "セザンヌ", "1人"],
+		["マネ シルクハット", "エドゥアール・マネ", "1人"],
+	] as const) {
+		await user.clear(search);
+		await user.type(search, term);
+		expect(screen.getByRole("status")).toHaveTextContent(count);
+		expect(screen.getByRole("article")).toHaveAccessibleName(who);
+	}
+});
+
 it("switches outfits on the same profile and resets to the usual one", async () => {
 	const visit = { seed: 1, age: 46, costume: "threeKingdoms.liuBeiVisit" };
 	const emperor = { seed: 1, age: 60, costume: "threeKingdoms.liuBei" };

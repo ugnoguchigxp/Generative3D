@@ -91,18 +91,6 @@ test("the eighth and the fifteenth of the line come to lie under the first", asy
 		expect(after[i]![1]).toBeLessThan(after[i - 1]![1] - 0.5);
 	}
 });
-test("arsenic leaves two empty places as it goes under phosphorus, and gallium and germanium fill them", () => {
-	const { packed, shifts, waits } = blankPlace.elementgap.plays;
-	const last = playedAt(packed.arsenic, 60).to;
-	expect(playedAt(shifts.arsenic, 0).to).toEqual(last);
-	expect(playedAt(shifts.arsenic, 60).to).toEqual([0, 0, 0]);
-	expect(playedAt(waits.gallium, 60).seen).toBe(false);
-	const { "seat-ga": first, "seat-ge": second } = blankPlace.elementgap.plays;
-	expect(playedAt(first.gallium, 0).seen).toBe(false);
-	expect(playedAt(first.gallium, 5).seen).toBe(true);
-	expect(playedAt(first.germanium, 60).seen).toBe(false);
-	expect(playedAt(second.germanium, 60).seen).toBe(true);
-});
 test("the scales swing as the grain lies in the pan, and are at rest before there is a number", () => {
 	const { weighs, "weighs-again": again } = atHand.labbalance.plays;
 	for (const plays of [weighs, again]) {

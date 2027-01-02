@@ -15,12 +15,18 @@ import {
 	unit,
 } from "./hair-head";
 import type { Solids } from "./hair-mesh";
+import { type Kasa, kasa, kasaStuff } from "./hat-kasa";
 import type { Art } from "./piece";
 import { lightness } from "./wear-paint";
 import { hanHats } from "./worlds/han-hats";
 import { courtHats } from "./worlds/baroque-hats";
 import { renaissanceHats } from "./worlds/renaissance-hair";
 import { painterHats } from "./worlds/impressionism-hair";
+import { asgardHats } from "./worlds/asgard-hats";
+import { japanHats } from "./worlds/japan-hats";
+import { greekHats } from "./worlds/greek-hats";
+import { greekHelmets } from "./worlds/greek-helmets";
+import { campHats } from "./worlds/jidaigeki-hair";
 
 /** Something that is so in front, so at the sides and so behind. */
 export type Around = [front: number, side: number, back: number];
@@ -37,8 +43,8 @@ export interface Shape {
 	weave: Weave;
 	/** How far down from the top of the head the band lies, in degrees. */
 	sits: Around;
-	/** From the band up: how high in metres, and how wide beside the band. */
-	crown: [high: number, wide: number][];
+	/** Height in metres and width relative to the band, or a single shell without a band. */
+	crown: [high: number, wide: number][] | Kasa;
 	/** A ribbon round the band, so high. */
 	ribbon?: number;
 	brim?: {
@@ -77,6 +83,8 @@ export interface Shape {
 	board?: number;
 	/** Open above, with points: hair is seen within it. */
 	points?: number;
+	/** A narrow band that leaves the hair above it free. */
+	open?: boolean;
 	/** Its top is level, however the band leans. */
 	even?: boolean;
 	/** Lower over the ears, both or the left one 1 or the right one -1, down to so many degrees. */
@@ -86,7 +94,14 @@ export interface Shape {
 	/** A comb of hair that stands so high over it, from the front to behind. */
 	crest?: number;
 	/** Ornaments fitted to the finished crown. */
-	finish?: (all: Solids, skull: Skull, top: P) => void;
+	finish?: (
+		all: Solids,
+		skull: Skull,
+		top: P,
+		bandAt: (round: number) => number,
+	) => void;
+	/** Colours on the four narrow strips used by raised ornaments. */
+	accents?: [string, string, string, string];
 }
 const helmetCrown: [number, number][] = [
 	[0.024, 1.12],
@@ -342,14 +357,7 @@ export const shapes = {
 		label: "すげ笠",
 		weave: "straw",
 		sits: [56, 68, 80],
-		crown: [
-			[0.03, 0.96],
-			[0.062, 0.78],
-			[0.088, 0.53],
-			[0.105, 0.24],
-			[0.11, 0],
-		],
-		brim: { wide: [0.115, 0.115, 0.115], fall: [0.46, 0.56, 0.62] },
+		crown: { kind: "cone", radius: 0.21, drop: 0.113 },
 	},
 	mortarboard: {
 		label: "式の角帽",
@@ -453,6 +461,11 @@ export const shapes = {
 	...courtHats,
 	...renaissanceHats,
 	...painterHats,
+	...japanHats,
+	...greekHats,
+	...greekHelmets,
+	...campHats,
+	...asgardHats,
 } satisfies Record<string, Shape>;
 export type Shaped = keyof typeof shapes;
 export const flapped = (name: Shaped) => "flap" in shapes[name];
@@ -466,10 +479,19 @@ export function sitsAt(name: Shaped, round: number) {
 	return mix(own, flap.to, smooth(52, 72, a) * (1 - smooth(112, 128, a)));
 }
 export const isShaped = (hat: string): hat is Shaped => hat in shapes;
+export const openCrown = (hat: string) =>
+	hat === "crown" ||
+	hat === "laurel" ||
+	(isShaped(hat) && "open" in shapes[hat] && shapes[hat].open);
 
 /** How wide its brim is that way, and how far it falls for each metre out. */
 export function brimOf(hat: Shaped) {
-	const { brim }: Shape = shapes[hat];
+	const { brim, crown }: Shape = shapes[hat];
+	if (!Array.isArray(crown))
+		return () => ({
+			wide: crown.radius - 0.08,
+			fall: crown.drop / crown.radius,
+		});
 	return (round: number) => ({
 		wide: brim ? roundabout(brim.wide, round) : 0,
 		fall: brim ? roundabout(brim.fall, round) : 0,
@@ -493,6 +515,8 @@ export function shaped(
 	trim?: boolean,
 ) {
 	const hat: Shape = shapes[name];
+	const levels = hat.crown;
+	if (!Array.isArray(levels)) return kasa(all, skull, levels);
 	const { big } = skull;
 	const [cx, , cz] = skull.c;
 	const turns = Array.from(
@@ -512,7 +536,7 @@ export function shaped(
 		const need = skull.radius(d) + 0.009;
 		return Math.hypot(...rel) < need ? add(skull.c, d, need) : p;
 	};
-	const top = hat.crown.at(-1)![0];
+	const top = levels.at(-1)![0];
 	const mean = band.reduce((sum, p) => sum + p[1], 0) / band.length;
 	const ring = (high: number, wide: number) =>
 		turns.map((round, i): P => {
@@ -570,7 +594,7 @@ export function shaped(
 	const [from, to] = zones.crown;
 	if (hat.points) {
 		// A wall with points, seen from without and within.
-		const teeth = ring(...hat.crown[1]!).map((p, i) => {
+		const teeth = ring(...levels[1]!).map((p, i) => {
 			const tooth = Math.abs(((i / COLUMNS) * hat.points! + 0.5) % 1) * 2 - 1;
 			return add(p, [0, 1, 0], -0.042 * big * Math.abs(tooth) ** 0.8);
 		});
@@ -581,12 +605,12 @@ export function shaped(
 				cz + (p[2] - cz) * 0.965,
 			]);
 		row(teeth, 0.02);
-		row(ring(...hat.crown[0]!), 0.24);
+		row(ring(...levels[0]!), 0.24);
 		row(band, 0.43);
 		row(inner(band), zones.under[0], 0);
 		row(inner(teeth), zones.under[1]);
 	} else {
-		const crown = hat.crown.toReversed();
+		const crown = levels.toReversed();
 		crown.forEach(([high, wide], j) =>
 			row(
 				ring(high, wide),
@@ -642,7 +666,9 @@ export function shaped(
 		(j) => lines[j]!,
 	);
 	if (hat.peak) peaked(all, skull, hat, hat.peak);
-	hat.finish?.(all, skull, ring(...hat.crown.at(-1)!)[0]!);
+	hat.finish?.(all, skull, ring(...levels.at(-1)!)[0]!, (round) =>
+		roundabout(hat.sits, round),
+	);
 	const knob = (at: P, wide: number, thick: number, strip: number) =>
 		all.lock(
 			[-0.5, 0, 0.5].map((k) => add(at, [k * wide, 0, 0])),
@@ -650,7 +676,7 @@ export function shaped(
 		);
 	if (hat.board) {
 		const half = hat.board * big;
-		const middle = ring(...hat.crown.at(-1)!)[0]!;
+		const middle = ring(...levels.at(-1)!)[0]!;
 		const square = (much: number, up: number) =>
 			turns.map((round): P => {
 				// A corner points ahead no more than a side does: a little askew.
@@ -698,7 +724,7 @@ export function shaped(
 		const along = 25;
 		const high = hat.crest * big;
 		const profile = [COLUMNS / 2, 0].map((column) =>
-			hat.crown.map(([up, wide]) => ring(up, wide)[column]!),
+			levels.map(([up, wide]) => ring(up, wide)[column]!),
 		);
 		const line = [...profile[0]!, ...profile[1]!.toReversed().slice(1)];
 		const at = (t: number): P => {
@@ -728,7 +754,7 @@ export function shaped(
 		);
 	}
 	if (hat.button) {
-		const middle = ring(...hat.crown.at(-1)!)[0]!;
+		const middle = ring(...levels.at(-1)!)[0]!;
 		// (It goes with the peak where that has a colour of its own.)
 		knob(add(middle, [0, 0.002, 0]), 0.014, 0.011, trim ? 2 : 3);
 	}
@@ -809,7 +835,8 @@ const SIZE = 512;
 const ink = "#15100e";
 /** What a hat of a shape is made of: the crown, the ribbon, the brim and its underside, one below the other. */
 export function hatStuff(colour: string, name: Shaped, trim?: string): Art {
-	const { weave, peak, cage }: Shape = shapes[name];
+	const { weave, peak, cage, crown, accents }: Shape = shapes[name];
+	if (!Array.isArray(crown)) return kasaStuff(colour, crown.kind);
 	return {
 		key: `hat ${name} ${colour} ${trim ?? ""}`,
 		width: SIZE,
@@ -841,7 +868,8 @@ export function hatStuff(colour: string, name: Shaped, trim?: string): Art {
 			box(0.565, 0.785, peak ? dark : colour);
 			box(0.785, 1, blend(peak ? dark : colour, ink, 0.3));
 			// The first quarter is that of the bands: ribbon, metal, brim and the cloth.
-			for (const [k, fill] of [ribbon, "#c3a062", dark, colour].entries()) {
+			const strips = accents ?? [ribbon, "#c3a062", dark, colour];
+			for (const [k, fill] of strips.entries()) {
 				on.fillStyle = fill;
 				on.fillRect((0.004 + k * 0.06) * SIZE, 0, 0.058 * SIZE, SIZE);
 			}

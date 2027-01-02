@@ -15,6 +15,168 @@ import {
 import { charts, type Cloth, type Patch } from "./wear-mesh";
 import type { Torso } from "./wear-torso";
 
+/** Six groups of four overlapping plates, suspended separately below the cuirass. */
+export function kusazuri(cloth: Cloth, fit: Fit, { at }: Torso, hem: number) {
+	const step = Math.PI / 3;
+	for (let i = 0; i < 6; i++) {
+		const a = i * step;
+		const inside: V3 = [0, fit.y(hem), 0];
+		const point = (s: number, down: number, out: number) => {
+			const turn = a + s * step * 0.46;
+			const flare = Math.min(down, 0.115) * 0.28 + down * 0.085;
+			const p = at(turn, hem, out + flare);
+			p[1] = fit.y(hem - down);
+			return p;
+		};
+		for (const s of [-0.67, 0, 0.67]) {
+			const strap = (down: number) =>
+				[-0.07, 0.07].map((dx) =>
+					cloth.plain(point(s + dx, down, 0.003), "dark", "short"),
+				);
+			cloth.band(strap(-0.008), strap(0.078), inside);
+		}
+		for (let j = 0; j < 4; j++) {
+			const start = 0.046 + j * 0.055;
+			const edge = (d: number, out: number, v: number) =>
+				[-1, -0.5, 0, 0.5, 1].map((s) =>
+					cloth.add(point(s, start + d, out), charts.body, s * 0.1, v, "short"),
+				);
+			const top = edge(0, 0.005, 0.57);
+			const bottom = edge(0.06, 0.013, 0.51);
+			cloth.band(top, bottom, inside);
+			cloth.band(bottom, edge(0.06, 0.004, 0.51), [0, fit.y(hem - start), 0]);
+		}
+	}
+}
+
+/** The brooch sits proud of the drapery. Its own picture lies below the hem on the body chart. */
+export function brooch(
+	cloth: Cloth,
+	fit: Fit,
+	{ front }: Torso,
+	[across, high, radius]: [number, number, number],
+	offset = 0,
+) {
+	// The boss bridges the hollow between the raised sides of the plate.
+	const y = fit.y(high);
+	const x = across * fit.broad;
+	const r = Math.min(1.12, fit.broad) * radius;
+	// Set the disc tangent to the chest. Even its lower rim must clear the folds.
+	const slope = Math.max(
+		-0.5,
+		Math.min(0.5, (front(x, y + r)[2] - front(x, y - r)[2]) / (2 * r)),
+	);
+	const depths = [-1, -0.5, 0, 0.5, 1].flatMap((v) =>
+		[-1, 0, 1].map(
+			(u) =>
+				front(x + r * u * Math.sqrt(1 - v * v), y + r * v)[2] - slope * r * v,
+		),
+	);
+	const z = Math.max(...depths) + 0.007 + offset;
+	const ring = (scale: number, lift: number) => {
+		const rows = Array.from({ length: 32 }, (_, i) => {
+			const a = (i * Math.PI) / 16;
+			const u = scale * Math.cos(a),
+				v = scale * Math.sin(a);
+			return cloth.add(
+				[x + r * u, y + r * v, z + slope * r * v + lift],
+				charts.body,
+				0.078 * u,
+				-0.125 + 0.078 * v,
+				"torso",
+			);
+		});
+		return [...rows, rows[0]!];
+	};
+	const centre = cloth.add([x, y, z + 0.015], charts.body, 0, -0.125, "torso");
+	const face = [
+		ring(1, -0.042),
+		ring(1, 0),
+		ring(0.91, 0.01),
+		ring(0.78, 0.008),
+		Array<number>(33).fill(centre),
+	];
+	for (let i = 1; i < face.length; i++)
+		cloth.band(face[i - 1]!, face[i]!, [x, y, z - 0.052]);
+}
+
+/** The heads of the scales lie under the row above. Only the free tips turn out. */
+export function scaleRows(cloth: Cloth, fit: Fit, { front }: Torso) {
+	for (let j = 0; j < 6; j++) {
+		const high = 1.295 - 0.039 * j;
+		for (let k = -3; k <= 3; k++) {
+			const centre = (k + (j % 2) * 0.5) * 0.047;
+			if (Math.abs(centre) > 0.134 || (j < 2 && Math.abs(centre) < 0.09))
+				continue;
+			const row = (t: number) =>
+				[-1, 0, 1].map((s) => {
+					const x = (centre + s * 0.024) * fit.broad;
+					const y = fit.y(high - (0.061 - 0.014 * s * s) * t);
+					const p = front(x, y, 0.002 + 0.012 * t + 0.005 * (1 - s * s));
+					return cloth.add(
+						p,
+						charts.body,
+						0.25 + 0.04 * s,
+						-0.06 - 0.11 * t,
+						"torso",
+					);
+				});
+			const rows = [row(0), row(0.75), row(1)];
+			for (let i = 1; i < 3; i++)
+				cloth.band(rows[i - 1]!, rows[i]!, [0, fit.y(high), 0]);
+			cloth.fold(
+				rows[2]!,
+				(p) => add(p, [0, 0, -0.004]),
+				() => [0, 1, 0],
+			);
+		}
+	}
+}
+
+/** Separate leather strips suspended from the waist. The lower tips clear the lining. */
+export function pteruges(
+	cloth: Cloth,
+	fit: Fit,
+	{ at }: Torso,
+	hem: number,
+	count: number,
+) {
+	const step = (2 * Math.PI) / count;
+	for (let i = 0; i < count; i++) {
+		const a = step * i;
+		const out: V3 = [Math.sin(a), 0, Math.cos(a)];
+		const rows = [0.975, 0.929, 0.885, hem, 0.803, 0.788].map((y, j) =>
+			[-1, 0, 1].map((s) => {
+				const t = (0.975 - y) / 0.187;
+				const k = j === 5 ? s * 0.58 : s;
+				const rise =
+					0.005 + 0.008 * t + 0.006 * (1 - s * s) + Math.max(0, hem - y) * 0.34;
+				const p = at(a + step * k * 0.47, Math.max(hem, y), rise);
+				p[1] = fit.y(y + Math.max(0, t - 0.5) * 0.04 * Math.sin(a) ** 2);
+				return cloth.add(p, charts.body, k * 0.03, y - 0.34, "torso");
+			}),
+		);
+		for (let j = 1; j < rows.length; j++)
+			cloth.band(rows[j - 1]!, rows[j]!, [0, fit.y(hem), 0]);
+		const rim = [
+			...rows.map((row) => row[0]!),
+			rows.at(-1)![1]!,
+			...rows.map((row) => row[2]!).reverse(),
+		];
+		const along: V3 = [out[2], 0, -out[0]];
+		cloth.fold(
+			rim,
+			(p) => add(p, out, -0.006),
+			(_, i) =>
+				i === rows.length
+					? [0, 1, 0]
+					: i < rows.length
+						? along
+						: [-along[0], 0, -along[2]],
+		);
+	}
+}
+
 /** How far forward or back what is worn so far reaches, at a height and a distance aside. */
 function depth(fit: Fit, x: number, y: number, face: 1 | -1) {
 	const poly = section(

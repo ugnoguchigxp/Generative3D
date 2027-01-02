@@ -186,11 +186,6 @@ function typing(
 	};
 }
 
-const PITCH = 0.272;
-const tries = row("hit", 3);
-/** The word goes on by one after each of these seconds. */
-const ON = [4.5, 6.7, 8.6];
-
 /** Where the drums of the bombe that go round fastest are: the middle of each. */
 const drums = Array.from({ length: 36 }, (_, i): V => [
 	((i % 12) - 5.5) * 0.1625,
@@ -210,8 +205,6 @@ const goRound = (seconds: number): Plays =>
 			},
 		]),
 	);
-
-const batches = row("batch", 11);
 const lamps = row("count", 8);
 const CRANK: V = [-0.62, 0.72, 0];
 const pedals = (turns: number, till: number): Played => ({
@@ -328,30 +321,6 @@ export const turing = {
 			},
 		),
 	},
-	cribslide: {
-		...board,
-		size: [3.6, 2, 0.03],
-		label: "暗号と、その下でずらす言葉",
-		means:
-			"Twelve letters of a cipher, and a word that is moved along under them until no letter is over the same",
-		plays: {
-			"": {
-				word: {
-					keys: [
-						{ at: 0 },
-						...ON.flatMap((at, i): Key[] => [
-							{ at },
-							{ at: at + 0.5, to: [PITCH * (i + 1), 0, 0], way: "soft" },
-						]),
-					],
-				},
-				[tries[0]!]: during([0.3, 4.4]),
-				[tries[1]!]: during([5.4, 6.6]),
-				[tries[2]!]: during([7.5, 8.5]),
-				fits: from(9.6),
-			},
-		},
-	},
 	bombewall: {
 		...moves,
 		label: "暗号を調べる機械、ボンブ",
@@ -367,21 +336,6 @@ export const turing = {
 				stops: { ...goRound(1.1), lamp: from(1.2) },
 			},
 		),
-	},
-	sievegrid: {
-		...board,
-		size: [3.6, 2, 0.022],
-		label: "消していくます",
-		means:
-			"Hundreds of squares, of which one lot after another goes out until three are left",
-		plays: {
-			"": {
-				...Object.fromEntries(
-					batches.map((name, i) => [name, till(0.8 + 0.8 * i)]),
-				),
-				found: from(9.6),
-			},
-		},
 	},
 	chaincount: {
 		...board,

@@ -413,7 +413,16 @@ export type Tabletop = {
 
 /** Where one has a thing on: round the neck, over the head and before the face, in the hair, or at the side as a sword. */
 export type Worn =
-	"neck" | "face" | "nose" | "hair" | "waist" | "eyes" | "wrist" | "finger";
+	| "neck"
+	| "face"
+	| "nose"
+	| "hair"
+	| "waist"
+	| "quiver"
+	| "noh"
+	| "eyes"
+	| "wrist"
+	| "finger";
 /**
  * What may be cast. `times`: seconds from when it begins to gather until it leaves whoever casts it, until it lands on what
  * is so many metres away, and until nothing is left of it; without these it is only held up, and never lands.

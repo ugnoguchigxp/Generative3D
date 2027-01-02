@@ -238,15 +238,6 @@ export const alongPage = (at: number, seen = 0): Played => ({
 	],
 });
 
-// --- horses ---
-export const GALLOP = 6.5;
-/** Times that they go round before nobody looks any more. */
-export const ROUNDS = Math.ceil(LONG / GALLOP);
-export const gallops = (of: (k: number) => Played): Plays => ({
-	horse: of(0),
-	...each("other", 2, (k) => of(k + 1)),
-});
-
 // --- a coil ---
 export const COILED: V = [0.98, 0.38, 0.05];
 /** The magnet goes in and comes out: when it moves, and for how long. */
@@ -520,62 +511,8 @@ export const turnedOver = (first: number, before = 0): Key[] =>
 		spin: first + 180 * much * much * (3 - 2 * much),
 		to: [0, 0, 1.7 * Math.sin(Math.PI * much) + 0.2 * much + before],
 	}));
-
-// --- the ring and the plate, drawn so that the lines can be seen with them ---
-export const LINKS = 18;
-/** When the ring opens out, and how the bar lies there after that; metres between the middles of its pieces, as a ring and as a bar. */
-export const OPENS = { from: 1.8, till: 3.2, ring: 0.42, up: 0.22 } as const;
-const apart = [(2 * Math.PI * OPENS.ring) / LINKS, 1.05 / (LINKS - 1)] as const;
-/** Where a piece of it is, and how it is turned, when so much of that is over: it bends less and less, and nothing of it gets longer at once. */
-function linkAt(k: number, part: number) {
-	const place = k - (LINKS - 1) / 2;
-	const long = apart[0] + (apart[1] - apart[0]) * part;
-	const bend = (2 * Math.PI * (1 - part)) / LINKS;
-	const angle = place * bend;
-	const [x, y] = bend
-		? [(Math.sin(angle) * long) / bend, ((1 - Math.cos(angle)) * long) / bend]
-		: [place * long, 0];
-	const low = (OPENS.up - OPENS.ring) * (1 - part);
-	return { x, y: y + low, turn: (-angle * 180) / Math.PI };
-}
-export const opensOut = (k: number): Played => {
-	const x = (k - (LINKS - 1) / 2) * apart[1];
-	return {
-		about: [x, MIDDLE, 0],
-		keys: [
-			...sampled(OPENS.from, OPENS.till - OPENS.from, 12, (part) => {
-				const at = linkAt(k, part * part * (3 - 2 * part));
-				return { to: [at.x - x, at.y, 0] as V, turn: at.turn };
-			}),
-		],
-	};
-};
-/** The one place of the plate that is left, from the middle of the board; and when it is alone, and over the magnet. */
-export const SPOT = [-0.5, 0.55] as const;
-/** It turns about its middle, that is so far from there, and comes to a stop. */
-const AWAY = [-0.4, -0.25] as const;
-export const wheeled = (part: number): Omit<Key, "at"> => {
-	const turn = -200 * (1 - part) ** 2;
-	const a = (turn * Math.PI) / 180;
-	const [x, y] = AWAY;
-	return {
-		turn,
-		to: [
-			x - (x * Math.cos(a) + y * Math.sin(a)),
-			y - (y * Math.cos(a) - x * Math.sin(a)),
-			0,
-		],
-	};
-};
 /** Second in which all three needles of the last board lean over at once. */
 export const CROSSED = 3;
-export const ALONE = {
-	shown: 1.2,
-	from: 2,
-	till: 2.9,
-	comes: 3.1,
-	there: 3.9,
-} as const;
 
 // --- on somebody's table ---
 const SMALL = 0.19;
@@ -587,15 +524,6 @@ export const [BOXED, FROM_HOOK]: [V, V] = [
 
 /** (The box of the tube is larger: its needle is what they look at.) */
 export const BOXED_ALONE: V = [0.4 * 0.29, 0.24 * 0.29, 0.094 * 0.29];
-
-// --- a plate that a magnet goes after ---
-/** When the plate begins to turn and the magnet to follow, and the seconds that each takes to go round once. */
-export const FOLLOWS = {
-	plate: 1.2,
-	magnet: 1.8,
-	round: 1.5,
-	slower: 2.6,
-} as const;
 /** From `at` on it is turned about the upright, and soon as fast as it stays. */
 export const turnsOn = (at: number, round: number, first = 0): Key[] => [
 	{ at: 0, spin: first },

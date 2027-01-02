@@ -85,6 +85,24 @@ export type Detail =
 	| "tiedSleeves"
 	| "tiers"
 	| "lamellar"
+	| "magatama"
+	| "courtBelt"
+	| "courtDamask"
+	| "stoneBelt"
+	| "sleeveCord"
+	| "seiman"
+	| "kasane"
+	| "courtSilk"
+	| "chestTies"
+	| "familyRoundels"
+	| "odoshi"
+	| "tasuki"
+	| "roadCuffs"
+	| "campBorder"
+	| "ironLames"
+	| "kote"
+	| "okashiDo"
+	| "brigade"
 	| "court"
 	| "trigrams"
 	| "brocade"
@@ -107,6 +125,28 @@ export type Detail =
 	| "cuffRib"
 	| "waistband"
 	| "hemBand"
+	| "meander"
+	| "waveEdge"
+	| "peplosPins"
+	| "shellPins"
+	| "huntStrap"
+	| "aegisBoss"
+	| "lyrePlate"
+	| "tridentPlate"
+	| "spearPlate"
+	| "goldBelt"
+	| "thunder"
+	| "peacock"
+	| "harvest"
+	| "seaFoam"
+	| "ivy"
+	| "forge"
+	| "herald"
+	| "underworld"
+	| "blossoms"
+	| "pomegranate"
+	| "hearth"
+	| "serpentRod"
 	| "waistCord"
 	| "beltLoops"
 	| "kiltPin"
@@ -128,7 +168,10 @@ export type Detail =
 	/** Woven bands along its edges, as broad as `bands` of the cut says. */
 	| "edged"
 	/** One of wool hangs by two straps over a shirt of linen. */
-	| "strapped";
+	| "strapped"
+	| "wovenDiamonds"
+	| "ringMail"
+	| "twoPanels";
 
 export interface TopCut {
 	/** Heights are those of the middling body, in metres. */
@@ -155,6 +198,14 @@ export interface TopCut {
 	pouch?: number;
 	/** Sleeveless: how far from the middle the shoulder ends. */
 	strap?: number;
+	/** Relief of a rigid plate in metres, from the middle of the front or back. */
+	relief?: (across: number, height: number, back: boolean) => number;
+	/** Position and radius of a raised clasp. */
+	brooch?: [x: number, height: number, radius: number];
+	/** How many leather tabs hang from a plate. */
+	tabs?: number;
+	/** Contrasting border woven into a cloth passing over the shoulder. */
+	drapeTrim?: string;
 	/** Where the armhole ends below, when not where it usually does. */
 	armpit?: number;
 	/** Its width comes from wedges let in at both sides, from the hip down. */

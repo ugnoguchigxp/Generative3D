@@ -109,27 +109,6 @@ test("five hundred and thirty-seven plants lie about the cup, and none before th
 	);
 });
 
-test("under the glass thirty-two come up first, and there are eighty-two in the end, twelve of them grasses", async () => {
-	const nodes = await nodesOf("mudglass");
-	const under = asPlays(darwinSeeds.mudglass.plays)["comes-up"];
-	const grasses = 4;
-	const of = (name: string) =>
-		name === "few"
-			? triangles(nodes, name) / 21
-			: grasses + (triangles(nodes, name) - grasses * 6) / 21;
-	const plants = (seconds: number) =>
-		["few", "many-0", "many-1", "many-2"]
-			.filter((name) => {
-				const { size } = playedAt(under[name]!, seconds);
-				return size[1] > 0.5;
-			})
-			.reduce((sum, name) => sum + of(name), 0);
-	expect(plants(0)).toBe(0);
-	expect(plants(2.4)).toBe(32);
-	expect(plants(LATE)).toBe(82);
-	expect(3 * grasses).toBe(12);
-});
-
 test("of twelve birds ten get an island on their label, and two stay without", async () => {
 	const nodes = await nodesOf("birddrawer");
 	// (Each has a beak of its own, that comes with it.)

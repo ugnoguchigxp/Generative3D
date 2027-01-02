@@ -354,7 +354,7 @@ test("the version of a model takes in what it is made of, and not what all have"
 	expect(made(bridge)).toContain("src/algorithms/bridge/deck.ts");
 	expect(made("stages/waterfall")).toContain("src/stages/waterfalls/gorge.ts");
 	expect(made("props/boat")).toContain("src/algorithms/boat/hull.ts");
-	expect(made("props/casket")).toContain("casket-gold.glb");
+	expect(made("props/podium")).toContain("podium-ring.glb");
 	expect(made("props/chest")).toBe("src/things/chest.ts src/things/kit/box.ts");
 	const none = kinds.flatMap((kind) =>
 		Object.keys(known[kind]).filter((it) => !filesOf(`${kind}/${it}`).length),

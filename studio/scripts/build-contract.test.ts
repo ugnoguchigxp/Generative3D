@@ -44,6 +44,48 @@ it("builds identical production assets regardless of the runtime NODE_ENV", () =
 		expect(made["explain/page.js"]).toBeTruthy();
 		expect(made["explain/models/court-people.bin.gz"]).toBeTruthy();
 		const profiles = JSON.parse(made["profiles.json"]!);
+		const profileOf = (id: string) =>
+			profiles.find((person: { id: string }) => person.id === id);
+		expect(profileOf("sei-shonagon").portrait.costume).toBe(
+			"japanPeriods.shonagon",
+		);
+		expect(profileOf("hikaru-genji")).toMatchObject({
+			portrait: { costume: "japanPeriods.genji" },
+			outfits: [
+				{ portrait: { costume: "japanPeriods.genjiSokutai" } },
+				{ portrait: { costume: "japanPeriods.genjiKariginu" } },
+			],
+		});
+		for (const id of ["odin", "thor", "sigurd", "brynhild", "gudrun"])
+			expect(profileOf(id).keywords).toContain("北欧神話");
+		expect(profileOf("odin")).toMatchObject({
+			portrait: { costume: "asgard.wanderer" },
+			outfits: [
+				{ portrait: { costume: "asgard.highSeat" } },
+				{ portrait: { costume: "asgard.warLord" } },
+			],
+		});
+		expect(profileOf("thor")).toMatchObject({
+			portrait: { costume: "medieval.northman" },
+			outfits: [
+				{ portrait: { costume: "asgard.warrior" } },
+				{ portrait: { costume: "medieval.noblewoman" } },
+			],
+		});
+		expect(profileOf("bee-map-haru")).toBeUndefined();
+		expect(profileOf("athena")).toMatchObject({
+			face: "imagined",
+			keywords: expect.arrayContaining(["ギリシャ神話"]),
+			portrait: { costume: "greekMyth.athena" },
+		});
+		expect(profileOf("apollo")).toMatchObject({
+			portrait: { costume: "greekMyth.apollo" },
+			outfits: [{ portrait: { costume: "greekMyth.apolloLyrist" } }],
+		});
+		expect(profileOf("persephone")).toMatchObject({
+			portrait: { costume: "greekMyth.persephone" },
+			outfits: [{ portrait: { costume: "greekMyth.persephoneQueen" } }],
+		});
 		expect(profiles).toContainEqual(
 			expect.objectContaining({
 				id: "archimedes",

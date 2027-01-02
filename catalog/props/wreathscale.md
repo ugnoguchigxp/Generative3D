@@ -9,6 +9,6 @@
 - 置き方: `stages/stone-square` は `tower`、`stages/room` は `floor-middle`。部屋は机を無しにする（値 table を none に。既定の机は手前に重なる）
 - 時間: 動き出してから約2.2秒で水平になる
 - 撮り方: 正面の膝までの寄りか全身。左右の試料と支点が入る
-- 近い物: 水と金属の量を比べる天びんは `props/waterbeam`
+- 近い物: 水と金属の重さを比べる天びんは `props/watercubes`
 
 <!-- 確かめた版 3-b615d1 -->

@@ -676,3 +676,47 @@ test("初回描画が失敗した題材は確定せず、自動再生中の仮�
 	await expect(page.locator("#undo")).toBeDisabled();
 	await page.click("#play");
 });
+
+test("自由な質問から4輪ラジコンの実験を開く", async ({ page }) => {
+	await page.goto(url("canvas") + "#ask");
+	await send(page, "4輪ラジコンを走らせて");
+	await expect(page.locator("#subject")).toHaveText("4輪ラジコンの走行");
+	await send(page, "直進して");
+	await seek(page, "3");
+	await expect(page.locator("#summary")).toContainText(
+		"前方 1356 mm・横ずれ 0 mm",
+	);
+});
+
+test("4輪ラジコン ・ 摩擦を変えて同じ時刻の軌跡を比較する", async ({
+	page,
+}) => {
+	const errors: string[] = [];
+	page.on("pageerror", (e) => errors.push(e.message));
+	page.on("request", (r) => {
+		if (!r.url().startsWith("file:")) errors.push(r.url());
+	});
+	const question = encodeURIComponent("4輪ラジコンを左折させて");
+	await page.goto(url("artifact") + "#ask?question=" + question);
+	await expect(page.locator("#summary")).toContainText("左折・摩擦係数 0.8");
+	await send(page, "摩擦係数を0.35にして");
+	await page.click("#compare");
+	await seek(page, "3");
+	const read = page.locator("#summary span");
+	await expect(read.nth(0)).toContainText("前方 738 mm・左 836 mm");
+	await expect(read.nth(1)).toContainText("前方 717 mm・左 859 mm");
+	await picture(page, "drive");
+	await seek(page, "0");
+	await expect(read.nth(1)).toContainText("前方 0 mm");
+	await page.click("#compare");
+	const right = page.locator('#direction button[value="right"]');
+	if (!(await right.isVisible())) await page.click("#adjust");
+	await right.click();
+	await page.click('#friction button[value="0.8"]');
+	await seek(page, "3");
+	await expect(page.locator("#summary")).toContainText("右折・摩擦係数 0.8");
+	await expect(page.locator("#summary")).toContainText("右 835 mm");
+	await page.setViewportSize({ width: 390, height: 844 });
+	await picture(page, "drive-phone");
+	expect(errors).toEqual([]);
+});

@@ -7,9 +7,7 @@ import { secondsOfMp3 } from "../scripts/sound/mp3";
 import { recordingsOf, saidIn } from "../scripts/sound/score";
 import { shaped } from "../src/algorithms/boat/shaped";
 import { form } from "../src/play";
-import { ANCHOR, blasts } from "../src/props/modelled/blasts";
 import { fetched } from "../src/props/modelled/load";
-import { playedAt } from "../src/props/modelled/playing";
 import { groundOf, shipFor, stageFor } from "../src/stages/ship/plan";
 import { standIn } from "./stand-ins";
 
@@ -113,37 +111,5 @@ test("every line on the ship has a recording for its current reading and speaker
 		expect(await file.exists(), text).toBe(true);
 		const header = await file.slice(0, 4096).bytes();
 		expect(secondsOfMp3(header) ?? 0, text).toBeGreaterThan(0);
-	}
-});
-
-test("the anchor stays on its chain until it reaches the seabed", async () => {
-	const page = standIn();
-	try {
-		const parts = new Map<string, Box3>();
-		for (const { geometry, part } of await fetched("coastship")) {
-			geometry.computeBoundingBox();
-			const box = parts.get(part) ?? new Box3();
-			parts.set(part, box.union(geometry.boundingBox!));
-			geometry.dispose();
-		}
-		const { anchors } = blasts.coastship.plays;
-		const links = Object.entries(anchors).filter(([key]) =>
-			key.startsWith("link-"),
-		);
-		const anchorAt = (t: number) =>
-			parts
-				.get("anchor")!
-				.clone()
-				.translate(new Vector3(...playedAt(anchors.anchor!, t).to));
-		for (let t = ANCHOR.goes; t <= ANCHOR.holds; t += 1 / 24) {
-			const chain = new Box3();
-			for (const [name, motion] of links)
-				if (playedAt(motion, t).seen) chain.union(parts.get(name)!);
-			expect(chain.intersectsBox(anchorAt(t)), String(t)).toBe(true);
-		}
-		// The sand on top of the plinth is 10 cm above the floor.
-		expect(Math.abs(anchorAt(ANCHOR.down).min.y - 0.1)).toBeLessThan(0.01);
-	} finally {
-		page.restore();
 	}
 });

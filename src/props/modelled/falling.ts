@@ -38,27 +38,6 @@ const pass: Played = {
 	],
 };
 
-// The boots show a person's feet. Measure compression with the same spring in all three places.
-function weighs(kg: number): Plays {
-	const from = kg ? 0 : 53;
-	const motion = (pose: (k: number) => Omit<Key, "at">): Key[] => [
-		{ at: 0, ...pose(from) },
-		{ at: 1.2, ...pose(kg), way: "out" },
-	];
-	return {
-		plate: { keys: motion((k) => ({ to: [0, -k * 0.002, 0] })) },
-		load: { keys: motion((k) => ({ to: [0, -k * 0.002, 0] })) },
-		spring: {
-			about: [-0.53, 0.12, 0],
-			keys: motion((k) => ({ size: [1, 1 - (k * 0.002) / 0.432, 1] })),
-		},
-		hand: {
-			about: [0.49, 0.72, 0],
-			keys: motion((k) => ({ turn: k * 3.6 - 126 })),
-		},
-	};
-}
-
 // The same of a scale that somebody stands on. It has 2.7 degrees for a kilogram, from 0 at the lower left.
 const reads = (
 	...keys: readonly (readonly [at: number, kg: number])[]
@@ -400,58 +379,7 @@ const liftFalls: Plays = all(LIFT, {
 	...Object.fromEntries([0, 1].map((i) => [`arrow-${i}`, lights(i)])),
 });
 
-const opens = (side: number): Played => ({
-	keys: [{ at: 0 }, { at: 0.36, to: [0, 0, side * 0.05] }],
-});
-const leaf = (i: number, angle: number): Played => ({
-	about: [0, 0.05, 0],
-	keys: [
-		{ at: 0.6 * i },
-		{ at: 0.6 * i + 0.76, turn: angle - 180 + 1.1 * i, way: "in" },
-	],
-});
-const sushi: Plays = {
-	front: opens(1),
-	back: opens(-1),
-	food: { keys: [{ at: 0.08 }, { at: 0.88, to: [0, -0.229, 0], way: "in" }] },
-	magazine: hidden,
-	"page-0": hidden,
-	"page-1": hidden,
-	"page-2": hidden,
-};
-const paper: Plays = {
-	plate: hidden,
-	front: hidden,
-	back: hidden,
-	food: hidden,
-	"page-0": leaf(0, 124),
-	"page-1": leaf(1, 108),
-	"page-2": leaf(2, 93),
-};
-
 export const falling = {
-	homecoming: {
-		version: 1,
-		label: "地上のおすしと雑誌",
-		means:
-			"Two enlarged tabletop close-ups of ordinary things falling under their own weight",
-		can: ["comeOpen"],
-		of: {
-			name: "does",
-			usual: "sushi-drops",
-			of: ["sushi-drops", "pages-fall"],
-			means:
-				"chopsticks release a piece of sushi, or three leaves of a magazine fall in succession",
-		},
-		files: { "sushi-drops": "homecoming", "pages-fall": "homecoming" },
-		plays: { "sushi-drops": sushi, "pages-fall": paper },
-		size: [0.84, 0.63, 0.51],
-		straight: 0.12,
-		pages: {
-			"sushi-drops": { from: 0, to: 0.42, wide: 0.58 },
-			"pages-fall": { from: 0, to: 0.45, wide: 0.84 },
-		},
-	},
 	skytower: {
 		version: 1,
 		label: "雲を抜ける塔",
@@ -473,33 +401,6 @@ export const falling = {
 		size: [3.7, 2.4, 0.515],
 		straight: 0,
 		pages: { any: { from: 1.68, to: 2.39, wide: 2.84 } },
-	},
-	springdial: {
-		version: 1,
-		label: "ばねの見える体重計",
-		means:
-			"A cutaway model of a bathroom scale, with boots to stand for the person on it",
-		can: ["comeOpen"],
-		of: {
-			name: "does",
-			usual: "sea-level",
-			of: ["sea-level", "tower-top", "no-load"],
-			means:
-				"weigh at sea level, weigh at the top of the tower or let the scale and the load fall together",
-		},
-		files: {
-			"sea-level": "springdial",
-			"tower-top": "springdial",
-			"no-load": "springdial",
-		},
-		plays: {
-			"sea-level": weighs(60),
-			"tower-top": weighs(53),
-			"no-load": weighs(0),
-		},
-		size: [2.02, 1.225, 0.66],
-		straight: 0.06,
-		pages: { any: { from: 0.17, to: 1.225, wide: 2.04 } },
 	},
 	standscale: {
 		version: 1,

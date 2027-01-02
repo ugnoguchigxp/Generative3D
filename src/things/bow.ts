@@ -26,20 +26,20 @@ export const bow = thing({
 			means: "how long it is, strung",
 			usual: 1.3,
 			least: 0.8,
-			most: 1.8,
+			most: 2.3,
 		},
 		like: {
-			means:
-				"how it is bent: in one bend, or with its ends turned forward again",
+			means: "single curve, recurved ends or a Japanese yumi with a low grip",
 			usual: "plain",
-			of: ["plain", "recurved"],
+			of: ["plain", "recurved", "yumi"],
 		},
 		wood: { means: "what wood it is of", usual: "walnut", of: woods },
 	},
 	make({ long, like, wood }) {
 		// It lies flat, its string to those who stand before it, its upper end to the thumb of the right hand: to -x.
 		const half = long / 2;
-		const brace = 0.13 * long;
+		const yumi = like === "yumi";
+		const brace = yumi ? 0.095 * long : 0.13 * long;
 		const y = ACROSS[0] / 2;
 		const ends = like === "recurved" ? 0.84 : 0.97;
 		/** How far to the string its middle line is, from the handle to the end. */
@@ -52,7 +52,7 @@ export const bow = thing({
 				: brace * u ** 1.7;
 		const fore = -brace / 2;
 		const at = (s: number, u: number): V => [
-			s * mix(HANDLE, half, u),
+			s * mix(HANDLE, yumi ? long * (s < 0 ? 0.646 : 0.354) : half, u),
 			y,
 			fore + bends(u),
 		];
@@ -113,7 +113,7 @@ export const bow = thing({
 		});
 		/** The arrow goes by the handle on the side of the palm, on the thumb. */
 		const rest: V = [-OVER, y + ACROSS[0] / 2 + SHAFT / 2 + 0.002, fore];
-		const far = 0.42 * long;
+		const far = Math.min(0.715, 0.42 * long);
 		const way = unit(sub(rest, nock));
 		const reach = tight - fore + far + BEYOND;
 		const on = (much: number) => add(nock, way, much);

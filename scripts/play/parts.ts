@@ -8,6 +8,11 @@
 import { kits } from "../../src/people/kits";
 import { worlds } from "../../src/people/costumes";
 import { hanHats } from "../../src/people/worlds/han-hats";
+import { asgardHats } from "../../src/people/worlds/asgard-hats";
+import { japanHats } from "../../src/people/worlds/japan-hats";
+import { greekHats } from "../../src/people/worlds/greek-hats";
+import { greekHelmets } from "../../src/people/worlds/greek-helmets";
+import { campHats, edoHair } from "../../src/people/worlds/jidaigeki-hair";
 import { courtHats } from "../../src/people/worlds/baroque-hats";
 import { courtHair } from "../../src/people/worlds/baroque-hair";
 import {
@@ -32,7 +37,6 @@ import { hisashige } from "../../src/props/modelled/hisashige";
 import { kaitai } from "../../src/props/modelled/kaitai";
 import { karakuri } from "../../src/props/modelled/karakuri";
 import { mendeleev } from "../../src/props/modelled/mendeleev";
-import { oneDrop } from "../../src/props/modelled/one-drop";
 import { modelPlans } from "../../src/props/modelled/plans";
 import { road } from "../../src/props/modelled/road";
 import { turing } from "../../src/props/modelled/turing";
@@ -130,7 +134,6 @@ const tales = {
 	kaitai: tale("kaitai", kaitai),
 	karakuri: tale("karakuri", karakuri),
 	mendeleev: tale("mendeleev", mendeleev),
-	"one-drop": tale("one-drop", oneDrop),
 	road: tale("road", road),
 	turing: tale("turing", turing),
 	"which-light": tale("which-light", whichLight),
@@ -138,6 +141,54 @@ const tales = {
 
 export const parts = {
 	...clothes,
+	asgard: {
+		...world("asgard"),
+		// Norse cuts and shoes, and the eye patch shared with Xiahou Dun.
+		needs: ["norse", "asgard-attire", "han-attire"],
+	},
+	"asgard-attire": {
+		files: [
+			"src/people/worlds/asgard-hats.ts",
+			"src/people/worlds/asgard-trim.ts",
+		],
+		words: own(asgardHats),
+	},
+	jidaigeki: {
+		...world("jidaigeki"),
+		needs: ["old-japan", "japan-periods", "jidaigeki-attire"],
+	},
+	"jidaigeki-attire": {
+		files: [
+			"src/people/worlds/jidaigeki-hair.ts",
+			"src/people/worlds/jidaigeki-trim.ts",
+		],
+		words: [...own(campHats), ...own(edoHair)],
+	},
+	"japan-periods": {
+		...world("japan-periods"),
+		// The armour also uses the shared bracers and skirt panels.
+		needs: ["japan-attire", "han-attire"],
+	},
+	"japan-attire": {
+		files: [
+			"src/people/worlds/japan-hats.ts",
+			"src/people/worlds/japan-trim.ts",
+		],
+		words: own(japanHats),
+	},
+	"greek-myth": {
+		...world("greek-myth"),
+		needs: ["ancient", "greek-attire", "baroque-attire", "han-attire"],
+	},
+	"greek-attire": {
+		files: [
+			"src/people/worlds/greek-hats.ts",
+			"src/people/worlds/greek-helmets.ts",
+			"src/people/worlds/greek-trim.ts",
+			"src/people/worlds/greek-embroidery.ts",
+		],
+		words: [...own(greekHats), ...own(greekHelmets)],
+	},
 	impressionism: {
 		...world("impressionism"),
 		needs: ["impressionism-attire", "han-attire"],
@@ -298,6 +349,14 @@ export const withCrowds = [
 ] as readonly PartName[];
 export const ofPeople: readonly PartName[] = [
 	...withCrowds,
+	"asgard",
+	"asgard-attire",
+	"jidaigeki",
+	"jidaigeki-attire",
+	"japan-periods",
+	"japan-attire",
+	"greek-myth",
+	"greek-attire",
 	"impressionism",
 	"impressionism-attire",
 	"baroque",

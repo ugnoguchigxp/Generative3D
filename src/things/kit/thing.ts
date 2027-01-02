@@ -102,6 +102,8 @@ export type Spot = { at: V; wide: number; deep: number; high?: number };
 
 /** What comes out. */
 export type Made = {
+	/** Suspended by straps under the belt, edge down. */
+	slung?: true;
 	parts: readonly Part[];
 	joints?: readonly Joint[];
 	/**

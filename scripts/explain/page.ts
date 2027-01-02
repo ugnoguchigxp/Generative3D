@@ -3,21 +3,11 @@ import { check, type Op, type Proposal } from "../../src/explain/core/protocol";
 import { sky } from "../../src/explain/models/seasons";
 import { town } from "../../src/explain/models/bridges";
 import { gears } from "../../src/explain/models/gears";
+import { drive } from "../../src/explain/models/drive";
 import type { Target } from "../../src/explain/views/render";
 import { lessonRequest } from "./lesson-request";
 import { local, type Model, type Request } from "./requests";
-import {
-	el,
-	button,
-	range,
-	pressed,
-	subjects,
-	settings,
-	wire,
-	meter,
-	opening,
-	suggestions,
-} from "./controls";
+import { el, button, range, pressed, subjects } from "./controls";
 import { icon } from "./icons";
 import { explorer } from "./explorer";
 import { example, input, setDraft, showChat, speaker } from "./chat";
@@ -46,20 +36,21 @@ const topics = Array.from(
 	document.querySelectorAll<HTMLButtonElement>("[data-topic]"),
 );
 
-const experiments = { sky, town, gears };
+const experiments = { sky, town, gears, drive };
 let registry: typeof import("../../src/explain/registry").registry;
+let controls: typeof import("./lesson-controls");
 type Topic = Model["topic"];
 type Player = ReturnType<(typeof registry)[Topic]>;
 type Turn = {
 	q: string;
 	reply: string;
 	at?: ReturnType<Player["save"]>;
-	intro?: ReturnType<typeof opening>;
+	intro?: ReturnType<typeof controls.opening>;
 	ai?: boolean;
 };
 function story(topic: Topic) {
 	const player = registry[topic]();
-	const intro = opening(player.session.state);
+	const intro = controls.opening(player.session.state);
 	const turns: Turn[] = [
 		{
 			q: subjects[topic].q,
@@ -196,7 +187,7 @@ function historyView(scroll = false) {
 
 function options() {
 	const s = book.session;
-	const list = suggestions(s.state);
+	const list = controls.suggestions(s.state);
 	if (s.previous) list.push(s.comparing ? "比較を終える" : "前と比べて");
 	const group = el("suggest");
 	group.replaceChildren();
@@ -226,7 +217,7 @@ function update() {
 	const time = book.session.timeline;
 	range("seek").max = String(time.end || 1);
 	range("seek").step = String(time.step);
-	meter("seek", time.position);
+	controls.meter("seek", time.position);
 	range("seek").disabled = button("play").disabled = !time.end;
 	el("time").textContent = time.format(time.position);
 	el("end").textContent = time.format(time.end);
@@ -253,7 +244,7 @@ function sync() {
 	button("undo").disabled = !s.canUndo;
 	button("compare").disabled = !s.previous;
 	pressed(button("compare"), s.comparing);
-	settings(s.state, s.comparing);
+	controls.settings(s.state, s.comparing);
 	options();
 	update();
 }
@@ -582,6 +573,7 @@ function submit(q: string) {
 		return;
 	}
 	const matches = (Object.keys(experiments) as Topic[]).flatMap((target) => {
+		if (target === "drive" && lessonRequest(q)?.topic !== "drive") return [];
 		const domain = experiments[target];
 		const ops = local(q, domain.initial());
 		return ops.some((o) => Object.hasOwn(domain.commands, o.op))
@@ -697,14 +689,16 @@ model.onclick = (e) => {
 	);
 	if (hit) action(hit.action);
 };
-// Keep the question view light. Only the three interactive experiments use these drawings.
+// Keep the question view light. Only the interactive experiments use these drawings.
 async function prepareLessons() {
 	if (registry) return;
-	const [lessons, { setEarthSurface }] = await Promise.all([
+	const [lessons, panelControls, { setEarthSurface }] = await Promise.all([
 		import("../../src/explain/registry"),
+		import("./lesson-controls"),
 		import("../../src/explain/views/sky"),
 	]);
 	if (registry) return;
+	controls = panelControls;
 	registry = lessons.registry;
 	book = openStory(topic);
 	const globeMap = el<HTMLImageElement>("globeMap");
@@ -715,7 +709,7 @@ async function prepareLessons() {
 			if (topic === "sky" && !exploring) update();
 		})
 		.catch(() => notice("地球の地表を読み込めませんでした。"));
-	wire(action);
+	controls.wire(action);
 	new ResizeObserver(update).observe(model);
 	playback(false);
 }

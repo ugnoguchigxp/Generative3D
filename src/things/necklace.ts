@@ -1,4 +1,12 @@
-import { block, meshOf, solid, spun, type Solid } from "../algorithms/solid";
+import {
+	plate,
+	post,
+	block,
+	meshOf,
+	solid,
+	spun,
+	type Solid,
+} from "../algorithms/solid";
 import { cross, sub, unit, type V } from "../algorithms/vector";
 import { thing } from "./kit/thing";
 
@@ -206,7 +214,7 @@ export const necklace = thing({
 		kind: {
 			means: "style of the necklace loop",
 			usual: "chain",
-			of: ["chain", "pearls", "choker", "collar"],
+			of: ["chain", "pearls", "choker", "collar", "tube"],
 		},
 		drop: {
 			means: "overall drop height of the loop in metres",
@@ -223,7 +231,7 @@ export const necklace = thing({
 		pendant: {
 			means: "optional pendant hanging at the front bottom",
 			usual: "drop",
-			of: ["none", "drop", "round", "diamond", "cross"],
+			of: ["none", "drop", "round", "diamond", "cross", "magatama"],
 		},
 		pendantSize: {
 			means: "size of the hanging pendant in metres",
@@ -245,7 +253,9 @@ export const necklace = thing({
 	make({ kind, drop, thick, pendant, pendantSize, metal, gem }) {
 		const frame = solid();
 		const stones =
-			kind === "pearls" || (pendant !== "none" && pendant !== "cross")
+			kind === "tube" ||
+			kind === "pearls" ||
+			(pendant !== "none" && pendant !== "cross")
 				? solid()
 				: undefined;
 
@@ -261,7 +271,17 @@ export const necklace = thing({
 					: Math.min(0.078, 0.056 + (highY - lowY) * 0.08);
 		const rBase = Math.max(0.0014, thick * 0.5);
 
-		if (kind === "pearls") {
+		if (kind === "tube") {
+			addLoopTube(frame, halfW, lowY, highY, () => [0.0014, 0.0014]);
+			for (let i = 0; i < 28; i++) {
+				const along = (f: number) => loopAt((i + f) / 28, halfW, lowY, highY);
+				const d = Math.max(0.007, thick * 1.6);
+				post(stones!, along(0.09), along(0.91), [d, d], {
+					sides: 8,
+					bevel: 0.0006,
+				});
+			}
+		} else if (kind === "pearls") {
 			const beadR = Math.max(0.0024, thick * 0.62);
 			const steps = 36;
 			// Small metal clasp bead at the top.
@@ -291,7 +311,28 @@ export const necklace = thing({
 			const bailY = attachY - rBase * 0.7;
 			addSphere(frame, Math.max(0.002, rBase * 0.9), 0, bailY, 0, 8);
 			const bodyY = bailY - pendantSize * 0.56;
-			if (pendant === "drop") {
+			if (pendant === "magatama") {
+				const size = pendantSize;
+				plate(
+					stones!,
+					[
+						[0.29, 0.24],
+						[0.1, 0.47],
+						[-0.21, 0.45],
+						[-0.39, 0.25],
+						[-0.36, -0.07],
+						[-0.19, -0.37],
+						[0.19, -0.56],
+						[0.38, -0.48],
+						[0.07, -0.31],
+						[0.02, -0.1],
+						[0.23, -0.04],
+					].map(([x, y]) => [x! * size, bodyY + y! * size]),
+					"z",
+					[-size * 0.16, size * 0.16],
+				);
+				addSphere(frame, size * 0.083, 0, bodyY + size * 0.24, size * 0.157, 8);
+			} else if (pendant === "drop") {
 				addDrop(
 					stones!,
 					pendantSize * 0.36,
@@ -340,11 +381,13 @@ export const necklace = thing({
 		const leftAt = loopAt(0.25, halfW, lowY, highY);
 		const rightAt = loopAt(0.75, halfW, lowY, highY);
 		const gripOut =
-			kind === "collar"
-				? rBase * 2.0
-				: kind === "pearls"
-					? Math.max(0.0024, thick * 0.62)
-					: rBase * 1.1;
+			kind === "tube"
+				? Math.max(0.0035, thick * 0.8)
+				: kind === "collar"
+					? rBase * 2.0
+					: kind === "pearls"
+						? Math.max(0.0024, thick * 0.62)
+						: rBase * 1.1;
 
 		return {
 			parts: [

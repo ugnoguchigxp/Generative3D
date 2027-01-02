@@ -32,6 +32,8 @@ export const card = z.strictObject({
 	died: z.int().nullable().optional(),
 	line: person.shape.line,
 	profile: z.string().min(40).max(400),
+	/** The texts that tell of a legendary or literary character. */
+	sources: person.shape.sources,
 	face: person.shape.face,
 	blend: oneOf(blends, "blend"),
 	costume: oneOf(costumes, "costume"),
@@ -80,7 +82,7 @@ export function told(it: Card, facts?: Facts) {
 		living: facts && !facts.dead,
 		line: it.line,
 		profile: it.profile,
-		sources: facts?.sources,
+		sources: it.kind === "real" ? facts?.sources : it.sources,
 		face: it.face,
 		card: {
 			blend,
@@ -158,6 +160,8 @@ export async function making() {
 			wear: it.wear,
 		};
 		const wrong = misasked(own);
+		for (const { look } of it.outfits ?? [])
+			if (look) wrong.push(...misasked({ look }));
 		if (wrong.length)
 			throw new Error(
 				wrong
@@ -179,6 +183,8 @@ export async function making() {
 				);
 			// The hat and layers come from the new role. Preserve the haircut at the same age.
 			const { wear: _wear, hair, ...same } = usual;
+			if (other.look)
+				same.look = { ...same.look, ...understood({ look: other.look }).look };
 			const { hat: _hat, hatColour: _colour, ...cut } = hair ?? {};
 			// A different age may have its own historical haircut as well as a uniform.
 			const { roles } = belonging(other.costume);

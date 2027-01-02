@@ -30,7 +30,13 @@ export function layer(rig: Rig) {
 			add((over) => carried(over, wear.slung, wear.slungColour, metals[1]));
 		if (wear.shoulders !== "none")
 			add((over) => [
-				...cape(over, wear.shoulders, wear.shouldersColour, wear.trimColour),
+				...cape(
+					over,
+					wear.shoulders,
+					wear.shouldersColour,
+					wear.trimColour,
+					wear.over,
+				),
 				...clasp(over, wear.shoulders, metals[0]),
 			]);
 		/** Hair falls over all but what is on the back. */

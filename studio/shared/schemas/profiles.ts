@@ -6,5 +6,6 @@ export type Profile = Pick<
 	"id" | "names" | "line" | "profile" | "sources" | "face" | "born" | "died"
 > & {
 	portrait: ReturnType<typeof askFor>;
+	keywords?: string[];
 	outfits?: { label: string; portrait: ReturnType<typeof askFor> }[];
 };

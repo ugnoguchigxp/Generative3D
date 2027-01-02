@@ -177,28 +177,6 @@ const bird = {
 	},
 } as const satisfies Record<string, Plays>;
 
-// --- the ship ---
-const wave = (way: number): Played => ({
-	keys: sampled(0, 12, 48, (t) => ({
-		to: [
-			0.14 * way * Math.sin(t * 7 * Math.PI),
-			0.035 * Math.cos(t * 7 * Math.PI + way),
-			0,
-		],
-	})),
-});
-const rolls: Plays = {
-	ship: {
-		about: [0, 0.35, 0],
-		keys: sampled(0, 12, 48, (t) => ({
-			to: [0, 0.05 * Math.sin(t * 7 * Math.PI), 0],
-		})),
-		sways: { every: 3.4, by: 9 },
-	},
-	"wave-0": wave(1),
-	"wave-1": wave(-1),
-};
-
 // --- the tortoise ---
 const LEGS = [0.42, -0.38, 0.42, -0.38];
 /** On the ground, with its legs drawn in under its shell. */
@@ -771,14 +749,6 @@ export const darwin = {
 		size: [1.72, 0.79, 0.52],
 		straight: 0.1,
 		...choices("mudbird", "it walks by, or stands", bird),
-	},
-	rollingship: {
-		...moves,
-		label: "ゆれる帆船",
-		means: "A small ship with three masts that rolls on a rough sea",
-		size: [3.95, 2.25, 1.23],
-		straight: 0.3,
-		plays: { "": rolls },
 	},
 	bigtortoise: {
 		...moves,

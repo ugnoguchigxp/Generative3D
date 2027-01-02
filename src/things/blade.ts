@@ -14,6 +14,7 @@ export const blade = thing({
 	values: {
 		long: swords.long,
 		blade: swords.blade,
+		hilt: swords.hilt,
 		edge: {
 			means: "what its edge is like: whole, or with a large piece out of it",
 			usual: "whole",
@@ -21,10 +22,11 @@ export const blade = thing({
 		},
 		metal: swords.metal,
 	},
-	make({ long, blade, edge, metal }) {
+	make({ long, blade, hilt, edge, metal }) {
 		const { parts, on, head, at, tip, wide } = forged({
 			long,
 			curved: blade === "curved",
+			freyr: hilt === "freyr",
 			metal,
 			...(edge === "chipped" && { chip: 0.32 }),
 		});

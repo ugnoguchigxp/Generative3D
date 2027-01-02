@@ -19,8 +19,8 @@ const some = [
 	[extremes.old, extremes.child],
 	pairs[13]!,
 ] as const;
-/** As high as the tables of rooms are. */
-const table = { ...stage.marks.table!, high: 0.75 };
+/** The spectroscope's eyepiece is half a metre ahead, 1.212 m from the floor. */
+const table = { ...stage.marks.table!, high: 0.812, spot: [0, 3.7] as const };
 const floor = { ...stage, marks: { ...stage.marks, table } };
 const eyesOf = (s: Scene2, id: Id, second: number) => {
 	const { acted } = s.at(id, second);
@@ -44,18 +44,18 @@ function leapOf(s: Scene2, id: Id, from: number, to: number) {
 }
 
 test.each(some)(
-	"a little lens is held right before an eye, by whoever has it and whoever gets it",
+	"a hollow reed is held right before an eye, by whoever has it and whoever gets it",
 	(...pair) => {
 		const s = played(
 			[pair[0], pair[1]],
 			[
-				{ do: "use", who: "one", what: "handlens", how: "peep" },
-				{ do: "give", who: "one", what: "handlens", to: "two" },
-				{ do: "use", who: "two", what: "handlens", how: "peep" },
+				{ do: "use", who: "one", what: "sighttube", how: "peep" },
+				{ do: "give", who: "one", what: "sighttube", to: "two" },
+				{ do: "use", who: "two", what: "sighttube", how: "peep" },
 			],
-			{ one: "here", two: "beside", handlens: "one" },
+			{ one: "here", two: "beside", sighttube: "one" },
 		);
-		const place = things.handlens.uses!.peep!.at;
+		const place = things.sighttube.uses!.peep!.at;
 		for (const id of ["one", "two"] as const) {
 			const use = s.moves.get(id)!.moves.find((it) => it.act === "use")!;
 			const middle = (use.from + use.to) / 2;
@@ -73,12 +73,12 @@ test.each(some)(
 );
 
 test.each(some)(
-	"a bottle in one hand is held up upright, between whoever has it and whoever is to see it",
+	"a toy in one hand is held up upright, between whoever has it and whoever is to see it",
 	(...pair) => {
 		const s = played(
 			[pair[0], pair[1]],
-			[{ do: "use", who: "one", what: "vinegarphial", how: "show", on: "two" }],
-			{ one: "here", two: "beside", vinegarphial: "one" },
+			[{ do: "use", who: "one", what: "toy", how: "show", on: "two" }],
+			{ one: "here", two: "beside", toy: "one" },
 		);
 		const { from, to } = s.moves
 			.get("one")!
@@ -108,7 +108,7 @@ test.each([
 	// (No back is bent further than it goes.)
 	["who is very tall", extremes.tall, 0.2],
 ] as const)(
-	"whoever bends over a microscope gets an eye near its eyepiece: %s",
+	"whoever bends over a spectroscope gets an eye near its eyepiece: %s",
 	(_, who, near) => {
 		const s = played(
 			[who, extremes.child],
@@ -117,16 +117,16 @@ test.each([
 					do: "gesture",
 					who: "one",
 					how: "look-into",
-					to: "councilscope",
+					to: "tablescope",
 				},
 			],
-			{ one: "table", two: "there", councilscope: "table" },
+			{ one: "table", two: "there", tablescope: "table" },
 			{ floor },
 		);
 		const { from, to } = s.events.find(({ id }) => id === "e0")!;
 		const middle = (from + to) / 2;
 		const { around } = s.at("one", middle);
-		const glass = around.eyepiece!("councilscope")!;
+		const glass = around.eyepiece!("tablescope")!;
 		const eyes = eyesOf(s, "one", middle);
 		expect(least(eyes, glass)).toBeLessThan(near);
 		// It is one eye that is over it, and not their nose.

@@ -55,6 +55,34 @@ test("the four Renaissance profiles can be found by period and workshop outfit",
 	}
 });
 
+test("the painter profiles can be found by movement and portrait details", () => {
+	const painters =
+		"ゴッホ モネ マネ モリゾ カサット ルノワール ドガ ピサロ セザンヌ"
+			.split(" ")
+			.map((name) => named(all, name)[0]!);
+	using db = new Database(":memory:");
+	indexText(db, documentsOf(painters));
+	const found = (term: string) =>
+		textSearch(db, term, 20)
+			.map(({ name }) => name)
+			.sort();
+	for (const term of [
+		"印象派",
+		"印象主義",
+		"Impressionism",
+		"アトリエ",
+		"戸外制作",
+		"外出着",
+	])
+		expect(found(term)).toEqual(painters.map(({ id }) => id).sort());
+	for (const term of ["ポスト印象派", "後期印象派", "Post-Impressionism"])
+		expect(found(term)).toEqual(["paul-cezanne", "vincent-van-gogh"]);
+	expect(found("赤ひげ 麦わら帽子")).toEqual(["vincent-van-gogh"]);
+	expect(found("睡蓮 ベレー帽")).toEqual(["claude-monet"]);
+	expect(found("シルクハット 蝶ネクタイ")).toEqual(["edouard-manet"]);
+	expect(found("スミレ")).toEqual(["berthe-morisot"]);
+});
+
 test("the Three Kingdoms cast is named and Liu Bei visits in his travelling clothes", () => {
 	const cast =
 		"孔明 劉備 関羽 張飛 趙雲 曹操 周瑜 孫権 諸葛瑾 黄忠 曹仁 夏侯惇 呂布"
@@ -446,6 +474,38 @@ describe("a card", () => {
 		expect(names).toEqual(["作家", "A Writer", "A. Writer"]);
 		expect([born, died, living]).toEqual([1901, undefined, false]);
 	});
+	test("a younger outfit can change facial hair and lines without changing the usual portrait", async () => {
+		const make = await making();
+		const early = {
+			age: 23,
+			label: "若い頃",
+			costume: "jidaigeki.ashigaru",
+			look: { beard: "none", foreheadLines: 0 },
+		};
+		const makeWith = (outfit: typeof early) =>
+			make(
+				card.parse({
+					...written,
+					over: {
+						look: { beard: "goatee", foreheadLines: 0.6, brow: "short" },
+					},
+					outfits: [outfit],
+				}),
+				facts,
+			);
+		const actor = makeWith(early);
+		expect(askFor(actor, 23).look).toMatchObject({
+			...early.look,
+			brow: "short",
+		});
+		expect(askFor(actor).look).toMatchObject({
+			beard: "goatee",
+			foreheadLines: 0.6,
+		});
+		expect(() =>
+			makeWith({ ...early, look: { ...early.look, beard: "unknown" } }),
+		).toThrow("look.beard");
+	});
 	test("is of one person: made, told anew, or refused", () => {
 		const { base, variants, usual } = young;
 		const it = card.parse(written);
@@ -477,6 +537,10 @@ describe("a card", () => {
 		const of = (it: object) => sifted([it], [], new Map());
 		expect(of(myth).wrong).toHaveLength(1);
 		expect(of({ ...myth, names: ["巨人"] }).fresh).toHaveLength(1);
+		const sources = ["https://example.org/edda"];
+		expect(
+			told(card.parse({ ...myth, names: ["巨人"], sources })).sources,
+		).toEqual(sources);
 	});
 	test("says so when hair or clothes stand where they would be lost", () => {
 		const said = card.shape.over.safeParse({ wear: { glasses: "round" } });

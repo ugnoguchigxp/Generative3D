@@ -22,11 +22,13 @@ export const legWraps: Choice[] = [
 	{ name: "none", label: "なし" },
 	{ name: "wound", label: "巻いた脚絆" },
 	{ name: "shinGuards", label: "捕手のすね当て" },
+	{ name: "suneate", label: "篠臑当" },
 ];
 const share = (n: number) => Math.min(1, Math.max(0, n));
 /** How much of the way from the ankle to the knee is wound: nothing on bare feet, and nothing within a tall boot. */
 export const woundTo = (wear: Pick<Outfit, "wraps" | "wrapsHigh" | "shoes">) =>
-	wear.wraps === "wound" && !/^(none|tallBoots)$/.test(wear.shoes)
+	(wear.wraps === "wound" || wear.wraps === "suneate") &&
+	!/^(none|tallBoots)$/.test(wear.shoes)
 		? lerp(0.42, 0.88, share(wear.wrapsHigh))
 		: 0;
 /** How high the ankle is of the middling body. */
@@ -88,6 +90,41 @@ function shin(foot: Foot, from: number, to: number) {
 	};
 }
 
+/** A fitted cloth backing, vertical iron splints across the shin, and two ties round the calf. */
+function suneate(mesh: Builder, foot: Foot, from: number, to: number) {
+	const on = shin(foot, from, to);
+	const bind = (p: Vector3) => foot.bind(0, p.y);
+	const levels = [0, 0.14, 0.32, 0.5, 0.65, 0.8, 0.94, 1];
+	const sectors = 2 * AROUND;
+	mesh.loft(
+		levels.map((t) =>
+			Array.from({ length: sectors + 1 }, (_, i) => {
+				const k = (i - AROUND) / 2;
+				const splint = Math.abs(k) < 4.5 && !(i % 2);
+				return on(k, lerp(from, to, t), OFF + (splint ? 0.009 : 0.003));
+			}),
+		),
+		{
+			bind,
+			uv: (i, k) => [k / sectors, 0.02 + levels[i]! * 0.77],
+		},
+	);
+	for (const t of [0.14, 0.8]) {
+		const y = lerp(from, to, t);
+		mesh.tube(
+			Array.from({ length: AROUND }, (_, k) => on(k, y, OFF + 0.011)),
+			0.006,
+			6,
+			{
+				loop: true,
+				bind,
+				uv: () => [0.5, 0.93],
+				line: 0.5,
+			},
+		);
+	}
+}
+
 /** Winds one leg from `from` up to `to`, both above the floor. */
 export function windLeg(
 	mesh: Builder,
@@ -96,6 +133,7 @@ export function windLeg(
 	to: number,
 	wear: Outfit,
 ) {
+	if (wear.wraps === "suneate") return suneate(mesh, foot, from, to);
 	const wide = Math.min(
 		broad(wear) * lerp(1, foot.scale, 0.5),
 		(to - from) * 0.8,
@@ -250,7 +288,26 @@ export function guardArt(colour: string): Art {
 	};
 }
 
-export function wrapsArt(colour: string): Art {
+export function wrapsArt(colour: string, splints = false): Art {
+	if (splints)
+		return {
+			key: `suneate:${colour}`,
+			width: 256,
+			height: 128,
+			draw(on) {
+				on.fillStyle = "#474957";
+				on.fillRect(0, 0, 256, 128);
+				for (let i = -4; i <= 4; i++) {
+					const x = 128 + (i * 256) / AROUND;
+					on.fillStyle = colour;
+					on.fillRect(x - 6, 6, 12, 90);
+					on.fillStyle = mixed(colour, "#ffffff", 0.24);
+					on.fillRect(x - 3, 7, 2, 88);
+				}
+				on.fillStyle = "#ab9e83";
+				on.fillRect(0, 105, 256, 23);
+			},
+		};
 	const [width, height] = [1024, 80];
 	return {
 		key: `wraps:${colour}`,

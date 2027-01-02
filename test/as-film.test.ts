@@ -377,7 +377,7 @@ test("it goes along with a boat, over the water, bow first, and with it under a 
 });
 
 test("whoever has a thing before one eye is seen from nearly straight before them, and not from the side of that hand: there it would be before the nose", () => {
-	const props = [{ id: "lens", name: "顕微鏡", prop: "handlens" }];
+	const props = [{ id: "lens", name: "のぞく管", prop: "sighttube" }];
 	const beats = ["close", "chest"].map((size, i) =>
 		beat(
 			`b${i}`,

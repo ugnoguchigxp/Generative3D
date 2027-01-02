@@ -38,6 +38,7 @@ import {
 	type ChatSpeech,
 } from "../modules/sounds/chat-speech";
 import { createHealthRoute } from "../routes/health.route";
+import { createPropReviewRoute } from "../routes/prop-review.route";
 import { createScenesRoute } from "../routes/scenes.route";
 import { createCageRoute, createMadeRoute, isCage } from "../routes/made.route";
 import { createSoundsRoute, createVoicesRoute } from "../routes/sounds.route";
@@ -170,6 +171,13 @@ export function createApiRoutes(deps: AppDeps, works: Works, voices: Voices) {
 	const desk = createDesk(deps.stopping.signal);
 	return new Hono()
 		.route("/health", createHealthRoute())
+		.route(
+			"/prop-review",
+			createPropReviewRoute(
+				deps.env.nodeEnv === "test" ? data : repositoryRoot(),
+				data,
+			),
+		)
 		.route("/scenes", createScenesRoute(deps.env.nodeEnv === "test"))
 		.route("/episodes", createEpisodeListRoute(works))
 		.route("/sounds", createSoundsRoute(voices))

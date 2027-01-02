@@ -8,6 +8,7 @@ import {
 } from "../algorithms/solid";
 import { cross, sub, unit, type V } from "../algorithms/vector";
 import { thing } from "./kit/thing";
+import { plait } from "./kit/northern";
 
 const TAU = Math.PI * 2;
 
@@ -200,7 +201,7 @@ export const bracelet = thing({
 		kind: {
 			means: "construction style of the bracelet",
 			usual: "bangle",
-			of: ["bangle", "cuff", "chain", "beads"],
+			of: ["bangle", "cuff", "chain", "beads", "draupnir"],
 		},
 		wide: {
 			means: "inner diameter of the bracelet in metres",
@@ -256,7 +257,20 @@ export const bracelet = thing({
 
 		for (let r = 0; r < rings; r++) {
 			const cy = rY + r * stepY;
-			if (kind === "bangle") {
+			if (kind === "draupnir") {
+				plait(
+					main,
+					(a, w, h) => [
+						(majorR + h) * Math.cos(a),
+						cy + w,
+						(majorR + h) * Math.sin(a),
+					],
+					[0, 1, 0],
+					thick * 0.255,
+					thick * 0.46,
+					8,
+				);
+			} else if (kind === "bangle") {
 				addTorus(main, majorR, rOut, rY, cy, 36, 10);
 			} else if (kind === "cuff") {
 				// Open C-ring leaving a ~65° gap at -z.

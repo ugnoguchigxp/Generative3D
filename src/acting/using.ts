@@ -81,8 +81,12 @@ export function using({ how, since, long, lies }: Use): Using {
 		case "call":
 		case "peep":
 		case "breathe":
+		case "blow":
 		case "show": {
-			const much = span(since, 0, RAISES) * span(long - since, 0, LOWERS);
+			// A horn travels all the way from a hanging arm to the lips.
+			const reach = how === "blow" ? 1.16 : 1;
+			const much =
+				span(since, 0, reach * RAISES) * span(long - since, 0, reach * LOWERS);
 			return { ...none, much, looks: how === "show" ? 0 : 0.8 * much };
 		}
 		case "pull":
@@ -435,11 +439,12 @@ export function usedAt(
 					use.much,
 				);
 			}
+			case "blow":
 			case "breathe": {
-				// (Its mouth comes to theirs, and the rest hangs from that before them.)
+				// The mouthpiece meets the lips. A horn projects forward, an inhaler hangs down.
 				const upright = all(
 					face,
-					about(X, -BREATHES),
+					about(X, how === "blow" ? 7 : -BREATHES),
 					turnedBy(grip, looks, Z),
 				);
 				const lips = bones.carried("head", built.lips.clone().add(CLOSE));

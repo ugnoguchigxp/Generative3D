@@ -121,6 +121,14 @@ export function torso(cloth: Cloth, fit: Fit, cut: TopCut): Torso {
 			frontCols.forEach((i, n) => (out[i] = moved[n]!.p));
 			return out;
 		})[k]!;
+	// Form the plate before sewing on the hems and straps, so they meet its surface.
+	const relief = cut.relief;
+	if (relief)
+		for (const row of rows)
+			row.at.forEach((p, i) => {
+				const { x, face } = cols[i]!;
+				if (face) p[2] += face * relief(Math.abs(x), row.rest, face < 0);
+			});
 	const low = rows.map((row, k) => {
 		const at = frontOf(k);
 		return at.map((p, i) =>
@@ -142,6 +150,14 @@ export function torso(cloth: Cloth, fit: Fit, cut: TopCut): Torso {
 		const out = [own.cols.map((i) => low.at(-1)![i]!)];
 		for (let j = 1; j <= panel; j++) {
 			let row = own.at[j]!.map((p, k) => ({ p, drawn: drawnAt(own, k, j) }));
+			if (relief && j < panel)
+				row.forEach(({ p, drawn }, k) => {
+					const { x, face } = cols[own.cols[k]!]!;
+					p[2] +=
+						face *
+						relief(Math.abs(x), drawn, face < 0) *
+						Math.min(1, (panel - j) / 2);
+				});
 			if (cut.open && own === front)
 				row = parted(
 					own.at[j]!,

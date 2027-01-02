@@ -1,3 +1,4 @@
+import { whiskTip, scoopPoint } from "../japan-tools";
 import { iron, soot, shadow, stone, wood, type Builder } from "../edo/build";
 import { quad, turned, toned, type Of, type P } from "../house/pieces";
 import { randomOf } from "../random";
@@ -156,14 +157,7 @@ function whisk(b: Builder) {
 		);
 	for (let j = 0; j < 76; j++) {
 		const arm = b.here([0, 0, 0], (j * Math.PI) / 38);
-		const pt = (n: number): V => {
-			const a = n / 8;
-			return [
-				0.015 + (j % 2 ? 0.015 : -0.009) * Math.sin(2.12 * a) - 0.006 * a ** 12,
-				0.051 + 0.053 * a,
-				0,
-			];
-		};
+		const pt = (n: number) => whiskTip(j, n / 8);
 		for (let i = 0; i < 8; i++)
 			arm.bar(pt(i), pt(i + 1), 0.00084, 0.00094, dry);
 	}
@@ -285,7 +279,7 @@ export function service(b: Builder, seed: number) {
 	whisk(b.here([0.36, 0, 0.198]));
 	const scoop = b.here([0.405, 0.074, 0.236], 0.176);
 	for (let i = 0; i < 20; i++) {
-		const p = (j: number): V => [j * 0.009, 0.024 * (j / 20) ** 10, 0];
+		const p = scoopPoint;
 		scoop.bar(p(i), p(i + 1), 0.006 + 0.00032 * i, 0.0023, dry);
 	}
 }

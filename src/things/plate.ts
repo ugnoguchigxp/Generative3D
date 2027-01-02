@@ -41,7 +41,7 @@ export const plate = thing({
 		stuff: {
 			means: "what it is made of",
 			usual: "porcelain",
-			of: ["porcelain", "stoneware", "enamel", "lacquer"],
+			of: ["porcelain", "stoneware", "enamel", "lacquer", "oak", "walnut"],
 		},
 	},
 	make({ wide, high, rim, uneven, stuff }, chance) {

@@ -179,14 +179,63 @@ function held(
 	}
 }
 
+/** Rigid attachments on the face and the opposite hip from the sword. */
+function periodFit(model: Model, rig: Rig, joint: "head" | "hips") {
+	const bone = rig.names.indexOf(joint);
+	return (
+		{ made }: Dressed,
+		flat: Float32Array,
+		all: readonly Float32Array[],
+	): Laid => {
+		const place = new Matrix4();
+		if (joint === "head") {
+			const mark = (name: string) =>
+				new Vector3().fromArray(made.at, model.marks[name]! * 3);
+			const eye = mark("iris_l").lerp(mark("iris_r"), 0.5);
+			const width = mark("earroot_l").distanceTo(mark("earroot_r"));
+			const size = Math.max(0.8, Math.min(1.22, width / 0.151));
+			place
+				.makeScale(size, size, size)
+				.setPosition(eye.x, eye.y - 0.024 * size, eye.z - 0.052 * size);
+		} else {
+			const hips = new Vector3().fromArray(made.joints, bone * 3);
+			const belt = hips.lerp(
+				new Vector3().fromArray(made.joints, rig.names.indexOf("spine_3") * 3),
+				0.3,
+			);
+			let min = Infinity;
+			for (const p of all)
+				for (let i = 1; i < p.length; i += 3) min = Math.min(min, p[i]!);
+			place
+				.makeRotationX(-0.53)
+				.setPosition(belt.x - 0.229, belt.y - 0.383 - min, belt.z + 0.047);
+		}
+		const at = new Float32Array(flat.length),
+			of = new Uint8Array((flat.length / 3) * 4),
+			hold = new Uint8Array(of.length);
+		const p = new Vector3();
+		for (let v = 0; v < flat.length / 3; v++) {
+			p.fromArray(flat, 3 * v)
+				.applyMatrix4(place)
+				.toArray(at, 3 * v);
+			of[v * 4] = bone;
+			hold[v * 4] = 255;
+		}
+		return { at, of, hold, comes: { bone: joint, at: place } };
+	};
+}
+
 export function wardrobe(model: Model, rig: Rig) {
 	const veil = veils(model, rig);
+	const suspended = belts(model, rig, true);
 	/** What keeps its shape as it is worn, or is laid into another once. */
 	const lays = {
 		neck: collars(model, rig),
 		nose: masks(model, rig),
 		hair: pins(model, rig),
 		waist: belts(model, rig),
+		quiver: periodFit(model, rig, "hips"),
+		noh: periodFit(model, rig, "head"),
 		eyes: spectacles(model, rig),
 		wrist: bracelets(model, rig),
 		finger: rings(model, rig),
@@ -209,7 +258,11 @@ export function wardrobe(model: Model, rig: Rig) {
 			});
 		const all = shapes.map(({ at }) => at);
 		const parts = shapes.map((shape) => {
-			const laid = lays[on](dressed, shape.at, all, thing.wears?.nose);
+			const laid = thing.wears?.slung
+				? suspended(dressed, shape.at, all)
+				: on === "nose"
+					? lays.nose(dressed, shape.at, all, thing.wears?.nose)
+					: lays[on](dressed, shape.at, all);
 			return { shape, laid, normal: followed(shape, laid.at) };
 		});
 		// (All of it comes there as one, by what there is the most of.)

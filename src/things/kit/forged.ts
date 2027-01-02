@@ -9,6 +9,7 @@ import {
 	type V,
 } from "../../algorithms/solid";
 import { gently, mix } from "../../algorithms/vector";
+import { ferrule } from "./northern";
 import type { Part } from "./thing";
 
 /** How wide and how thick its blade is, and its sheath; how thick its guard is. */
@@ -31,6 +32,11 @@ export const swords = {
 		usual: "curved",
 		of: ["curved", "straight"],
 	},
+	hilt: {
+		means: "plain fittings or Freyr's flared guard and bound pommel",
+		usual: "plain",
+		of: ["plain", "freyr"],
+	},
 	metal: {
 		means: "what its guard and the end of its handle are of",
 		usual: "iron",
@@ -41,6 +47,7 @@ export const swords = {
 type Asked = {
 	long: number;
 	curved: boolean;
+	freyr?: boolean;
 	metal: Part["stuff"];
 	/** What its sheath is of; without it the blade is bare. */
 	sheath?: Part["stuff"];
@@ -53,6 +60,7 @@ type Asked = {
 export function forged({
 	long,
 	curved,
+	freyr = false,
 	metal,
 	sheath,
 	empty = false,
@@ -64,7 +72,7 @@ export function forged({
 	const bare = sheath === undefined;
 	const [wide, thick] = bare ? BLADE : SHEATH;
 	// (Without a guard it lies flat.)
-	const round = empty ? thick / 2 : curved ? 0.037 : 0.017;
+	const round = empty ? thick / 2 : curved && !freyr ? 0.037 : 0.017;
 	const lean = (round - thick / 2) / (tip - at);
 	const up = (x: number) => round - lean * (x - at);
 	const bow = curved ? long * 0.024 : 0;
@@ -129,7 +137,41 @@ export function forged({
 				[-0.02, 1],
 				[-0.085, 0.6],
 			].map(([z, y]): Flat => [z!, high + y! * round]);
-	plate(metals, disc, "x", [at - GUARD / 2, at + GUARD / 2], 40);
+	if (freyr) {
+		// The tips of the guard sweep towards the blade, and flare out at the ends.
+		const arm: Flat[] = [
+			[0.011, 0],
+			[0.014, 0.034],
+			[0.036, 0.088],
+			[0.025, 0.104],
+			[0.004, 0.081],
+			[-0.011, 0.036],
+			[-0.011, 0],
+		];
+		const guard: Flat[] = [
+			...arm,
+			...arm
+				.slice(1, -1)
+				.reverse()
+				.map(([x, z]): Flat => [x, -z]),
+		];
+		plate(
+			metals,
+			guard.map(([x, z]): Flat => [at + x, aside + z]),
+			"y",
+			[0, 2 * high],
+		);
+		const start = metals.position.length / 3;
+		ferrule(metals, [head + 0.013, 0, 0], 0.028, 0.035);
+		bent(
+			metals,
+			([x, y, z]) => {
+				const [, up, side] = on(x);
+				return [x, up + y * 0.88, side + z * 1.11];
+			},
+			start,
+		);
+	} else plate(metals, disc, "x", [at - GUARD / 2, at + GUARD / 2], 40);
 	// Bands at both ends of the handle, and one where the sheath begins.
 	const band = (a: number, b: number, high: number, wide: number) =>
 		swept(metals, from(a, b), [high, wide], { rows: 1, sides: 12 });

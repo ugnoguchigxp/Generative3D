@@ -325,8 +325,6 @@ const book: Plays = {
 	pins: from(1.75),
 };
 
-const climbs: Plays = each("eye", 3, (i) => from(0.5 + 2.2 * i));
-
 // --- what was on the foot of a woodcock ---
 const foot = {
 	crumb: none("pot", "rush", ...Object.keys(each("bloom", 5, () => hidden))),
@@ -341,38 +339,6 @@ const foot = {
 			],
 		},
 		...each("bloom", 5, (i) => from(3.2 + 0.25 * i)),
-	},
-} as const satisfies Record<string, Plays>;
-
-/** Not in the tale any more: plants that came up from the earth on the leg of a partridge. */
-const underGlass = ["dish", "few", "many-0", "many-1", "many-2"] as const;
-const ofTheOther = ["pot", "rush", "bloom-0", "bloom-1", "bloom-2"] as const;
-const rises = (at: number): Played => ({
-	about: [0, 0.18, 0.02],
-	keys: [
-		{ at: 0, size: [1, 0.01, 1], seen: false },
-		{ at, seen: true },
-		{ at: at + 0.9, size: 1, way: "out" },
-	],
-});
-const glasses = {
-	"comes-up": {
-		...none(...ofTheOther),
-		few: rises(0.6),
-		"many-0": rises(1.1),
-		"many-1": rises(3),
-		"many-2": rises(4),
-	},
-	"one-flowers": {
-		...none(...underGlass),
-		rush: {
-			about: [1.22, 0.32, 0.22],
-			keys: [
-				{ at: 1, size: 0.01 },
-				{ at: 2.6, size: 1, way: "out" },
-			],
-		},
-		...each("bloom", 3, (i) => from(2.8 + 0.35 * i)),
 	},
 } as const satisfies Record<string, Plays>;
 
@@ -485,15 +451,6 @@ export const darwinSeeds = {
 		straight: 0.1,
 		plays: { "": book },
 	},
-	eyesteps: {
-		...moves,
-		label: "三つの見え方",
-		means:
-			"A limpet, a nautilus and an octopus side by side, and over each a fish as it may look to it: only light and dark, a dim shape, or clear",
-		size: [3.37, 1.15, 0.02],
-		straight: 0,
-		plays: { "": climbs },
-	},
 	footrush: {
 		...moves,
 		label: "ヤマシギの足の土と、花のさいた草",
@@ -505,28 +462,6 @@ export const darwinSeeds = {
 			"footrush",
 			"the foot with its crumb, or what came up out of that",
 			foot,
-		),
-	},
-	mudleg: {
-		version: 1,
-		can: [],
-		label: "鳥の足の、土の玉",
-		means:
-			"The red leg of a bird with a ball of hard earth on it, larger than itself, beside three eggs that weigh as much",
-		size: [3.31, 0.63, 1.21],
-		straight: 0.35,
-	},
-	mudglass: {
-		...moves,
-		label: "ガラスの中の芽",
-		means:
-			"Eighty-two plants that come up from a dish of earth under a bell of glass; or a crumb of earth and a pot in which one thin rush from it flowers",
-		size: [3.32, 1.5, 1.5],
-		straight: 0.35,
-		...choices(
-			"mudglass",
-			"eighty-two come up, or one flowers from a crumb",
-			glasses,
 		),
 	},
 	solecup: {

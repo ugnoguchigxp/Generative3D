@@ -1,3 +1,4 @@
+import { workshop, bothSides } from "./kit/japan";
 import {
 	bent,
 	boxed,
@@ -35,7 +36,7 @@ export const stool = thing({
 		seat: {
 			means: "what its seat is like from above",
 			usual: "round",
-			of: ["round", "square"],
+			of: ["round", "square", "shogi"],
 		},
 		legs: {
 			means: "how many legs it has",
@@ -52,6 +53,58 @@ export const stool = thing({
 		wood: { means: "what wood it is of", usual: "beech", of: woods },
 	},
 	make({ high, wide, seat, legs, splay, wood }) {
+		if (seat === "shogi") {
+			const { rod, box, finish } = workshop();
+			const d = wide * 0.375,
+				x = wide * 0.408;
+			for (const s of bothSides) {
+				for (const t of bothSides) {
+					const along = x * s + t * 0.012;
+					rod(
+						wood,
+						[along, 0.014, t * d],
+						[along, high - 0.027, -t * d],
+						0.027,
+						0.024,
+						8,
+					);
+				}
+				rod(
+					"brass",
+					[x * s - 0.034, high / 2, 0],
+					[x * s + 0.034, high / 2, 0],
+					0.017,
+				);
+				// An eight-sided rail has a vertex directly on the floor.
+				rod(
+					wood,
+					[-wide / 2, 0.014, s * d],
+					[wide / 2, 0.014, s * d],
+					0.028,
+					0.028,
+					8,
+				);
+				rod(
+					wood,
+					[-wide / 2, high - 0.027, s * d],
+					[wide / 2, high - 0.027, s * d],
+					0.028,
+					0.028,
+					8,
+				);
+			}
+			box("cotton-blue", [0, high - 0.0075, 0], [wide, 0.015, 2 * d + 0.019]);
+			const made = finish();
+			return {
+				...made,
+				grips: {
+					both: alike({ palm: [wide / 2, high - 0.0075, 0], into: [-1, 0, 0] }),
+				},
+				spots: {
+					seat: { at: [0, high, 0] as const, wide: wide * 0.8, deep: d * 1.7 },
+				},
+			};
+		}
 		const thick = 0.02 + 0.03 * wide;
 		const under = high - thick;
 		const half = wide / 2;

@@ -15,8 +15,6 @@ import {
 	COILED,
 	END,
 	flows,
-	GALLOP,
-	gallops,
 	GATHERS,
 	GEAR,
 	grows,
@@ -47,7 +45,6 @@ import {
 	RINGED,
 	ROUND,
 	roundPage,
-	ROUNDS,
 	SPARKLES,
 	SPARKS,
 	still,
@@ -230,26 +227,6 @@ export const faraday = {
 		),
 		straight: 0.2,
 		size: [3.4, 1.86, 0.81],
-	},
-	porterdoor: {
-		...moves,
-		label: "小窓のある大きな門",
-		means:
-			"A great door between columns, with a small shutter in it that comes open at 1 second; it is dark behind, nobody hands anything out, and it is shut again at 3.6; nobody can carry it",
-		plays: {
-			"": {
-				shutter: {
-					keys: [
-						{ at: 1 },
-						{ at: 1.25, to: [0, -0.46, 0], way: "out" },
-						{ at: 3.4 },
-						{ at: 3.6, to: [0, 0, 0], way: "in" },
-					],
-				},
-			},
-		},
-		straight: 0.1,
-		size: [3.44, 2.42, 0.58],
 	},
 	needlering: {
 		...moves,
@@ -448,28 +425,6 @@ export const faraday = {
 		),
 		straight: 0.95,
 		size: [3, 1.76, 1.9],
-	},
-	horsering: {
-		...moves,
-		label: "馬の曲芸の広場",
-		means:
-			"A round of sawdust with a low fence, in which three horses go round and round with the clock, on one of which somebody stands; nobody can carry it",
-		plays: {
-			"": gallops((k) => ({
-				about: [0, 0, 0] as V,
-				keys: sampled(0, GALLOP * ROUNDS, ROUNDS * 26, (much) => ({
-					spin: 360 * ROUNDS * much,
-					// (Two leaps to the second.)
-					to: [
-						0,
-						0.05 * Math.abs(Math.sin(Math.PI * (13 * ROUNDS * much + k / 3))),
-						0,
-					] as V,
-				})),
-			})),
-		},
-		full: true,
-		size: [3.44, 1.35, 3.44],
 	},
 	swapcards: {
 		...moves,

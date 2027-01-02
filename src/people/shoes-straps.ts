@@ -157,13 +157,14 @@ function arch(mesh: Builder, own: Foot, at: number, wide: number, off: number) {
 }
 
 /** Two cords over the foot, from between the big toe and the next to the edges of the sole before the heel. */
-export function thong(mesh: Builder, own: Foot, socked: boolean) {
+export function thong(mesh: Builder, own: Foot, socked: boolean, tied = false) {
 	const off = socked ? THICK + 0.0008 : 0.0008;
 	const [from, to] = [
 		own.toe - 0.042 * own.scale,
 		own.ball - 0.062 * own.scale,
 	];
 	const half = 0.0062 * own.scale;
+	if (tied) ankleCords(mesh, own, to, off + 0.003);
 	const steps = 9;
 	for (const side of [1, -1]) {
 		const rows = Array.from({ length: steps + 1 }, (_, i) => {
@@ -199,7 +200,46 @@ export function thong(mesh: Builder, own: Foot, socked: boolean) {
 	}
 }
 
-export function straps(mesh: Builder, own: Foot, socked: boolean) {
+/** Waraji cords cross over the instep and meet behind the ankle. Follow horizontal
+ * slices from the sole to the shin so that a wide foot does not cover the ties. */
+function ankleCords(mesh: Builder, own: Foot, start: number, off: number) {
+	const steps = 22;
+	const sections = Array.from({ length: steps + 1 }, (_, i) => {
+		const t = i / steps;
+		const y = lerp(0.006, own.ankle - 0.004, Math.min(1, t * 1.5));
+		const outline = hull(own.level(y));
+		const middle = middleOf(outline);
+		return { y, outline, middle };
+	});
+	const [s] = sections[0]!.middle;
+	const from = Math.atan2(0.045 * own.scale, start - s);
+	for (const side of [-1, 1]) {
+		const rows = sections.map(({ y, outline, middle }, i) => {
+			const angle = side * lerp(from, -Math.PI, i / steps);
+			const way: Point = [Math.cos(angle), Math.sin(angle)];
+			const far = reach(outline, middle, way) + off;
+			const at = (out: number, up: number) =>
+				own.world(
+					middle[0] + way[0] * (far + out),
+					middle[1] + way[1] * (far + out),
+					y + up,
+				);
+			return [at(0, -0.005), at(0.004, -0.003), at(0.004, 0.003), at(0, 0.005)];
+		});
+		mesh.loft(rows, {
+			closed: true,
+			uv: (i, k) => along(i / steps, k === 1 ? 0 : k === 2 ? 1 : 0.5),
+			bind: (p, i) => own.bind(lerp(start, 0, i / steps), p.y),
+		});
+	}
+}
+
+export function straps(
+	mesh: Builder,
+	own: Foot,
+	socked: boolean,
+	wings = false,
+) {
 	const off = socked ? THICK + 0.0022 : 0.0012;
 	for (const [s, wide] of bands(own)) arch(mesh, own, s, wide, off);
 
@@ -227,6 +267,39 @@ export function straps(mesh: Builder, own: Foot, socked: boolean) {
 		uv: (i, k) => along(i / SIDES, k === 1 ? 0 : k === 2 ? 1 : 0.5),
 		bind: (p) => own.bind(0, p.y),
 	});
+	if (wings) {
+		// A fan on the outside of each ankle. Its tips turn with the strap.
+		const outer = middle[1] + reach(outline, middle, [0, 1]) + off;
+		const scale = own.scale;
+		for (let feather = 0; feather < 5; feather++) {
+			const angle = 0.17 + feather * 0.25;
+			const u = Math.cos(angle);
+			const v = Math.sin(angle);
+			const rows = Array.from({ length: 9 }, (_, j) => {
+				const t = j / 8;
+				const length = (0.08 + feather * 0.009) * t;
+				const w = 0.001 + Math.sin(Math.PI * t) * 0.015;
+				const point = (across: number, out: number) =>
+					own.world(
+						middle[0] + (v * across - u * length) * scale,
+						outer + ((0.05 + 0.009 * feather) * t + out) * scale,
+						y +
+							(u * across + v * length - 0.01 * Math.sin(Math.PI * t)) * scale,
+					);
+				return [
+					point(-w, 0),
+					point(0, w * 0.36),
+					point(w, 0),
+					point(0, -w * 0.36),
+				];
+			});
+			mesh.loft(rows, {
+				closed: true,
+				uv: (_, k) => [0.6, k === 1 ? 0.63 : 0.69],
+				bind: () => own.bind(0, y),
+			});
+		}
+	}
 	// Over socks it is worn loose at the heel.
 	if (socked) return;
 	// A high-arched heel may not reach down to the lowest of these.

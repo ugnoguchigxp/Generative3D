@@ -9,4 +9,5 @@ export {
 } from "../../../scripts/explain/build";
 export { files } from "../../../scripts/explain/files";
 export { everybody } from "../../../scripts/cast/store";
+export { inWords } from "../../../scripts/cast/words";
 export { askFor, type OnFile } from "../../../scripts/cast/form";

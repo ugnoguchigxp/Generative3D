@@ -23,7 +23,7 @@ const known = ({ kind }: OnFile) => kind === "real" || kind === "legend";
 export const documentsOf = (all: readonly OnFile[]): Document[] =>
 	all.map((it) => {
 		const { id, line, names, profile, roles = [] } = it;
-		const { sex, who, face, hair, clothes } = inWords(it);
+		const { sex, who, face, hair, clothes, terms } = inWords(it);
 		const head = [face && `顔: ${face}`, hair && `髪: ${hair}`].filter(Boolean);
 		// Index the choices on the profile separately from the usual outfit.
 		const outfits = it.card?.outfits?.map(({ label }) => label) ?? [];
@@ -33,6 +33,7 @@ export const documentsOf = (all: readonly OnFile[]): Document[] =>
 			face,
 			hair,
 			clothes,
+			...terms,
 			...outfits,
 			roles.join(" "),
 		]

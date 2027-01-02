@@ -20,6 +20,7 @@ import {
 import { outward, type Solids } from "./hair-mesh";
 import { spread } from "./hair-curls";
 import { courtHair } from "./worlds/baroque-hair";
+import { edoHair } from "./worlds/jidaigeki-hair";
 
 type Dice = () => number;
 
@@ -446,6 +447,7 @@ export const tied: Record<
 	(solids: Solids, skull: Skull, how: Hairdo, next: Dice) => void
 > = {
 	...courtHair,
+	...edoHair,
 	bun(solids, skull, how, next) {
 		const to: [number, number] = [38, 180];
 		capped(solids, skull, how, to, next, 3, 2 + 9 * how.full);

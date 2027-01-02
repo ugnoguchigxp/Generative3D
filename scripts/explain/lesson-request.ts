@@ -3,17 +3,21 @@ import { sky } from "../../src/explain/models/seasons";
 import { town } from "../../src/explain/models/bridges";
 import type { Op } from "../../src/explain/core/protocol";
 import { calculation } from "./calculation";
-import { local, normalize } from "./requests";
+import { local, normalize, parseDrive } from "./requests";
 
 /** Route only complete questions that an offline experiment can interpret. */
 export function lessonRequest(
 	question: string,
 ):
 	| { topic: "data" }
-	| { topic: "sky" | "town" | "gears"; ops: Op[] }
+	| { topic: "sky" | "town" | "gears" | "drive"; ops: Op[] }
 	| undefined {
 	if (question.length > 400) return;
 	const q = normalize(question);
+	if (/^(?:4輪|四輪)?ラジコン/.test(q)) {
+		const ops = parseDrive(q);
+		if (ops.length) return { topic: "drive", ops };
+	}
 	const calc = calculation(question);
 	if (
 		calc?.kind === "graph" ||

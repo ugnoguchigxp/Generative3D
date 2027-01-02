@@ -90,7 +90,7 @@ function soles(on: Paint, b: Brush, kind: string, c: Colours) {
 			3,
 		);
 	}
-	if (kind === "zori") {
+	if (kind === "zori" || kind === "waraji") {
 		// Plaited straw: its cords slant round the edge.
 		for (const f of [0.34, 0.66]) across(f, 2);
 		notches(0.42, 0.03, 1);
@@ -322,7 +322,7 @@ export function shoeArt(
 			on.fillRect(0, 0, SIZE, SIZE);
 			uppers[kind]?.(b, c);
 			// A seam just above the sole.
-			if (!/sandals|zori|turnshoes/.test(kind))
+			if (!/sandals|zori|waraji|turnshoes/.test(kind))
 				b.both(
 					[
 						[0, 0.09],

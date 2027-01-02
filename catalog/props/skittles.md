@@ -9,7 +9,7 @@
 - 置き方: 床に置く。`stages/stone-square` なら人は `square`、ピンは `square-beside` で、指さす人とピンが1枚に入る
 - 撮り方: 胸までの寄りなら5本、接写は4本まで入る。隣に人が立つと、服が画面の端に映り込む。横からは重なって数えにくい
 - 注意: 9本並べるなら、5本と4本の2つを `square` と `square-beside` に置く
-- 近い物: 大きな数を、たてと横の掛け算で数える図は `props/sheepflock`
+- 近い物: 百の升目で数の割合を示す板は `props/hundredsquares`
 
 値 `many` は本数（1〜5）、`high` は高さ（0.12〜0.45 m）。`wood` は色だけで、`walnut` は濃い茶になる。
 

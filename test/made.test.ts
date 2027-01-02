@@ -288,6 +288,16 @@ describe("the player", () => {
 describe("what an AI is asked", () => {
 	const said = [{ request: "シーソーは？", says: "支点が要ります。" }];
 
+	test("only a bare role title at the start of a chat asks to show the actor", () => {
+		const hint = "その役の演者を見せる scene";
+		for (const title of ["教皇", " 神父 "])
+			expect(planPrompt(title).user).toContain(hint);
+		expect(planPrompt("教皇とは？").user).not.toContain(hint);
+		expect(planPrompt("教皇フランシスコ").user).not.toContain(hint);
+		expect(planPrompt("教皇", { said }).user).not.toContain(hint);
+		expect(planPrompt("教皇", { scene: true }).user).not.toContain(hint);
+	});
+
 	test("what is to be made, with what is there and what was said", () => {
 		expect(planPrompt("なぜ？", {}).user).toContain("今見えている物：無し");
 		expect(planPrompt("なぜ？", { scene: true }).user).toContain("場面");

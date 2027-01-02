@@ -48,3 +48,12 @@ export const partsRoute = createRoute({
 		"PartsView",
 	),
 });
+
+export const propReviewRoute = createRoute({
+	getParentRoute: () => rootRoute,
+	path: "/parts/review",
+	component: lazyRouteComponent(
+		() => import("../views/prop-review-view"),
+		"PropReviewView",
+	),
+});

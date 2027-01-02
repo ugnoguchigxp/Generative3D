@@ -7,6 +7,7 @@ export const sword = thing({
 	values: {
 		long: swords.long,
 		blade: swords.blade,
+		hilt: swords.hilt,
 		sheath: {
 			means: "what its sheath is of; none leaves the blade bare",
 			usual: "lacquer",
@@ -14,10 +15,11 @@ export const sword = thing({
 		},
 		metal: swords.metal,
 	},
-	make({ long, blade, sheath, metal }) {
+	make({ long, blade, hilt, sheath, metal }) {
 		const { parts, on, thick } = forged({
 			long,
 			curved: blade === "curved",
+			freyr: hilt === "freyr",
 			metal,
 			...(sheath !== "none" && { sheath }),
 		});

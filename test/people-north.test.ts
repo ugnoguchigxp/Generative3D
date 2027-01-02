@@ -178,7 +178,7 @@ test("what is asked for is understood, and written short it is the same person",
 	expect(settled(short(one))).toEqual(one);
 });
 
-test("bands round the shins are worn in the north and behind the plate, and by nobody else unasked", () => {
+test("only northern dress, historical Japanese dress and catchers use shin wraps unasked", () => {
 	const seen = new Set<string>();
 	for (const world of worlds)
 		for (const role of world.roles)
@@ -187,5 +187,7 @@ test("bands round the shins are worn in the north and behind the plate, and by n
 				if (settled({ seed, costume }).wear.wraps !== "none")
 					seen.add(world.name);
 			}
-	expect([...seen]).toEqual(["norse", "sport"]);
+	expect(seen).toEqual(
+		new Set(["norse", "sport", "japanPeriods", "jidaigeki", "asgard"]),
+	);
 });

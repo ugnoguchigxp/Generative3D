@@ -152,6 +152,8 @@ const worn = {
 	face: "worn over the head",
 	hair: "worn in the hair",
 	waist: "worn at the side",
+	quiver: "on the right hip",
+	noh: "a mask over the face",
 	eyes: "worn over the eyes",
 	nose: "worn over the nose",
 	wrist: "worn round the wrist",

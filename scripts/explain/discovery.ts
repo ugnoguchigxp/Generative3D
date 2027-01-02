@@ -27,7 +27,7 @@ import {
 	validateScene,
 } from "../../src/explain/core/scenario";
 import { check } from "../../src/explain/core/protocol";
-import { topics, lessonDetails } from "./requests";
+import { commonLessonCommands, topics, lessonDetails } from "./requests";
 const normal = (s: string) =>
 	s.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
 function grams(s: string) {
@@ -188,7 +188,7 @@ function describeChoices(choices: Key[], notes: Map<Key, string>, prefix = "") {
 					{
 						title: spec(k).title,
 						presentation: "2D",
-						commands: lessonDetails(k),
+						commands: lessonDetails(k, false),
 						initial: registry[k as keyof typeof registry]().session.state,
 					},
 				]),
@@ -227,6 +227,9 @@ function describeChoices(choices: Key[], notes: Map<Key, string>, prefix = "") {
 						teeth: "駆動側と従動側の歯数",
 					},
 			legacy,
+			commonExperimentCommands: experiments
+				? commonLessonCommands()
+				: undefined,
 			experiments,
 			schema,
 			guide: choices.length

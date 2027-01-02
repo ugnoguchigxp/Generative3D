@@ -89,6 +89,27 @@ test("whoever is asked for by a costume is one of those it is for, and has all o
 		}
 });
 
+test("the pope wears white while an ordinary cassock still dresses a priest", () => {
+	for (const seed of seeds) {
+		const pope = settled({ seed, costume: "work.pope" });
+		expect(pope.wear).toMatchObject({
+			top: "papalCassock",
+			topColour: "#f4f1e8",
+			shoulders: "cape",
+			shouldersColour: "#f4f1e8",
+			necklace: "chain",
+			bottom: "none",
+		});
+		expect(pope.hair).toMatchObject({ hat: "zucchetto", hatColour: "#f4f1e8" });
+		const priest = settled({ seed, costume: "work.priest" });
+		expect(priest.wear).toMatchObject({ top: "cassock", shoulders: "none" });
+		expect(priest.wear.topColour).not.toBe(pope.wear.topColour);
+		expect(settled({ seed, wear: { top: "cassock" } }).wear).toEqual(
+			priest.wear,
+		);
+	}
+});
+
 test("a world alone is anybody of it", () => {
 	for (const world of worlds) {
 		const seen = new Set(

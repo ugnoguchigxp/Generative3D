@@ -119,6 +119,7 @@ it("notices additions, same-length edits and removals on both sides of the studi
 		...dependencies,
 		"browser/files.js",
 		"catalog/people/archimedes.json",
+		"scripts/cast/words.ts",
 		"scripts/explain/page.html",
 		"models/solar/earth.glb",
 		"studio/bun.lock",

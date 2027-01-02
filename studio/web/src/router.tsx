@@ -8,6 +8,7 @@ import {
 	backdropsRoute,
 	peopleRoute,
 	partsRoute,
+	propReviewRoute,
 } from "./routes/home-route";
 import { rootRoute } from "./routes/root-route";
 import { scenesRoute } from "./routes/scenes-route";
@@ -22,6 +23,7 @@ const routeTree = rootRoute.addChildren([
 	backdropsRoute,
 	peopleRoute,
 	partsRoute,
+	propReviewRoute,
 	scenesRoute,
 	editorRoute,
 	episodeEditorRoute,

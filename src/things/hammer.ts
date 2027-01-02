@@ -2,6 +2,8 @@ import {
 	bent,
 	block,
 	meshOf,
+	line,
+	swept,
 	post,
 	rounds,
 	solid,
@@ -9,6 +11,7 @@ import {
 	type V,
 } from "../algorithms/solid";
 import { thing } from "./kit/thing";
+import { ferrule, stave } from "./kit/northern";
 import { woods } from "./kit/woods";
 
 /** How thick its handle is. */
@@ -33,7 +36,7 @@ export const hammer = thing({
 		shape: {
 			means: "what its head is like",
 			usual: "square",
-			of: ["square", "round"],
+			of: ["square", "round", "mjolnir"],
 		},
 		stuff: {
 			means: "what its head is of",
@@ -49,7 +52,7 @@ export const hammer = thing({
 		// (Its head is to the left of whoever stands before it, and the end of its handle to their right.)
 		const at = r - long / 2;
 		const own = solid();
-		if (shape === "square") {
+		if (shape === "square" || shape === "mjolnir") {
 			block(own, [at - r, 0, -half], [at + r, thick, half], thick * 0.11);
 		} else {
 			// (Turned as on a wheel, and laid on its side.)
@@ -70,16 +73,64 @@ export const hammer = thing({
 		}
 		// Its handle goes through the head, and the end of it lies on the ground.
 		const end = long / 2;
-		const slope = (r - HANDLE / 2) / (at - end);
-		const up = (x: number) => HANDLE / 2 + slope * (x - end);
+		// Allow for the raised wire at the end when the head is small.
+		const rest = HANDLE / 2 + (shape === "mjolnir" ? 0.0015 : 0);
+		const slope = (r - rest) / (at - end);
+		const up = (x: number) => rest + slope * (x - end);
 		const shaft = solid();
 		const out = at - r - 0.012;
 		post(shaft, [end, up(end), 0], [out, up(out), 0], [HANDLE, HANDLE], {
 			sides: 14,
 			bevel: 0.004,
 		});
-		// (As far apart as the head leaves room for.)
-		const far = Math.min(0.1, -at - r - 0.045);
+		// On short handles the two hands shift towards the end, clear of the head.
+		const ornaments = () => {
+			const gold = solid();
+			const strap = solid();
+			// Collars at the striking faces and matching staves on the two cheeks.
+			stave(
+				gold,
+				(u, v) => [at + v * r * 0.52, r * 1.99, u * half * 0.58],
+				thick * 0.048,
+			);
+			for (const side of [-1, 1]) {
+				stave(
+					gold,
+					(u, v) => [at + side * r * 0.994, r + v * r * 0.52, u * half * 0.58],
+					thick * 0.048,
+				);
+				const edge = side * half * 0.73;
+				block(
+					gold,
+					[at - r * 1.017, 0.0002, edge - head * 0.028],
+					[at + r * 1.017, thick * 1.008, edge + head * 0.028],
+					thick * 0.018,
+				);
+			}
+			const cuff = end - 0.026;
+			const first = gold.position.length / 3;
+			ferrule(gold, [cuff, 0, 0], 0.035, HANDLE + 0.001);
+			bent(gold, ([x, y, z]) => [x, up(x) + y, z], first);
+			swept(
+				strap,
+				line([
+					[cuff, up(cuff), 0.014],
+					[cuff + 0.019, 0.01, 0.045],
+					[cuff + 0.06, 0.0045, 0.051],
+					[cuff + 0.087, 0.0045, 0.031],
+					[cuff + 0.072, 0.006, 0.005],
+					[end - 0.004, up(end), 0.008],
+				]),
+				[0.006, 0.008],
+				{ rows: 18, sides: 6 },
+			);
+			return [
+				{ name: "binding", stuff: "gold", shape: meshOf(gold) },
+				{ name: "loop", stuff: "brown-leather", shape: meshOf(strap) },
+			] as const;
+		};
+		const near = Math.max(-0.1, at + r + 0.045);
+		const far = Math.max(-near, near + 0.09);
 		const held = (x: number) =>
 			({
 				palm: [x, up(x) + HANDLE / 2, 0],
@@ -90,11 +141,12 @@ export const hammer = thing({
 			parts: [
 				{ name: "head", stuff, shape: meshOf(own) },
 				{ name: "handle", stuff: wood, shape: meshOf(shaft) },
+				...(shape === "mjolnir" ? ornaments() : []),
 			],
 			// (One hand has it near the end of its handle, as far from the head as it can still be swung.)
 			grips: {
 				one: { ...held(end - Math.min(0.11, long * 0.2)), hangs: true },
-				both: { left: held(far), right: held(-far) },
+				both: { left: held(far), right: held(near) },
 			},
 			uses: { swing: { at: [at, r, -half] } },
 		};

@@ -15,24 +15,6 @@ test.each(Object.keys(falling))(
 	},
 );
 
-test("the same spring indicates the force at sea level, on the tower and in free fall", () => {
-	const states = falling.springdial.plays;
-	for (const [mode, value] of [
-		["sea-level", 60],
-		["tower-top", 53],
-		["no-load", 0],
-	] as const) {
-		const scale = states[mode];
-		const reading = (playedAt(scale.hand!, 2).turn + 126) / 3.6;
-		expect(reading).toBeCloseTo(value, 6);
-		expect(playedAt(scale.plate!, 2).to[1]).toBeCloseTo(-value * 0.002, 6);
-		expect(playedAt(scale.spring!, 2).size[1] * 0.432).toBeCloseTo(
-			0.432 - value * 0.002,
-			6,
-		);
-	}
-});
-
 test("the longer flight reaches farther, both land tangent to the globe and the orbit keeps its radius", () => {
 	const shots = falling.orbitmount.plays;
 	const landing = (mode: "short-shot" | "far-shot") => {

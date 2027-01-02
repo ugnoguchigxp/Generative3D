@@ -1,5 +1,9 @@
 import {
 	block,
+	bent,
+	plate,
+	spun,
+	rounds,
 	line,
 	meshOf,
 	post,
@@ -30,7 +34,7 @@ export const staff = thing({
 		like: {
 			means: "what kind of stick it is",
 			usual: "pole",
-			of: ["pole", "crook", "branch", "rule"],
+			of: ["pole", "crook", "branch", "rule", "mistletoe"],
 		},
 		wood: { means: "what wood it is of", usual: "walnut", of: woods },
 	},
@@ -119,17 +123,69 @@ export const staff = thing({
 				}
 			}
 		}
+		const foliage = () => {
+			const leaves = solid(),
+				fruit = solid();
+			// Forks end in opposite pairs of oval leaves, with pale berries at the joint.
+			const length = Math.min(0.09, 0.12 * long);
+			const root = half - length * 1.5;
+			const [x, y, z] = on(root);
+			for (const side of [-1, 1]) {
+				const mid = x + length * 0.64;
+				const up = y + 0.012;
+				const out = z + length * side * 0.8;
+				post(own, [x, y, z], [mid, up, out], [0.009, 0.005], {
+					sides: 7,
+					bevel: 0,
+				});
+				for (const s of [-1, 1]) {
+					const a = side * 0.56 + s * 0.63;
+					const leaf = Array.from({ length: 12 }, (_, i): [number, number] => {
+						const t = (i * Math.PI) / 6;
+						const v = length * 0.44 * (1 + Math.cos(t)),
+							w = length * 0.19 * Math.sin(t);
+						return [
+							mid + v * Math.cos(a) - w * Math.sin(a),
+							out + v * Math.sin(a) + w * Math.cos(a),
+						];
+					});
+					plate(leaves, leaf, "y", [up - 0.0015, up + 0.0015], 85);
+					const first = fruit.position.length / 3;
+					spun(
+						fruit,
+						rounds([
+							[0, -0.007],
+							[0.006, -0.004],
+							[0.007, 0],
+							[0.006, 0.004],
+							[0, 0.007],
+						]),
+						8,
+					);
+					bent(
+						fruit,
+						([a, b, c]) => [a + mid, b + up + 0.005, c + out + s * 0.006],
+						first,
+					);
+				}
+			}
+			return [
+				{ name: "leaves", stuff: "print-green", shape: meshOf(leaves) },
+				{ name: "berries", stuff: "pearl", shape: meshOf(fruit) },
+			] as const;
+		};
+		const extras = like === "mistletoe" ? foliage() : [];
 		const held = (x: number) => {
 			const [, , z] = on(x);
 			const top = like === "rule" ? thick * 0.4 : r + wide(x) / 2;
 			return {
-				palm: [x, like === "branch" ? wide(x) : top, z],
+				palm: [x, like === "branch" || like === "mistletoe" ? wide(x) : top, z],
 				into: [0, -1, 0],
 				about: like === "rule" ? thick : wide(x),
 			} as const;
 		};
 		return {
-			parts: [{ name: "stick", stuff: wood, shape: meshOf(own) }],
+			parts: [{ name: "stick", stuff: wood, shape: meshOf(own) }, ...extras],
 			grips: {
 				both: { left: held(far), right: held(-far) },
 				// (Upright, its thumb to the upper end.)

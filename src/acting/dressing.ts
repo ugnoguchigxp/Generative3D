@@ -151,6 +151,8 @@ const THEIRS = {
 		face: 0.88,
 		hair: 0.88,
 		waist: 0.88,
+		quiver: 0.88,
+		noh: 0.88,
 		eyes: 0.88,
 		nose: 0.88,
 		wrist: 0.88,
@@ -172,6 +174,8 @@ const DIPS = {
 	finger: { knees: 0.4, back: 0.4 },
 	// (What is at a side is there from the beginning of a scene, and is not put on.)
 	waist: { knees: 0, back: 0 },
+	quiver: { knees: 0, back: 0 },
+	noh: { knees: 0.7, back: 0.9 },
 };
 /** How much whoever gets a thing round their neck bows at the least. */
 const BOWS = 0.35;

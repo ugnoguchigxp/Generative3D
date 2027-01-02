@@ -97,6 +97,7 @@ export const uses = [
 	"call",
 	"peep",
 	"breathe",
+	"blow",
 	"pull",
 	"treat",
 	"show",

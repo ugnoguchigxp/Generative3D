@@ -8,6 +8,11 @@ import { lightness, type Pen, shade, type Spot } from "./wear-paint";
 import { drawnIn, keyhole, neckline, overLinen } from "./wear-north-lines";
 import { necks, sideNeck } from "./wear-rings";
 import { courtFronts, courtSleeves } from "./worlds/baroque-trim";
+import { greekFronts } from "./worlds/greek-trim";
+import { embroidery, greekSleeves } from "./worlds/greek-embroidery";
+import { asgardFronts } from "./worlds/asgard-trim";
+import { japanFronts, japanSleeves } from "./worlds/japan-trim";
+import { edoFronts, edoSleeves } from "./worlds/jidaigeki-trim";
 import { frilledCollar, paintDabs } from "./worlds/impressionism-trim";
 import {
 	brocade,
@@ -163,13 +168,21 @@ export function banded(
 
 type Drawn = (pen: Pen, cut: TopCut, ink: Inks) => void;
 export const onArm: Partial<Record<Detail, Drawn>> = {
+	...greekSleeves,
 	...courtSleeves,
+	...japanSleeves,
+	...edoSleeves,
 	guards: armGuards,
 	tiedSleeves,
 };
 /** What each detail puts on the front; the back is the plain other half of the ring. */
 export const onBody: Partial<Record<Detail, Drawn>> = {
+	...embroidery,
+	...greekFronts,
 	...courtFronts,
+	...japanFronts,
+	...asgardFronts,
+	...edoFronts,
 	frilledCollar,
 	paintDabs,
 	camicia,

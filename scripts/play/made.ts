@@ -44,6 +44,19 @@ import { bed } from "../../src/things/bed";
 import { blade } from "../../src/things/blade";
 import { board } from "../../src/things/board";
 import { boat } from "../../src/things/boat";
+import { hiogi } from "../../src/things/hiogi";
+import { shitsurai } from "../../src/things/shitsurai";
+import { courtpage } from "../../src/things/courtpage";
+import { courtdesk } from "../../src/things/courtdesk";
+import { saho } from "../../src/things/saho";
+import { utsuwa } from "../../src/things/utsuwa";
+import { ine } from "../../src/things/ine";
+import { ishibocho } from "../../src/things/ishibocho";
+import { dotaku } from "../../src/things/dotaku";
+import { biwa } from "../../src/things/biwa";
+import { nohmask } from "../../src/things/nohmask";
+import { ebira } from "../../src/things/ebira";
+import { tategine } from "../../src/things/tategine";
 import { bow } from "../../src/things/bow";
 import { bracelet } from "../../src/things/bracelet";
 import { carrot } from "../../src/things/carrot";
@@ -65,9 +78,19 @@ import { laundry } from "../../src/things/laundry";
 import { letter } from "../../src/things/letter";
 import { lever } from "../../src/things/lever";
 import { logo } from "../../src/things/logo";
+import { cauldron } from "../../src/things/cauldron";
+import { runetablet } from "../../src/things/runetablet";
+import { smithforge } from "../../src/things/smithforge";
+import { drinkinghorn } from "../../src/things/drinkinghorn";
+import { gjallarhorn } from "../../src/things/gjallarhorn";
 import { mug } from "../../src/things/mug";
 import { necklace } from "../../src/things/necklace";
 import { paintbrush } from "../../src/things/paintbrush";
+import { draftcompass } from "../../src/things/draftcompass";
+import { arttool } from "../../src/things/arttool";
+import { artpanel } from "../../src/things/artpanel";
+import { artbox } from "../../src/things/artbox";
+import { sculpture } from "../../src/things/sculpture";
 import { palette } from "../../src/things/palette";
 import { pen } from "../../src/things/pen";
 import { phone } from "../../src/things/phone";
@@ -84,6 +107,8 @@ import { skittles } from "../../src/things/skittles";
 import { sofa } from "../../src/things/sofa";
 import { staff } from "../../src/things/staff";
 import { spear } from "../../src/things/spear";
+import { regalia } from "../../src/things/regalia";
+import { lyre } from "../../src/things/lyre";
 import { stool } from "../../src/things/stool";
 import { sword } from "../../src/things/sword";
 import { table } from "../../src/things/table";
@@ -185,6 +210,84 @@ const APPLE: readonly V[] = [
 
 const sheet = onStage(letter, { most: { wide: 0.4, deep: 0.34 } });
 export const made: Readonly<Record<string, Made>> = {
+	hiogi: {
+		version: 1,
+		label: "檜扇・紙扇",
+		can: both,
+		make: onStage(hiogi, { grained: true, hand: "one", away: true }),
+	},
+	shitsurai: {
+		version: 1,
+		label: "几帳・御簾・屏風・長旗・陣幕・掻盾",
+		can: [],
+		make: onStage(shitsurai, { grained: true, stands: true }),
+	},
+	courtpage: {
+		version: 1,
+		label: "折り文・木簡・呪符・経巻・絵巻・具注暦",
+		can: both,
+		make: onStage(courtpage, { grained: true, away: true }),
+	},
+	courtdesk: {
+		version: 1,
+		label: "六壬式盤・硯箱・灯台・箏",
+		can: [],
+		make: onStage(courtdesk, { grained: true, stands: true }),
+	},
+	saho: {
+		version: 1,
+		label: "笏・幣・柄香炉・茶筅・茶杓・柄杓・数珠・撥",
+		can: both,
+		make: onStage(saho, { grained: true, hand: "one", away: true }),
+	},
+	utsuwa: {
+		version: 1,
+		label: "弥生土器・木臼・茶碗・膳・鼓",
+		can: both,
+		make: onStage(utsuwa, { grained: true }),
+	},
+	ine: {
+		version: 1,
+		label: "摘み穂・収穫籠・銭差し",
+		can: both,
+		make: onStage(ine, { grained: true }),
+	},
+	ishibocho: {
+		version: 1,
+		label: "石包丁",
+		can: both,
+		make: onStage(ishibocho, { grained: true, hand: "one", away: true }),
+	},
+	dotaku: {
+		version: 1,
+		label: "銅鐸",
+		can: both,
+		make: onStage(dotaku, { grained: true }),
+	},
+	biwa: {
+		version: 1,
+		label: "楽琵琶",
+		can: both,
+		make: onStage(biwa, { grained: true, away: true }),
+	},
+	nohmask: {
+		version: 1,
+		label: "能面（女面）",
+		can: [],
+		make: onStage(nohmask, { grained: true, stands: true, wears: "noh" }),
+	},
+	ebira: {
+		version: 1,
+		label: "箙と予備の矢",
+		can: [],
+		make: onStage(ebira, { grained: true, stands: true, wears: "quiver" }),
+	},
+	tategine: {
+		version: 1,
+		label: "竪杵",
+		can: both,
+		make: onStage(tategine, { grained: true }),
+	},
 	chest: {
 		version: 4,
 		label: "箱",
@@ -196,7 +299,7 @@ export const made: Readonly<Record<string, Made>> = {
 		}),
 	},
 	stool: {
-		version: 1,
+		version: 2,
 		label: "腰掛け",
 		can: both,
 		make: onStage(stool, {
@@ -534,6 +637,18 @@ export const made: Readonly<Record<string, Made>> = {
 		can: both,
 		make: onStage(shotgun),
 	},
+	regalia: {
+		version: 1,
+		label: "神々の杖と雷霆・麦束・ザクロ",
+		can: both,
+		make: onStage(regalia, { hand: "one" }),
+	},
+	lyre: {
+		version: 1,
+		label: "竪琴",
+		can: both,
+		make: onStage(lyre, { grained: true, away: true }),
+	},
 	shield: {
 		version: 1,
 		label: "盾",
@@ -545,7 +660,7 @@ export const made: Readonly<Record<string, Made>> = {
 		}),
 	},
 	spear: {
-		version: 2,
+		version: 3,
 		label: "槍",
 		can: both,
 		make: onStage(spear, {
@@ -555,7 +670,7 @@ export const made: Readonly<Record<string, Made>> = {
 		}),
 	},
 	scabbard: {
-		version: 1,
+		version: 2,
 		label: "腰の剣",
 		can: [],
 		make: onStage(scabbard, {
@@ -610,7 +725,7 @@ export const made: Readonly<Record<string, Made>> = {
 		}),
 	},
 	pendant: {
-		version: 2,
+		version: 3,
 		label: "ペンダント",
 		can: both,
 		make: onStage(necklace, {
@@ -641,15 +756,15 @@ export const made: Readonly<Record<string, Made>> = {
 		}),
 	},
 	bow: {
-		version: 1,
+		version: 2,
 		label: "弓",
 		can: both,
 		make: onStage(bow, {
 			hand: "one",
 			means:
-				'A bow to shoot with, held in one hand; its arrow is there only as it is shot, and goes off to the side of whoever shoots. It is strung, or begins "unstrung": then one can strain to bend it for nothing, or string it, and only then shoot',
+				'A bow to shoot with, held in one hand; its arrow is there only as it is shot, and goes off to the side of whoever shoots. It is strung, or begins "unstrung": then one can strain to bend it for nothing, or string it, and only then shoot. A yumi has a low grip; ask for long 2.2',
 			least: { long: 0.9 },
-			most: { long: 1.5 },
+			most: { long: 2.3 },
 		}),
 	},
 	barrel: {
@@ -681,6 +796,36 @@ export const made: Readonly<Record<string, Made>> = {
 			most: { long: 0.7 },
 		}),
 	},
+	cauldron: {
+		version: 1,
+		label: "蜜酒の大釜",
+		can: [],
+		make: onStage(cauldron, { stands: true }),
+	},
+	"rune-tablet": {
+		version: 1,
+		label: "ルーンの石板・木札",
+		can: both,
+		make: onStage(runetablet),
+	},
+	"smith-forge": {
+		version: 1,
+		label: "鍛冶炉とふいご",
+		can: [],
+		make: onStage(smithforge, { stands: true }),
+	},
+	"drinking-horn": {
+		version: 1,
+		label: "角杯",
+		can: both,
+		make: onStage(drinkinghorn, { hand: "one" }),
+	},
+	gjallarhorn: {
+		version: 1,
+		label: "ギャラルホルン（角笛）",
+		can: both,
+		make: onStage(gjallarhorn, { hand: "one" }),
+	},
 	mug: {
 		version: 2,
 		label: "カップ",
@@ -701,6 +846,38 @@ export const made: Readonly<Record<string, Made>> = {
 		label: "包丁",
 		can: both,
 		make: onStage(knife, { hand: "one" }),
+	},
+	draftcompass: {
+		version: 1,
+		label: "作図コンパス・比例コンパス",
+		can: [...both, "comeOpen"],
+		make: Object.assign(onStage(draftcompass, { hand: "one", grained: true }), {
+			turnsItself: true as const,
+		}),
+	},
+	arttool: {
+		version: 1,
+		label: "彫刻・転写の道具と手鏡",
+		can: both,
+		make: onStage(arttool, { hand: "one", grained: true }),
+	},
+	artpanel: {
+		version: 1,
+		label: "画架の板絵・足場のある壁画",
+		can: [],
+		make: onStage(artpanel, { stands: true, grained: true }),
+	},
+	artbox: {
+		version: 1,
+		label: "画材箱・顔料の練り台・手稿",
+		can: [],
+		make: onStage(artbox, { stands: true, grained: true }),
+	},
+	sculpture: {
+		version: 1,
+		label: "大理石の胸像・蝋の習作",
+		can: [],
+		make: onStage(sculpture, { stands: true, grained: true }),
 	},
 	paintbrush: {
 		version: 1,
@@ -725,7 +902,7 @@ export const made: Readonly<Record<string, Made>> = {
 		}),
 	},
 	shovel: {
-		version: 1,
+		version: 2,
 		label: "シャベル",
 		can: both,
 		make: onStage(shovel, {
@@ -789,7 +966,8 @@ export const made: Readonly<Record<string, Made>> = {
 		label: "りんご",
 		can: both,
 		make: household("K73_apple", {
-			means: "An apple, to eat bite by bite",
+			means: "A red or golden apple, to eat bite by bite",
+			gild: "apple",
 			size: [0.0788, 0.0796, 0.0774],
 			held: "round",
 			uses: { eat: { at: APPLE[0]!, round: 0.019, bites: APPLE } },

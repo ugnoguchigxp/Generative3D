@@ -7,7 +7,7 @@ import { bearded } from "./hair-beard";
 import { clumped, clumps, puffed, puffs } from "./hair-curls";
 import { cuts, grown } from "./hair-cuts";
 import { covers, hatted, pressed, tucks } from "./hair-hats";
-import { shapes } from "./hat-shapes";
+import { openCrown, shapes } from "./hat-shapes";
 import { headReader, type P, type Skull, smooth } from "./hair-head";
 import { solids } from "./hair-mesh";
 import { tied } from "./hair-tied";
@@ -134,6 +134,8 @@ export const hairKinds: HairKind[] = [
 		[18, 85],
 		[0, 0.85],
 	),
+	worn("chonmage", "丁髷", [0, 0], [18, 85], [0, 1]),
+	worn("shimada", "島田髷風の日本髪", [0, 0], [18, 85], [0, 1]),
 ];
 export const hats: { name: string; label: string }[] = [
 	{ name: "none", label: "なし" },
@@ -195,7 +197,7 @@ const open: Partial<Record<string, number>> = {
 };
 /** The hairline as this kind of hair has it: for what grows, and for what is painted on the scalp. */
 export const grownFrom = (how: Hairdo): Hairdo =>
-	/^(none|headband|crown|laurel|veil|berretta)$/.test(how.hat)
+	openCrown(how.hat) || /^(none|headband|veil|berretta)$/.test(how.hat)
 		? { ...how, line: how.line + (open[how.kind] ?? 0) }
 		: how;
 

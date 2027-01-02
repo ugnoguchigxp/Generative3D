@@ -44,6 +44,17 @@ export interface Shape {
 const darks = ["#2b2826", "#3f2e25", "#5a3a28", "#7a5136"];
 const soft = ["#3a3b40", "#5d6472", "#7b4a48", "#6e7560", "#b7a58c", "#d9d3c6"];
 const gum = ["#e4ded2", "#d9d3c6", "#b99a72", "#4a4643"];
+const sandal: Shape = {
+	lift: 0.0163,
+	welt: 0.001,
+	toe: 0.004,
+	box: 0.027,
+	blunt: 2.6,
+	collar: [0.03, 0.03, 0.03],
+	open: 0.06,
+	notch: 0.003,
+	socks: 0.25,
+};
 
 export const footwear: (Footwear & {
 	shape?: Shape;
@@ -320,17 +331,7 @@ export const footwear: (Footwear & {
 		colours: ["#8a5a32", "#6b4430", "#3a302a", "#a98660", "#4a4a4e"],
 		trims: ["#c9b48c", "#4a372b", "#8a6a48"],
 		straps: "bands",
-		shape: {
-			lift: 0.0163,
-			welt: 0.001,
-			toe: 0.004,
-			box: 0.027,
-			blunt: 2.6,
-			collar: [0.03, 0.03, 0.03],
-			open: 0.06,
-			notch: 0.003,
-			socks: 0.25,
-		},
+		shape: sandal,
 	},
 	{
 		name: "slipOns",
@@ -392,5 +393,44 @@ export const footwear: (Footwear & {
 			notch: 0,
 			socks: 0.3,
 		},
+	},
+	{
+		name: "asagutsu",
+		label: "黒塗りの浅沓",
+		wear: ["formal"],
+		sex: 0,
+		colours: ["#27242a", "#342c2c"],
+		trims: ["#463c38"],
+		shape: {
+			lift: 0.018,
+			welt: 0.004,
+			toe: 0.028,
+			box: 0.055,
+			blunt: 3.1,
+			collar: [0.073, 0.052, 0.068],
+			open: 0.055,
+			notch: 0,
+			socks: 1,
+		},
+	},
+	{
+		name: "wingedSandals",
+		label: "翼のサンダル",
+		wear: [],
+		sex: 0,
+		colours: ["#a76c31", "#bf883e"],
+		trims: ["#f2d98b"],
+		straps: "bands",
+		shape: { ...sandal, socks: 0 },
+	},
+	{
+		name: "waraji",
+		label: "草鞋（わらじ）",
+		wear: [],
+		sex: 0,
+		colours: ["#a4814c", "#b89a63"],
+		trims: ["#cdb47e", "#bda475"],
+		straps: "cords",
+		shape: { ...sandal, lift: 0.011, welt: 0.003, notch: 0, socks: 1 },
 	},
 ];

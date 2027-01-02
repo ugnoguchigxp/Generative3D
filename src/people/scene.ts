@@ -105,8 +105,13 @@ export function scene(renderer: THREE.WebGLRenderer, model: Model, part = 1) {
 			return { at: new THREE.Vector3(0, size / 2 - 0.038, 0), size };
 		}
 		// Clothes: from over the head to the knees, and from the waist to the ground.
-		if (view === "upper")
-			return { at: new THREE.Vector3(0, eyes * 0.7, 0), size: eyes * 0.84 };
+		if (view === "upper") {
+			const extra = Math.max(0, (headroom + 0.04) * small - eyes * 0.12);
+			return {
+				at: new THREE.Vector3(0, eyes * 0.7 + extra / 2, 0),
+				size: eyes * 0.84 + extra,
+			};
+		}
 		if (view === "lower")
 			return { at: new THREE.Vector3(0, eyes * 0.31, 0), size: eyes * 0.72 };
 		if (view === "feet")
@@ -115,7 +120,12 @@ export function scene(renderer: THREE.WebGLRenderer, model: Model, part = 1) {
 				size: 0.56 * small,
 			};
 		const { up, back, size } = round[view];
-		const extra = view === "bust" ? Math.max(0, headroom - 0.245) : 0;
+		const extra =
+			view === "bust"
+				? Math.max(0, headroom - 0.245)
+				: view === "hair"
+					? Math.max(0, headroom - 0.218)
+					: 0;
 		const at = new THREE.Vector3(...now.made.eyes)
 			.add(new THREE.Vector3(0, up + now.lift + extra / 2, -back))
 			.add(stance.hips)

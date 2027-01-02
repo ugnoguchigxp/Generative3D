@@ -98,20 +98,8 @@ test("カットは順に並んで名前が一つずつ違い、作った小道�
 		expect(until - at).toBeGreaterThan(0.5);
 		for (const { what } of thingsAt((at + until) / 2)) seen.add(what);
 	}
-	const unused = Object.keys(models).filter((name) => !seen.has(name));
-	// (Kept for later works: the script no longer has them, and the ship is made from the shared one.)
-	expect(unused.sort()).toEqual([
-		"eyesteps",
-		"mudglass",
-		"mudleg",
-		"rollingship",
-	]);
-	// The page that stands alone holds the files of these, and of no others.
-	expect([...episode.props!].sort()).toEqual(
-		Object.keys(models)
-			.filter((name) => seen.has(name))
-			.sort(),
-	);
+	expect(Object.keys(models).filter((name) => !seen.has(name))).toEqual([]);
+	expect([...episode.props!].sort()).toEqual(Object.keys(models).sort());
 });
 
 test("どのコマでも、同じ物は一つだけで、人が手に取る物と見る所がそこにある", () => {

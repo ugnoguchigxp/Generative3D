@@ -48,6 +48,8 @@ export const names = [
 	"basket",
 	"hammer",
 	"mug",
+	"gjallarhorn",
+	"drinking-horn",
 	"knife",
 	"phone",
 	"plate",
@@ -86,9 +88,8 @@ export const things = {
 	baby: createBaby(),
 	barmagnet: drawnModel("barmagnet")({}),
 	woundtube: drawnModel("woundtube")({}),
-	handlens: drawnModel("handlens")({}),
-	vinegarphial: drawnModel("vinegarphial")({}),
-	councilscope: drawnModel("councilscope")({}),
+	sighttube: drawnModel("sighttube")({}),
+	tablescope: drawnModel("tablescope")({}),
 	...(Object.fromEntries(
 		Object.entries(made).flatMap(([name, { make }]) => [
 			[name, drawnBy(make)()],

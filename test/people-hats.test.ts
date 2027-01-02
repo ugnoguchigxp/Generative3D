@@ -99,6 +99,30 @@ test("a compact turban keeps the raised front and wrapped sides", () => {
 	}
 });
 
+test("a kasa slopes all the way to the rim, with no raised crown over a brim", () => {
+	for (const hat of ["sandogasa", "jingasa", "kasa"]) {
+		const person = settled({ seed: 34, age: 38, hair: { hat } });
+		const { made, pieces } = dress(person);
+		const cover = pieces.find((p) => p.name === "hat")!;
+		const { c, big, eye, chin } = read(made, []);
+		const radius = Math.max(...cover.at.filter((_, i) => i % 3 === 0)) - c[0];
+		expect(radius / big).toBeGreaterThan(hat === "jingasa" ? 0.15 : 0.19);
+		// Look up through the hat from below to measure the outside, clear of the chin cord.
+		const up = (t: number) =>
+			reach(cover, [c[0] + radius * t, chin, c[2]], [0, 1, 0]);
+		const top = up(0.02);
+		const drop = top - up(0.98);
+		expect(drop / big).toBeGreaterThan(0.08);
+		expect(drop / big).toBeLessThan(0.125);
+		expect(chin + up(0.98)).toBeGreaterThan(eye);
+		for (const t of [0.25, 0.5, 0.75]) {
+			const fall = (top - up(t)) / drop;
+			if (hat === "sandogasa") expect(fall).toBeLessThan(t * 0.45);
+			else expect(Math.abs(fall - t)).toBeLessThan(0.05);
+		}
+	}
+});
+
 // The closest, flattest, steepest and highest hats, plus a crown tilted to one side.
 const hats = process.env.HATS?.split(",") ?? [
 	"cap",
@@ -108,6 +132,9 @@ const hats = process.env.HATS?.split(",") ?? [
 	"berretta",
 	"beret",
 	"plumedHat",
+	"zucchetto",
+	"sandogasa",
+	"jingasa",
 ];
 
 test.each(hats.map((hat, h) => [hat, h] as const))(

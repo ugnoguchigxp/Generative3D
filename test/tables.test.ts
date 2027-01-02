@@ -372,7 +372,7 @@ test("nobody stands in what takes the ground beside its own mark, unless they si
 	expect(of(...pendulum, "centre", "centre").map(([kind]) => kind)).toEqual([
 		"standsIn",
 	]);
-	expect(of("ivorygap", "log-yard", "centre", "centre")).toEqual([]);
+	expect(of("porepair", "log-yard", "centre", "centre")).toEqual([]);
 	// (Of what is smaller, and of what one walks about in, nothing is said.)
 	for (const prop of ["fishtub", "chair"])
 		expect(of(prop, "room", "floor-middle-beside", "floor-middle")).toEqual([]);

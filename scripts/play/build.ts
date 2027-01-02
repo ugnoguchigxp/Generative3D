@@ -110,7 +110,7 @@ const each = (all: unknown) =>
 		(it: unknown) => Object(it) as Record<string, unknown>,
 	);
 /** Its things, and those that it puts into its stages. */
-const thingsIn = (work: unknown) => {
+export const thingsIn = (work: unknown) => {
 	const { props, stages } = Object(work) as Record<string, unknown>;
 	return [
 		...each(props),

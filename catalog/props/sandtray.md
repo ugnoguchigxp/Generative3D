@@ -9,7 +9,7 @@
 - 置き方: `stages/kitchen` の `dining` に置くと食卓に載る。人は持てない
 - 時間: 合図から `well-appears` は約13秒、`each-way` は約19秒で終わる。`one-there` は動かない
 - 撮り方: 胸までの寄りで道の全部が入る。接写の寄りは端が切れる
-- 近い物: 脚の付いた長い机の形は `props/sandroad`
+- 近い物: 砂に描いたモーターの図は `props/sandsketch`
 
 | 値 `does` | 起きること |
 | --- | --- |

@@ -40,13 +40,11 @@ import { fluffline } from "../../src/props/modelled/fluffline";
 import { hisashige } from "../../src/props/modelled/hisashige";
 import { kaitai } from "../../src/props/modelled/kaitai";
 import { karakuri } from "../../src/props/modelled/karakuri";
-import { oneDrop } from "../../src/props/modelled/one-drop";
 import { blankPlace } from "../../src/props/modelled/blank-place";
 import { mendeleev } from "../../src/props/modelled/mendeleev";
 import { liveryOf } from "../../src/props/modelled/livery";
 import { type Model, models } from "../../src/props/modelled/plans";
 import { whichLight } from "../../src/props/modelled/which-light";
-import { socrates } from "../../src/props/modelled/socrates";
 import { turing } from "../../src/props/modelled/turing";
 import { keep } from "../models/keep";
 import { buildProps } from "../workshop";
@@ -99,23 +97,10 @@ const twoOunces = new Set([
 ]);
 /** What the tale of the fluff has (./fluff.py): each is to be as light. */
 const fluffLine = new Set(Object.keys(fluffline));
-const drops = new Set(Object.keys(oneDrop));
 /** Those of them that have the most corners: their places are told in the shortest way. */
 const crowded = new Set([
 	"brimwater",
 	"crownscale",
-	"dropwork",
-	"lakedip",
-	"inkpost",
-	"lenshand",
-	"witnessglass",
-	"vinegardrip",
-	"minutebook",
-	"threadlamp",
-	"silverbox",
-	"sheepflock",
-	"coastship",
-	"bowview",
 	"longpier",
 	"enigmabox",
 	"bombewall",
@@ -125,7 +110,6 @@ const crowded = new Set([
 const elements = new Set(Object.keys({ ...mendeleev, ...blankPlace }));
 const syracuse = new Set(Object.keys(archimedes));
 const throughAHole = new Set(Object.keys(whichLight));
-const courage = new Set(Object.keys(socrates));
 /** What the same tale has since it was told anew (./athens.py). */
 const inAthens = new Set(
 	Object.entries(athens).flatMap(([name, { files, of }]: [string, Model]) =>
@@ -185,7 +169,6 @@ const pastimes = new Set([
 ]);
 const fallingTogether = new Set([
 	"skytower",
-	"springdial",
 	"standscale",
 	"earthwindow",
 	"orbitmount",
@@ -196,7 +179,6 @@ const fallingTogether = new Set([
 	"waterball",
 	"liftwall",
 	"stationwall",
-	"homecoming",
 ]);
 /** What whoever watches reads along by in the tale of the letters that nobody could read (./readings.py, ./sandgate.py): each is to stay under twenty thousand bytes. */
 const readAlong = new Set([
@@ -212,11 +194,9 @@ const inParts = new Set([
 	...readAlong,
 	...bees,
 	...fallingTogether,
-	...drops,
 	...elements,
 	...syracuse,
 	...throughAHole,
-	...courage,
 	...inAthens,
 	...archerDoll,
 	...goingRound,
@@ -252,7 +232,6 @@ const inParts = new Set([
 	"moonreach",
 	"moonrow",
 	"namerings",
-	"nametag",
 	"obelisk",
 	"packdonkey",
 	"pendulum",
@@ -260,7 +239,6 @@ const inParts = new Set([
 	"rosetta",
 	"rustylock",
 	"sandring",
-	"sandroad",
 	"sandtray",
 	"southstar",
 	"stonecopy",
@@ -285,15 +263,6 @@ const measured = new Set([
 ]);
 /** What stands on the desk of an office is to be as light. */
 const desk = new Set(["deskclock", "deskphone", "receiver"]);
-/** What the tale of the dinosaur's thumb has (./dinosaur.py): each is to stay under twenty thousand bytes. */
-const dinosaur = new Set([
-	"fossiltooth",
-	"iguanatooth",
-	"iguanodon-nose",
-	"iguanodon-kangaroo",
-	"iguanodon-today",
-	"goldenbones",
-]);
 /** Where a part is to a hundredth of a millimetre: the digits beyond that are but longer to write. */
 const shortly = (document: Document, steps = 1) => {
 	const short = (it: number) => Math.round(it * 1e5) / 1e5;
@@ -469,11 +438,9 @@ async function packed(name: string) {
 				: name.startsWith("bridges-") ||
 					  bees.has(name) ||
 					  fallingTogether.has(name) ||
-					  drops.has(name) ||
 					  elements.has(name) ||
 					  syracuse.has(name) ||
 					  throughAHole.has(name) ||
-					  courage.has(name) ||
 					  archerDoll.has(name) ||
 					  goingRound.has(name) ||
 					  lostSteam.has(name) ||
@@ -485,7 +452,6 @@ async function packed(name: string) {
 					  twoOunces.has(name) ||
 					  measured.has(name) ||
 					  desk.has(name) ||
-					  dinosaur.has(name) ||
 					  readAlong.has(name)
 					? closeUps.has(name)
 						? 100_000

@@ -1,7 +1,17 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { partNames, partsSnapshot } from "../shared/making/parts-browser";
+import {
+	partNames,
+	partNote,
+	partsSnapshot,
+	stageFiles,
+} from "../shared/making/parts-browser";
 import { repositoryRoot } from "../shared/root";
+import {
+	classifyScenery,
+	sceneryFilters,
+	withSceneryNames,
+} from "./parts-scenery";
 
 /** Keep the standalone page's styles separate and the studio's script policy intact. */
 export async function buildPartsPreview(
@@ -15,6 +25,7 @@ export async function buildPartsPreview(
 	const script = join(dir, "page.js");
 	if (!page) {
 		const list = partNames(root)
+			.map(withSceneryNames)
 			.map((name) => `<li>${Bun.escapeHTML(name)}</li>`)
 			.join("");
 		await writeFile(
@@ -50,15 +61,17 @@ export async function buildPartsPreview(
 	// Split out the pictures so the browser only requests the visible cards.
 	const start = page.indexOf("<script>");
 	const end = page.lastIndexOf("</script>");
-	await writeFile(script, page.slice(start + "<script>".length, end));
+	await writeFile(
+		script,
+		sceneryFilters(page.slice(start + "<script>".length, end)),
+	);
 	const pictures: Buffer[] = [];
-	const html = page
-		.slice(0, start)
-		.replace(
-			/data:image\/webp;base64,([A-Za-z0-9+/=]+)/g,
-			(_, data: string) =>
-				`./${pictures.push(Buffer.from(data, "base64"))}.webp`,
-		);
+	const html = classifyScenery(page.slice(0, start), stageFiles(root), (path) =>
+		partNote(root, path),
+	).replace(
+		/data:image\/webp;base64,([A-Za-z0-9+/=]+)/g,
+		(_, data: string) => `./${pictures.push(Buffer.from(data, "base64"))}.webp`,
+	);
 	for (const [i, image] of pictures.entries())
 		await writeFile(join(dir, `${i + 1}.webp`), image);
 	await writeFile(index, html + '<script src="./page.js">' + page.slice(end));

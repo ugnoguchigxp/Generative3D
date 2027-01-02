@@ -159,7 +159,10 @@ function drawn(
 
 const files = { ...heldFiles, ...setFiles };
 /** The shapes that are in a file. */
-async function shapesIn(file: HouseholdFile): Promise<Shaped[]> {
+async function shapesIn(
+	file: HouseholdFile,
+	gild?: StuffName,
+): Promise<Shaped[]> {
 	const { [file]: thing } = await fetchThings({ [file]: files[file] });
 	const ways = (from: ArrayLike<number>) => {
 		const to = new Float32Array(from);
@@ -168,7 +171,7 @@ async function shapesIn(file: HouseholdFile): Promise<Shaped[]> {
 		return to;
 	};
 	return thing!.parts.map(({ stuff, position, normal, index }) => ({
-		stuff: stuffNames[stuff]!,
+		stuff: gild && stuffNames[stuff] === gild ? "gold" : stuffNames[stuff]!,
 		shape: {
 			position: ways(position),
 			normal: ways(normal),
@@ -255,7 +258,9 @@ export const drawnBy =
 		const file = fileIn(make, asked);
 		const pieces = make.pieces?.(asked);
 		const shapes = (
-			pieces ? gatheredFrom(pieces) : file && shapesIn(file)
+			pieces
+				? gatheredFrom(pieces)
+				: file && shapesIn(file, asked?.skin === "gold" ? make.gild : undefined)
 		)?.then((parts: readonly Shaped[]) => {
 			if (over) return;
 			({ bite } = put(drawn(parts, held, make.grained, make.within)));
@@ -349,7 +354,9 @@ export const drawnBy =
 			...(works && { works }),
 			...(steered && { steers: steered }),
 			...(draws && { draws }),
-			...(make.wears && { wears: { on: make.wears } }),
+			...(make.wears && {
+				wears: { on: make.wears, ...(thing.slung && { slung: true as const }) },
+			}),
 			...(text?.ready && { writes: text.set }),
 			...(within && {
 				fills: {

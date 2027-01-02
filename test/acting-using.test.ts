@@ -21,6 +21,7 @@ const SIDES = ["left", "right"] as const;
 /** One does it with their right hand, and the other, who gets it from them, with their left. */
 const uses = {
 	drink: { what: "mug" },
+	blow: { what: "gjallarhorn" },
 	call: { what: "phone" },
 	show: { what: "letter" },
 	cut: { what: "knife", on: "barrel" },
@@ -35,6 +36,7 @@ type Used = keyof typeof uses;
 /** Metres that a wrist goes from one picture to the next, at the most: a blow falls faster than all else that is done. */
 const quickest = {
 	drink: 0.04,
+	blow: 0.04,
 	call: 0.04,
 	show: 0.04,
 	cut: 0.055,
@@ -45,8 +47,12 @@ const quickest = {
 };
 
 /** Both use it, one after the other; what is cut or struck lies before the second of them. */
-function using(how: Used, pair: (typeof pairs)[number]) {
-	const { what, on, at } = uses[how] as {
+function using(
+	how: Used,
+	pair: (typeof pairs)[number],
+	what: Thing = uses[how].what,
+) {
+	const { on, at } = uses[how] as {
 		what: Thing;
 		on?: Thing;
 		at?: Id;
@@ -153,12 +159,17 @@ test.each(
 );
 
 test.each(fives)(
-	"a brim comes to the lips, and what one hears with to an ear: from the pair %i on",
+	"a brim or mouthpiece comes to the lips, and what one hears with to an ear: from the pair %i on",
 	(first) => {
 		const found: string[] = [];
 		for (const [i, pair] of five(first))
-			for (const how of ["drink", "call"] as const) {
-				const { s, what, all } = using(how, pair);
+			for (const [how, what] of [
+				["drink", "mug"],
+				["drink", "drinking-horn"],
+				["blow", "gjallarhorn"],
+				["call", "phone"],
+			] as const) {
+				const { s, all } = using(how, pair, what);
 				for (const { id, from, to } of all)
 					for (const part of [0.45, 0.55]) {
 						const second = from + part * (to - from);
@@ -169,13 +180,13 @@ test.each(fives)(
 							s,
 							id,
 							second,
-							how === "drink"
+							how !== "call"
 								? ["lip2", "lip3"]
 								: [`ear_${side}`, `earroot_${side}`],
 						);
 						const { round = 0 } = things[what].uses![how]!;
 						const far = Math.abs(at.distanceTo(there) - round);
-						if (!(far < 0.01)) found.push(`${i} ${id} ${how}: ${far}`);
+						if (!(far < 0.01)) found.push(`${i} ${id} ${what}: ${far}`);
 					}
 			}
 		expect(found).toEqual([]);

@@ -13,6 +13,7 @@ import {
 } from "../algorithms/solid";
 import { mix } from "../algorithms/vector";
 import { thing } from "./kit/thing";
+import { aspis } from "./kit/aspis";
 
 /** How thick its board is, and how much further its edge stands out to the front, so that it lies on that. */
 const BOARD = 0.012;
@@ -32,9 +33,10 @@ export const shield = thing({
 			most: 0.8,
 		},
 		shape: {
-			means: "what it is like from the front: round, or drawn to a point below",
+			means:
+				"plain or pointed, or a relief of an owl or the crossed spears of Ares",
 			usual: "round",
-			of: ["round", "pointed"],
+			of: ["round", "pointed", "owl", "ares"],
 		},
 		stuff: {
 			means: "what its board is covered with",
@@ -52,7 +54,7 @@ export const shield = thing({
 		/** Its outline as [x, z], drawn in by so much: +x is up as it is held, and there it is broad. */
 		const outline = (less: number): Flat[] => {
 			const r = half - less;
-			if (shape === "round")
+			if (shape !== "pointed")
 				return Array.from({ length: 48 }, (_, k): Flat => {
 					const turn = (k / 48) * Math.PI * 2;
 					return [r * Math.cos(turn), r * Math.sin(turn)];
@@ -85,21 +87,6 @@ export const shield = thing({
 				EDGE + BOARD + 0.004,
 			]);
 		}
-		const boss = solid();
-		const round = 0.2 * Math.min(wide, 0.6);
-		spun(
-			boss,
-			curve(
-				[
-					[0, 0.0005],
-					[0.5 * round, 0.0008],
-					[0.86 * round, 0.003],
-					[round, EDGE + 0.001],
-				],
-				10,
-			),
-			28,
-		);
 		const back = EDGE + BOARD;
 		const [bar, feet] = [solid(), solid()];
 		const long = 0.34 * wide;
@@ -121,6 +108,47 @@ export const shield = thing({
 				[g * long + 0.016, up + 0.004, 0.017],
 				0.004,
 			);
+		if (shape === "owl" || shape === "ares") {
+			const { parts, lift } = aspis(shape === "owl", half, metal);
+			for (const [name, box, material] of [
+				["board", board, stuff],
+				["edge", edge, metal],
+				["bar", bar, "beech"],
+				["feet", feet, metal],
+			] as const) {
+				const shape = meshOf(box);
+				for (let i = 1; i < shape.position.length; i += 3)
+					shape.position[i] = shape.position[i]! + lift - EDGE;
+				parts.push({ name, shape, stuff: material });
+			}
+			return {
+				parts,
+				grips: {
+					one: {
+						palm: [0, up + lift - EDGE, 0],
+						into: [0, 1, 0],
+						along: [0, 0, -1],
+						about: BAR,
+					},
+				},
+				uses: { guard: { at: [0, 0, 0] } },
+			};
+		}
+		const boss = solid();
+		const round = 0.2 * Math.min(wide, 0.6);
+		spun(
+			boss,
+			curve(
+				[
+					[0, 0.0005],
+					[0.5 * round, 0.0008],
+					[0.86 * round, 0.003],
+					[round, EDGE + 0.001],
+				],
+				10,
+			),
+			28,
+		);
 		// Bands across its front, from the middle to the edge, and what holds them.
 		const [bands, nails] = [solid(), solid()];
 		const reach = (way: Flat) => {
