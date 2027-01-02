@@ -1,0 +1,280 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./paint": ["blue", "tau"],
+		"./capsule": ["mesh", "shields", "moduleBody", "wire"],
+		"./canopy": ["cloth", "inflated", "bridles"],
+		"./timing": ["at", "ease"]
+	},
+	"gives": ["descent"],
+	"do": [
+		{
+			"def": "descent",
+			"takes": ["renderer", "map", "night", "sky"],
+			"do": [
+				{
+					"let": {
+						"scene": "=new T.Scene()",
+						"cam": "=new T.OrthographicCamera(-960,960,540,-540,1,160)",
+						"group": "=new T.Group()",
+						"rig": "=new T.Group()",
+						"body": "=moduleBody()",
+						"{fore,aft}": "=shields(true)",
+						"moon": "=new T.DirectionalLight(0xebf2ff,2.65)",
+						"edge": "=new T.DirectionalLight(0xb9d9ff,1.18)",
+						"bg": "=new T.CanvasTexture(night)"
+					}
+				},
+				["cam.position.set", 0, 0, 80],
+				["moon.position.set", 5, 3, 4],
+				["edge.position.set", -6, 1, -4],
+				{
+					"set": {
+						"bg.colorSpace": "=T.SRGBColorSpace",
+						"scene.background": "=bg",
+						"scene.environment": "=sky",
+						"scene.environmentIntensity": 0.57
+					}
+				},
+				[
+					"scene.add",
+					"=group",
+					"=moon",
+					"=edge",
+					"=new T.HemisphereLight(0xc4d9ff,0xa6b1d2,1.26)"
+				],
+				["group.add", "=body", "=fore", "=aft", "=rig"],
+				["fore.scale.setScalar", 1.23],
+				["aft.scale.setScalar", 1.23],
+				{
+					"note": "降下中は発信アンテナの出る面が下。着地後はこれが上を向いている。"
+				},
+				{
+					"set": {
+						"body.rotation.x": "=Math.PI",
+						"body.position.y": 0.4
+					}
+				},
+				{
+					"let": {
+						"lead": "=new T.MeshStandardMaterial({color:0xe4c28e})",
+						"aerial": "=new T.Group()",
+						"cord": "=new T.MeshStandardMaterial({color:0xfce5ac})",
+						"lime": "=new T.MeshStandardMaterial({color:0x9aca57})",
+						"blueTape": "=new T.MeshStandardMaterial({color:0x3377be})",
+						"panel": "=cloth(rig,map,inflated,false)",
+						"geo": "=panel.geometry",
+						"folded": "=geo.clone()",
+						"pos": "=folded.attributes.position",
+						"divisions": "=geo.parameters.widthSegments"
+					}
+				},
+				["group.add", "=aerial"],
+				["aerial.position.set", 0, -0.432, 0],
+				[
+					"wire",
+					"=aerial",
+					"=lead",
+					0.017,
+					[
+						[0, 0, 0],
+						[-0.042, -0.83, 0],
+						[0.02, -1.95, 0],
+						[0, -2.78, 0]
+					]
+				],
+				[
+					"mesh",
+					"=aerial",
+					"=new T.CylinderGeometry(0.06,0.07,0.28,8)",
+					"=blueTape",
+					0,
+					-2.88,
+					0
+				],
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=pos.count",
+					"do": [
+						{
+							"let": {
+								"u": "=i%(divisions+1)/divisions",
+								"v": "=Math.floor(i/(divisions+1))/divisions"
+							}
+						},
+						["pos.setXYZ", "=i", "=...inflated(u,v,0).toArray()"]
+					]
+				},
+				["folded.computeVertexNormals"],
+				{
+					"set": {
+						"geo.morphAttributes.position": ["=pos"],
+						"geo.morphAttributes.normal": ["=folded.attributes.normal"]
+					}
+				},
+				["panel.updateMorphTargets"],
+				{
+					"let": {
+						"strand": "=new T.CylinderGeometry(0.019,0.019,1,6)",
+						"tape": "=new T.BoxGeometry(0.105,1,0.055)",
+						"up": "=new T.Vector3(0,1,0)",
+						"ties": "=[]",
+						"v": "=new T.Vector3()"
+					}
+				},
+				{
+					"def": "link",
+					"takes": ["strip", "a", "b"],
+					"do": [
+						["v.subVectors", "=b", "=a"],
+						["strip.position.lerpVectors", "=a", "=b", 0.5],
+						{
+							"set": {
+								"strip.scale.y": "=v.length()"
+							}
+						},
+						["strip.quaternion.setFromUnitVectors", "=up", "=v.normalize()"]
+					]
+				},
+				{
+					"for": "[i,row]",
+					"of": "=bridles.entries()",
+					"do": [
+						{
+							"let": {
+								"a": "=i*tau/4",
+								"base": "=new T.Vector3(0.56*Math.cos(a),0.25,0.56*Math.sin(a))",
+								"join": "=base.clone().multiplyScalar(1.8)",
+								"mid": "=new T.Vector3()"
+							}
+						},
+						[
+							"ties.push",
+							{
+								"base": "=base",
+								"join": "=join",
+								"mid": "=mid",
+								"lower": "=mesh(rig,tape,blueTape)",
+								"upper": "=mesh(rig,tape,lime)",
+								"lines": "=row.map(uv=>({strand:mesh(rig,strand,cord),open:inflated(...uv),closed:inflated(...uv,0),tip:new T.Vector3()}))"
+							}
+						]
+					]
+				},
+				{
+					"give": {
+						"scene": "=scene",
+						"draw": {
+							"$fn": ["p", "m"],
+							"do": [
+								{
+									"let": {
+										"t": "=m.time-at('12-2')",
+										"travel": "=m.segment('12-2','12-4')",
+										"split": "=Math.min(5,t)",
+										"lift": "=ease((t-0.39)/1.16)",
+										"spread": "=ease((t-1.26)/1.17)",
+										"sway": "=Math.sin(t*1.68)*spread*Math.exp(-0.085*t)",
+										"length": "=0.38+lift*(12.5-2.21*spread)",
+										"stretch": "=0.018+0.982*lift",
+										"close": "=ease((t-6.3)/5.6)",
+										"scale": "=115-82*ease(t/1.22)+11*spread+69*close",
+										"x": "=980+Math.sin(travel*4.4)*116",
+										"y": "=457+275*ease(t/1.54)+48*travel-218*close"
+									}
+								},
+								[
+									"fore.position.set",
+									"=-split*1.85",
+									"=-split*(1.8+2.8*split)",
+									0
+								],
+								["aft.position.set", "=split*split*4.4", "=split*8.3", 0],
+								{
+									"set": {
+										"fore.rotation.z": "=-split*2.19",
+										"aft.rotation.z": "=split*1.44",
+										"aerial.rotation.z": "=0.17*Math.sin(t*2.23)",
+										"aerial.scale.y": "=0.01+0.99*ease((t-0.36)/1.07)",
+										"rig.visible": "=t>0.39",
+										"panel.morphTargetInfluences[0]": "=1-spread",
+										"panel.position.y": "=length",
+										"panel.scale.y": "=stretch"
+									}
+								},
+								{
+									"for": "tie",
+									"of": "=ties",
+									"do": [
+										{
+											"set": {
+												"tie.join.y": "=0.31+2.37*lift"
+											}
+										},
+										["tie.mid.lerpVectors", "=tie.base", "=tie.join", 0.45],
+										["link", "=tie.lower", "=tie.base", "=tie.mid"],
+										["link", "=tie.upper", "=tie.mid", "=tie.join"],
+										{
+											"for": "line",
+											"of": "=tie.lines",
+											"do": [
+												[
+													"line.tip.lerpVectors",
+													"=line.closed",
+													"=line.open",
+													"=spread"
+												],
+												{
+													"set": {
+														"line.tip.y": "=length+stretch*line.tip.y"
+													}
+												},
+												["link", "=line.strand", "=tie.join", "=line.tip"]
+											]
+										}
+									]
+								},
+								[
+									"group.rotation.set",
+									"=-0.145-0.08*spread+0.045*Math.sin(0.93*t)",
+									"=0.44+t*0.089",
+									"=0.095*sway",
+									"ZXY"
+								],
+								["group.position.set", "=(x-960)/scale", "=(540-y)/scale", 0],
+								{
+									"set": {
+										"cam.zoom": "=scale"
+									}
+								},
+								["cam.updateProjectionMatrix"],
+								["renderer.render", "=scene", "=cam"],
+								["p.c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080],
+								["p.tag", "パラシュートが開くころ　模型"],
+								{
+									"for": "i",
+									"from": 0,
+									"below": 3,
+									"do": [
+										{
+											"let": {
+												"f": "=(t*0.48+i/3)%1"
+											}
+										},
+										[
+											"p.fade",
+											"=spread*0.59*(1-f)",
+											"=()=>p.ring(x,y+1.94*scale,scale*(1.19+3.16*f),blue,2.5)"
+										]
+									]
+								}
+							]
+						}
+					}
+				}
+			]
+		}
+	]
+}

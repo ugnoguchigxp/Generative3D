@@ -1,0 +1,2922 @@
+{
+	"format": "film",
+	"needs": {
+		"./acting": [
+			"blend",
+			"coachShots",
+			"feels",
+			"gardenShots",
+			"hands",
+			"inGarden",
+			"meeting",
+			"pondering",
+			"riding",
+			"TABLE",
+			"together"
+		],
+		"./corridor": ["arrival", "EVERY", "MOUTH", "ROLL"],
+		"./cuts-a": ["pop"],
+		"./ink": [
+			"aside",
+			"BLUE",
+			"dial",
+			"disc",
+			"faded",
+			"GOLD",
+			"grain",
+			"GREY",
+			"line",
+			"PALE",
+			"place",
+			"plate",
+			"RED",
+			"ring",
+			"shine",
+			"word"
+		],
+		"./orbit": ["angleAt", "earthAt", "farAt", "JUPITER", "NOVEMBER"],
+		"./paper": ["desk", "strip"],
+		"./props": ["FLAME"],
+		"./scope": ["dark", "scope"],
+		"./space": ["between", "EDGE", "ioAt", "otherAt"],
+		"./timing": [
+			"chapters",
+			"clamp",
+			"during",
+			"ease",
+			"mix",
+			"off",
+			"on",
+			"ramp"
+		]
+	},
+	"gives": ["trials", "landing", "lane", "LIT", "middle"],
+	"do": [
+		{
+			"note": "第4場から第6場。"
+		},
+		{
+			"let": {
+				"four": "=chapters[3].from",
+				"five": "=chapters[4].from",
+				"six": "=chapters[5].from"
+			}
+		},
+		{
+			"note": "イオが光って、一周して、また光る。合図と合図のあいだが、下の帯になる。"
+		},
+		{
+			"let": {
+				"[FIRST, NEXT]": ["=on(\"4-2\") + 0.5", "=off(\"4-2\") - 0.7"]
+			}
+		},
+		{
+			"def": "signals",
+			"takes": ["{ c, sky }", "t"],
+			"do": [
+				{
+					"let": {
+						"turn": "=EDGE + 0.04 + (ramp(t, FIRST, NEXT) + Math.min(0, t - FIRST) * 0.05) * 2 * Math.PI"
+					}
+				},
+				[
+					"sky.draw",
+					"=c",
+					{
+						"view": {
+							"x": "=JUPITER",
+							"y": -0.75,
+							"wide": 4.6
+						},
+						"io": "=turn"
+					},
+					"=t"
+				],
+				{
+					"let": {
+						"at": "=sky.at(ioAt(turn))"
+					}
+				},
+				{
+					"for": "when",
+					"of": ["=FIRST", "=NEXT"],
+					"do": [["pop", "=c", "=at", "=t - when"]]
+				},
+				{
+					"let": {
+						"[x, y, long]": [420, 838, 1080],
+						"u": "=ramp(t, FIRST, NEXT)"
+					}
+				},
+				{
+					"if": "u > 0",
+					"do": [
+						[
+							"strip",
+							"=c",
+							["=x", "=y"],
+							"=long * u",
+							"#b9b4a8",
+							{
+								"high": 60
+							}
+						]
+					]
+				},
+				{
+					"let": {
+						"mark": {
+							"$fn": ["text", "px", "when"],
+							"give": {
+								"$": [
+									"faded",
+									"=c",
+									"=ease(t, when, when + 0.3)",
+									{
+										"$fn": [],
+										"do": [
+											["grain", "=c", ["=px", "=y"], 0.7],
+											[
+												"word",
+												"=c",
+												"=text",
+												["=px", "=y - 74"],
+												44,
+												"=GOLD",
+												{
+													"edge": "#171e2d"
+												}
+											]
+										]
+									}
+								]
+							}
+						}
+					}
+				},
+				["mark", "合図", "=x", "=FIRST"],
+				["mark", "次の合図", "=x + long", "=NEXT"],
+				[
+					"faded",
+					"=c",
+					"=ease(t, NEXT, NEXT + 0.4)",
+					"=() => word(c, \"一周\", [x + long / 2, y], 44, \"#26221c\")"
+				]
+			]
+		},
+		{
+			"note": "二つの時期の帯。一周では同じに見え、四十周つなぐと、端がそろわない。"
+		},
+		{
+			"let": {
+				"PLAIN": ["#b9b4a8", "#a8a396"]
+			}
+		},
+		{
+			"def": "forty",
+			"takes": ["c", "t"],
+			"do": [
+				["desk", "=c", [960, 400]],
+				{
+					"let": {
+						"many": "=ease(t, on(\"4-4\") + 0.2, off(\"4-4\") - 0.2)",
+						"x": 210
+					}
+				},
+				{
+					"for": "[i, y]",
+					"of": "=[350, 610].entries()",
+					"do": [
+						[
+							"faded",
+							"=c",
+							"=i ? ease(t, on(\"4-3\") - 0.1, on(\"4-3\") + 0.3) : 1",
+							{
+								"$fn": [],
+								"do": [
+									{
+										"let": {
+											"long": "=mix(420, 1500 + (i ? 26 : 0), many)"
+										}
+									},
+									[
+										"strip",
+										"=c",
+										["=x", "=y"],
+										"=long",
+										"=PLAIN[i]",
+										{
+											"high": 96
+										}
+									],
+									[
+										"faded",
+										"=c",
+										"=many",
+										{
+											"$fn": [],
+											"do": [
+												{
+													"for": "k",
+													"from": 1,
+													"below": 40,
+													"do": [
+														[
+															"line",
+															"=c",
+															[
+																["=x + long * k / 40", "=y - 48"],
+																["=x + long * k / 40", "=y + 48"]
+															],
+															"#1a131150",
+															3
+														]
+													]
+												}
+											]
+										}
+									],
+									[
+										"faded",
+										"=c",
+										"=1 - many",
+										"=() => word(c, \"一周\", [x + long / 2, y], 48, \"#26221c\")"
+									],
+									[
+										"word",
+										"=c",
+										"=i ? \"べつの時期\" : \"ある時期\"",
+										["=x", "=y - 92"],
+										46,
+										"#efe6d6",
+										{
+											"align": "left",
+											"edge": "#1a1311"
+										}
+									]
+								]
+							}
+						]
+					]
+				},
+				[
+					"faded",
+					"=c",
+					"=ease(many, 0.7, 1)",
+					{
+						"$fn": [],
+						"do": [
+							[
+								"word",
+								"=c",
+								"はじめの合図",
+								["=x - 20", 740],
+								42,
+								"=GOLD",
+								{
+									"align": "left",
+									"edge": "#1a1311"
+								}
+							],
+							[
+								"word",
+								"=c",
+								"四十周あとの合図",
+								["=x + 1530", 740],
+								42,
+								"=GOLD",
+								{
+									"align": "right",
+									"edge": "#1a1311"
+								}
+							]
+						]
+					}
+				],
+				[
+					"faded",
+					"=c",
+					"=during(t, on(\"4-3\") + 0.6, on(\"4-4\") - 0.1)",
+					{
+						"$fn": [],
+						"give": {
+							"$": [
+								"word",
+								"=c",
+								"同じに見える",
+								[960, 480],
+								52,
+								"#efe6d6",
+								{
+									"align": "left",
+									"edge": "#1a1311"
+								}
+							]
+						}
+					}
+				],
+				[
+					"faded",
+					"=c",
+					"=ease(t, off(\"4-4\") - 0.5, off(\"4-4\"))",
+					{
+						"$fn": [],
+						"give": {
+							"$": [
+								"word",
+								"=c",
+								"四十周",
+								[960, 130],
+								64,
+								"#efe6d6",
+								{
+									"edge": "#1a1311"
+								}
+							]
+						}
+					}
+				]
+			]
+		},
+		{
+			"note": "四十周の帯の、右の端。短いほうが青、長いほうが赤に変わる。"
+		},
+		{
+			"def": "gap",
+			"takes": ["c", "t", "from"],
+			"do": [
+				["desk", "=c", [960, 400]],
+				{
+					"let": {
+						"[short, long]": [1010, 1330],
+						"[a, b]": ["=on(\"4-7\") + 0.2", "=on(\"4-7\") + 1.5"]
+					}
+				},
+				[
+					"word",
+					"=c",
+					"四十周の、右の端",
+					[960, 130],
+					50,
+					"#efe6d6",
+					{
+						"edge": "#1a1311"
+					}
+				],
+				{
+					"for": "[end, y, colour, when, i]",
+					"of": [
+						["=short", 340, "=BLUE", "=a", 0],
+						["=long", 560, "=RED", "=b", 1]
+					],
+					"do": [
+						[
+							"strip",
+							"=c",
+							[-60, "=y"],
+							"=end + 60",
+							"=PLAIN[i]",
+							{
+								"high": 120
+							}
+						],
+						[
+							"faded",
+							"=c",
+							"=ease(t, when, when + 0.5)",
+							{
+								"$fn": [],
+								"give": {
+									"$": [
+										"strip",
+										"=c",
+										[-60, "=y"],
+										"=end + 60",
+										"=colour",
+										{
+											"high": 120
+										}
+									]
+								}
+							}
+						]
+					]
+				},
+				[
+					"line",
+					"=c",
+					[
+						["=short", 410],
+						["=short", 660]
+					],
+					"#efe6d6",
+					4,
+					[12, 10]
+				],
+				[
+					"faded",
+					"=c",
+					"=ease(t, from + 0.1, from + 0.4)",
+					{
+						"$fn": [],
+						"do": [
+							[
+								"line",
+								"=c",
+								[
+									["=short + 14", 452],
+									["=long - 14", 452]
+								],
+								"=GOLD",
+								8
+							],
+							{
+								"for": "[x, s]",
+								"of": [
+									["=short + 14", 1],
+									["=long - 14", -1]
+								],
+								"do": [
+									[
+										"line",
+										"=c",
+										[
+											["=x + 24 * s", 436],
+											["=x", 452],
+											["=x + 24 * s", 468]
+										],
+										"=GOLD",
+										8
+									]
+								]
+							}
+						]
+					}
+				],
+				{
+					"for": "[text, x, y, tone, when]",
+					"of": [
+						["短い", "=short", 340, "#a8c4da", "=a"],
+						["長い", "=long", 560, "#e6ab98", "=b"]
+					],
+					"do": [
+						[
+							"faded",
+							"=c",
+							"=ease(t, when, when + 0.4)",
+							{
+								"$fn": [],
+								"give": {
+									"$": [
+										"word",
+										"=c",
+										"=text",
+										["=x + 34", "=y"],
+										64,
+										"=tone",
+										{
+											"align": "left",
+											"edge": "#1a1311"
+										}
+									]
+								}
+							}
+						]
+					]
+				},
+				["aside", "=c", "差は、大きくして見せています"]
+			]
+		},
+		{
+			"let": {
+				"SUNNY": {
+					"x": 2.75,
+					"y": -0.12,
+					"wide": 7.7
+				}
+			}
+		},
+		{
+			"note": "四十周のあいだに、地球が動いた所。`out` は、通り道からのずれ。"
+		},
+		{
+			"def": "moved",
+			"takes": [
+				"{ c, sky }",
+				"[a, b]",
+				"colour",
+				"u",
+				"{ alpha = 0.75, wide = 20, out = 1 } = {  }"
+			],
+			"do": [
+				{
+					"if": "u <= 0",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"let": {
+						"pts": {
+							"$": [
+								"Array.from",
+								{
+									"length": 33
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"[x, y]": "=earthAt(mix(a, b, u * i / 32))"
+											}
+										},
+										{
+											"give": "=sky.at([x * out, y * out])"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["faded", "=c", "=alpha", "=() => line(c, pts, colour, wide)"]
+			]
+		},
+		{
+			"note": "地球から木星までの糸と、下に伸ばして見せる同じ長さの糸。"
+		},
+		{
+			"def": "string",
+			"takes": ["{ c, sky }", "angle", "start", "alpha", "y"],
+			"do": [
+				{
+					"let": {
+						"e": "=sky.at(earthAt(angle))",
+						"j": "=sky.at([JUPITER, 0])"
+					}
+				},
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							["line", "=c", ["=e", "=j"], "#b7bcc6", 6],
+							{
+								"let": {
+									"unit": 210,
+									"x": 470,
+									"[was, is]": ["=farAt(start) * unit", "=farAt(angle) * unit"]
+								}
+							},
+							[
+								"word",
+								"=c",
+								"木星までの道のり",
+								["=x - 28", "=y"],
+								38,
+								"=PALE",
+								{
+									"align": "right"
+								}
+							],
+							[
+								"line",
+								"=c",
+								[
+									["=x", "=y"],
+									["=x + was", "=y"]
+								],
+								"#b7bcc64d",
+								20
+							],
+							[
+								"line",
+								"=c",
+								[
+									["=x", "=y"],
+									["=x + is", "=y"]
+								],
+								"#c9cdd6",
+								12
+							],
+							{
+								"for": "at",
+								"of": ["=x", "=x + is"],
+								"do": [
+									[
+										"line",
+										"=c",
+										[
+											["=at", "=y - 24"],
+											["=at", "=y + 24"]
+										],
+										"#c9cdd6",
+										7
+									]
+								]
+							}
+						]
+					}
+				]
+			]
+		},
+		{
+			"def": "arrow",
+			"takes": ["c", "sky", "angle", "colour", "alpha"],
+			"do": [
+				{
+					"let": {
+						"from": "=angle + 0.2",
+						"to": "=angle + 0.52",
+						"pts": {
+							"$": [
+								"Array.from",
+								{
+									"length": 9
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"a": "=mix(from, to, i / 8)"
+											}
+										},
+										{
+											"give": "=sky.at([0.8 * Math.cos(a), 0.8 * Math.sin(a)])"
+										}
+									]
+								}
+							]
+						},
+						"[p, q]": ["=pts[7]", "=pts[8]"],
+						"a": "=Math.atan2(q[1] - p[1], q[0] - p[0])"
+					}
+				},
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							["line", "=c", "=pts", "=colour", 9],
+							[
+								"line",
+								"=c",
+								"=[2.5, 0, -2.5].map((k) => k ? [q[0] + 30 * Math.cos(a + k), q[1] + 30 * Math.sin(a + k)] : q)",
+								"=colour",
+								9
+							]
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "四十周は71日。そのあいだに、地球は木星の向きから64度進む。"
+		},
+		{
+			"let": {
+				"[B0, B1]": [-1.42, -0.3],
+				"[R0, R1]": [0.3, 1.42]
+			}
+		},
+		{
+			"note": "ほかの年の、四十周。少しずつちがう所から始まる。"
+		},
+		{
+			"let": {
+				"YEARS": [-0.16, 0.1, -0.06, 0.14]
+			}
+		},
+		{
+			"def": "placed",
+			"takes": ["kit", "t"],
+			"do": [
+				{
+					"let": {
+						"{ c, sky }": "=kit",
+						"turn": "=off(\"4-11\") + 0.6",
+						"isRed": "=t >= turn + 0.3",
+						"runB": "=ease(t, on(\"4-11\") - 2, on(\"4-11\") + 1)",
+						"runR": "=ease(t, on(\"4-12\") + 0.4, off(\"4-12\") + 0.4)",
+						"angle": "=isRed ? mix(R0, R1, runR) : mix(B0, B1, runB)",
+						"[start, colour]": "=isRed ? [R0, RED] : [B0, BLUE]",
+						"view": {
+							"$": [
+								"between",
+								{
+									"x": 0.7,
+									"y": -0.5,
+									"wide": 4.4
+								},
+								"=SUNNY",
+								"=ease(t, on(\"4-9\") + 0.8, off(\"4-9\") - 0.6)"
+							]
+						}
+					}
+				},
+				[
+					"sky.draw",
+					"=c",
+					{
+						"view": "=view",
+						"earth": "=angle",
+						"io": "=isRed ? 1.1 : -1.1"
+					},
+					"=t"
+				],
+				{
+					"let": {
+						"laid": "=off(\"4-9\") + 0.4"
+					}
+				},
+				[
+					"moved",
+					"=kit",
+					["=B0", "=B1"],
+					"=BLUE",
+					"=ease(t, laid, laid + 1.2)"
+				],
+				["moved", "=kit", ["=R0", "=R1"], "=RED", "=ease(t, turn, turn + 1.2)"],
+				{
+					"for": "[i, off2]",
+					"of": "=YEARS.entries()",
+					"do": [
+						{
+							"for": "[a, b, tone]",
+							"of": [
+								["=B0", "=B1", "=BLUE"],
+								["=R0", "=R1", "=RED"]
+							],
+							"do": [
+								[
+									"moved",
+									"=kit",
+									["=a + off2", "=b + off2"],
+									"=tone",
+									"=ease(t, on(\"4-13\") + i * 0.35, on(\"4-13\") + 0.6 + i * 0.35)",
+									{
+										"alpha": 0.6,
+										"wide": 9,
+										"out": "=1 + (i % 2 ? -1 : 1) * 0.07 * (1 + (i >> 1))"
+									}
+								]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"e": "=sky.at(earthAt(angle))"
+					}
+				},
+				["disc", "=c", "=e", 25, "#8fb0cb"],
+				["ring", "=c", "=e", 25, "=PALE", 5],
+				[
+					"faded",
+					"=c",
+					"=during(t, on(\"4-9\") + 1.8, on(\"4-10\"))",
+					{
+						"$fn": [],
+						"do": [
+							[
+								"word",
+								"=c",
+								"地球",
+								["=e[0] - 48", "=e[1] + 6"],
+								38,
+								"#a8c4da",
+								{
+									"align": "right",
+									"edge": "#171e2d"
+								}
+							],
+							{
+								"let": {
+									"j": "=sky.at([JUPITER, 0])"
+								}
+							},
+							[
+								"word",
+								"=c",
+								"木星",
+								["=j[0] - 100", "=j[1] + 6"],
+								38,
+								"=PALE",
+								{
+									"align": "right",
+									"edge": "#171e2d"
+								}
+							]
+						]
+					}
+				],
+				{
+					"let": {
+						"end": {
+							"$fn": ["a", "text", "u"],
+							"do": [
+								{
+									"let": {
+										"[x, y]": "=sky.at([1.28 * Math.cos(a), 1.28 * Math.sin(a)])"
+									}
+								},
+								[
+									"faded",
+									"=c",
+									"=u",
+									{
+										"$fn": [],
+										"give": {
+											"$": [
+												"word",
+												"=c",
+												"=text",
+												["=x + 8", "=y"],
+												40,
+												"=PALE",
+												{
+													"align": "left",
+													"edge": "#171e2d"
+												}
+											]
+										}
+									}
+								]
+							]
+						}
+					}
+				},
+				{
+					"if": "!isRed",
+					"do": [
+						["end", "=B0", "はじめの合図", "=ease(t, laid + 0.2, laid + 0.6)"],
+						["end", "=B1", "四十周あと", "=ease(t, laid + 0.9, laid + 1.3)"]
+					],
+					"else": [
+						[
+							"end",
+							"=R0",
+							"はじめの合図",
+							"=during(t, turn + 0.4, on(\"4-13\"))"
+						],
+						["end", "=R1", "四十周あと", "=during(t, turn + 0.9, on(\"4-13\"))"]
+					]
+				},
+				{
+					"note": "時間の帯は、下に置いたまま。答えといっしょに、近づく、遠ざかるを書く。"
+				},
+				{
+					"let": {
+						"found": {
+							"$fn": [
+								"y",
+								"text",
+								"size",
+								"long",
+								"tone",
+								"[light, ink]",
+								"u",
+								"told"
+							],
+							"give": {
+								"$": [
+									"faded",
+									"=c",
+									"=u",
+									{
+										"$fn": [],
+										"do": [
+											[
+												"faded",
+												"=c",
+												"=told",
+												{
+													"$fn": [],
+													"give": {
+														"$": [
+															"word",
+															"=c",
+															"=text",
+															[960, "=y"],
+															52,
+															"=light",
+															{
+																"align": "right",
+																"edge": "#171e2d"
+															}
+														]
+													}
+												}
+											],
+											[
+												"strip",
+												"=c",
+												[990, "=y"],
+												"=long",
+												"=tone",
+												{
+													"high": 68
+												}
+											],
+											[
+												"word",
+												"=c",
+												"=size",
+												["=990 + long / 2", "=y"],
+												42,
+												"=ink"
+											]
+										]
+									}
+								]
+							}
+						}
+					}
+				},
+				[
+					"found",
+					850,
+					"近づく",
+					"四十周　短い",
+					330,
+					"=BLUE",
+					["#a8c4da", "#1f2f3c"],
+					"=ease(t, on(\"4-10\") - 0.2, on(\"4-10\") + 0.3)",
+					"=ease(t, on(\"4-11\"), on(\"4-11\") + 0.4)"
+				],
+				[
+					"found",
+					170,
+					"遠ざかる",
+					"四十周　長い",
+					430,
+					"=RED",
+					["#f0bba9", "#432219"],
+					"=ease(t, turn + 0.3, turn + 0.8)",
+					"=ease(t, off(\"4-12\") - 1.1, off(\"4-12\") - 0.6)"
+				],
+				{
+					"let": {
+						"ask": "=ease(t, on(\"4-10\") + 1.6, on(\"4-10\") + 2.2)"
+					}
+				},
+				{
+					"if": "!isRed",
+					"do": [
+						["string", "=kit", "=angle", "=start", "=ask", 170],
+						["arrow", "=c", "=sky", "=angle", "=colour", "=ask * (1 - runB)"]
+					],
+					"else": [
+						{
+							"if": "t < on(\"4-13\")",
+							"do": [
+								{
+									"note": "下は帯があるので、のびる糸だけを、木星まで引く。"
+								},
+								[
+									"faded",
+									"=c",
+									"=ease(t, on(\"4-12\"), on(\"4-12\") + 0.3)",
+									"=() => line(c, [e, sky.at([JUPITER, 0])], \"#b7bcc6\", 6)"
+								],
+								[
+									"arrow",
+									"=c",
+									"=sky",
+									"=angle",
+									"=colour",
+									"=ease(t, turn + 1.2, turn + 1.6) * (1 - runR)"
+								]
+							]
+						}
+					]
+				},
+				["aside", "=c", "木星を止めて見せる模型"]
+			]
+		},
+		{
+			"note": "近づく側に短い青、遠ざかる側に長い赤。"
+		},
+		{
+			"def": "sides",
+			"takes": ["kit", "t", "from"],
+			"do": [
+				{
+					"let": {
+						"{ c, sky }": "=kit",
+						"turn": "=on(\"4-14\") + 1.2",
+						"left": "=t < turn",
+						"angle": "=left ? mix(-1.1, -0.5, ramp(t, from, turn)) : mix(0.5, 1.1, ramp(t, turn, turn + 2.6))"
+					}
+				},
+				[
+					"sky.draw",
+					"=c",
+					{
+						"view": "=SUNNY",
+						"earth": "=angle",
+						"io": "=left ? -1.1 : 1.1"
+					},
+					"=t"
+				],
+				[
+					"line",
+					"=c",
+					["=sky.at(earthAt(angle))", "=sky.at([JUPITER, 0])"],
+					"=GREY",
+					6
+				],
+				[
+					"strip",
+					"=c",
+					[620, 760],
+					620,
+					"=BLUE",
+					{
+						"high": 54
+					}
+				],
+				[
+					"word",
+					"=c",
+					"近づく",
+					[590, 760],
+					48,
+					"#a8c4da",
+					{
+						"align": "right"
+					}
+				],
+				["word", "=c", "四十周　短い", [930, 760], 42, "#1f2f3c"],
+				[
+					"faded",
+					"=c",
+					"=ease(t, turn - 0.1, turn + 0.4)",
+					{
+						"$fn": [],
+						"do": [
+							[
+								"strip",
+								"=c",
+								[620, 210],
+								800,
+								"=RED",
+								{
+									"high": 54
+								}
+							],
+							[
+								"word",
+								"=c",
+								"遠ざかる",
+								[590, 210],
+								48,
+								"#e6ab98",
+								{
+									"align": "right"
+								}
+							],
+							["word", "=c", "四十周　長い", [1020, 210], 42, "#432219"]
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "視野から、筒、目、足もと、庭、町、地球まで。"
+		},
+		{
+			"let": {
+				"HIGH": {
+					"eye": [-7, 9, 21],
+					"to": [1.5, 0, 0],
+					"fov": 46
+				},
+				"PULL": "=off(\"4-14\") + 1"
+			}
+		},
+		{
+			"async": "pull",
+			"takes": ["kit", "t"],
+			"do": [
+				{
+					"let": {
+						"a": "=PULL",
+						"steps": [
+							["=a", "=gardenShots.eye"],
+							["=a + 1", "=gardenShots.profile"],
+							[
+								"=a + 2.2",
+								{
+									"eye": [-0.6, 3.4, 1.35],
+									"to": [0.35, 0, 0.72],
+									"fov": 38
+								}
+							],
+							["=a + 3.4", "=gardenShots.wide"],
+							["=a + 5.2", "=HIGH"]
+						],
+						"k": "=steps.findLastIndex(([when]) => when <= t)"
+					}
+				},
+				{
+					"set": {
+						"k": "=clamp(k, 0, steps.length - 2)"
+					}
+				},
+				{
+					"let": {
+						"[from, one]": "=steps[k]",
+						"[to, two]": "=steps[k + 1]",
+						"u": "=clamp((t - from) / (to - from))"
+					}
+				},
+				[
+					"await kit.show",
+					"=inGarden(blend(one, two, u * u * (3 - 2 * u)))",
+					"=t",
+					329
+				]
+			]
+		},
+		{
+			"let": {
+				"LEAVE": "=PULL + 4.7"
+			}
+		},
+		{
+			"def": "globe",
+			"takes": ["kit", "t"],
+			"do": [
+				{
+					"let": {
+						"{ c, sky }": "=kit",
+						"far": "=ease(t, LEAVE, on(\"4-15\") + 0.3)",
+						"angle": "=0.35 + 0.16 * Math.max(0, t - LEAVE)",
+						"[x, y]": "=earthAt(angle)",
+						"view": {
+							"$": [
+								"between",
+								{
+									"x": "=x",
+									"y": "=y",
+									"wide": 0.34
+								},
+								{
+									"x": 1.6,
+									"y": 0.1,
+									"wide": 6.4
+								},
+								"=far"
+							]
+						}
+					}
+				},
+				[
+					"sky.draw",
+					"=c",
+					{
+						"view": "=view",
+						"earth": "=angle",
+						"io": 1.6
+					},
+					"=t"
+				],
+				{
+					"if": "far > 0.75",
+					"do": [
+						{
+							"let": {
+								"e": "=sky.at([x, y])"
+							}
+						},
+						[
+							"faded",
+							"=c",
+							"=ease(t, on(\"4-15\") - 0.2, on(\"4-15\") + 0.3)",
+							{
+								"$fn": [],
+								"do": [
+									["ring", "=c", "=e", 58, "=PALE", 5],
+									[
+										"word",
+										"=c",
+										"わたしたち",
+										["=e[0] + 78", "=e[1] - 34"],
+										50,
+										"=PALE",
+										{
+											"align": "left",
+											"edge": "#171e2d"
+										}
+									]
+								]
+							}
+						],
+						[
+							"arrow",
+							"=c",
+							"=sky",
+							"=angle",
+							"=BLUE",
+							"=ease(t, on(\"4-15\"), on(\"4-15\") + 0.4)"
+						]
+					]
+				}
+			]
+		},
+		{
+			"note": "今の駅。となりが動いたと思ったら、自分が動いていた。"
+		},
+		{
+			"let": {
+				"RIDE": "=on(\"4-16\") - 2.1",
+				"TURNED": "=on(\"4-16\") + 3.9"
+			}
+		},
+		{
+			"async": "train",
+			"takes": ["kit", "t"],
+			"do": [
+				{
+					"let": {
+						"s": "=t - RIDE"
+					}
+				},
+				[
+					"await kit.show",
+					{
+						"$": [
+							"riding",
+							"=t >= TURNED ? blend(coachShots.face, coachShots.faceNear, ramp(t, TURNED, TURNED + 5)) : blend(coachShots.aisle, coachShots.window, ease(s, 0.6, 4.6))",
+							"=0.62 * Math.max(0, s - 0.6) ** 1.8",
+							{
+								"knows": "=ease(t, TURNED + 0.4, TURNED + 1)"
+							}
+						]
+					},
+					"=t"
+				],
+				["place", "=kit.c", "今の駅"]
+			]
+		},
+		{
+			"note": "Trial: 玉の実験。T からの秒で、玉も、受け皿も、時間の線も決まる。\ninstant: 出たとたんに、もう手元にある。"
+		},
+		{
+			"note": "「じっと」と「下がる」は、同じ所から、同じ玉で始める。"
+		},
+		{
+			"let": {
+				"HERE": 3.4,
+				"START": "=off(\"5-5\") + 0.3",
+				"still": {
+					"T": "=START",
+					"tray": "=() => HERE",
+					"many": 4
+				},
+				"back": {
+					"T": "=START",
+					"tray": "=(s) => HERE + 0.5 * clamp(s, 0, 12.6)",
+					"many": 4
+				},
+				"early": {
+					"T": "=on(\"5-11\") - 3.1",
+					"tray": "=(s) => 12.6 - clamp(s, 0, 8.6)",
+					"many": 4
+				},
+				"none": {
+					"T": "=on(\"5-12\") + 0.2",
+					"tray": "=(s) => HERE + 0.8 * clamp(s, 0, 7.6)",
+					"instant": true,
+					"many": 3
+				},
+				"trials": {
+					"still": "=still",
+					"back": "=back",
+					"early": "=early",
+					"none": "=none"
+				},
+				"landing": "=(it, k) => it.instant ? k * EVERY : arrival(k * EVERY, it.tray)"
+			}
+		},
+		{
+			"note": "真横から。機械から、いちばん遠い受け皿までが入る。"
+		},
+		{
+			"let": {
+				"SIDE": {
+					"eye": [5.1, 2.3, 18],
+					"to": [5.1, 0.25, 0],
+					"fov": 21.4
+				}
+			}
+		},
+		{
+			"note": "上下二つに分ける時の、真横から。"
+		},
+		{
+			"let": {
+				"STRIP": {
+					"eye": [5.1, 2.2, 18],
+					"to": [5.1, 0.66, 0],
+					"fov": 21.4
+				}
+			}
+		},
+		{
+			"note": "動く受け皿を、寄って追いかける。窓が流れて、動いているのは自分だと分かる。"
+		},
+		{
+			"let": {
+				"beside": {
+					"$fn": ["tray", "ahead"],
+					"give": {
+						"eye": ["=tray - ahead", 1.75, 12.4],
+						"to": ["=tray - ahead", 0.34, 0],
+						"fov": 24
+					}
+				}
+			}
+		},
+		{
+			"def": "lane",
+			"takes": ["it", "s", "view = SIDE"],
+			"do": [
+				{
+					"let": {
+						"balls": []
+					}
+				},
+				{
+					"for": "k",
+					"from": 0,
+					"below": "=it.many",
+					"do": [
+						{
+							"let": {
+								"age": "=s - k * EVERY"
+							}
+						},
+						{
+							"if": "age < 0",
+							"do": ["continue"]
+						},
+						{
+							"let": {
+								"lands": "=landing(it, k)",
+								"x": "=it.instant || s >= lands ? it.tray(s) + 0.3 : MOUTH + ROLL * age"
+							}
+						},
+						{
+							"note": "受けた玉は、一つ前の玉に場所をゆずって、皿から出される。"
+						},
+						{
+							"if": "s >= lands && s - lands > 1.1",
+							"do": ["continue"]
+						},
+						[
+							"balls.push",
+							{
+								"x": "=x"
+							}
+						]
+					]
+				},
+				{
+					"give": {
+						"...": "=view",
+						"tray": "=it.tray(s)",
+						"balls": "=balls",
+						"click": "=(s % EVERY + EVERY) % EVERY / EVERY"
+					}
+				}
+			]
+		},
+		{
+			"note": "Row\ntimes: 点の打たれる秒。"
+		},
+		{
+			"let": {
+				"gone": {
+					"$fn": ["it"],
+					"give": {
+						"$": [
+							"Array.from",
+							{
+								"length": "=it.many"
+							},
+							"=(_, k) => k * EVERY"
+						]
+					}
+				},
+				"come": {
+					"$fn": ["it"],
+					"give": {
+						"$": [
+							"Array.from",
+							{
+								"length": "=it.many"
+							},
+							"=(_, k) => landing(it, k)"
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "時間の線。点と点の間に、秒を書く。"
+		},
+		{
+			"def": "lines",
+			"takes": [
+				"c",
+				"s",
+				"rows",
+				"{ x = 520, px = 88, top = 690, step = 88 } = {  }"
+			],
+			"do": [
+				[
+					"plate",
+					"=c",
+					60,
+					"=top",
+					1800,
+					"=step * rows.length + 20",
+					"#1b1f2be8",
+					14
+				],
+				{
+					"for": "[i, { name, colour, times }]",
+					"of": "=rows.entries()",
+					"do": [
+						{
+							"let": {
+								"y": "=top + 58 + i * step"
+							}
+						},
+						[
+							"word",
+							"=c",
+							"=name",
+							["=x - 90", "=y"],
+							46,
+							"=colour",
+							{
+								"align": "right"
+							}
+						],
+						[
+							"line",
+							"=c",
+							[
+								["=x - 40", "=y"],
+								[1810, "=y"]
+							],
+							"=`${colour}50`",
+							4
+						],
+						{
+							"let": {
+								"seen": "=times.filter((when) => s >= when)"
+							}
+						},
+						{
+							"for": "[k, when]",
+							"of": "=seen.entries()",
+							"do": [
+								{
+									"let": {
+										"at": "=x + when * px"
+									}
+								},
+								[
+									"disc",
+									"=c",
+									["=at", "=y"],
+									"=15 + 10 * Math.max(0, 1 - (s - when) * 3)",
+									"=colour"
+								],
+								{
+									"let": {
+										"was": "=seen[k - 1]"
+									}
+								},
+								{
+									"if": "was === undefined",
+									"do": ["continue"]
+								},
+								{
+									"let": {
+										"a": "=x + was * px"
+									}
+								},
+								[
+									"line",
+									"=c",
+									[
+										["=a + 24", "=y"],
+										["=at - 24", "=y"]
+									],
+									"=colour",
+									7
+								],
+								[
+									"word",
+									"=c",
+									"=`${Math.round(when - was)}秒`",
+									["=(a + at) / 2", "=y - 31"],
+									38,
+									"=colour"
+								]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"now": "=x + Math.max(0, s) * px"
+					}
+				},
+				{
+					"if": "s >= 0 && now < 1810",
+					"do": [
+						[
+							"line",
+							"=c",
+							[
+								["=now", "=top + 16"],
+								["=now", "=top + step * rows.length + 4"]
+							],
+							"#ffffff70",
+							3
+						]
+					]
+				}
+			]
+		},
+		{
+			"note": "第4場と同じ色。遠ざかるは赤、近づくは青。"
+		},
+		{
+			"let": {
+				"[STAY, AWAY, TOWARD]": ["#b9bfcc", "#eda993", "#a8c4da"],
+				"both": {
+					"$fn": ["it"],
+					"give": [
+						{
+							"name": "出た",
+							"colour": "=PALE",
+							"times": "=gone(it)"
+						},
+						{
+							"name": "届いた",
+							"colour": "=it === early ? TOWARD : GOLD",
+							"times": "=come(it)"
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "上は、じっと。下は、下がりながら。同じ玉を、同時に受け取る。"
+		},
+		{
+			"def": "twin",
+			"takes": ["kit", "t"],
+			"do": [
+				{
+					"let": {
+						"{ c, lane: hall }": "=kit",
+						"s": "=t - START",
+						"[high, cut]": [324, 378]
+					}
+				},
+				{
+					"set": {
+						"c.fillStyle": "#11141c"
+					}
+				},
+				["c.fillRect", 0, 0, 1920, 1080],
+				{
+					"for": "[i, it]",
+					"of": "=[still, back].entries()",
+					"do": [
+						{
+							"let": {
+								"to": "=i * (high + 10)"
+							}
+						},
+						[
+							"hall.draw",
+							"=c",
+							"=lane(it, s, STRIP)",
+							["=cut", "=to", "=high"]
+						],
+						{
+							"if": "i",
+							"do": [
+								{
+									"let": {
+										"p": "=1 - ease(s, -0.2, 0.3)",
+										"far": "=ease(t, on(\"5-4\") + 0.3, on(\"5-4\") + 1.4)",
+										"shift": "=([x, y]) => [x, y - cut + to]",
+										"[a, b]": [
+											"=shift(hall.at(HERE + 1.6, 0.42))",
+											"=shift(hall.at(mix(HERE + 1.6, 9.7, far), 0.42))"
+										]
+									}
+								},
+								["faded", "=c", "=p * far", "=() => arrowed(c, a, b)"],
+								{
+									"let": {
+										"veil": "=1 - ease(t, on(\"5-4\") - 0.5, on(\"5-4\"))"
+									}
+								},
+								{
+									"set": {
+										"c.fillStyle": "=`rgba(17,20,28,${0.72 * veil})`"
+									}
+								},
+								["c.fillRect", 0, "=to", 1920, "=high"]
+							]
+						},
+						[
+							"faded",
+							"=c",
+							"=i ? ease(t, on(\"5-4\") - 0.3, on(\"5-4\") + 0.1) : 1",
+							{
+								"$fn": [],
+								"do": [
+									[
+										"plate",
+										"=c",
+										36,
+										"=to + 22",
+										"=i ? 212 : 252",
+										72,
+										"#1b1f2be8",
+										8
+									],
+									[
+										"word",
+										"=c",
+										"=i ? \"遠ざかる\" : \"じっと待つ\"",
+										["=36 + (i ? 106 : 126)", "=to + 59"],
+										44,
+										"=i ? AWAY : STAY"
+									]
+								]
+							}
+						]
+					]
+				},
+				[
+					"lines",
+					"=c",
+					"=s",
+					[
+						{
+							"name": "出た",
+							"colour": "=PALE",
+							"times": "=gone(still)"
+						},
+						{
+							"name": "上に届いた",
+							"colour": "=STAY",
+							"times": "=come(still)"
+						},
+						{
+							"name": "下に届いた",
+							"colour": "=AWAY",
+							"times": "=come(back)"
+						}
+					],
+					{
+						"top": 672,
+						"step": 88
+					}
+				],
+				{
+					"note": "「きっちり三秒」で、出た時刻の線を囲む。"
+				},
+				[
+					"faded",
+					"=c",
+					"=ease(t, on(\"5-8\"), on(\"5-8\") + 0.3)",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"set": {
+									"c.strokeStyle": "=PALE",
+									"c.lineWidth": 6
+								}
+							},
+							["c.beginPath"],
+							["c.roundRect", 478, 678, 900, 78, 39],
+							["c.stroke"]
+						]
+					}
+				]
+			]
+		},
+		{
+			"def": "arrowed",
+			"takes": ["c", "a", "b"],
+			"do": [
+				["line", "=c", ["=a", "=b"], "=PALE", 9, [26, 18]],
+				{
+					"let": {
+						"s": "=Math.sign(b[0] - a[0])"
+					}
+				},
+				[
+					"line",
+					"=c",
+					[
+						["=b[0] - 28 * s", "=b[1] - 22"],
+						"=b",
+						["=b[0] - 28 * s", "=b[1] + 22"]
+					],
+					"=PALE",
+					9
+				]
+			]
+		},
+		{
+			"def": "trial",
+			"takes": ["kit", "t", "it", "view = SIDE"],
+			"do": [
+				{
+					"let": {
+						"s": "=t - it.T"
+					}
+				},
+				["kit.lane.draw", "=kit.c", "=lane(it, s, view)"],
+				["lines", "=kit.c", "=s", "=both(it)"]
+			]
+		},
+		{
+			"note": "前の玉と、次の玉の道。"
+		},
+		{
+			"def": "ways",
+			"takes": ["kit", "t"],
+			"do": [
+				{
+					"let": {
+						"{ c, lane: hall }": "=kit"
+					}
+				},
+				[
+					"hall.draw",
+					"=c",
+					{
+						"...": "=lane(back, 9.7)",
+						"click": 0.2
+					}
+				],
+				["plate", "=c", 60, 672, 1800, 214, "#1b1f2be0", 14],
+				{
+					"let": {
+						"[a]": "=hall.at(MOUTH, 0)",
+						"say": "=on(\"5-9\")",
+						"[was]": "=hall.at(back.tray(landing(back, 0)), 0)"
+					}
+				},
+				{
+					"for": "k",
+					"of": [0, 1],
+					"do": [
+						{
+							"let": {
+								"end": "=back.tray(landing(back, k))",
+								"[b]": "=hall.at(end, 0)",
+								"u": "=ease(t, say - 0.5 + k * 1.5, say + 0.7 + k * 1.7)",
+								"y": "=738 + k * 88",
+								"colour": "=k ? GOLD : \"#c9cdd6\""
+							}
+						},
+						{
+							"if": "u <= 0",
+							"do": ["continue"]
+						},
+						[
+							"word",
+							"=c",
+							"=k ? \"次の玉\" : \"前の玉\"",
+							["=a - 30", "=y - 2"],
+							42,
+							"=colour",
+							{
+								"align": "right"
+							}
+						],
+						[
+							"line",
+							"=c",
+							[
+								["=a", "=y"],
+								["=mix(a, b, u)", "=y"]
+							],
+							"=colour",
+							18
+						],
+						["disc", "=c", ["=mix(a, b, u)", "=y"], 24, "#d3ac57"],
+						{
+							"if": "k && u > 0.98",
+							"do": [
+								[
+									"line",
+									"=c",
+									[
+										["=was", 702],
+										["=was", "=y + 26"]
+									],
+									"#ffffff90",
+									4,
+									[10, 8]
+								]
+							]
+						}
+					]
+				},
+				[
+					"faded",
+					"=c",
+					"=ease(t, on(\"5-10\") + 0.4, on(\"5-10\") + 0.9)",
+					{
+						"$fn": [],
+						"give": {
+							"$": [
+								"word",
+								"=c",
+								"← のびた道のぶん、時間がかかる",
+								["=was + 340", 826],
+								42,
+								"=GOLD",
+								{
+									"align": "left"
+								}
+							]
+						}
+					}
+				]
+			]
+		},
+		{
+			"let": {
+				"STOP": "=on(\"5-14\") + 1.7"
+			}
+		},
+		{
+			"def": "halt",
+			"takes": ["kit", "t"],
+			"do": [
+				{
+					"let": {
+						"x": "=Math.min(6.4, 6.4 - (STOP - t) * 1.2)",
+						"gone": "=ease(t, six + 0.3, six + 1.4)",
+						"u": "=ease(t, on(\"5-13\") + 0.4, STOP + 1)",
+						"view": {
+							"$": [
+								"blend",
+								"=SIDE",
+								{
+									"eye": [6.9, 1, 5.2],
+									"to": [6.5, 0.42, 0],
+									"fov": 30
+								},
+								"=u"
+							]
+						}
+					}
+				},
+				[
+					"kit.lane.draw",
+					"=kit.c",
+					{
+						"...": "=view",
+						"tray": 10,
+						"balls": [
+							{
+								"x": "=Math.max(MOUTH, x)"
+							}
+						],
+						"gone": "=gone",
+						"click": 0.2
+					}
+				],
+				{
+					"let": {
+						"at": "=kit.lane.at(x, 0.2)"
+					}
+				},
+				[
+					"faded",
+					"=kit.c",
+					"=ease(t, six + 0.1, six + 1.2)",
+					"=() => grain(kit.c, at, 3.1)"
+				]
+			]
+		},
+		{
+			"note": "ろうそくの部屋。火がつくと、どこも同時に明るい。"
+		},
+		{
+			"let": {
+				"LIT": "=on(\"6-2\") - 1.1"
+			}
+		},
+		{
+			"def": "candle",
+			"takes": ["t"],
+			"do": [
+				{
+					"let": {
+						"power": "=t >= LIT ? 1 : 0",
+						"from": "=six + 1",
+						"it": {
+							"$": [
+								"pondering",
+								{
+									"$": [
+										"blend",
+										{
+											"eye": [-0.9, 1.5, 1.95],
+											"to": [0.25, 1.02, -0.1],
+											"fov": 42
+										},
+										{
+											"eye": [-0.75, 1.45, 1.7],
+											"to": [0.25, 1.02, -0.1],
+											"fov": 41
+										},
+										"=ramp(t, from, from + 18)"
+									]
+								},
+								"calm",
+								[0, "=TABLE + 0.2", -0.1]
+							]
+						},
+						"wick": [0, "=TABLE + FLAME - 0.06", -0.12]
+					}
+				},
+				{
+					"give": {
+						"...": "=it",
+						"hour": {
+							"time": "night",
+							"weather": "clear"
+						},
+						"people": {
+							"$": [
+								"it.people.map",
+								{
+									"$fn": ["one"],
+									"give": {
+										"...": "=one",
+										"now": {
+											"...": "=one.now",
+											"feels": "=feels(\"calm\")"
+										}
+									}
+								}
+							]
+						},
+						"things": [
+							"=...it.things",
+							{
+								"what": "lamp",
+								"at": [0, "=TABLE", -0.12]
+							}
+						],
+						"flames": [
+							{
+								"at": "=wick",
+								"power": "=power"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"MOONS": ["=ioAt(1.1)", "=otherAt(0)", "=otherAt(1)", "=otherAt(2)"]
+			}
+		},
+		{
+			"def": "beams",
+			"takes": ["{ c, sky }", "angle", "grow", "{ t = 0, sun = 1 } = {  }"],
+			"do": [
+				[
+					"sky.draw",
+					"=c",
+					{
+						"view": "=SUNNY",
+						"earth": "=angle",
+						"io": 1.1,
+						"others": 1
+					},
+					"=t"
+				],
+				{
+					"let": {
+						"e": "=earthAt(angle)"
+					}
+				},
+				{
+					"for": "m",
+					"of": "=MOONS",
+					"do": [
+						{
+							"note": "太陽からの光が、月に当たる。"
+						},
+						[
+							"faded",
+							"=c",
+							"=0.42 * (1 - 0.6 * grow)",
+							"=() => line(c, [[0.24, 0], [mix(0.24, m[0], sun), mix(0, m[1], sun)]].map((p) => sky.at(p)), \"#f3dfa8\", 4, [16, 12])"
+						],
+						{
+							"if": "sun >= 1",
+							"do": [
+								[
+									"shine",
+									"=c",
+									"=sky.at(m)",
+									"=60 * (1 - 0.5 * grow)",
+									"=GOLD",
+									0.8
+								]
+							]
+						},
+						{
+							"let": {
+								"to": ["=mix(m[0], e[0], grow)", "=mix(m[1], e[1], grow)"]
+							}
+						},
+						[
+							"faded",
+							"=c",
+							0.55,
+							"=() => line(c, [sky.at(m), sky.at(to)], GOLD, 5)"
+						],
+						{
+							"if": "grow > 0 && grow < 1",
+							"do": [["grain", "=c", "=sky.at(to)", 0.8]]
+						}
+					]
+				}
+			]
+		},
+		{
+			"let": {
+				"AUGUST": "=angleAt(0)",
+				"NOV": "=angleAt(NOVEMBER)"
+			}
+		},
+		{
+			"note": "八月の光が届いた時刻から、数えはじめる。"
+		},
+		{
+			"def": "started",
+			"takes": ["kit", "t"],
+			"do": [
+				{
+					"let": {
+						"{ c, sky }": "=kit",
+						"from": "=on(\"6-7\") - 1.9",
+						"there": "=on(\"6-7\") + 1.9",
+						"go": "=ramp(t, from + 0.6, there)",
+						"move": "=ease(t, on(\"6-8\"), off(\"6-8\") + 0.4)",
+						"angle": "=mix(AUGUST, NOV, move)"
+					}
+				},
+				[
+					"sky.draw",
+					"=c",
+					{
+						"view": "=SUNNY",
+						"earth": "=angle",
+						"io": "=EDGE + 0.12"
+					},
+					"=t"
+				],
+				{
+					"let": {
+						"[m, e]": ["=ioAt(EDGE + 0.12)", "=earthAt(angle)"]
+					}
+				},
+				["pop", "=c", "=sky.at(m)", "=t - from - 0.5"],
+				{
+					"let": {
+						"at": ["=mix(m[0], e[0], go)", "=mix(m[1], e[1], go)"]
+					}
+				},
+				{
+					"if": "go > 0",
+					"do": [
+						[
+							"faded",
+							"=c",
+							0.6,
+							"=() => line(c, [sky.at(m), sky.at(at)], GOLD, 5)"
+						]
+					]
+				},
+				{
+					"if": "go > 0 && go < 1",
+					"do": [
+						["grain", "=c", "=sky.at(at)", 0.9],
+						{
+							"let": {
+								"[x, y]": "=sky.at(at)"
+							}
+						},
+						[
+							"faded",
+							"=c",
+							"=during(go, 0.1, 0.9, 0.1)",
+							{
+								"$fn": [],
+								"give": {
+									"$": [
+										"word",
+										"=c",
+										"光の先頭",
+										["=x", "=y - 54"],
+										42,
+										"=GOLD",
+										{
+											"edge": "#171e2d"
+										}
+									]
+								}
+							}
+						]
+					]
+				},
+				{
+					"let": {
+						"p": "=sky.at(e)"
+					}
+				},
+				{
+					"if": "go >= 1",
+					"do": [["pop", "=c", "=p", "=t - there"]]
+				},
+				[
+					"faded",
+					"=c",
+					"=during(t, there - 0.1, on(\"6-8\") - 0.1)",
+					{
+						"$fn": [],
+						"do": [
+							["plate", "=c", 60, 640, 640, 190, "#eadfc6", 4],
+							[
+								"word",
+								"=c",
+								"8月7日",
+								[90, 700],
+								52,
+								"#2c241d",
+								{
+									"align": "left"
+								}
+							],
+							[
+								"word",
+								"=c",
+								"見えた時刻",
+								[670, 700],
+								44,
+								"#2c241d",
+								{
+									"align": "right"
+								}
+							],
+							["word", "=c", "ここから数えはじめる", [380, 778], 42, "#7a3c2e"]
+						]
+					}
+				],
+				[
+					"faded",
+					"=c",
+					"=ramp(move, 0.9, 1)",
+					{
+						"$fn": [],
+						"give": {
+							"$": [
+								"word",
+								"=c",
+								"11月",
+								["=p[0] - 50", "=p[1] - 50"],
+								46,
+								"#a8c4da",
+								{
+									"align": "right",
+									"edge": "#171e2d"
+								}
+							]
+						}
+					}
+				],
+				["aside", "=c", "木星を止めて見せる模型"]
+			]
+		},
+		{
+			"note": "左の端をそろえた、八月と十一月の道。のびた所だけを、光が走る。"
+		},
+		{
+			"def": "longer",
+			"takes": ["c", "t"],
+			"do": [
+				["dark", "=c"],
+				{
+					"let": {
+						"x": 420,
+						"[aug, nov]": [960, 1248],
+						"grow": "=ease(t, on(\"6-9\") + 0.1, on(\"6-9\") + 1.5)",
+						"run": "=ramp(t, on(\"6-9\") + 2.3, off(\"6-9\") - 0.3)"
+					}
+				},
+				[
+					"word",
+					"=c",
+					"8月の道",
+					["=x - 30", 330],
+					48,
+					"=PALE",
+					{
+						"align": "right"
+					}
+				],
+				[
+					"word",
+					"=c",
+					"11月の道",
+					["=x - 30", 560],
+					48,
+					"=PALE",
+					{
+						"align": "right"
+					}
+				],
+				[
+					"strip",
+					"=c",
+					["=x", 330],
+					"=aug",
+					"#b28f50",
+					{
+						"high": 74
+					}
+				],
+				{
+					"let": {
+						"long": "=mix(aug, nov, grow)"
+					}
+				},
+				[
+					"strip",
+					"=c",
+					["=x", 560],
+					"=long",
+					"#b28f50",
+					{
+						"high": 74
+					}
+				],
+				{
+					"if": "grow > 0",
+					"do": [
+						["plate", "=c", "=x + aug", 523, "=long - aug", 74, "=RED", 2],
+						[
+							"line",
+							"=c",
+							[
+								["=x + aug", 270],
+								["=x + aug", 640]
+							],
+							"#ffffff90",
+							4,
+							[12, 10]
+						],
+						[
+							"faded",
+							"=c",
+							"=ease(grow, 0.6, 1)",
+							"=() => word(c, \"のびた道\", [x + (aug + nov) / 2, 466], 48, \"#e6ab98\")"
+						]
+					]
+				},
+				{
+					"if": "run > 0",
+					"do": [
+						["grain", "=c", ["=x + mix(aug, nov, run)", 560], 1.3],
+						[
+							"word",
+							"=c",
+							"=`${Math.min(10, Math.floor(run * 10.01))}分`",
+							["=x + (aug + nov) / 2", 680],
+							72,
+							"=GOLD"
+						]
+					]
+				},
+				[
+					"faded",
+					"=c",
+					"=ease(run, 0.95, 1)",
+					{
+						"$fn": [],
+						"give": {
+							"$": [
+								"word",
+								"=c",
+								"光が走りきるのに、およそ",
+								["=x + aug - 30", 686],
+								48,
+								"=GOLD",
+								{
+									"align": "right"
+								}
+							]
+						}
+					}
+				],
+				["aside", "=c", "二人の見こみ"]
+			]
+		},
+		{
+			"def": "face",
+			"takes": ["c", "t"],
+			"do": [
+				["dark", "=c"],
+				{
+					"let": {
+						"go": "=ease(t, on(\"6-11\") + 1.7, off(\"6-11\") - 1.4)",
+						"marks": [
+							{
+								"at": 27,
+								"colour": "#ffffff"
+							},
+							{
+								"$...": {
+									"$if": "go > 0.98",
+									"then": [
+										{
+											"at": 37,
+											"colour": "=GOLD"
+										}
+									],
+									"else": []
+								}
+							}
+						]
+					}
+				},
+				["dial", "=c", [960, 470], 350, "=327 + 10 * go", "=marks"],
+				["word", "=c", "時刻表", [1390, 760], 46],
+				["word", "=c", "5時27分", [1390, 826], 62],
+				[
+					"faded",
+					"=c",
+					"=ease(t, off(\"6-11\") - 1.6, off(\"6-11\") - 1.2)",
+					{
+						"$fn": [],
+						"do": [
+							["word", "=c", "10分　足すと", [420, 640], 46, "=GOLD"],
+							["word", "=c", "5時37分ごろ", [420, 710], 62, "=GOLD"]
+						]
+					}
+				]
+			]
+		},
+		{
+			"let": {
+				"middle": [
+					{
+						"at": "=four",
+						"fade": 0.5,
+						"draw": {
+							"$fn": ["{ show }", "t"],
+							"give": {
+								"$": [
+									"show",
+									{
+										"$": [
+											"pondering",
+											{
+												"$": [
+													"blend",
+													{
+														"eye": [-1.05, 1.62, 1.35],
+														"to": [0.24, 0.98, 0],
+														"fov": 38
+													},
+													{
+														"eye": [-0.9, 1.56, 1.15],
+														"to": [0.26, 1, 0],
+														"fov": 37
+													},
+													"=ramp(t, four, four + 6)"
+												]
+											},
+											"calm",
+											[
+												"=mix(-0.12, 0.16, ease(t, four + 1, four + 3.4))",
+												"=TABLE",
+												0.08
+											]
+										]
+									},
+									"=t"
+								]
+							}
+						}
+					},
+					{
+						"at": "=on(\"4-2\") - 0.4",
+						"fade": 0.4,
+						"draw": "=signals"
+					},
+					{
+						"at": "=on(\"4-3\") - 0.4",
+						"fade": 0.4,
+						"draw": "=({ c }, t) => forty(c, t)"
+					},
+					{
+						"at": "=on(\"4-6\") - 1",
+						"draw": {
+							"$fn": ["{ show }", "t"],
+							"do": [
+								{
+									"let": {
+										"from": "=on(\"4-6\") - 1"
+									}
+								},
+								{
+									"give": {
+										"$": [
+											"show",
+											{
+												"$": [
+													"pondering",
+													{
+														"$": [
+															"blend",
+															{
+																"eye": [-0.34, 1.12, 0.5],
+																"to": [0.44, 1.2, 0],
+																"fov": 31
+															},
+															{
+																"eye": [-0.28, 1.12, 0.44],
+																"to": [0.44, 1.21, 0],
+																"fov": 28
+															},
+															"=ramp(t, from, from + 4)"
+														]
+													},
+													"=t > on(\"4-6\") - 0.2 ? \"surprised\" : \"calm\"",
+													[
+														"=0.02 + 0.12 * ease(t, from + 0.3, from + 0.8)",
+														"=TABLE",
+														0.08
+													]
+												]
+											},
+											"=t"
+										]
+									}
+								}
+							]
+						}
+					},
+					{
+						"at": "=on(\"4-7\") - 0.3",
+						"draw": "=({ c }, t) => gap(c, t, on(\"4-7\") - 0.3)"
+					},
+					{
+						"at": "=on(\"4-8\") - 0.4",
+						"draw": {
+							"$fn": ["{ show }", "t"],
+							"do": [
+								{
+									"let": {
+										"from": "=on(\"4-8\") - 0.4"
+									}
+								},
+								{
+									"give": {
+										"$": [
+											"show",
+											{
+												"$": [
+													"pondering",
+													{
+														"$": [
+															"blend",
+															{
+																"eye": [-0.55, 1.3, 0.9],
+																"to": [0.4, 1.12, 0],
+																"fov": 33
+															},
+															{
+																"eye": [-0.46, 1.27, 0.76],
+																"to": [0.42, 1.16, 0],
+																"fov": 31
+															},
+															"=ramp(t, from, from + 6)"
+														]
+													},
+													"troubled",
+													"=t > on(\"4-8\") + 1.2 ? [-0.7, 1.3, 0.8] : [0.1, TABLE, 0.08]"
+												]
+											},
+											"=t"
+										]
+									}
+								}
+							]
+						}
+					},
+					{
+						"at": "=on(\"4-9\") - 0.9",
+						"fade": 0.7,
+						"draw": "=placed"
+					},
+					{
+						"at": "=off(\"4-13\") + 0.7",
+						"fade": 0.4,
+						"draw": "=(kit, t) => sides(kit, t, off(\"4-13\") + 0.7)"
+					},
+					{
+						"at": "=PULL - 0.9",
+						"fade": 0.3,
+						"draw": {
+							"$fn": ["{ c }", "t"],
+							"do": [
+								["dark", "=c"],
+								{
+									"let": {
+										"u": "=ease(t, PULL - 0.6, PULL + 0.4)"
+									}
+								},
+								[
+									"scope",
+									"=c",
+									{
+										"near": 1,
+										"ring": 1,
+										"r": "=420 * Math.exp(-2.2 * u)",
+										"at": ["=mix(860, 1010, u)", "=mix(455, 480, u)"]
+									}
+								]
+							]
+						}
+					},
+					{
+						"at": "=PULL",
+						"fade": 0.4,
+						"draw": "=pull"
+					},
+					{
+						"at": "=LEAVE",
+						"fade": 0.6,
+						"draw": "=globe"
+					},
+					{
+						"at": "=RIDE",
+						"draw": "=train"
+					},
+					{
+						"at": "=five",
+						"fade": 0.5,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"{ c, sky }": "=kit",
+										"angle": "=0.5 + 0.13 * (t - five)"
+									}
+								},
+								[
+									"sky.draw",
+									"=c",
+									{
+										"view": "=SUNNY",
+										"earth": "=angle",
+										"io": 1.6
+									},
+									"=t"
+								],
+								{
+									"note": "地球の動く道が、まっすぐな床の線になる。"
+								},
+								{
+									"let": {
+										"u": "=ease(t, on(\"5-1\") + 3, off(\"5-1\") + 0.5)",
+										"pts": {
+											"$": [
+												"Array.from",
+												{
+													"length": 25
+												},
+												{
+													"$fn": ["_", "i"],
+													"do": [
+														{
+															"let": {
+																"a": "=mix(0.1, 1.6, i / 24)",
+																"[x, y]": "=sky.at(earthAt(a))"
+															}
+														},
+														{
+															"give": [
+																"=mix(x, 1500 - i / 24 * 900, u)",
+																"=mix(y, 610, u)"
+															]
+														}
+													]
+												}
+											]
+										}
+									}
+								},
+								["line", "=c", "=pts", "=PALE", 10]
+							]
+						}
+					},
+					{
+						"at": "=off(\"5-1\") + 0.7",
+						"fade": 0.7,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"s": "=t - (on(\"5-2\") + 1.6)",
+										"u": "=ramp(t, off(\"5-1\") + 0.7, on(\"5-3\"))"
+									}
+								},
+								[
+									"kit.lane.draw",
+									"=kit.c",
+									{
+										"...": {
+											"$": [
+												"blend",
+												{
+													"eye": [10.4, 1.7, 3.9],
+													"to": [0.6, 0.6, -0.1],
+													"fov": 33
+												},
+												{
+													"eye": [8.6, 1.45, 3.3],
+													"to": [0.6, 0.6, -0.1],
+													"fov": 33
+												},
+												"=u"
+											]
+										},
+										"tray": 14,
+										"balls": {
+											"$": [
+												"[0, 1].map((k) => MOUTH + ROLL * (s - k * EVERY)).filter((x) => x >= MOUTH).map",
+												{
+													"$fn": ["x"],
+													"give": {
+														"x": "=x"
+													}
+												}
+											]
+										},
+										"click": "=(s % EVERY + EVERY) % EVERY / EVERY"
+									}
+								],
+								["aside", "=kit.c", "比べるための模型"]
+							]
+						}
+					},
+					{
+						"at": "=on(\"5-3\") - 0.4",
+						"fade": 0.3,
+						"draw": "=twin"
+					},
+					{
+						"at": "=on(\"5-9\") - 1.3",
+						"fade": 0.3,
+						"draw": "=ways"
+					},
+					{
+						"at": "=on(\"5-11\") - 0.4",
+						"draw": {
+							"$fn": ["{ c, ...kit }", "t"],
+							"do": [
+								[
+									"trial",
+									{
+										"c": "=c",
+										"...": "=kit"
+									},
+									"=t",
+									"=early",
+									"=beside(early.tray(t - early.T), 2.8)"
+								],
+								["plate", "=c", 60, 52, 200, 76, "#1b1f2be8", 8],
+								["word", "=c", "近づく", [160, 91], 46, "=TOWARD"]
+							]
+						}
+					},
+					{
+						"at": "=on(\"5-12\") - 0.4",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								["trial", "=kit", "=t", "=none"],
+								["place", "=kit.c", "もしも"]
+							]
+						}
+					},
+					{
+						"at": "=on(\"5-13\") - 0.5",
+						"fade": 0.4,
+						"draw": "=halt"
+					},
+					{
+						"at": "=off(\"6-1\") + 0.7",
+						"fade": 0.5,
+						"draw": "=({ show }, t) => show(candle(t), t)"
+					},
+					{
+						"at": "=on(\"6-5\") - 0.5",
+						"fade": 0.3,
+						"draw": {
+							"$fn": ["{ show }", "t"],
+							"do": [
+								{
+									"let": {
+										"from": "=on(\"6-5\") - 0.5"
+									}
+								},
+								{
+									"give": {
+										"$": [
+											"show",
+											{
+												"$": [
+													"hands",
+													{
+														"$": [
+															"blend",
+															{
+																"eye": [0, 1.6, 1],
+																"to": [0, 0.8, 0.02],
+																"fov": 39
+															},
+															{
+																"eye": [0, 1.62, 1.85],
+																"to": [0, 0.98, 0],
+																"fov": 41
+															},
+															"=ease(t, on(\"6-5\") + 1.9, off(\"6-5\") + 0.4)"
+														]
+													},
+													{
+														"gold": [
+															"=ease(t, from + 0.6, from + 1.4)",
+															"=ease(t, from + 1.4, from + 2.2)"
+														],
+														"each": "=ease(t, off(\"6-5\") - 0.6, off(\"6-5\"))",
+														"mood": "calm"
+													}
+												]
+											},
+											"=t"
+										]
+									}
+								}
+							]
+						}
+					},
+					{
+						"at": "=on(\"6-6\") - 0.3",
+						"draw": {
+							"$async": ["kit", "t"],
+							"do": [
+								[
+									"await kit.show",
+									{
+										"$": [
+											"meeting",
+											"cassini",
+											"=t",
+											{
+												"eye": [-0.66, 1.54, 0.45],
+												"to": [0.02, 1.44, -1.15],
+												"fov": 32
+											},
+											{
+												"holds": true
+											}
+										]
+									},
+									"=t"
+								],
+								["place", "=kit.c", "カッシーニの言葉　8月22日"]
+							]
+						}
+					},
+					{
+						"at": "=on(\"6-6\") + 1.9",
+						"fade": 0.4,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								[
+									"beams",
+									"=kit",
+									0.8,
+									"=ramp(t, on(\"6-6\") + 3.2, on(\"6-7\") - 2.1)",
+									{
+										"t": "=t",
+										"sun": "=ramp(t, on(\"6-6\") + 2.1, on(\"6-6\") + 3.2)"
+									}
+								],
+								["aside", "=kit.c", "月は、日の光をはね返して光る"]
+							]
+						}
+					},
+					{
+						"at": "=on(\"6-7\") - 1.9",
+						"fade": 0.5,
+						"draw": "=started"
+					},
+					{
+						"at": "=on(\"6-9\") - 0.3",
+						"fade": 0.4,
+						"draw": "=({ c }, t) => longer(c, t)"
+					},
+					{
+						"at": "=on(\"6-10\") - 0.3",
+						"fade": 0.4,
+						"draw": {
+							"$async": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"from": "=on(\"6-10\") - 0.3"
+									}
+								},
+								[
+									"await kit.show",
+									{
+										"$": [
+											"together",
+											{
+												"$": [
+													"blend",
+													{
+														"eye": [0.06, 1.42, 1.62],
+														"to": [0, 1, 0],
+														"fov": 38
+													},
+													{
+														"eye": [0.03, 1.38, 1.36],
+														"to": [0, 1, 0],
+														"fov": 38
+													},
+													"=ramp(t, from, from + 5)"
+												]
+											}
+										]
+									},
+									"=t"
+								]
+							]
+						}
+					},
+					{
+						"at": "=on(\"6-11\") - 0.5",
+						"fade": 0.4,
+						"draw": "=({ c }, t) => face(c, t)"
+					}
+				]
+			}
+		}
+	]
+}

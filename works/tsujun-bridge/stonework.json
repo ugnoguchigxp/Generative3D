@@ -1,0 +1,291 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/strata/kit": [
+			"mesh",
+			"plain",
+			"wooden",
+			"box",
+			"rod",
+			"turned",
+			"joined"
+		],
+		"../../film/ease": ["mix", "ease"],
+		"../../src/things/hammer": ["hammer"],
+		"../../film/arm/place": ["handOf", "place"]
+	},
+	"gives": ["toolKit", "solidOf"],
+	"do": [
+		{
+			"note": "のみ、目地さらい、突き固め棒は先端を原点に置く。手首ではなく、曲げた指と手のひらの間に柄を通す。"
+		},
+		{
+			"def": "solidOf",
+			"takes": ["shape"],
+			"do": [
+				{
+					"let": {
+						"g": "=new T.BufferGeometry()"
+					}
+				},
+				{
+					"run": "=g.setAttribute('position',new T.BufferAttribute(shape.position,3))"
+				},
+				{
+					"run": "=g.setAttribute('normal',new T.BufferAttribute(shape.normal,3))"
+				},
+				{
+					"run": "=g.setIndex(new T.BufferAttribute(shape.index,1))"
+				},
+				{
+					"give": "=g"
+				}
+			]
+		},
+		{
+			"def": "toolKit",
+			"takes": ["scene"],
+			"do": [
+				{
+					"let": {
+						"dark": "=plain('#413c36',.55,{metalness:.24})",
+						"iron": "=plain('#897f6d',.44,{metalness:.41})",
+						"wood": "=wooden('#98613a','y')",
+						"steel": "=new T.Group()",
+						"kit": "=new T.Group()",
+						"stamp": "=new T.Group()",
+						"rule": "=new T.Group()",
+						"head": "=hammer({long:.5,head:.169,shape:'round',stuff:'iron'})",
+						"edge": "=plain('#a5a7a5',.4,{metalness:.55})",
+						"scraper": "=new T.Group()"
+					}
+				},
+				{
+					"run": "=scene.add(kit,steel,scraper,stamp,rule)"
+				},
+				{
+					"set": {
+						"scraper.name": "='joint-scraper'",
+						"stamp.name": "='tamping-rod'"
+					}
+				},
+				{
+					"for": "part",
+					"of": "=head.parts",
+					"do": [
+						{
+							"let": {
+								"g": "=solidOf(part.shape)"
+							}
+						},
+						{
+							"run": "=g.translate(.201,-.049,0).scale(-.68,.68,-.68).rotateX(-Math.PI/2)"
+						},
+						{
+							"run": "=kit.add(mesh(g,part.name==='head'?iron:wood))"
+						}
+					]
+				},
+				{
+					"run": "=steel.add(mesh(rod(.009,.171,8,.012).translate(0,.102,0),iron),mesh(rod(.016,.008).translate(0,.187,0),dark),mesh(box(.004,.029,.016).translate(0,.015,0),iron),mesh(rod(.014,.084).translate(0,.1,0),wood))"
+				},
+				{
+					"run": "=scraper.add(mesh(turned([[0,.098],[.008,.098],[.013,.106],[.014,.132],[.013,.184],[.015,.227],[.013,.246],[0,.249]],16),wood),mesh(rod(.014,.018,16).translate(0,.109,0),dark),mesh(rod(.006,.067,10).translate(0,.072,0),iron),mesh(box(.005,.044,.018).translate(0,.023,0),iron),mesh(box(.002,.007,.018).translate(0,.0035,0),edge))"
+				},
+				{
+					"run": "=stamp.add(mesh(turned([[0,.027],[.011,.027],[.013,.065],[.012,.35],[.011,.385],[.008,.394],[0,.394]],16),wood),mesh(turned([[0,0],[.009,0],[.011,.006],[.012,.041],[0,.041]],16),dark))"
+				},
+				{
+					"run": "=rule.add(mesh(box(.042,.012,.84),wooden('#caa268','z')))"
+				},
+				{
+					"let": {
+						"marks": "=[]"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=85",
+					"do": [
+						{
+							"run": "=marks.push(box(i%10===0?.038:i%5===0?.024:.014,.001,.0013).translate(i%10===0?0:.012,.0064,.01*i-.42))"
+						}
+					]
+				},
+				{
+					"run": "=rule.add(mesh(joined(marks),dark))"
+				},
+				{
+					"run": "=rule.position.set(-.32,.907,0)"
+				},
+				{
+					"let": {
+						"up": "=new T.Vector3(0,1,0)",
+						"clasp": "={index:[46,79,30,-4],middle:[46,79,30,1],ring:[54,46,30,-6],pinky:[30,46,30,-4],thumb:[64,4,-7,12,30]}"
+					}
+				},
+				{
+					"def": "grasp",
+					"takes": [
+						"root",
+						"side",
+						"tool",
+						"where",
+						"along",
+						"radius",
+						"roll",
+						"release",
+						"power"
+					],
+					"do": [
+						{
+							"let": {
+								"hand": "=handOf(root,side)",
+								"sign": "=side==='right'?1:-1",
+								"at": "=tool.localToWorld(where)",
+								"across": "=along.clone().transformDirection(tool.matrixWorld).multiplyScalar(sign)",
+								"shoulder": "=root.getObjectByName(side+'_shoulder').getWorldPosition(new T.Vector3())",
+								"fingers": "=at.clone().sub(shoulder)"
+							}
+						},
+						{
+							"run": "=fingers.addScaledVector(across,-fingers.dot(across)).normalize().applyAxisAngle(across,roll)"
+						},
+						{
+							"let": {
+								"palm": "=across.clone().cross(fingers)",
+								"by": "=hand.palm.clone().addScaledVector(hand.faces,radius+.006).addScaledVector(hand.fingers,.016)",
+								"elbow": "=new T.Vector3(-sign*.35,-.95,-.2)"
+							}
+						},
+						{
+							"run": "=place(root,{side,at,by,fingers,palm,elbow,shape:[clasp,'open',release],power})"
+						}
+					]
+				},
+				{
+					"def": "work",
+					"takes": ["state", "crew", "gap"],
+					"do": [
+						{
+							"let": {
+								"{s,k,t,u}": "=state",
+								"now": "=k>900",
+								"chisel": "=k===701",
+								"dig": "=k===1003",
+								"pack": "=[707,1007,1008].includes(k)",
+								"beat": "=k===1007?.64:k===1008?.47:1.27",
+								"p": "=((s+beat-.15)%beat)/beat",
+								"lift": "=Math.sin(Math.PI*(p**1.5))**2",
+								"stop": "=k===1008?ease(u,.65,.78):0",
+								"z": "=dig?mix(-.339,-.24,ease(u,.25,.6)):-.24",
+								"x": "=chisel?gap+.011:0",
+								"release": "=k===1008?ease(u,.58,.64):0",
+								"hold": "=k===1008?1-ease(u,.62,.7):1"
+							}
+						},
+						{
+							"set": {
+								"kit.visible": "=chisel",
+								"steel.visible": "=chisel",
+								"stamp.visible": "=pack",
+								"rule.visible": "=k===605",
+								"scraper.visible": "=dig"
+							}
+						},
+						{
+							"let": {
+								"py": "=.901",
+								"y": "=.894+.073*lift*(1-stop)+.037*stop",
+								"scrapeLift": "=.5-.5*Math.cos(s*8)"
+							}
+						},
+						{
+							"run": "=steel.position.set(x,py,z)"
+						},
+						{
+							"run": "=kit.position.set(x,py+.247+lift*.18,z)"
+						},
+						{
+							"set": {
+								"steel.rotation.z": "=-.09",
+								"kit.rotation.z": "=.25*lift",
+								"stamp.rotation.z": "=-.025-.31*stop",
+								"stamp.rotation.x": "=.08*(1-stop)"
+							}
+						},
+						{
+							"run": "=stamp.position.set(.037*stop,y,z)"
+						},
+						{
+							"run": "=scraper.position.set(x,.897+.048*scrapeLift,z+.018*(scrapeLift-.5))"
+						},
+						{
+							"run": "=scraper.rotation.set(-.22+.055*scrapeLift,0,.1)"
+						},
+						{
+							"if": "now||chisel||pack||k===605||k===401||k===407||k===406",
+							"do": [
+								{
+									"let": {
+										"named": "=k===401||k===406||k===407||k===605",
+										"role": "=named?'ishihara':now?'repair':'mason'",
+										"look": "=[k===1010?.892:x,.9,z]",
+										"stance": "=pack?[-.045,-.704]:dig?[-.13,-.704]:chisel?[x-.045,-.717]:named?[-.67,-.854]:[.48,-.76]",
+										"poses": "={at:stance,yaw:named?.63:chisel||dig||pack?.08:-.54,still:named,look,from:named||pack||dig?look:[.36,.92,.05],turn:.5,slow:1.7,tilt:pack?.066+.04*(1-lift)*(1-stop):named?.043:.13}"
+									}
+								},
+								{
+									"run": "=crew.pose(role,poses,named?1.94:s,named?0:t)"
+								},
+								{
+									"let": {
+										"root": "=crew.person(role).actor.object"
+									}
+								},
+								{
+									"if": "chisel",
+									"do": [
+										{
+											"run": "=grasp(root,'left',steel,new T.Vector3(0,.104,0),up,.014,.38,0,1)"
+										},
+										{
+											"run": "=grasp(root,'right',kit,new T.Vector3(-.223,0,.015),new T.Vector3(1,0,0),.011,-.16,0,1)"
+										}
+									]
+								},
+								{
+									"if": "dig",
+									"do": [
+										{
+											"run": "=grasp(root,'right',scraper,new T.Vector3(0,.167,0),up,.013,.34,0,1)"
+										}
+									]
+								},
+								{
+									"if": "pack",
+									"do": [
+										{
+											"run": "=grasp(root,'right',stamp,new T.Vector3(0,.151,0),up,.0125,.32,0,1)"
+										},
+										{
+											"run": "=grasp(root,'left',stamp,new T.Vector3(0,.284,0),up,.012,.52,release,hold)"
+										}
+									]
+								}
+							]
+						},
+						{
+							"give": "=dig?scraper.position:undefined"
+						}
+					]
+				},
+				{
+					"give": "=work"
+				}
+			]
+		}
+	]
+}

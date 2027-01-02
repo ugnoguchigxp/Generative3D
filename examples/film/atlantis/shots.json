@@ -1,0 +1,299 @@
+{
+	"format": "film",
+	"needs": {
+		"../../../src/algorithms/atlantis/harbour": ["byBoat", "onFoot"],
+		"../../../src/algorithms/atlantis/plan": ["around", "EYES", "SEATED"],
+		"../../../src/algorithms/atlantis/walk": ["along"]
+	},
+	"gives": ["SHOT", "shots"],
+	"do": [
+		{
+			"note": "What the sample shows, one place after the other: the way in by boat, then on foot, by day, in the evening and at night."
+		},
+		{
+			"note": "Seconds that each lasts."
+		},
+		{
+			"let": {
+				"SHOT": 5
+			}
+		},
+		{
+			"note": "Shot\nseen: What is seen, `t` from 0 to 1 through the shot; and where the boat is that the eye is in."
+		},
+		{
+			"note": "The eye goes straight on from one place to the next, and so does what it looks at."
+		},
+		{
+			"let": {
+				"gliding": {
+					"$fn": ["eye", "to", "fov = 54"],
+					"give": {
+						"$fn": ["_", "t"],
+						"do": [
+							{
+								"let": {
+									"on": "=([a, b]) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]"
+								}
+							},
+							{
+								"give": {
+									"eye": "=on(eye)",
+									"to": "=on(to)",
+									"fov": "=fov"
+								}
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "In the boat, along the way that `wayOf` has there: from `from` metres on it on."
+		},
+		{
+			"let": {
+				"afloat": {
+					"$fn": ["wayOf", "up = 0.1"],
+					"give": {
+						"$fn": ["{ plan }", "t"],
+						"do": [
+							{
+								"let": {
+									"{ line, from }": "=wayOf(plan)",
+									"gone": "=from + t * SHOT * 3",
+									"[at, ahead, bow]": "=[gone, gone + 11, gone + 2.4].map((metres) => along(line, metres).at)",
+									"turn": "=Math.atan2(bow[0] - at[0], bow[2] - at[2])",
+									"eye": ["=at[0]", "=at[1] + SEATED", "=at[2]"]
+								}
+							},
+							{
+								"give": {
+									"eye": "=eye",
+									"to": ["=ahead[0]", "=eye[1] + up * 11", "=ahead[2]"],
+									"fov": 58,
+									"boat": {
+										"at": [
+											"=at[0] + Math.sin(turn) * 0.95",
+											"=at[1]",
+											"=at[2] + Math.cos(turn) * 0.95"
+										],
+										"turn": "=turn"
+									}
+								}
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "From such a part of the way through the harbour and up to the island on. (With another height of the sea that way is another.)"
+		},
+		{
+			"let": {
+				"rowing": {
+					"$fn": ["part", "up"],
+					"give": {
+						"$": [
+							"afloat",
+							{
+								"$fn": ["plan"],
+								"do": [
+									{
+										"let": {
+											"line": "=byBoat(plan)"
+										}
+									},
+									{
+										"give": {
+											"line": "=line",
+											"from": "=part * along(line, 0).whole"
+										}
+									}
+								]
+							},
+							"=up"
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "On foot, likewise."
+		},
+		{
+			"let": {
+				"walking": {
+					"$fn": ["part", "up = 0.06"],
+					"give": {
+						"$fn": ["{ plan }", "t"],
+						"do": [
+							{
+								"let": {
+									"line": "=onFoot(plan)",
+									"from": "=part * along(line, 0).whole",
+									"[at, ahead]": "=[from + t * SHOT * 1.9, from + 8 + t * SHOT * 1.9].map((metres) => along(line, metres).at)"
+								}
+							},
+							{
+								"give": {
+									"eye": ["=at[0]", "=at[1] + EYES", "=at[2]"],
+									"to": [
+										"=ahead[0]",
+										"=(at[1] + ahead[1]) / 2 + EYES + up * 8",
+										"=ahead[2]"
+									],
+									"fov": 56
+								}
+							}
+						]
+					}
+				},
+				"shots": [
+					{
+						"name": "海から見る町",
+						"seen": "=gliding([[150, 132, 590], [88, 118, 560]], [[0, 16, 30], [0, 18, 20]], 50)"
+					},
+					{
+						"name": "海の門とイルカ",
+						"seen": "=gliding([[17, 2.1, 442], [13, 2.1, 436]], [[3, 7, 390], [1, 8, 386]], 50)"
+					},
+					{
+						"name": "外港の三段櫂船",
+						"seen": "=gliding([[16, 2.4, 250], [8, 2.3, 246]], [[-44, 4, 222], [-46, 4, 224]], 50)"
+					},
+					{
+						"name": "海の町の運河",
+						"seen": {
+							"$": [
+								"afloat",
+								{
+									"$fn": ["{ portRows: { canal }, spans }"],
+									"do": [
+										{
+											"note": "Along the middle of it, towards its first bridge."
+										},
+										{
+											"let": {
+												"middle": "=(canal[0] + canal[1]) / 2",
+												"line": {
+													"$": [
+														"Array.from",
+														{
+															"length": 21
+														},
+														{
+															"$fn": ["_", "k"],
+															"do": [
+																{
+																	"let": {
+																		"[x, z]": "=around(middle, spans[0] + (k - 7) * 0.01)"
+																	}
+																},
+																{
+																	"give": ["=x", 0, "=z"]
+																}
+															]
+														}
+													]
+												}
+											}
+										},
+										{
+											"give": {
+												"line": "=line",
+												"from": 1
+											}
+										}
+									]
+								}
+							]
+						}
+					},
+					{
+						"name": "海の町の岸",
+						"seen": "=gliding([[113.5, 3.84, 273.4], [118.5, 3.84, 271.2]], [[-10, 13, 110], [-10, 14, 110]], 58)"
+					},
+					{
+						"name": "岸の下の水路",
+						"seen": "=rowing(0.533)"
+					},
+					{
+						"name": "水道橋をくぐる",
+						"seen": "=rowing(0.7, 0.12)"
+					},
+					{
+						"name": "島の滝",
+						"seen": "=gliding([[33, 1.6, 58], [27, 1.6, 61]], [[12, 8, 47], [10, 8, 47]], 58)"
+					},
+					{
+						"name": "運河の岸の店",
+						"seen": "=gliding([[9.2, 4.95, 152.1], [13.5, 4.95, 152.2]], [[33, 6.3, 154.4], [36, 6.3, 154]], 54)"
+					},
+					{
+						"name": "油の店",
+						"time": "evening",
+						"seen": "=gliding([[22.6, 4.9, 150.9], [20.8, 4.9, 151.6]], [[17, 5.3, 156.5], [15.4, 5.2, 156.6]], 50)"
+					},
+					{
+						"name": "水路の通り",
+						"seen": "=gliding([[57.1, 5.3, 175.9], [55.6, 5.3, 176.4]], [[8, 5.7, 184.6], [7, 5.7, 184.7]], 54)"
+					},
+					{
+						"name": "大通り",
+						"seen": "=walking(0.19, 0.16)"
+					},
+					{
+						"name": "水の市場",
+						"seen": "=gliding([[10.6, 11.66, 83], [14.5, 11.66, 82.4]], [[27, 11.16, 77.4], [30, 11.16, 76]], 54)"
+					},
+					{
+						"name": "浴場",
+						"seen": "=gliding([[-9.5, 11.66, 88.6], [-11.6, 11.66, 85.4]], [[-17, 11.56, 77], [-16.4, 11.06, 75.4]], 56)"
+					},
+					{
+						"name": "神殿の山",
+						"seen": "=gliding([[-34, 14, 72], [-25, 22, 74]], [[0, 25, 6], [0, 25, 4]], 56)"
+					},
+					{
+						"name": "島へ上がる",
+						"seen": "=walking(0.72, 0.3)"
+					},
+					{
+						"name": "泉の庭",
+						"seen": "=gliding([[5.6, 33.38, -1.8], [7.4, 33.38, -3]], [[14.6, 33.9, -7.4], [14.6, 33.6, -7.6]], 56)"
+					},
+					{
+						"name": "ポセイドンの神殿",
+						"seen": "=gliding([[1.3, 32.2, 1.2], [0.4, 32.2, 1.2]], [[0, 39, -14], [0, 40.6, -14]], 60)"
+					},
+					{
+						"name": "夕方の神殿",
+						"time": "evening",
+						"seen": "=gliding([[-3.4, 33.38, -5], [-3.4, 33.38, -6.8]], [[0, 37.2, -14.4], [0, 37.6, -14.4]], 56)"
+					},
+					{
+						"name": "振り返る町",
+						"time": "evening",
+						"seen": "=gliding([[-6, 38, -9], [3, 47, 1]], [[0, 14, 110], [0, 6, 130]], 52)"
+					},
+					{
+						"name": "夜の岸",
+						"time": "night",
+						"seen": "=gliding([[9.2, 4.95, 151.9], [12.5, 4.95, 152]], [[32, 6.4, 154.5], [34, 6.4, 154.2]], 55)"
+					},
+					{
+						"name": "夜の神殿",
+						"time": "night",
+						"seen": "=gliding([[1, 32.4, 1], [0.6, 33.3, -0.8]], [[0, 38, -14.4], [0, 38.4, -14.4]], 58)"
+					},
+					{
+						"name": "水の輪",
+						"seen": "=gliding([[120, 235, 520], [-10, 250, 470]], [[0, 10, 10], [0, 14, -30]], 54)"
+					}
+				]
+			}
+		}
+	]
+}

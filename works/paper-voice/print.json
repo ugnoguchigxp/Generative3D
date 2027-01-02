@@ -1,0 +1,554 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/tabletop": ["printOn"],
+		"../../film/pages": ["pageArt"],
+		"three": ["* as T"],
+		"./small": ["chance"]
+	},
+	"gives": ["trace", "ticks", "prints"],
+	"do": [
+		{
+			"note": "Printing on the props, in their own coordinates. All waveforms here are explanatory drawings."
+		},
+		{
+			"let": {
+				"tau": "=Math.PI * 2"
+			}
+		},
+		{
+			"def": "trace",
+			"takes": ["x"],
+			"do": [
+				{
+					"give": "=(0.55 + 0.33 * Math.sin(2 * tau * x)) * (0.64 * Math.sin(12 * tau * x) + 0.38 * Math.cos(29 * tau * x) + 0.28 * Math.sin(4 * tau * x))"
+				}
+			]
+		},
+		{
+			"let": {
+				"ticks": "=(x) => Math.cos(tau * (x < 0.63 ? x / 0.63 : 1 + (x - 0.63) / 0.37) * 6)"
+			}
+		},
+		{
+			"def": "prints",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"pages": "=new Map()",
+						"plane": "=new T.PlaneGeometry()"
+					}
+				},
+				{
+					"def": "face",
+					"takes": ["name", "w", "h", "write"],
+					"do": [
+						{
+							"let": {
+								"canvas": "=document.createElement(\"canvas\")"
+							}
+						},
+						{
+							"set": {
+								"canvas.width": "=w",
+								"canvas.height": "=h"
+							}
+						},
+						{
+							"let": {
+								"c": "=canvas.getContext(\"2d\")"
+							}
+						},
+						["write", "=c"],
+						{
+							"let": {
+								"tex": "=new T.CanvasTexture(canvas)"
+							}
+						},
+						{
+							"set": {
+								"tex.colorSpace": "=T.SRGBColorSpace",
+								"tex.anisotropy": 4
+							}
+						},
+						[
+							"pages.set",
+							"=name",
+							{
+								"$": [
+									"new T.MeshBasicMaterial",
+									{
+										"map": "=tex"
+									}
+								]
+							}
+						]
+					]
+				},
+				[
+					"face",
+					"soot",
+					2048,
+					980,
+					{
+						"$fn": ["c"],
+						"do": [
+							{
+								"let": {
+									"g": "=c.createLinearGradient(0, 0, 1400, 980)"
+								}
+							},
+							["g.addColorStop", 0, "#35312c"],
+							["g.addColorStop", 0.46, "#1e2021"],
+							["g.addColorStop", 1, "#2c2825"],
+							{
+								"set": {
+									"c.fillStyle": "=g"
+								}
+							},
+							["c.fillRect", 0, 0, 2048, 980],
+							{
+								"for": "i",
+								"from": 0,
+								"below": 18000,
+								"do": [
+									{
+										"set": {
+											"c.fillStyle": "=i % 5 ? \"#f3d4a814\" : \"#09060666\""
+										}
+									},
+									[
+										"c.fillRect",
+										"=chance(i, 2) * 2048",
+										"=chance(i, 3) * 980",
+										"=chance(i) * 5 + 1",
+										1.3
+									]
+								]
+							},
+							{
+								"for": "i",
+								"from": 0,
+								"below": 56,
+								"do": [
+									{
+										"set": {
+											"c.fillStyle": "#0d0b091a"
+										}
+									},
+									[
+										"c.fillRect",
+										0,
+										"=chance(i, 2) * 980",
+										2048,
+										"=1 + chance(i) * 3"
+									]
+								]
+							},
+							{
+								"set": {
+									"c.lineJoin": "round"
+								}
+							},
+							{
+								"for": "i",
+								"from": 0,
+								"below": 2,
+								"do": [
+									["c.beginPath"],
+									{
+										"for": "j",
+										"from": 0,
+										"to": 1840,
+										"do": [
+											{
+												"let": {
+													"u": "=j / 1840",
+													"y": "=i ? 690 - 67 * ticks(u) : 329 - 148 * trace(u)"
+												}
+											},
+											["c.lineTo", "=j + 104", "=y + (chance(j) - 0.5) * 3"]
+										]
+									},
+									{
+										"set": {
+											"c.lineWidth": "=i ? 5 : 7",
+											"c.strokeStyle": "=i ? \"#dfba75\" : \"#f3ead6\""
+										}
+									},
+									["c.stroke"]
+								]
+							},
+							{
+								"set": {
+									"c.fillStyle": "#cabc9c",
+									"c.font": "italic 46px Georgia, serif"
+								}
+							},
+							["c.fillText", "9 avril 1860", 104, 908],
+							["c.fillText", "Au clair de la lune", 1518, 908]
+						]
+					}
+				],
+				[
+					"face",
+					"book",
+					720,
+					930,
+					{
+						"$fn": ["c"],
+						"do": [
+							{
+								"set": {
+									"c.fillStyle": "#deccaa"
+								}
+							},
+							["c.fillRect", 0, 0, 720, 930],
+							{
+								"set": {
+									"c.strokeStyle": "#503c30",
+									"c.fillStyle": "#503c30",
+									"c.font": "40px Georgia,serif",
+									"c.textAlign": "center"
+								}
+							},
+							["c.fillText", "PHYSIOLOGIE", 360, 94],
+							["c.fillRect", 75, 123, 570, 2],
+							{
+								"set": {
+									"c.lineWidth": 10,
+									"c.lineCap": "round",
+									"c.lineJoin": "round"
+								}
+							},
+							{
+								"for": "p",
+								"of": [
+									"M252 616 C248 558 205 510 180 402 C114 114 453 153 402 313 C380 375 318 400 354 456 Q396 517 339 567 C309 596 326 672 280 662 Q248 656 252 616",
+									"M225 413 C126 232 329 154 370 263 Q386 300 329 338 C274 369 293 478 263 495",
+									"M217 336 Q274 378 296 298 M265 382 Q245 438 236 463 M295 505 Q303 533 275 565",
+									"M306 440 Q325 418 351 426 L468 419 M335 483 L460 478 M450 410 L479 485",
+									"M465 433 L495 395 L515 451 L539 448 C555 348 645 387 622 457 Q580 527 554 453 Q560 403 590 435"
+								],
+								"do": [["c.stroke", "=new Path2D(p)"]]
+							},
+							{
+								"set": {
+									"c.lineWidth": 2
+								}
+							},
+							{
+								"for": "i",
+								"from": 0,
+								"below": 52,
+								"do": [
+									["c.beginPath"],
+									["c.moveTo", "=172 + i * 1.64", "=359 + i * 5.05"],
+									["c.lineTo", "=206 + i * 1.29", "=378 + i * 5.14"],
+									["c.stroke"]
+								]
+							},
+							{
+								"set": {
+									"c.font": "italic 33px Georgia,serif"
+								}
+							},
+							["c.fillText", "Fig.  1.   Oreille humaine", 360, 763],
+							["c.fillRect", 160, 814, 400, 2]
+						]
+					}
+				],
+				[
+					"face",
+					"correction",
+					1760,
+					225,
+					{
+						"$fn": ["c"],
+						"do": [
+							{
+								"set": {
+									"c.fillStyle": "#cfb993"
+								}
+							},
+							["c.fillRect", 0, 0, 1760, 225],
+							{
+								"set": {
+									"c.fillStyle": "#483021",
+									"c.font": "italic 64px \"Snell Roundhand\",Georgia,serif"
+								}
+							},
+							{
+								"let": {
+									"start": "je me suis trompé   ·   il faudrait "
+								}
+							},
+							["c.fillText", "=start + \"umane forme\"", 104, 104],
+							{
+								"let": {
+									"x": "=104 + c.measureText(start).width"
+								}
+							},
+							["c.beginPath"],
+							["c.moveTo", "=x", 132],
+							[
+								"c.quadraticCurveTo",
+								"=x + 190",
+								136,
+								"=x + c.measureText(\"umane forme\").width",
+								124
+							],
+							{
+								"set": {
+									"c.strokeStyle": "#924633",
+									"c.lineWidth": 4
+								}
+							},
+							["c.stroke"],
+							{
+								"set": {
+									"c.font": "italic 50px Georgia,serif"
+								}
+							},
+							["c.fillText", "Léon Scott", 1310, 193]
+						]
+					}
+				],
+				[
+					"face",
+					"monitor",
+					1240,
+					760,
+					{
+						"$fn": ["c"],
+						"do": [
+							{
+								"set": {
+									"c.fillStyle": "#1c313b"
+								}
+							},
+							["c.fillRect", 0, 0, 1240, 760],
+							{
+								"set": {
+									"c.fillStyle": "#b5dacf21"
+								}
+							},
+							{
+								"for": "i",
+								"from": 0,
+								"to": 20,
+								"do": [["c.fillRect", "=60 + 56 * i", 105, 2, 560]]
+							},
+							{
+								"for": "i",
+								"from": 0,
+								"to": 10,
+								"do": [["c.fillRect", 60, "=105 + 56 * i", 1120, 2]]
+							},
+							{
+								"set": {
+									"c.fillStyle": "#bce2dc",
+									"c.font": "30px monospace"
+								}
+							},
+							["c.fillText", "09   AVRIL   1860", 60, 68],
+							["c.fillText", "01 / 02", 1045, 68],
+							{
+								"for": "i",
+								"from": 0,
+								"below": 2,
+								"do": [
+									{
+										"set": {
+											"c.strokeStyle": "=i ? \"#e1be82\" : \"#cbe2df\"",
+											"c.lineWidth": 5
+										}
+									},
+									["c.beginPath"],
+									{
+										"for": "x",
+										"from": 0,
+										"to": 1120,
+										"do": [
+											{
+												"let": {
+													"p": "=x / 1120"
+												}
+											},
+											[
+												"c.lineTo",
+												"=60 + x",
+												"=i ? 541 - 55 * ticks(p) : 271 - 142 * trace(p)"
+											]
+										]
+									},
+									["c.stroke"]
+								]
+							}
+						]
+					}
+				],
+				[
+					"face",
+					"press",
+					1000,
+					156,
+					{
+						"$fn": ["c"],
+						"do": [
+							{
+								"set": {
+									"c.fillStyle": "#302f2c"
+								}
+							},
+							["c.fillRect", 0, 0, 1000, 156],
+							{
+								"set": {
+									"c.textAlign": "center",
+									"c.font": "bold 88px Georgia,serif",
+									"c.fillStyle": "#ecdfc4"
+								}
+							},
+							["c.fillText", "A VOICE FROM 1860", 500, 111, 934]
+						]
+					}
+				],
+				{
+					"let": {
+						"attach": {
+							"$fn": ["root", "name", "x", "y", "z", "w", "h"],
+							"do": [
+								{
+									"let": {
+										"ink": "=new T.Mesh(plane, pages.get(name))"
+									}
+								},
+								["ink.position.set", "=x", "=y", "=z"],
+								["ink.scale.set", "=w", "=h", 1],
+								["root.add", "=ink"],
+								{
+									"give": "=ink"
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"dress": {
+							"$fn": ["name", "root"],
+							"do": [
+								{
+									"let": {
+										"on": "=(id) => root.children.find((child) => child.name === id)"
+									}
+								},
+								{
+									"if": "name === \"sheet\"",
+									"do": [
+										[
+											"attach",
+											"=on(\"traces\")",
+											"soot",
+											0,
+											0.42,
+											0.047,
+											1.16,
+											0.56
+										]
+									]
+								},
+								{
+									"if": "name === \"scanner\"",
+									"do": [
+										{
+											"let": {
+												"copy": "=attach(on(\"bed\"), \"soot\", -0.3, 0.885, 0, 0.72, 0.42)"
+											}
+										},
+										{
+											"set": {
+												"copy.rotation.x": "=-Math.PI / 2"
+											}
+										},
+										[
+											"attach",
+											"=on(\"monitor\")",
+											"monitor",
+											0.54,
+											1.12,
+											-0.044,
+											0.614,
+											0.374
+										]
+									]
+								},
+								{
+									"if": "name === \"book\"",
+									"do": [
+										{
+											"let": {
+												"ear": "=pages.get(\"book\").map"
+											}
+										},
+										{
+											"set": {
+												"ear.flipY": false
+											}
+										},
+										["printOn", "=root", "right-page", "=ear"],
+										["printOn", "=root", "left-page", "=pageArt(\"print\", 5)"]
+									]
+								},
+								{
+									"if": "name === \"aminta\"",
+									"do": [
+										[
+											"attach",
+											"=on(\"noteStrip\")",
+											"correction",
+											0,
+											0.09,
+											0.019,
+											1.06,
+											0.14
+										]
+									]
+								},
+								{
+									"if": "name === \"newspaper\"",
+									"do": [
+										[
+											"attach",
+											"=on(\"banner\")",
+											"press",
+											0,
+											0.65,
+											0.016,
+											0.54,
+											0.08
+										]
+									]
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "p",
+									"of": "=pages.values()",
+									"do": [["p.map.dispose"], ["p.dispose"]]
+								},
+								["plane.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

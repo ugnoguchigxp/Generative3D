@@ -1,0 +1,268 @@
+{
+	"format": "film",
+	"needs": {
+		"../../../src/algorithms/fountain": ["fountainPlan", "styles"],
+		"../../../src/algorithms/fountain/court": ["shore"],
+		"../../../src/stages/fountains": ["fountainStage"]
+	},
+	"gives": ["takes"],
+	"do": [
+		{
+			"def": "view",
+			"takes": ["style", "t"],
+			"do": [
+				{
+					"let": {
+						"angle": "=t % 5 * 0.084",
+						"close": "=t >= 5"
+					}
+				},
+				{
+					"def": "orbit",
+					"takes": [
+						"distance",
+						"y",
+						"to",
+						"fov",
+						"a = angle - 0.165",
+						"z = 0",
+						"centre = 0"
+					],
+					"do": [
+						{
+							"give": {
+								"eye": [
+									"=distance * Math.sin(a)",
+									"=y",
+									"=z + distance * Math.cos(a)"
+								],
+								"to": [0, "=to", "=z + centre"],
+								"fov": "=fov"
+							}
+						}
+					]
+				},
+				{
+					"choose": "style",
+					"cases": [
+						{
+							"is": "bethesda",
+							"do": [
+								{
+									"give": "=close ? orbit(5.14, 2.93, 2.88, 45, 0.61 - angle) : orbit(10.76, 1.76, 2.12, 35)"
+								}
+							]
+						},
+						{
+							"is": "tiered",
+							"do": [
+								{
+									"give": "=close ? orbit(5.06, 4.18, 1, 45, angle + 0.46) : orbit(6.55, 1.52, 1.2, 34)"
+								}
+							]
+						},
+						{
+							"is": "spring",
+							"do": [
+								{
+									"give": "=close ? orbit(2.08, 1.31, 0.91, 40, 0.71 - angle) : orbit(4.36, 1.69, 0.71, 34)"
+								}
+							]
+						},
+						{
+							"is": "ring",
+							"do": [
+								{
+									"give": "=close ? orbit(6.92, 7.93, 0.52, 51, angle) : orbit(10, 1.57, 1.54, 34)"
+								}
+							]
+						},
+						{
+							"is": "wall",
+							"do": [
+								{
+									"give": "=close ? orbit(4.48, 1.91, 1.63, 36, 0.84 - angle) : orbit(7.33, 1.62, 1.68, 35)"
+								}
+							]
+						},
+						{
+							"is": "steps",
+							"do": [
+								{
+									"give": "=close ? orbit(9.1, 6.36, 1.24, 42, 0.64 - angle) : orbit(10.74, 1.65, 1.22, 37)"
+								}
+							]
+						},
+						{
+							"is": "floor",
+							"do": [
+								{
+									"give": "=close ? orbit(7.8, 9.16, 0.7, 44, 0.29 + angle) : orbit(11.25, 1.4, 1, 36, 0.32 - angle)"
+								}
+							]
+						},
+						{
+							"is": "buckingham",
+							"do": [
+								{
+									"give": {
+										"$if": "close",
+										"then": {
+											"eye": ["=-2.5 + 10 * angle", 3.84, 22.45],
+											"to": [10.1, 2.64, 11.27],
+											"fov": 24
+										},
+										"else": "=orbit(55.4, 6.07, 14.51, 42, angle * 0.38)"
+									}
+								}
+							]
+						},
+						{
+							"is": "trevi",
+							"do": [
+								{
+									"give": "=close ? orbit(24.4 - 25 * angle, 4.42 + 3.8 * angle, 4.91 + 3.03 * angle, 32, 0.61 - angle * 1.17, 0, -3 - 2 * angle) : orbit(43.2, 2.4, 9.62, 34, angle * 0.49 - 0.078, 0, -4)"
+								}
+							]
+						},
+						{
+							"is": "geneva",
+							"do": [
+								{
+									"give": "=close ? orbit(186, 54, 73, 52, 0.29 - angle * 0.7, shore) : orbit(233, 3.6, 67, 43, angle - 0.25, shore)"
+								}
+							]
+						},
+						{
+							"is": "bellagio",
+							"do": [
+								{
+									"give": "=t < 6 ? orbit(164, 22, 11, 42, angle * 0.47, shore) : orbit(176, 4.1, 13, 39, 0.41 - t * 0.022, shore)"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "film",
+			"takes": ["hour", "dry = false"],
+			"do": [
+				{
+					"give": {
+						"size": [1920, 1080],
+						"fps": 24,
+						"seed": 41,
+						"duration": 116,
+						"create": {
+							"$async": ["{ renderer, width, height, seed }"],
+							"do": [
+								{
+									"let": {
+										"plans": {
+											"$": [
+												"styles.map",
+												{
+													"$fn": ["style"],
+													"give": {
+														"$": [
+															"fountainPlan",
+															{
+																"style": "=style",
+																"flow": "=dry ? 0 : 1",
+																"overflow": "=style === \"tiered\" ? \"veil\" : \"ribbons\""
+															},
+															"=seed"
+														]
+													}
+												}
+											]
+										},
+										"stage": "=fountainStage(renderer, plans)"
+									}
+								},
+								["stage.resize", "=width", "=height", 1],
+								["await stage.prepare"],
+								{
+									"give": {
+										"draw": {
+											"$fn": ["{ time }"],
+											"do": [
+												{
+													"let": {
+														"index": "=Math.min(styles.length - 1, Math.floor(time / 10))",
+														"t": "=time - 10 * index",
+														"style": "=styles[index]"
+													}
+												},
+												["stage.choose", "=index"],
+												["stage.stopAt", "=style === \"bellagio\" ? 9.5 : 1e9"],
+												[
+													"stage.draw",
+													"=view(style, t)",
+													"=t",
+													{
+														"$??": [
+															"=hour",
+															{
+																"time": "=style === \"bellagio\" ? \"night\" : style === \"ring\" ? \"evening\" : \"day\"",
+																"weather": "clear"
+															}
+														]
+													}
+												]
+											],
+											"method": true
+										},
+										"dispose": {
+											"$fn": [],
+											"do": [["stage.dispose"]],
+											"method": true
+										}
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"takes": {
+					"day": {
+						"$": [
+							"film",
+							{
+								"time": "day",
+								"weather": "clear"
+							}
+						]
+					},
+					"night": {
+						"$": [
+							"film",
+							{
+								"time": "night",
+								"weather": "clear"
+							}
+						]
+					},
+					"dry": {
+						"$": [
+							"film",
+							{
+								"time": "day",
+								"weather": "clear"
+							},
+							true
+						]
+					}
+				}
+			}
+		}
+	],
+	"film": "=film()"
+}

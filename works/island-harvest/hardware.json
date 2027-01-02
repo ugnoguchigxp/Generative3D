@@ -1,0 +1,110 @@
+{
+	"format": "film",
+	"needs": {
+		"../../src/algorithms/solid": [
+			"solid",
+			"meshOf",
+			"block",
+			"spun",
+			"rounds",
+			"post"
+		],
+		"../../src/parts/household/kinds": ["stuffNumber"],
+		"./tools": ["equipment"]
+	},
+	"gives": ["implementsOf"],
+	"do": [
+		{
+			"note": " 共用の家具と同じ輪郭の丸め、木目、金属、樹脂の仕上げで教材の器具を組む。寸法は m。"
+		},
+		{
+			"def": "implementsOf",
+			"takes": ["register"],
+			"do": [
+				{
+					"def": "item",
+					"takes": ["name", "make"],
+					"do": [
+						{
+							"let": {
+								"materials": "=new Map()"
+							}
+						},
+						{
+							"def": "body",
+							"takes": ["stuff"],
+							"do": [
+								{
+									"if": "!materials.has(stuff)",
+									"do": [
+										{
+											"run": "=materials.set(stuff,solid())"
+										}
+									]
+								},
+								{
+									"give": "=materials.get(stuff)"
+								}
+							]
+						},
+						{
+							"def": "turn",
+							"takes": ["stuff", "rows", "sides=64"],
+							"do": [
+								{
+									"run": "=spun(body(stuff),rounds(rows,4),sides)"
+								}
+							]
+						},
+						{
+							"def": "rail",
+							"takes": ["stuff", "a", "b", "width", "end=width", "edge=.001"],
+							"do": [
+								{
+									"run": "=post(body(stuff),a,b,[width,end],{sides:24,bevel:edge})"
+								}
+							]
+						},
+						{
+							"def": "panel",
+							"takes": ["stuff", "a", "b", "edge=.001"],
+							"do": [
+								{
+									"run": "=block(body(stuff),a,b,edge)"
+								}
+							]
+						},
+						{
+							"run": "=make({turn,rail,panel})"
+						},
+						{
+							"let": {
+								"parts": "=[]"
+							}
+						},
+						{
+							"for": "[label,part]",
+							"of": "=materials",
+							"do": [
+								{
+									"let": {
+										"shape": "=meshOf(part)"
+									}
+								},
+								{
+									"run": "=parts.push({...shape,on:shape.position.map(v=>v*1000),stuff:stuffNumber[label]})"
+								}
+							]
+						},
+						{
+							"run": "=register(name,parts)"
+						}
+					]
+				},
+				{
+					"run": "=equipment(item)"
+				}
+			]
+		}
+	]
+}

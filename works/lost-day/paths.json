@@ -1,0 +1,430 @@
+{
+	"format": "film",
+	"needs": {
+		"../../src/play/ways": ["walked", "stepAt"],
+		"./timing": [
+			"line",
+			"say",
+			"said",
+			"finish",
+			"race",
+			"turn",
+			"period",
+			"location",
+			"ease"
+		]
+	},
+	"gives": [
+		"outside",
+		"inside",
+		"bookStand",
+		"leverZ",
+		"distance",
+		"paths",
+		"blocking",
+		"phase"
+	],
+	"do": [
+		{
+			"note": "Lantern at (0,0). At the west seam in the deck, Nico is an arm's length"
+		},
+		{
+			"note": "outside Lia. From the sea (+Z) the two stay left and right even after a lap."
+		},
+		{
+			"let": {
+				"outside": 3.34,
+				"inside": 2.14,
+				"bookStand": [-2.08, 0.936, 0.41],
+				"leverZ": 3.91,
+				"ramp": 0.04,
+				"length": "=turn * outside"
+			}
+		},
+		{
+			"def": "distance",
+			"takes": ["u"],
+			"do": [
+				{
+					"give": "=(u < ramp ? u * u / (2 * ramp) : u > 1 - ramp ? 1 - ramp - (1 - u) ** 2 / (2 * ramp) : u - ramp / 2) / (1 - ramp)"
+				}
+			]
+		},
+		{
+			"def": "circuit",
+			"takes": ["start", "duration"],
+			"do": [
+				{
+					"note": "Constant angular speed between short accelerations. Half the distance at half time."
+				},
+				{
+					"give": {
+						"$": [
+							"Array.from",
+							{
+								"length": 201
+							},
+							{
+								"$fn": ["_", "i"],
+								"do": [
+									{
+										"let": {
+											"u": "=i / 200",
+											"moved": "=distance(u)",
+											"angle": "=turn * moved",
+											"pace": "=Math.min(1, u / ramp, (1 - u) / ramp) * length / (duration * (1 - ramp))"
+										}
+									},
+									{
+										"give": {
+											"when": "=start + u * duration",
+											"at": [
+												"=-outside * Math.cos(angle)",
+												"=outside * Math.sin(angle)"
+											],
+											"yaw": "=angle",
+											"gone": "=length * moved",
+											"pace": "=pace"
+										}
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"foot": {
+					"$fn": ["points", "start", "a", "b", "speed"],
+					"give": {
+						"$": [
+							"walked",
+							"=points",
+							"=start",
+							"=a",
+							"=b",
+							{
+								"speed": "=speed",
+								"quickening": "=speed * 3.1",
+								"turning": 4.7
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"def": "acrossPier",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"{ start, end }": "=line(\"sprint\")"
+					}
+				},
+				{
+					"note": "Start and finish the run on the pier, a stride beyond either cut."
+				},
+				{
+					"note": "The first planted foot must be able to reach the hip through takeoff."
+				},
+				{
+					"let": {
+						"lead": 0.95,
+						"speed": 3.13,
+						"quickening": 1.7,
+						"half": "=speed * ((end - start) / 2 + lead - speed / (2 * quickening))"
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"walked",
+							[
+								["=-half", 0],
+								["=half", 0]
+							],
+							"=start - lead",
+							"=Math.PI / 2",
+							"=Math.PI / 2",
+							{
+								"speed": "=speed",
+								"quickening": "=quickening",
+								"turning": 4.7
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"leaving": "=say(\"leave\") + 0.08",
+				"heading": "=say(\"tease\") + 0.63",
+				"toStairs": {
+					"$": [
+						"Array.from",
+						{
+							"length": 10
+						},
+						{
+							"$fn": ["_", "i"],
+							"do": [
+								{
+									"let": {
+										"angle": "=turn * 0.246 * i / 9"
+									}
+								},
+								{
+									"give": [
+										"=-outside * Math.cos(angle)",
+										"=outside * Math.sin(angle)"
+									]
+								}
+							]
+						}
+					]
+				},
+				"shipStart": "=say(\"land\")",
+				"paths": [
+					{
+						"kind": "ship",
+						"way": "=foot([[-2.46, -0.55], [-0.58, 0]], shipStart - 0.65, 1.26, 0.85, 1.68)",
+						"run": false
+					},
+					{
+						"kind": "pier",
+						"way": "=acrossPier()",
+						"run": true
+					},
+					{
+						"kind": "arrival",
+						"way": "=foot([[-2.78, -1.95], [-3.31, -0.75], [-outside, 0]], line(\"late\").start, 0.05, 1.18, 1.66)",
+						"run": false
+					},
+					{
+						"kind": "leave",
+						"way": "=foot(toStairs, leaving, 1.08, -1.68, 1.63)",
+						"run": false
+					},
+					{
+						"kind": "return",
+						"way": "=foot(toStairs.toReversed(), heading, -1.68, 1.08, 1.74)",
+						"run": false
+					},
+					{
+						"kind": "lap",
+						"way": "=circuit(race, finish - race)",
+						"run": false
+					}
+				]
+			}
+		},
+		{
+			"def": "blocking",
+			"takes": ["f"],
+			"do": [
+				{
+					"let": {
+						"t": "=f.time",
+						"world": "=location(f)",
+						"home": {
+							"at": ["=-outside", 0],
+							"yaw": 1.08
+						},
+						"standing": {
+							"at": ["=-inside", 0],
+							"yaw": -1.08
+						},
+						"on": {
+							"$fn": ["leg"],
+							"do": [
+								{
+									"let": {
+										"step": "=stepAt(leg.way, t)"
+									}
+								},
+								{
+									"give": {
+										"$if": "t >= leg.way[0].when && t < leg.way.at(-1).when",
+										"then": {
+											"at": "=step.at",
+											"yaw": "=step.yaw",
+											"step": "=step",
+											"way": "=leg"
+										},
+										"else": {
+											"at": "=step.at",
+											"yaw": "=step.yaw"
+										}
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"if": "world === \"ship\"",
+					"do": [
+						{
+							"give": [
+								"=on(paths[0])",
+								{
+									"at": [0.58, 0],
+									"yaw": -1.04
+								}
+							]
+						}
+					]
+				},
+				{
+					"if": "world === \"pier\"",
+					"do": [
+						{
+							"give": ["=on(paths[1])", "=standing"]
+						}
+					]
+				},
+				{
+					"if": "f.scene === 2 || t > said(\"awake\") + 2",
+					"do": [
+						{
+							"let": {
+								"approach": "=ease((t - (f.scene === 2 ? say(\"ignite\") : say(\"hands\"))) / 1.28)"
+							}
+						},
+						{
+							"give": {
+								"$": [
+									"[-1, 1].map",
+									{
+										"$fn": ["d"],
+										"give": {
+											"at": ["=d * 0.74", 3.33],
+											"yaw": "=-d * 0.66 * (1 - approach)"
+										}
+									}
+								]
+							}
+						}
+					]
+				},
+				{
+					"if": "t < line(\"believed\").start",
+					"do": [
+						{
+							"give": ["=on(paths[2])", "=standing"]
+						}
+					]
+				},
+				{
+					"if": "t >= leaving && t < race - 0.55",
+					"do": [
+						{
+							"give": ["=on(paths[t < heading ? 3 : 4])", "=standing"]
+						}
+					]
+				},
+				{
+					"if": "t >= race - 0.55 && t < finish + 0.65",
+					"do": [
+						{
+							"if": "t < race",
+							"do": [
+								{
+									"give": [
+										{
+											"...": "=home",
+											"yaw": "=1.08 * ease((race - t) / 0.55)"
+										},
+										"=standing"
+									]
+								}
+							]
+						},
+						{
+							"if": "t >= finish",
+							"do": [
+								{
+									"give": [
+										{
+											"...": "=home",
+											"yaw": "=1.08 * ease((t - finish) / 0.65)"
+										},
+										"=standing"
+									]
+								}
+							]
+						},
+						{
+							"give": ["=on(paths[5])", "=standing"]
+						}
+					]
+				},
+				{
+					"give": ["=home", "=standing"]
+				}
+			]
+		},
+		{
+			"note": "One short encounter on the way to the hatch prompts the bet. The motor"
+		},
+		{
+			"note": "settles to a constant speed before the two start keeping count."
+		},
+		{
+			"def": "phase",
+			"takes": ["t"],
+			"do": [
+				{
+					"let": {
+						"dock": "=say(\"lit\") + 0.62",
+						"first": "=say(\"wait\") - 0.12",
+						"second": "=say(\"glint\")",
+						"gap": "=(second - first) / 0.246"
+					}
+				},
+				{
+					"if": "t < first",
+					"do": [
+						{
+							"let": {
+								"cycles": "=Math.round((first - dock) / gap + 0.27) - 0.27"
+							}
+						},
+						{
+							"give": "=(t - first) * cycles / (first - dock) * turn"
+						}
+					]
+				},
+				{
+					"if": "t < second",
+					"do": [
+						{
+							"give": "=(t - first) / gap * turn"
+						}
+					]
+				},
+				{
+					"if": "t >= race",
+					"do": [
+						{
+							"give": "=(t - race) / period * turn"
+						}
+					]
+				},
+				{
+					"let": {
+						"turns": "=(t - race) / period",
+						"advance": "=(second - race) / period"
+					}
+				},
+				{
+					"give": "=(turns + (0.246 - (advance - Math.round(advance))) * (1 - ease((t - second) / (race - second - 1)))) * turn"
+				}
+			]
+		}
+	]
+}

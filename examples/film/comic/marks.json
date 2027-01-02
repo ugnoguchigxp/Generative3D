@@ -1,0 +1,193 @@
+{
+	"format": "film",
+	"needs": {
+		"../../../film/comic": ["comicTrack"],
+		"./night": ["owl"]
+	},
+	"gives": ["takes"],
+	"do": [
+		{
+			"note": "同じフクロウの顔のそばで漫符の形と線幅を見比べる。"
+		},
+		{
+			"let": {
+				"names": [
+					"sweat",
+					"tear",
+					"anger",
+					"star",
+					"gloom",
+					"dizzy",
+					"question",
+					"exclaim"
+				],
+				"labels": [
+					"汗",
+					"涙",
+					"怒り",
+					"きらめき",
+					"落胆",
+					"めまい",
+					"疑問",
+					"驚き"
+				],
+				"dimensions": [0.003, 0.003, 0.009, 0.003, 0.006, 0.007, 0.009, 0.013],
+				"position": "=i => [205 + (i % 4) * 396, i < 4 ? 302 : 687]",
+				"point": "=(x, y) => [(x-800)/1000,(450-y)/1000]",
+				"where": "=i => ({at: point(...position(i)), radii:[0.084,0.079]})",
+				"targets": "=Object.fromEntries(names.map((id,i) => [id,where(i)]))",
+				"guards": "=[...names.map((id,i) => ({id:\"face-\"+id,kind:\"ellipse\",at:where(i).at,radii:[0.081,0.076]})),{id:\"bottom\",kind:\"rect\",at:[0,-0.39],wide:1.6,high:0.12}]",
+				"sample": "=() => ({targets,reserved:guards})"
+			}
+		},
+		{
+			"def": "example",
+			"takes": ["strength"],
+			"do": [
+				{
+					"give": {
+						"fps": 24,
+						"duration": 3,
+						"size": [1920, 1080],
+						"seed": 73,
+						"create": {
+							"$fn": ["{ width, height, seed }"],
+							"do": [
+								{
+									"let": {
+										"canvas": "=document.createElement(\"canvas\")",
+										"c": "=canvas.getContext(\"2d\")",
+										"report": {}
+									}
+								},
+								{
+									"set": {
+										"canvas.width": "=width",
+										"canvas.height": "=height"
+									}
+								},
+								{
+									"let": {
+										"cues": "=strength === 0 ? [] : names.map((recipe,i) => ({id:recipe,target:recipe,recipe,from:8,until:62,enter:3,leave:4,size:recipe === \"anger\" ? 0.119 : 0.126,sides:[\"top\",\"top-right\",\"right\"], ...(recipe === \"tear\" ? {fall:0.025} : {}), ...(recipe === \"dizzy\" && strength === 3 ? {shape:{stars:5}} : {}), set:{width:dimensions[i]*strength,rim:[\"sweat\",\"tear\",\"star\"].includes(recipe) ? 0.0006*strength : 0}}))",
+										"overlay": "=comicTrack({version:1,seed,cues,style:{paint:{ink:\"#ffdb85\",rim:\"#f7f1da\"}}}).prepare(sample)"
+									}
+								},
+								{
+									"give": {
+										"canvas": "=canvas",
+										"draw": {
+											"$fn": ["{ frame: f }"],
+											"do": [
+												[
+													"c.setTransform",
+													"=width/1600",
+													0,
+													0,
+													"=height/900",
+													0,
+													0
+												],
+												{
+													"set": {
+														"c.fillStyle": "#231e32"
+													}
+												},
+												["c.fillRect", 0, 0, 1600, 900],
+												{
+													"for": "i",
+													"of": [0, 1, 2, 3, 4, 5, 6, 7],
+													"do": [
+														{
+															"let": {
+																"xy": "=position(i)"
+															}
+														},
+														{
+															"set": {
+																"c.fillStyle": "#342941"
+															}
+														},
+														[
+															"c.fillRect",
+															"=xy[0]-184",
+															"=xy[1]-235",
+															368,
+															364
+														],
+														["c.save"],
+														["c.translate", "=xy[0]", "=xy[1]"],
+														["c.scale", 0.37, 0.37],
+														["c.beginPath"],
+														["c.rect", -235, -204, 470, 397],
+														["c.clip"],
+														["owl", "=c", 0, 0, 0.48, 1, 0],
+														["c.restore"],
+														{
+															"set": {
+																"c.fillStyle": "#f3dbc3",
+																"c.textAlign": "center",
+																"c.font": "30px sans-serif"
+															}
+														},
+														["c.fillText", "=labels[i]", "=xy[0]", "=xy[1]+99"]
+													]
+												},
+												{
+													"let": {
+														"p": {
+															"$": [
+																"overlay.draw",
+																"=c",
+																"=f",
+																"=targets",
+																"=guards"
+															]
+														}
+													}
+												},
+												{
+													"set": {
+														"report": {
+															"visible": "=p.visible",
+															"issues": "=p.issues"
+														}
+													}
+												}
+											],
+											"method": true
+										},
+										"inspect": "=() => report",
+										"dispose": {
+											"$fn": [],
+											"do": [
+												{
+													"set": {
+														"canvas.width": 0
+													}
+												}
+											],
+											"method": true
+										}
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"takes": {
+					"off": "=example(0)",
+					"fine": "=example(0.5)",
+					"standard": "=example(1)",
+					"bold": "=example(1.65)",
+					"stars": "=example(3)"
+				}
+			}
+		}
+	],
+	"film": "=takes.standard"
+}

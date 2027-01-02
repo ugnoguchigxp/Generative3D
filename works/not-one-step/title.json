@@ -1,0 +1,140 @@
+{
+	"format": "film",
+	"needs": {
+		"../../src/player/poster": ["drawTitle"],
+		"../../film/strata/kit": ["edge"],
+		"./crag": ["HERO", "skies"],
+		"./halves": ["apart"],
+		"./ledge": ["onLedge", "shoot"],
+		"./views": ["PLAIN_VIEW"]
+	},
+	"gives": ["title"],
+	"do": [
+		{
+			"note": "題の画。左に、岩から顔を出した語り手の貝。右に、貝の見ている、はるか下の土地。その空に、題字を重ねる。"
+		},
+		{
+			"let": {
+				"[X, Y]": "=HERO"
+			}
+		},
+		{
+			"note": "貝は画の左。寄りながら、少しずつ大きくなる。"
+		},
+		{
+			"let": {
+				"face": {
+					"$fn": ["part"],
+					"give": {
+						"eye": ["=X + 0.8 - 0.03 * part", "=Y + 0.15", -0.13],
+						"to": ["=X", "=Y + 0.055", -0.165],
+						"fov": 34
+					}
+				}
+			}
+		},
+		{
+			"def": "title",
+			"takes": ["kit", "part", "words"],
+			"do": [
+				["onLedge", "=kit"],
+				{
+					"let": {
+						"{ c }": "=kit",
+						"sky": {
+							"...": "=skies.after",
+							"power": 3.9,
+							"fog": 0.0008
+						}
+					}
+				},
+				[
+					"shoot",
+					"=kit",
+					"=9 + part",
+					"=PLAIN_VIEW",
+					{
+						"sky": "=sky",
+						"half": 60,
+						"near": 0.1,
+						"dark": 0
+					}
+				],
+				[
+					"c.drawImage",
+					{
+						"$": [
+							"apart",
+							{
+								"$fn": ["own"],
+								"do": [
+									["own.clearRect", 0, 0, 1920, 1080],
+									[
+										"shoot",
+										"=kit",
+										"=9 + part",
+										"=face(part)",
+										{
+											"sky": "=sky",
+											"half": 0.8,
+											"dark": 0
+										},
+										"=own"
+									],
+									{
+										"note": "岩の右はしは、平らな土地の画へ、とけこむ。"
+									},
+									{
+										"set": {
+											"own.globalCompositeOperation": "destination-in"
+										}
+									},
+									{
+										"let": {
+											"g": "=own.createLinearGradient(820, 0, 1180, 0)"
+										}
+									},
+									["g.addColorStop", 0, "#000"],
+									["g.addColorStop", 0.5, "rgba(0,0,0,.55)"],
+									["g.addColorStop", 1, "rgba(0,0,0,0)"],
+									{
+										"set": {
+											"own.fillStyle": "=g"
+										}
+									},
+									["own.fillRect", 0, 0, 1920, 1080]
+								]
+							}
+						]
+					},
+					0,
+					0
+				],
+				{
+					"for": "[from, to, much]",
+					"of": [
+						[0, 600, 0.66],
+						[1080, 800, 0.6]
+					],
+					"do": [
+						{
+							"let": {
+								"g": "=c.createLinearGradient(0, from, 0, to)"
+							}
+						},
+						["g.addColorStop", 0, "=`rgba(9,19,40,${much})`"],
+						["g.addColorStop", 1, "rgba(9,19,40,0)"],
+						{
+							"set": {
+								"c.fillStyle": "=g"
+							}
+						},
+						["c.fillRect", 0, 0, 1920, 1080]
+					]
+				},
+				["edge", "=c", 0.3],
+				["drawTitle", "=c", "=words"]
+			]
+		}
+	]
+}

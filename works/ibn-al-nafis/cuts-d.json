@@ -1,0 +1,689 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./book": ["book"],
+		"./cuts-a": ["roomOf", "SEAT"],
+		"./forms": ["sheet"],
+		"./ink": ["faded", "painted", "place as label"],
+		"./kinds": ["chart", "once", "shoot"],
+		"./layout": ["PITS", "tunnel", "wallAt"],
+		"./marks": ["inked", "note", "slip"],
+		"./old": ["oldPicture"],
+		"./plain": ["blendFacing", "onto"],
+		"./room": ["roomAirs", "TOP"],
+		"./set": ["dolly"],
+		"./sheets": ["oldPage"],
+		"./timing": ["during", "ease", "mix", "off", "on", "ramp"]
+	},
+	"gives": ["finger", "TAPS", "WHOLE", "LOOSE", "cutsD"],
+	"do": [
+		{
+			"note": "第4場。昔の本の図。厚い壁。札「はず」を、いったん外してみる。"
+		},
+		{
+			"let": {
+				"v": "=(x, y, z) => new T.Vector3(x, y, z)",
+				"AT": [0.1, -1.5],
+				"NEAR": 2.1
+			}
+		},
+		{
+			"note": "机の上の図の、まんなかと、幅。読む人から見て、右が -x。"
+		},
+		{
+			"let": {
+				"SPOT": [-0.12, 0.07],
+				"WIDE": 0.46
+			}
+		},
+		{
+			"note": "図の点の、机の上の場所。"
+		},
+		{
+			"let": {
+				"inDesk": {
+					"$fn": ["[x, y]"],
+					"do": [
+						{
+							"let": {
+								"[px, py]": "=onto(AT, NEAR)([x, y])",
+								"k": "=WIDE / 1920"
+							}
+						},
+						{
+							"give": [
+								"=SPOT[0] - (px - 960) * k",
+								"=TOP + 0.006",
+								"=SPOT[1] - (py - 540) * k"
+							]
+						}
+					]
+				},
+				"readingOf": {
+					"$": [
+						"once",
+						{
+							"$fn": ["kit"],
+							"do": [
+								{
+									"let": {
+										"root": "=new T.Group()",
+										"picture": {
+											"$fn": ["withSlip"],
+											"give": {
+												"$": [
+													"painted",
+													1920,
+													1080,
+													{
+														"$fn": ["c"],
+														"do": [
+															["oldPicture", "=c", "=AT", "=NEAR", false],
+															{
+																"let": {
+																	"to": "=onto(AT, NEAR)"
+																}
+															},
+															[
+																"inked",
+																"=c",
+																"=tunnel.seen",
+																"=to",
+																{
+																	"thick": 13,
+																	"colour": "#7a2f26"
+																}
+															],
+															[
+																"inked",
+																"=c",
+																"=tunnel.guessed",
+																"=to",
+																{
+																	"thick": 11,
+																	"dash": true,
+																	"colour": "#7a2f26"
+																}
+															],
+															{
+																"if": "withSlip",
+																"do": [
+																	[
+																		"slip",
+																		"=c",
+																		"=to(SLIP)",
+																		1,
+																		0,
+																		{
+																			"size": 1.35
+																		}
+																	]
+																]
+															}
+														]
+													}
+												]
+											}
+										},
+										"page": "=sheet(picture(true), WIDE, WIDE * 9 / 16)"
+									}
+								},
+								["page.rotation.set", "=-Math.PI / 2", 0, "=Math.PI"],
+								["page.position.set", "=SPOT[0]", "=TOP + 0.004", "=SPOT[1]"],
+								{
+									"let": {
+										"old": "=book(oldPage(5), oldPage(8), \"#5b3527\")"
+									}
+								},
+								["old.set", 1],
+								{
+									"set": {
+										"old.root.rotation.y": "=Math.PI - 0.12"
+									}
+								},
+								["old.root.position.set", 0.36, "=TOP + 0.002", 0.08],
+								["old.root.scale.setScalar", 0.82],
+								["root.add", "=page", "=old.root"],
+								["roomOf(kit).scene.add", "=root"],
+								{
+									"give": "=root"
+								}
+							]
+						}
+					]
+				},
+				"SLIP": [-0.86, -2.28]
+			}
+		},
+		{
+			"note": "昼の机。書きかけの紙は無く、本と図だけ。"
+		},
+		{
+			"def": "noon",
+			"takes": ["kit", "t", "view", "act", "front", "at", "wide"],
+			"do": [
+				{
+					"let": {
+						"it": "=roomOf(kit)",
+						"own": "=readingOf(kit)"
+					}
+				},
+				["it.air", "=roomAirs.desk"],
+				["it.burn", "=t", 0],
+				{
+					"set": {
+						"it.front.visible": "=front"
+					}
+				},
+				[
+					"it.lay",
+					{
+						"old": 0,
+						"sheets": 0
+					}
+				],
+				{
+					"set": {
+						"it.own.visible": false,
+						"it.held.visible": false,
+						"own.visible": true
+					}
+				},
+				[
+					"shoot",
+					"=kit",
+					"=it",
+					"=view",
+					{
+						"nafis": "=act"
+					},
+					"=t - D1",
+					"=t",
+					["=at", "=wide"]
+				],
+				{
+					"set": {
+						"own.visible": false,
+						"it.own.visible": true
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"left": {
+					"$fn": ["much = 1"],
+					"give": {
+						"side": "left",
+						"to": "=v(0.27, TOP + 0.075, -0.02)",
+						"fingers": "=v(0.25, -0.1, 1)",
+						"palm": "=v(0, -1, 0)",
+						"curl": 0.12,
+						"elbow": "=v(1, 0.1, -0.4)",
+						"power": "=much"
+					}
+				}
+			}
+		},
+		{
+			"note": "人さし指の腹を、その点に置く。`rests` で、指さすのをやめて力を抜く。"
+		},
+		{
+			"let": {
+				"finger": {
+					"$fn": ["[x, y, z]", "lift = 0", "rests = 0"],
+					"give": {
+						"side": "right",
+						"at": "=v(x, y + lift, z)",
+						"by": "index",
+						"shape": ["point", "rest", "=rests"],
+						"fingers": "=v(0.2, -0.5, 1)",
+						"palm": "=v(0.24, -0.9, -0.36)",
+						"elbow": "=v(-1, 0.05, -0.4)"
+					}
+				}
+			}
+		},
+		{
+			"note": "指が、見えた所の線をたどって、点線の境目で止まる。"
+		},
+		{
+			"let": {
+				"STOP": "=off(\"4-2\") - 0.1",
+				"EDGE": ["=wallAt(PITS[1].y) - PITS[1].deep", "=PITS[1].y"],
+				"FOLLOW": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"go": "=ease(t, D1 + 1.0, STOP)",
+								"tip": ["=mix(1.5, EDGE[0], go)", "=mix(-1.5, EDGE[1], go)"]
+							}
+						},
+						[
+							"noon",
+							"=kit",
+							"=t",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [0.12, 1.04, -0.2],
+										"to": [0.05, "=TOP", 0.08],
+										"fov": 40
+									},
+									{
+										"eye": [-0.04, 0.88, -0.1],
+										"to": [-0.1, "=TOP", 0.09],
+										"fov": 34
+									},
+									"=ease(t, D1, STOP)"
+								]
+							},
+							{
+								"at": "=SEAT",
+								"yaw": 0,
+								"sits": 0,
+								"look": "=inDesk(tip)",
+								"feel": "calm",
+								"reaches": "=() => [finger(inDesk(tip)), left()]"
+							},
+							true,
+							[-0.05, "=TOP", 0.05],
+							0.6
+						],
+						[
+							"label",
+							"=kit.c",
+							"千年あと　カイロ",
+							"=during(t, D1 + 0.3, on(\"4-2\") + 1.4)"
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "顔が上がる。右ななめから。窓の光が、ほおに当たる。"
+		},
+		{
+			"let": {
+				"THINK": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"s": "=t - D2",
+								"away": [-0.75, 1, 0.75]
+							}
+						},
+						[
+							"noon",
+							"=kit",
+							"=t",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [-0.92, 0.94, 0.5],
+										"to": [0.08, 0.93, -0.36],
+										"fov": 32
+									},
+									{
+										"eye": [-0.78, 0.96, 0.36],
+										"to": [0.04, 0.985, -0.38],
+										"fov": 28
+									},
+									"=ease(t, on(\"4-4\"), off(\"4-5\"))"
+								]
+							},
+							{
+								"at": "=SEAT",
+								"yaw": 0,
+								"sits": 0,
+								"look": "=s > 0.35 ? away : inDesk(EDGE)",
+								"from": "=inDesk(EDGE)",
+								"turn": 0.35,
+								"feel": "grave",
+								"before": "calm",
+								"react": 0.5,
+								"speaks": true,
+								"reaches": "=() => [finger(inDesk(EDGE), 0.05 * ease(s, 0.8, 2), ease(s, 1, 2)), left()]"
+							},
+							false,
+							[0, 0.6, -0.2],
+							1.1
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "机の高さから、見あげる。手前に、図と札。目は、図の壁を見ている。"
+		},
+		{
+			"let": {
+				"SOLID": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"s": "=t - D3"
+							}
+						},
+						[
+							"noon",
+							"=kit",
+							"=t",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [0.42, 0.62, 0.6],
+										"to": [0, 0.88, -0.3],
+										"fov": 33
+									},
+									{
+										"eye": [0.3, 0.6, 0.52],
+										"to": [0, 0.94, -0.32],
+										"fov": 30
+									},
+									"=ease(s, 0, D4 - D3)"
+								]
+							},
+							{
+								"at": "=SEAT",
+								"yaw": 0,
+								"sits": 0,
+								"look": "=t > on(\"4-7\") + 0.3 ? [0.3, 0.68, 0.5] : inDesk(EDGE)",
+								"from": "=inDesk(EDGE)",
+								"turn": "=on(\"4-7\") + 0.3 - D3",
+								"feel": "grave",
+								"speaks": true,
+								"reaches": "=() => [finger(inDesk(EDGE), 0.004), left()]"
+							},
+							false,
+							[0, 0.6, -0.2],
+							1.1
+						]
+					]
+				},
+				"START": [[0.4, -1.5], 1.78]
+			}
+		},
+		{
+			"note": "指が札をたたく秒。"
+		},
+		{
+			"let": {
+				"TAPS": ["=on(\"4-8\") - 0.62", "=on(\"4-8\") - 0.12"],
+				"TAP": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"tap": "=Math.max(...TAPS.map((at) => Math.exp(-(((t - at) / 0.085) ** 2))))",
+								"tip": ["=SLIP[0] + 0.5", "=SLIP[1] - 0.3"]
+							}
+						},
+						[
+							"noon",
+							"=kit",
+							"=t",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [-0.02, 0.86, -0.08],
+										"to": [-0.09, "=TOP", 0.05],
+										"fov": 34
+									},
+									{
+										"eye": [-0.06, 0.74, -0.04],
+										"to": [-0.085, "=TOP", 0.045],
+										"fov": 32
+									},
+									"=ease(t, D4, D5)"
+								]
+							},
+							{
+								"at": "=SEAT",
+								"yaw": 0,
+								"sits": 0,
+								"look": "=inDesk(tip)",
+								"feel": "calm",
+								"reaches": "=() => [finger(inDesk(tip), 0.045 * (1 - tap)), left()]"
+							},
+							true,
+							[-0.05, "=TOP", 0.05],
+							0.6
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "左の横顔。目の先に、大きな札。"
+		},
+		{
+			"let": {
+				"SAYS": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"s": "=t - D5"
+							}
+						},
+						[
+							"noon",
+							"=kit",
+							"=t",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [1.22, 0.92, -0.02],
+										"to": [0.06, 0.86, 0.1],
+										"fov": 34
+									},
+									{
+										"eye": [1.16, 0.93, -0.08],
+										"to": [0.05, 0.88, 0.08],
+										"fov": 32
+									},
+									"=ease(s, 0, 7)"
+								]
+							},
+							{
+								"at": "=SEAT",
+								"yaw": 0,
+								"sits": 0,
+								"look": "=s > 0.5 ? [-0.1, 0.9, 0.6] : inDesk(SLIP)",
+								"from": "=inDesk(SLIP)",
+								"turn": 0.5,
+								"feel": "grave",
+								"speaks": true,
+								"reaches": "=() => [finger(inDesk(SLIP), 0.03), left()]"
+							},
+							true,
+							[0, 0.6, -0.2],
+							1.1
+						],
+						{
+							"let": {
+								"word": "=on(\"4-8\") + (off(\"4-8\") - on(\"4-8\")) * 0.62",
+								"u": "=ramp(t, word, word + 0.3)"
+							}
+						},
+						[
+							"slip",
+							"=kit.c",
+							[500, 400],
+							"=u",
+							0,
+							{
+								"size": "=mix(1.7, 2.5, ease(t, word, off(\"4-8\") + 0.6))",
+								"tilt": -0.07
+							}
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "引いていくと、心臓の上に二つの肺と、二本の管。札が、はずれる。"
+		},
+		{
+			"let": {
+				"WHOLE": [[0, -0.05], 1],
+				"LOOSE": "=on(\"4-9\") + (off(\"4-9\") - on(\"4-9\")) * 0.55",
+				"OPEN": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"{ c }": "=kit",
+								"[at, near]": "=blendFacing(START, WHOLE, ease(t, on(\"4-9\") + 0.6, on(\"4-10\") + 0.8))",
+								"glow": "=ease(t, on(\"4-10\") + 1.4, on(\"4-10\") + 2.4)",
+								"lungs": "=ease(t, on(\"4-9\") + 0.8, on(\"4-9\") + 2.4)",
+								"to": {
+									"$": [
+										"chart",
+										"=kit",
+										{
+											"second": "=t",
+											"lungs": "=lungs",
+											"rooms": {}
+										},
+										{
+											"at": "=at",
+											"near": "=near"
+										}
+									]
+								}
+							}
+						},
+						[
+							"label",
+							"=c",
+							"今の模型",
+							"=during(t, D6 + 0.4, on(\"4-10\") + 1.4)"
+						],
+						[
+							"inked",
+							"=c",
+							"=tunnel.guessed",
+							"=to",
+							{
+								"dash": true,
+								"thick": "=8 * (near / START[1])",
+								"colour": "#7a2f26",
+								"alpha": "=1 - ease(t, LOOSE + 0.2, LOOSE + 1)"
+							}
+						],
+						[
+							"slip",
+							"=c",
+							"=to([-0.62, -2.34])",
+							1,
+							"=ramp(t, LOOSE, LOOSE + 1.3)",
+							{
+								"size": "=1.2 * near / START[1]"
+							}
+						],
+						{
+							"let": {
+								"ends": ["=to([0.9, -1.7])", "=to([-1.36, -1.8])"]
+							}
+						},
+						{
+							"for": "[i, text]",
+							"of": "=[\"右の部屋\", \"左の部屋\"].entries()",
+							"do": [
+								[
+									"note",
+									"=c",
+									"=text",
+									"=ends[i]",
+									"=glow",
+									{
+										"size": 34,
+										"colour": "#fff3dd",
+										"soft": "#3b211c"
+									}
+								]
+							]
+						},
+						[
+							"faded",
+							"=c",
+							"=glow * (0.6 + 0.4 * Math.sin(t * 2.4))",
+							{
+								"$fn": [],
+								"do": [
+									[
+										"note",
+										"=c",
+										"？",
+										"=to([-2.0, 3.3])",
+										1,
+										{
+											"size": 84,
+											"colour": "#8f5a2c"
+										}
+									],
+									[
+										"note",
+										"=c",
+										"？",
+										"=to([-3.0, 0.02])",
+										1,
+										{
+											"size": 84,
+											"colour": "#8f5a2c"
+										}
+									]
+								]
+							}
+						]
+					]
+				},
+				"D1": "=on(\"4-1\") - 1.6",
+				"D2": "=off(\"4-3\") + 0.25",
+				"D3": "=on(\"4-6\") - 0.45",
+				"D4": "=on(\"4-8\") - 1.7",
+				"D5": "=on(\"4-8\") + 0.75",
+				"D6": "=off(\"4-8\") + 0.7",
+				"cutsD": [
+					{
+						"at": "=D1",
+						"draw": "=FOLLOW",
+						"fade": 0.8
+					},
+					{
+						"at": "=D2",
+						"draw": "=THINK"
+					},
+					{
+						"at": "=D3",
+						"draw": "=SOLID"
+					},
+					{
+						"at": "=D4",
+						"draw": "=TAP"
+					},
+					{
+						"at": "=D5",
+						"draw": "=SAYS"
+					},
+					{
+						"at": "=D6",
+						"draw": "=OPEN",
+						"fade": 0.5
+					}
+				]
+			}
+		}
+	]
+}

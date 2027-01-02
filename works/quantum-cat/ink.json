@@ -1,0 +1,836 @@
+{
+	"format": "film",
+	"needs": {
+		"../../src/algorithms/vector": ["clamp", "mix", "smooth"],
+		"./spots": [
+			"experiment",
+			"secondSeed",
+			"radius",
+			"halfWidth",
+			"periods",
+			"total",
+			"weight",
+			"windows"
+		],
+		"./lettering": ["lettering"],
+		"./timing": ["startOf as t"]
+	},
+	"gives": ["print", "countAt", "detector", "slate", "card", "page"],
+	"do": [
+		{
+			"let": {
+				"gold": "#edbf77",
+				"blue": "#8cd1cf",
+				"white": "#fff4d9",
+				"black": "#203941",
+				"a": "=experiment(1989)",
+				"b": "=experiment(secondSeed)"
+			}
+		},
+		{
+			"def": "print",
+			"takes": ["c", "text", "x", "y", "size", "colour"],
+			"do": [
+				{
+					"set": {
+						"c.font": "=\"600 \" + size + \"px \\\"Hiragino Mincho ProN\\\",\\\"Yu Mincho\\\",serif\"",
+						"c.fillStyle": "=colour",
+						"c.textAlign": "center",
+						"c.textBaseline": "middle"
+					}
+				},
+				["c.fillText", "=text", "=x", "=y"]
+			]
+		},
+		{
+			"def": "line",
+			"takes": ["c", "x", "y", "end", "bottom", "colour", "width = 3"],
+			"do": [
+				{
+					"set": {
+						"c.strokeStyle": "=colour",
+						"c.lineWidth": "=width"
+					}
+				},
+				["c.beginPath"],
+				["c.moveTo", "=x", "=y"],
+				["c.lineTo", "=end", "=bottom"],
+				["c.stroke"]
+			]
+		},
+		{
+			"def": "ring",
+			"takes": ["c", "x", "y", "r", "col", "width"],
+			"do": [
+				{
+					"set": {
+						"c.strokeStyle": "=col",
+						"c.lineWidth": "=width"
+					}
+				},
+				["c.beginPath"],
+				["c.arc", "=x", "=y", "=r", 0, "=Math.PI * 2"],
+				["c.stroke"]
+			]
+		},
+		{
+			"def": "countAt",
+			"takes": ["time"],
+			"do": [
+				{
+					"if": "time < t.miss",
+					"do": [
+						{
+							"give": 1
+						}
+					]
+				},
+				{
+					"if": "time < t.electron",
+					"do": [
+						{
+							"give": 2
+						}
+					]
+				},
+				{
+					"if": "time < t.gather",
+					"do": [
+						{
+							"give": "=2 + Math.floor(42 * smooth(t.electron, t.gather, time))"
+						}
+					]
+				},
+				{
+					"if": "time < t.frames",
+					"do": [
+						{
+							"give": "=44 + Math.floor((total - 44) * smooth(t.gather + 3, t.rush + 3, time) ** 2)"
+						}
+					]
+				},
+				{
+					"if": "time < t.again",
+					"do": [
+						{
+							"give": "=Math.floor(total * smooth(t.count + 2, t.winner - 0.3, time))"
+						}
+					]
+				},
+				{
+					"if": "time < t.hit",
+					"do": [
+						{
+							"give": 0
+						}
+					]
+				},
+				{
+					"give": "=1 + Math.floor((total - 1) * smooth(t.second + 2.4, t.compare, time))"
+				}
+			]
+		},
+		{
+			"note": "画面の左上を原点とし、予想の印も窓の集計もモデルの正規化座標で求める。"
+		},
+		{
+			"def": "detector",
+			"takes": ["c", "{ time }", "count"],
+			"do": [
+				{
+					"let": {
+						"hits": "=time < t.again ? a : b",
+						"x": 60,
+						"y": 96,
+						"w": 1080,
+						"h": 492,
+						"bg": "=c.createRadialGradient(600, 300, 30, 600, 300, 682)"
+					}
+				},
+				["bg.addColorStop", 0, "#1b393f"],
+				["bg.addColorStop", 1, "#07161f"],
+				{
+					"set": {
+						"c.fillStyle": "=bg"
+					}
+				},
+				["c.fillRect", 0, 0, 1200, 640],
+				{
+					"for": "i",
+					"from": 0,
+					"to": 10,
+					"do": [
+						[
+							"line",
+							"=c",
+							"=x + w * i / 10",
+							"=y",
+							"=x + w * i / 10",
+							"=y + h",
+							"#b9e6e412",
+							1.5
+						]
+					]
+				},
+				{
+					"let": {
+						"show": "=time >= t.frames && time < t.again",
+						"label": "=show ? \"同じ幅の窓\" : time >= t.bet ? \"２回目　予想の線\" : time >= t.again ? \"２回目\" : \"１回目\""
+					}
+				},
+				["print", "=c", "=\"模型　／　\" + label", 228, 50, 32, "=blue"],
+				[
+					"print",
+					"=c",
+					"=count.toLocaleString(\"ja-JP\") + \" 個\"",
+					1040,
+					50,
+					34,
+					"=white"
+				],
+				["line", "=c", "=x", 80, "=x + w", 80, "#537277", 2],
+				{
+					"let": {
+						"r": "=mix(6, 1.95, smooth(15, 1200, count))"
+					}
+				},
+				{
+					"set": {
+						"c.fillStyle": "#afe1d9"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=count",
+					"do": [
+						{
+							"let": {
+								"p": "=hits[i]"
+							}
+						},
+						[
+							"c.fillRect",
+							"=x + p.x * w - r",
+							"=y + p.y * h - r",
+							"=r * 2",
+							"=r * 2"
+						]
+					]
+				},
+				{
+					"if": "count > 0 && count < 50",
+					"do": [
+						{
+							"let": {
+								"last": "=hits[count - 1]",
+								"px": "=x + last.x * w",
+								"py": "=y + last.y * h",
+								"glow": "=c.createRadialGradient(px, py, 0, px, py, 33)"
+							}
+						},
+						["glow.addColorStop", 0, "#ffffee"],
+						["glow.addColorStop", 0.24, "#dcfff4"],
+						["glow.addColorStop", 1, "#9ef1e100"],
+						{
+							"set": {
+								"c.fillStyle": "=glow"
+							}
+						},
+						["c.fillRect", "=px - 33", "=py - 33", 66, 66]
+					]
+				},
+				{
+					"if": "show",
+					"do": [
+						{
+							"for": "[i, mid]",
+							"of": "=windows.entries()",
+							"do": [
+								{
+									"let": {
+										"col": "=i ? blue : gold",
+										"mx": "=x + mid * w"
+									}
+								},
+								{
+									"set": {
+										"c.strokeStyle": "=col",
+										"c.lineWidth": 4
+									}
+								},
+								[
+									"c.strokeRect",
+									"=mx - w * halfWidth",
+									"=y",
+									"=w * halfWidth * 2",
+									"=h"
+								],
+								{
+									"let": {
+										"qty": "=count ? hits[count - 1][i ? \"dark\" : \"bright\"] : 0",
+										"dx": "=i ? 796 : 525"
+									}
+								},
+								["line", "=c", "=mx", "=y", "=dx", 52, "=col"],
+								[
+									"print",
+									"=c",
+									"=(i ? \"右 \" : \"左 \") + (time < t.count ? \"？\" : qty.toLocaleString(\"ja-JP\"))",
+									"=dx",
+									34,
+									33,
+									"=col"
+								]
+							]
+						}
+					]
+				},
+				{
+					"if": "time >= t.guess && time < t.electron || time >= t.again && time < t.record",
+					"do": [
+						{
+							"let": {
+								"wide": "=smooth(t.cheat + 2.2, t.tooBig - 0.2, time) - smooth(t.small, t.small + 2.7, time)"
+							}
+						},
+						{
+							"note": "予想が画面の四隅に届く。最後の弧が見えるよう画面の中に線を残す。"
+						},
+						{
+							"let": {
+								"rx": "=mix(radius, w * 0.5, wide)",
+								"ry": "=mix(radius, h * 0.5, wide)"
+							}
+						},
+						{
+							"set": {
+								"c.lineWidth": 6,
+								"c.strokeStyle": "=gold"
+							}
+						},
+						["c.beginPath"],
+						[
+							"c.roundRect",
+							"=x + w / 2 - rx",
+							"=y + h / 2 - ry",
+							"=rx * 2",
+							"=ry * 2",
+							"=radius"
+						],
+						["c.stroke"]
+					]
+				},
+				{
+					"if": "time >= t.bet",
+					"do": [
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=periods",
+							"do": [
+								{
+									"let": {
+										"px": "=x + (i + 0.5) * w / periods"
+									}
+								},
+								[
+									"line",
+									"=c",
+									"=px",
+									"=y",
+									"=px",
+									"=y + h * smooth(t.bet + 2.8 + i * 0.38, t.bet + 3.7 + i * 0.38, time)",
+									"=gold",
+									4
+								]
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "slate",
+			"takes": ["c", "{ time, view }"],
+			"do": [
+				{
+					"set": {
+						"c.fillStyle": "#16353c"
+					}
+				},
+				["c.fillRect", 0, 0, 1200, 640],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 24,
+					"do": [["line", "=c", "=i * 50", 0, "=i * 50", 640, "#ffffff0b", 1]]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 13,
+					"do": [["line", "=c", 0, "=i * 50", 1200, "=i * 50", "#ffffff0b", 1]]
+				},
+				{
+					"def": "wave",
+					"takes": ["y", "colour", "fn"],
+					"do": [
+						["line", "=c", 228, "=y", 1130, "=y", "#8bb9bc65", 2],
+						["c.beginPath"],
+						{
+							"for": "i",
+							"from": 0,
+							"to": 900,
+							"do": [["c.lineTo", "=230 + i", "=y - fn(i / 900)"]]
+						},
+						{
+							"set": {
+								"c.strokeStyle": "=colour",
+								"c.lineWidth": 8
+							}
+						},
+						["c.stroke"]
+					]
+				},
+				{
+					"if": "time < t.rewind",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "time < t.both",
+					"do": [
+						{
+							"let": {
+								"[year, name, label]": "=time < t.erwin ? [\"1924\", \"ド・ブロイの博士論文\", \"粒に波の性質がある\"] : time < t.max ? [\"1926\", \"シュレディンガー\", \"波の変わり方を計算する\"] : [\"1926\", \"ボルン\", \"見つかる確率を読む\"]"
+							}
+						},
+						["print", "=c", "=year + \"　　\" + name", 600, 135, 59, "=gold"],
+						[
+							"wave",
+							315,
+							"=blue",
+							"=(p) => time < t.max ? 81 * Math.cos(6 * Math.PI * p - time * 2) : 135 * weight(p)"
+						],
+						["print", "=c", "=label", 600, 510, 50, "=white"]
+					],
+					"else": [
+						{
+							"if": "time < t.model",
+							"do": [
+								[
+									"print",
+									"=c",
+									"一個の電子の波　　上から見た図",
+									600,
+									48,
+									32,
+									"=white"
+								],
+								["c.save"],
+								["c.beginPath"],
+								["c.rect", 0, 78, 1200, 528],
+								["c.clip"],
+								{
+									"for": "sign",
+									"of": [-1, 1],
+									"do": [
+										{
+											"let": {
+												"col": "=sign === 1 ? gold : blue"
+											}
+										},
+										[
+											"line",
+											"=c",
+											"=600 + sign * 355",
+											161,
+											"=600 + sign * 355",
+											251,
+											"=white",
+											17
+										],
+										{
+											"for": "i",
+											"from": 0,
+											"below": 15,
+											"do": [
+												{
+													"let": {
+														"f": "=(i + time * 2) % 15 / 15",
+														"cy": "=85 + 480 * f",
+														"dx": "=sign * (178 - Math.max(0, cy - 204) * 0.64)",
+														"tilt": "=sign * clamp((cy - 204) / 33) * 0.64",
+														"span": "=154 / Math.hypot(1, tilt)"
+													}
+												},
+												[
+													"line",
+													"=c",
+													"=600 + dx - span",
+													"=cy - tilt * span",
+													"=600 + dx + span",
+													"=cy + tilt * span",
+													"=col",
+													4
+												]
+											]
+										}
+									]
+								},
+								["ring", "=c", 600, 204, 10, "=gold", 10],
+								["c.restore"],
+								["line", "=c", 178, 606, 1022, 606, "=white", 6]
+							],
+							"else": [
+								{
+									"if": "time >= t.pattern && time < t.remember || view === \"different\"",
+									"do": [
+										[
+											"print",
+											"=c",
+											"=view === \"different\" ? \"点の数を足すだけなら\" : \"波を重ねると\"",
+											600,
+											89,
+											54,
+											"=gold"
+										],
+										{
+											"for": "i",
+											"from": 0,
+											"below": 900,
+											"do": [
+												{
+													"let": {
+														"p": "=i / 900"
+													}
+												},
+												[
+													"line",
+													"=c",
+													"=150 + i",
+													185,
+													"=150 + i",
+													457,
+													"=\"rgba(149,216,211,\" + (view === \"different\" ? 0.52 : weight(p)) + \")\"",
+													1.2
+												]
+											]
+										},
+										[
+											"print",
+											"=c",
+											"=view === \"different\" ? \"暗いすきまがない\" : \"電子の見つかりやすさ\"",
+											600,
+											548,
+											42,
+											"=white"
+										]
+									],
+									"else": [
+										{
+											"let": {
+												"opposite": "=smooth(t.trough + 1.95, t.flat, time)",
+												"angle": "=(p) => Math.PI * 4 * p - time * 1.6",
+												"l": "=(p) => 52 * Math.sin(angle(p))",
+												"r": "=(p) => 52 * Math.sin(angle(p) + opposite * Math.PI)"
+											}
+										},
+										{
+											"for": "[i, text]",
+											"of": "=[\"左から\", \"右から\", \"足すと\"].entries()",
+											"do": [
+												[
+													"print",
+													"=c",
+													"=text",
+													120,
+													"=[110, 271, 490][i]",
+													39,
+													"=[blue, gold, white][i]"
+												]
+											]
+										},
+										["wave", 110, "=blue", "=l"],
+										["wave", 271, "=gold", "=r"],
+										["line", "=c", 55, 365, 1145, 365, "#85a7a4", 3],
+										{
+											"if": "time >= t.tall && (time < t.trough || time >= t.flat)",
+											"do": [["wave", 490, "=white", "=(p) => l(p) + r(p)"]],
+											"else": [["print", "=c", "？", 667, 490, 65, "=white"]]
+										}
+									]
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "card",
+			"takes": ["c", "time", "back"],
+			"do": [
+				["c.clearRect", 0, 0, 1200, 320],
+				{
+					"if": "back && time < t.write",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				["print", "=c", "科学館　　体験展示", 600, 59, 43, "#965738"],
+				["line", "=c", 144, 105, 1056, 105, "#a69270", 2],
+				{
+					"if": "!back",
+					"do": [
+						["print", "=c", "次の一点を当てよう", 600, 208, 107, "=black"]
+					],
+					"else": [
+						["print", "=c", "縞はどこに", 440, 208, 107, "=black"],
+						["lettering", "=time - t.write", "=c"]
+					]
+				}
+			]
+		},
+		{
+			"def": "correspondence",
+			"takes": ["c", "view", "senders"],
+			"do": [
+				{
+					"note": "The reply reverses the layout, like the reverse shot of a conversation."
+				},
+				{
+					"let": {
+						"answer": "=view === \"reply\"",
+						"x": "=answer ? 950 : 250",
+						"text": "=answer ? 394 : 806",
+						"brown": "#804830"
+					}
+				},
+				["c.save"],
+				{
+					"set": {
+						"c.filter": "grayscale(1) sepia(0.62)"
+					}
+				},
+				[
+					"c.drawImage",
+					"=answer ? senders.schrodinger : senders.einstein",
+					"=x - 174",
+					115,
+					348,
+					432
+				],
+				["c.restore"],
+				{
+					"for": "gap",
+					"of": [3, 13],
+					"do": [
+						["c.beginPath"],
+						[
+							"c.ellipse",
+							"=x",
+							331,
+							"=174 + gap",
+							"=216 + gap",
+							0,
+							0,
+							"=2 * Math.PI"
+						],
+						{
+							"set": {
+								"c.lineWidth": "=gap === 3 ? 5 : 2",
+								"c.strokeStyle": "=brown"
+							}
+						},
+						["c.stroke"]
+					]
+				},
+				[
+					"print",
+					"=c",
+					"=answer ? \"1935 年  9 月  19 日\" : \"1935 年  8 月  8 日\"",
+					"=text",
+					123,
+					36,
+					"=brown"
+				],
+				["line", "=c", "=text - 269", 170, "=text + 269", 170, "#a47b51", 2],
+				[
+					"print",
+					"=c",
+					"=answer ? \"シュレディンガー\" : \"アインシュタイン\"",
+					"=text",
+					251,
+					62,
+					"=black"
+				],
+				[
+					"print",
+					"=c",
+					"=answer ? \"から　アインシュタインへ\" : \"から　シュレディンガーへ\"",
+					"=text",
+					336,
+					43,
+					"=black"
+				],
+				["line", "=c", "=text - 269", 401, "=text + 269", 401, "#a47b51", 2],
+				{
+					"if": "view === \"blast\"",
+					"do": [
+						["print", "=c", "爆発した", "=text", 455, 43, "=brown"],
+						["print", "=c", "＋　まだしていない", "=text", 524, 43, "=brown"]
+					],
+					"else": [
+						[
+							"print",
+							"=c",
+							"=answer ? \"返　事\" : \"火　薬\"",
+							"=text",
+							491,
+							55,
+							"=brown"
+						]
+					]
+				}
+			]
+		},
+		{
+			"def": "page",
+			"takes": ["c", "{ time, view, lens }", "senders"],
+			"do": [
+				["c.clearRect", 0, 0, 1200, 640],
+				{
+					"if": "view === \"title\"",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "lens === \"letter\" && (view === \"august\" || view === \"blast\" || view === \"reply\")",
+					"do": [
+						{
+							"give": "=correspondence(c, view, senders)"
+						}
+					]
+				},
+				{
+					"let": {
+						"col": "#95583a"
+					}
+				},
+				{
+					"if": "time < t.reply",
+					"do": [
+						["print", "=c", "1935 年  8 月  8 日", 835, 66, 34, "=col"],
+						["print", "=c", "アインシュタイン　から", 600, 203, 54, "=black"],
+						["print", "=c", "シュレディンガー　へ", 600, 305, 54, "=black"],
+						{
+							"if": "view === \"august\" || view === \"powder\"",
+							"do": [["print", "=c", "火 薬", 600, 474, 45, "=col"]]
+						},
+						{
+							"if": "view === \"blast\"",
+							"do": [
+								[
+									"print",
+									"=c",
+									"火薬　　　爆発した　＋　まだしていない",
+									600,
+									474,
+									42,
+									"=col"
+								]
+							]
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				["print", "=c", "1935 年  9 月  19 日", 836, 66, 34, "=col"],
+				{
+					"if": "time < t.paperCat",
+					"do": [
+						["print", "=c", "シュレディンガーの返事", 600, 310, 61, "=black"]
+					],
+					"else": [
+						{
+							"if": "time < t.box || view === \"ask\"",
+							"do": [
+								["print", "=c", "頭の中で", 850, 273, 54, "=black"],
+								["print", "=c", "試す実験", 850, 379, 54, "=black"]
+							],
+							"else": [
+								{
+									"if": "view === \"sum\"",
+									"do": [
+										[
+											"print",
+											"=c",
+											"波の式で箱ごと計算すると",
+											600,
+											157,
+											40,
+											"=black"
+										],
+										[
+											"print",
+											"=c",
+											"変化なし　　　猫は生きている",
+											600,
+											263,
+											53,
+											"=black"
+										],
+										["print", "=c", "＋", 600, 354, 55, "=col"],
+										[
+											"print",
+											"=c",
+											"変化あり　　　猫は死んでいる",
+											600,
+											447,
+											53,
+											"=black"
+										],
+										["print", "=c", "二通りが重なる", 600, 551, 38, "=col"]
+									],
+									"else": [
+										{
+											"if": "view === \"clock\"",
+											"do": [
+												["print", "=c", "一時間後", 848, 238, 57, "=black"],
+												[
+													"print",
+													"=c",
+													"変化する見込み",
+													848,
+													353,
+													39,
+													"=black"
+												],
+												["print", "=c", "２分の１", 848, 454, 65, "=col"]
+											],
+											"else": [
+												["print", "=c", "箱の中に", 843, 242, 55, "=black"],
+												["print", "=c", "原子と猫", 843, 361, 55, "=black"]
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				}
+			]
+		}
+	]
+}

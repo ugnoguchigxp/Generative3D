@@ -1,0 +1,271 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"three/examples/jsm/geometries/RoundedBoxGeometry.js": [
+			"RoundedBoxGeometry"
+		]
+	},
+	"gives": [
+		"v",
+		"up",
+		"ease",
+		"mix",
+		"group",
+		"shape",
+		"box",
+		"ball",
+		"drum",
+		"stroke",
+		"between",
+		"lamp",
+		"panel",
+		"release"
+	],
+	"do": [
+		{
+			"let": {
+				"v": "=(x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)",
+				"up": "=v(0, 1)",
+				"ease": "=(a, b, t) => T.MathUtils.smoothstep(t, a, b)",
+				"mix": "=T.MathUtils.lerp"
+			}
+		},
+		{
+			"def": "group",
+			"takes": ["parent", "x = 0", "y = 0", "z = 0"],
+			"do": [
+				{
+					"let": {
+						"g": "=new T.Group()"
+					}
+				},
+				["g.position.set", "=x", "=y", "=z"],
+				["parent.add", "=g"],
+				{
+					"give": "=g"
+				}
+			]
+		},
+		{
+			"def": "shape",
+			"takes": ["parent", "geometry", "paint", "x = 0", "y = 0", "z = 0"],
+			"do": [
+				{
+					"let": {
+						"m": {
+							"$": [
+								"new T.Mesh",
+								"=geometry",
+								{
+									"$if": "typeof paint === \"string\"",
+									"then": {
+										"$": [
+											"new T.MeshStandardMaterial",
+											{
+												"color": "=paint",
+												"roughness": 0.82
+											}
+										]
+									},
+									"else": "=paint"
+								}
+							]
+						}
+					}
+				},
+				["m.position.set", "=x", "=y", "=z"],
+				{
+					"set": {
+						"m.receiveShadow": true,
+						"m.castShadow": true
+					}
+				},
+				["parent.add", "=m"],
+				{
+					"give": "=m"
+				}
+			]
+		},
+		{
+			"def": "box",
+			"takes": ["p", "w", "h", "d", "c", "x", "y", "z", "r = 0"],
+			"do": [
+				{
+					"give": "=shape(p, r ? new RoundedBoxGeometry(w, h, d, 2, r) : new T.BoxGeometry(w, h, d), c, x, y, z)"
+				}
+			]
+		},
+		{
+			"def": "ball",
+			"takes": ["p", "w", "h", "d", "c", "x = 0", "y = 0", "z = 0"],
+			"do": [
+				{
+					"let": {
+						"m": "=shape(p, new T.SphereGeometry(1, 24, 16), c, x, y, z)"
+					}
+				},
+				["m.scale.set", "=w", "=h", "=d"],
+				{
+					"give": "=m"
+				}
+			]
+		},
+		{
+			"def": "drum",
+			"takes": ["p", "r", "h", "c", "x", "y", "z", "bottom = r", "n = 32"],
+			"do": [
+				{
+					"give": "=shape(p, new T.CylinderGeometry(r, bottom, h, n), c, x, y, z)"
+				}
+			]
+		},
+		{
+			"def": "stroke",
+			"takes": ["p", "points", "r", "c"],
+			"do": [
+				{
+					"give": "=shape(p, new T.TubeGeometry(new T.CatmullRomCurve3(points), 18, r, 7, false), c)"
+				}
+			]
+		},
+		{
+			"def": "between",
+			"takes": ["m", "a", "b", "pad = 0"],
+			"do": [
+				{
+					"let": {
+						"delta": "=b.clone().sub(a)"
+					}
+				},
+				["m.position.lerpVectors", "=a", "=b", 0.5],
+				{
+					"set": {
+						"m.scale.y": "=delta.length() + pad"
+					}
+				},
+				["m.quaternion.setFromUnitVectors", "=up", "=delta.normalize()"]
+			]
+		},
+		{
+			"def": "lamp",
+			"takes": ["c", "intensity = 1"],
+			"do": [
+				{
+					"give": {
+						"$": [
+							"new T.MeshBasicMaterial",
+							{
+								"color": "=new T.Color(c).multiplyScalar(intensity)"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"def": "panel",
+			"takes": ["p", "w", "h", "x", "y", "z", "width = 1024"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=width",
+						"canvas.height": "=Math.round(width * h / w)"
+					}
+				},
+				{
+					"let": {
+						"ink": "=canvas.getContext(\"2d\")",
+						"tex": "=new T.CanvasTexture(canvas)"
+					}
+				},
+				{
+					"set": {
+						"tex.colorSpace": "=T.SRGBColorSpace",
+						"tex.anisotropy": 8
+					}
+				},
+				{
+					"let": {
+						"mesh": {
+							"$": [
+								"shape",
+								"=p",
+								"=new T.PlaneGeometry(w, h)",
+								{
+									"$": [
+										"new T.MeshBasicMaterial",
+										{
+											"map": "=tex"
+										}
+									]
+								},
+								"=x",
+								"=y",
+								"=z"
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"mesh.castShadow": false
+					}
+				},
+				{
+					"give": {
+						"mesh": "=mesh",
+						"ink": "=ink",
+						"tex": "=tex"
+					}
+				}
+			]
+		},
+		{
+			"def": "release",
+			"takes": ["p"],
+			"do": [
+				{
+					"let": {
+						"items": "=new Set()"
+					}
+				},
+				[
+					"p.traverse",
+					{
+						"$fn": ["obj"],
+						"do": [
+							{
+								"if": "obj instanceof T.Mesh",
+								"do": [
+									["items.add", "=obj.geometry"],
+									{
+										"for": "m",
+										"of": "=Array.isArray(obj.material) ? obj.material : [obj.material]",
+										"do": [
+											{
+												"if": "m.map",
+												"do": [["items.add", "=m.map"]]
+											},
+											["items.add", "=m"]
+										]
+									}
+								]
+							}
+						]
+					}
+				],
+				{
+					"for": "m",
+					"of": "=items",
+					"do": [["m.dispose"]]
+				}
+			]
+		}
+	]
+}

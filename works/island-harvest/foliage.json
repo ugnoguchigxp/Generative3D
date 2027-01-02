@@ -1,0 +1,280 @@
+{
+	"format": "film",
+	"needs": {
+		"./kit": ["G", "V", "jitter"],
+		"./surface": ["pigment", "surface", "skin"]
+	},
+	"gives": ["leaf", "bulb"],
+	"do": [
+		{
+			"note": " 葉の切れ込みと反り。ヤマノイモは基部を二つの裂片に分け、そこから脈を走らせる。"
+		},
+		{
+			"def": "blade",
+			"takes": ["color", "kind"],
+			"do": [
+				{
+					"let": {
+						"g": "=surface()"
+					}
+				},
+				{
+					"let": {
+						"r": "=jitter(16)"
+					}
+				},
+				{
+					"let": {
+						"heart": "=kind==='vine'"
+					}
+				},
+				{
+					"let": {
+						"oak": "=kind==='oak'"
+					}
+				},
+				{
+					"def": "point",
+					"takes": ["u", "v"],
+					"do": [
+						{
+							"let": {
+								"h": "=Math.pow(Math.max(.000001,Math.sin(v*Math.PI)),heart?.59:.8)"
+							}
+						},
+						{
+							"let": {
+								"lobe": "=heart?.248*Math.sin(Math.abs(u)*2.47)*Math.pow(1-v,3):0"
+							}
+						},
+						{
+							"let": {
+								"w": "=kind==='shiso'?.398:kind==='mitsuba'?.32:kind==='lobe'?.137:kind==='akebi'?.236:heart?.363*Math.pow(1.22-v,.95):oak?.211:.285"
+							}
+						},
+						{
+							"let": {
+								"tooth": "=kind==='akebi'||kind==='lobe'||oak||heart?0:kind==='shiso'||kind==='mitsuba'?.027*Math.sin(98*v+u*.4):.02*(.2+v)*Math.sin(147*v+.46*u)"
+							}
+						},
+						{
+							"let": {
+								"x": "=u*(w*h+tooth*h+(heart?.243*(1-v)**7:0))+.032*v*v+.026*Math.sin(v*5.8)"
+							}
+						},
+						{
+							"let": {
+								"y": "=v-lobe"
+							}
+						},
+						{
+							"let": {
+								"z": "=.146*Math.sin(v*3.7)-.12*v**4-.104*Math.abs(u)*h+.036*u*Math.sin(v*10)+.007*Math.cos(v*91)*u*u"
+							}
+						},
+						{
+							"give": "=V(x,y,z)"
+						}
+					]
+				},
+				{
+					"def": "cell",
+					"takes": ["t", "v"],
+					"do": [
+						{
+							"let": {
+								"u": "=t*2-1"
+							}
+						},
+						{
+							"let": {
+								"colour": "=pigment(color,.91+.19*r()+.049*Math.sin(117*v-5*Math.abs(u))+.16*Math.cos(v*7+u*1.27)+.14*u)"
+							}
+						},
+						{
+							"run": "=colour.lerp(pigment('#d6c05d'),.3*Math.pow(Math.abs(u),17)+.64*Math.exp(-72*Math.abs(u)))"
+						},
+						{
+							"give": "=[point(u,v),colour]"
+						}
+					]
+				},
+				{
+					"run": "=g.grid(22,102,cell)"
+				},
+				{
+					"def": "vein",
+					"takes": ["a", "b", "thick"],
+					"do": [
+						{
+							"let": {
+								"s": "=a.clone()"
+							}
+						},
+						{
+							"let": {
+								"t": "=b.clone()"
+							}
+						},
+						{
+							"set": {
+								"s.z": "=s.z+.002"
+							}
+						},
+						{
+							"set": {
+								"t.z": "=t.z+.002"
+							}
+						},
+						{
+							"run": "=g.fibre(s,t,thick,pigment('#cbc480',.86),pigment('#a9984a'))"
+						}
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=24",
+					"do": [
+						{
+							"run": "=vein(point(0,i/26),point(0,(i+1.84)/26),.011-.00036*i)"
+						}
+					]
+				},
+				{
+					"for": "side",
+					"of": "=[-1,1]",
+					"do": [
+						{
+							"for": "j",
+							"from": 0,
+							"below": "=heart?4:9",
+							"do": [
+								{
+									"def": "at",
+									"takes": ["f"],
+									"do": [
+										{
+											"let": {
+												"t": "=heart?.011+f*(.14+.208*j):.097+j*.081+.18*f"
+											}
+										},
+										{
+											"let": {
+												"u": "=heart?Math.pow(f,1.55-j*.39):f*.92"
+											}
+										},
+										{
+											"give": "=point(side*u,t)"
+										}
+									]
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": "=10",
+									"do": [
+										{
+											"run": "=vein(at(i/12),at((i+1.77)/12),.0046-.00029*i)"
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=g.finish()"
+				}
+			]
+		},
+		{
+			"def": "leaf",
+			"takes": ["p", "x", "y", "z", "angle", "size", "color", "kind='leaf'"],
+			"do": [
+				{
+					"let": {
+						"g": "=G(p,x,y,z,.19*Math.cos(angle*6),.34*Math.sin(angle*5),angle)"
+					}
+				},
+				{
+					"run": "=g.scale.setScalar(size)"
+				},
+				{
+					"run": "=skin(g,kind+color,()=>blade(color,kind),.54)"
+				},
+				{
+					"give": "=g"
+				}
+			]
+		},
+		{
+			"def": "bulb",
+			"takes": ["p", "x", "y", "z", "variation"],
+			"do": [
+				{
+					"def": "texture",
+					"takes": [],
+					"do": [
+						{
+							"let": {
+								"g": "=surface()"
+							}
+						},
+						{
+							"let": {
+								"r": "=jitter(291+variation)"
+							}
+						},
+						{
+							"def": "b",
+							"takes": ["u", "v"],
+							"do": [
+								{
+									"let": {
+										"a": "=6.2831853*u"
+									}
+								},
+								{
+									"let": {
+										"bump": "=.049*Math.sin(8*a+7*v)+.028*Math.cos(18*v+5*a)+.037*Math.sin(19*a)*Math.sin(31*v)"
+									}
+								},
+								{
+									"let": {
+										"w": "=Math.sin(Math.PI*v)**.73*(.027+.007*v)*(1+bump+.036*r())"
+									}
+								},
+								{
+									"let": {
+										"col": "=pigment('#85583b',.66+.47*r()+bump*1.42)"
+									}
+								},
+								{
+									"if": "r()>.978",
+									"do": [
+										{
+											"run": "=col.lerp(pigment('#edc68c'),.69)"
+										}
+									]
+								},
+								{
+									"give": "=[V(w*Math.sin(a)+.008*v*v,.073*v,w*Math.cos(a)),col]"
+								}
+							]
+						},
+						{
+							"run": "=g.grid(69,36,b)"
+						},
+						{
+							"give": "=g.finish()"
+						}
+					]
+				},
+				{
+					"run": "=skin(G(p,x,y,z,0,variation,.14*Math.cos(variation)),'bulbil'+variation,texture)"
+				}
+			]
+		}
+	]
+}

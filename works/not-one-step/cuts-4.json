@@ -1,0 +1,1226 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["Vector3"],
+		"../../film/strata/kit": ["dolly", "edge", "faded", "mix3", "serif", "tag"],
+		"../../film/strata/set": ["airs"],
+		"./crag": ["ASH as ASH_AT", "faceAt", "HERO", "skies", "SLAB", "SLOPE"],
+		"./drawing": ["wanted"],
+		"./figure": ["figure"],
+		"./halves": ["apart"],
+		"./ledge": ["DESK", "onLedge", "shoot"],
+		"./section": ["LAYERS", "SHORE"],
+		"./times": [
+			"AGAIN",
+			"ALIKE",
+			"ASKS",
+			"BOOK",
+			"FALSE_END",
+			"FIGURE",
+			"FILL",
+			"FILLED",
+			"FIRST",
+			"HALT",
+			"HATTED",
+			"HEARD",
+			"ME",
+			"OTHER",
+			"PINCH",
+			"PLAIN",
+			"RIVER",
+			"SECOND",
+			"SOLVED",
+			"THIRD",
+			"TODAY"
+		],
+		"./timing": ["clamp", "during", "ease", "mix", "off", "on", "ramp"],
+		"./today": [
+			"AT_DESK",
+			"bookOut",
+			"draws",
+			"holdsNote",
+			"BOOK_AT",
+			"OVER_NOTE",
+			"reading",
+			"seated",
+			"standing",
+			"wordAt"
+		],
+		"./views": ["BESIDE", "CLOSE", "PLAIN_VIEW", "shifted"]
+	},
+	"gives": [
+		"desk",
+		"maybe",
+		"closedBook",
+		"underline",
+		"page",
+		"river",
+		"muddy",
+		"labels",
+		"fourth"
+	],
+	"do": [
+		{
+			"note": "第4場。今の人が来て、本を開く。本の中に、帽子の人の返事があった。"
+		},
+		{
+			"let": {
+				"desk": {
+					"now": true,
+					"focus": "=DESK",
+					"half": 1.5
+				},
+				"maybe": {
+					"$fn": ["kit", "seen"],
+					"give": {
+						"$": [
+							"tag",
+							"=kit.c",
+							"もしも、今",
+							[120, 130],
+							"=seen",
+							{
+								"size": 54
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "閉じた本を、手帳の横に置く。"
+		},
+		{
+			"def": "closedBook",
+			"takes": ["kit"],
+			"do": [
+				{
+					"let": {
+						"{ closed }": "=kit.at.ledge.things"
+					}
+				},
+				{
+					"set": {
+						"closed.visible": true
+					}
+				},
+				[
+					"closed.position.set",
+					"=SLAB.at[0] + 0.1",
+					"=SLAB.high",
+					"=SLAB.at[1] + 0.32"
+				],
+				{
+					"set": {
+						"closed.rotation.y": "=Math.PI / 2 + 0.16"
+					}
+				}
+			]
+		},
+		{
+			"note": "指でたどった字の下に、うすい色を引く。"
+		},
+		{
+			"def": "underline",
+			"takes": ["kit", "from", "to"],
+			"do": [
+				{
+					"let": {
+						"{ marks }": "=kit.at.ledge"
+					}
+				},
+				{
+					"set": {
+						"marks.root.visible": true
+					}
+				},
+				[
+					"marks.show",
+					"=(i) => i < Math.floor(from) ? 0 : clamp(to - i)",
+					"=wordAt"
+				]
+			]
+		},
+		{
+			"note": "本のページ。人さし指が、`at` 字目をさす。"
+		},
+		{
+			"def": "page",
+			"takes": ["kit", "s", "t", "at", "view", "from"],
+			"do": [
+				["onLedge", "=kit"],
+				["bookOut", "=kit"],
+				[
+					"kit.people.pose",
+					"finder",
+					{
+						"...": "=seated",
+						"...1": "=reading(wordAt(Math.max(0, at)))",
+						"feel": "calm"
+					},
+					"=s",
+					"=t"
+				],
+				["underline", "=kit", "=from", "=at"],
+				[
+					"shoot",
+					"=kit",
+					"=t",
+					"=view",
+					{
+						"...": "=desk",
+						"half": 0.8
+					}
+				]
+			]
+		},
+		{
+			"let": {
+				"wordsView": {
+					"$fn": ["i", "near = 1"],
+					"do": [
+						{
+							"let": {
+								"[x, y, z]": "=wordAt(i)"
+							}
+						},
+						{
+							"give": {
+								"eye": [
+									"=x + 0.13 * near",
+									"=y + 0.31 * near",
+									"=z + 0.035 * near"
+								],
+								"to": ["=x + 0.012", "=y", "=z + 0.022"],
+								"fov": 32
+							}
+						}
+					]
+				},
+				"muddyAir": {
+					"...": "=airs.day",
+					"low": "#dccfae",
+					"high": "#8ba0ae",
+					"below": "#b08d57",
+					"soft": 1.5,
+					"from": [0.5, 0.85, 0.06],
+					"power": 2.7,
+					"fog": 0.003
+				}
+			}
+		},
+		{
+			"note": "川すじの上から照らして、水の色を見せる。"
+		},
+		{
+			"note": "にごった川。右（東）へ流れる。本の字が、水に乗る。"
+		},
+		{
+			"def": "river",
+			"takes": ["kit", "t", "s", "words", "seen"],
+			"do": [
+				{
+					"let": {
+						"{ gorge }": "=kit.at"
+					}
+				},
+				["gorge.air", "=muddyAir", "=t"],
+				["gorge.fall", -1, "=t"],
+				{
+					"let": {
+						"x": "=mix(-10, -4, ramp(s, 0, 12))",
+						"middle": "=gorge.middle(x)"
+					}
+				},
+				["gorge.focus", ["=x", 3, "=middle"], 26],
+				[
+					"kit.lens.shoot",
+					"=kit.c",
+					"=gorge",
+					{
+						"eye": ["=x", 6.6, "=middle + 7.4"],
+						"to": ["=x + 2.2", 1.1, "=middle - 3.4"],
+						"fov": 52
+					},
+					0.1
+				],
+				{
+					"let": {
+						"{ c }": "=kit"
+					}
+				},
+				[
+					"faded",
+					"=c",
+					"=seen",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"set": {
+									"c.textAlign": "center",
+									"c.textBaseline": "middle",
+									"c.fillStyle": "#33271c"
+								}
+							},
+							{
+								"for": "[i, word]",
+								"of": "=[...words].entries()",
+								"do": [
+									{
+										"note": "縦の列のまま、ほどけながら、右へ流れる。"
+									},
+									{
+										"let": {
+											"gone": "=x - 4.6 + i * 1.5 + s * 0.85",
+											"at": [
+												"=gone",
+												"=0.62 + 0.06 * Math.sin(s * 2.2 + i)",
+												"=gorge.middle(gone) + 0.4 + 0.8 * Math.sin(i * 2.4 + s * 0.4)"
+											],
+											"[px, py]": "=kit.lens.spot(at)",
+											"size": "=1.1 * Math.abs(kit.lens.spot([at[0], at[1] + 0.95, at[2]])[1] - py)"
+										}
+									},
+									["c.save"],
+									["c.translate", "=px", "=py"],
+									["c.rotate", "=0.12 * Math.sin(s * 1.4 + i * 1.7)"],
+									["c.scale", 1, 0.78],
+									{
+										"set": {
+											"c.font": "=`700 ${size.toFixed(1)}px \"Kaiti SC\",\"STKaiti\",${serif}`",
+											"c.shadowColor": "rgba(240,224,184,.9)",
+											"c.shadowBlur": "=size * 0.22"
+										}
+									},
+									["c.fillText", "=word", 0, 0],
+									["c.restore"]
+								]
+							}
+						]
+					}
+				],
+				["edge", "=c", 0.36]
+			]
+		},
+		{
+			"note": "海を、泥が一重ねずつ、うめていく。"
+		},
+		{
+			"let": {
+				"muddy": {
+					"$fn": ["t"],
+					"do": [
+						{
+							"let": {
+								"more": "=ramp(t, FILL, FILLED) * (LAYERS - 1)",
+								"k": "=Math.floor(more)"
+							}
+						},
+						{
+							"give": {
+								"...": "=SHORE",
+								"mud": "=ease(t, FIRST, FIRST + 1.2) + k + ease(more - k, 0.1, 0.92)"
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"def": "labels",
+			"takes": ["kit", "spot", "t"],
+			"do": [
+				{
+					"let": {
+						"{ c }": "=kit",
+						"wet": "=1 - ease(t, FILL + 3.4, FILL + 4.6)"
+					}
+				},
+				[
+					"tag",
+					"=c",
+					"山",
+					"=spot(-10.6, 1.6)",
+					1,
+					{
+						"size": 50,
+						"align": "center"
+					}
+				],
+				[
+					"tag",
+					"=c",
+					"海",
+					"=spot(4.6, -1.1)",
+					"=wet",
+					{
+						"size": 50,
+						"align": "center"
+					}
+				],
+				[
+					"tag",
+					"=c",
+					"平らな土地",
+					"=spot(3.2, 1.15)",
+					"=ease(t, FILLED - 1, FILLED)",
+					{
+						"size": 46,
+						"align": "center"
+					}
+				]
+			]
+		},
+		{
+			"let": {
+				"fourth": [
+					{
+						"at": "=TODAY",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "本を読んで、さがす物を二つ描く。"
+								},
+								["onLedge", "=kit"],
+								["closedBook", "=kit"],
+								{
+									"let": {
+										"s": "=t - TODAY"
+									}
+								},
+								[
+									"draws",
+									"=kit",
+									"=wanted",
+									"=ramp(t, TODAY - 0.4, OTHER - 0.5)",
+									"=s + 2",
+									"=t"
+								],
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									"=dolly(AT_DESK, OVER_NOTE, ease(s, 1.1, 2.6))",
+									"=desk"
+								],
+								["maybe", "=kit", "=during(s, 0.3, OTHER - TODAY - 0.2)"]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=OTHER",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "別の崖。貝はある。丸い石が、無い。"
+								},
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"s": "=t - OTHER",
+										"[x, z]": [1.12, 2.15],
+										"yaw": "=-Math.PI / 2",
+										"lift": "=ease(s, 0.1, 0.9)",
+										"look": "=s < 1.5 ? [0.7, 1.3, z] : [-0.2, 1, z - 0.25 + 0.5 * Math.sin((s - 1.5) * 2.2)]"
+									}
+								},
+								[
+									"kit.people.pose",
+									"finder",
+									{
+										"...": "=standing(x, z, look)",
+										"yaw": "=yaw",
+										"from": [0.7, 1.3, "=z"],
+										"reaches": "=holdsNote(kit, wanted, x, z, yaw, lift)"
+									},
+									"=s",
+									"=t"
+								],
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [1.78, 1.84, 3.02],
+												"to": [-0.1, 0.94, 1.86],
+												"fov": 40
+											},
+											{
+												"eye": [1.68, 1.8, 2.94],
+												"to": [-0.1, 0.92, 1.82],
+												"fov": 38
+											},
+											"=ramp(t, OTHER, ALIKE)"
+										]
+									},
+									{
+										"now": true,
+										"round": false,
+										"half": 2.4,
+										"sky": {
+											"...": "=skies.clear",
+											"from": [0.8, 0.5, 0.2]
+										}
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"貝は、ある",
+									[120, 200],
+									"=during(s, 1.5, ALIKE - OTHER, 0.3)",
+									{
+										"size": 50
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"丸い石が、無い",
+									[120, 280],
+									"=during(s, 2.5, ALIKE - OTHER, 0.3)",
+									{
+										"size": 50
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=ALIKE",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "この崖には、貝も、丸い石も、ある。"
+								},
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"u": "=ease(t, ALIKE + 0.3, HALT - 0.5)",
+										"z": "=mix(1.5, 0.09, u)",
+										"y": "=HERO[1] - SLOPE * z"
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									{
+										"eye": ["=HERO[0] + 1.3", "=y + 0.16", "=z + 0.12"],
+										"to": ["=HERO[0]", "=y - 0.03", "=z"],
+										"fov": "=mix(36, 31, u)"
+									},
+									{
+										"now": true,
+										"focus": ["=HERO[0]", "=y", "=z"],
+										"half": 1.5
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=HALT",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "足が、止まる。"
+								},
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"s": "=t - HALT",
+										"[x, z]": [1.18, 0.34],
+										"yaw": "=-Math.PI / 2 - 0.2",
+										"head": {
+											"$": [
+												"kit.people.pose",
+												"finder",
+												{
+													"...": "=standing(x, z, HERO)",
+													"yaw": "=yaw",
+													"from": ["=HERO[0]", 1.1, 0.9],
+													"turn": 0.1,
+													"feel": "surprised",
+													"before": "calm",
+													"react": 0.5,
+													"reaches": "=holdsNote(kit, wanted, x, z, yaw, 0.15)"
+												},
+												"=s",
+												"=t"
+											]
+										}
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [0.16, 1.5, -0.42],
+												"to": ["=head[0]", "=head[1] - 0.12", "=head[2]"],
+												"fov": 40
+											},
+											{
+												"eye": [0.24, 1.52, -0.36],
+												"to": ["=head[0]", "=head[1] - 0.06", "=head[2]"],
+												"fov": 37
+											},
+											"=ease(s, 0, 2)"
+										]
+									},
+									{
+										"now": true,
+										"focus": "=head",
+										"half": 1.6
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=PINCH",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "貝のすぐ上の、うすい灰色の層から、粒をひとつまみ。"
+								},
+								{
+									"let": {
+										"it": "=onLedge(kit)",
+										"s": "=t - PINCH",
+										"{ sack, grit }": "=it.things",
+										"z0": 0.22,
+										"y0": "=HERO[1] + ASH_AT - SLOPE * z0",
+										"from": ["=faceAt(y0, z0) + 0.05", "=y0", "=z0"],
+										"bag": ["=HERO[0] + 0.32", "=HERO[1] - 0.02", 0.3],
+										"mouth": ["=bag[0]", "=bag[1] + 0.19", "=bag[2]"],
+										"rub": "=during(s, 0.4, 1.7, 0.2)",
+										"tip": "=mix3([from[0], from[1] + 0.008 * rub * Math.sin(s * 15), from[2] + 0.02 * rub * Math.sin(s * 9)], mouth, ease(s, 1.9, 2.8))"
+									}
+								},
+								{
+									"set": {
+										"grit.root.visible": true,
+										"sack.visible": true
+									}
+								},
+								["sack.position.set", "=...bag"],
+								{
+									"set": {
+										"sack.rotation.y": 1.2
+									}
+								},
+								[
+									"grit.fall",
+									["=mouth[0]", "=mouth[1] - 0.02", "=mouth[2]"],
+									["=bag[0]", "=bag[1] + 0.085", "=bag[2]"],
+									"=s - 3"
+								],
+								[
+									"kit.people.pose",
+									"finder",
+									{
+										"...": "=standing(0.4, 0.62, tip)",
+										"yaw": "=-Math.PI / 2 - 0.45",
+										"reaches": {
+											"$fn": [],
+											"give": [
+												{
+													"side": "right",
+													"to": "=new Vector3(tip[0] + 0.075, tip[1] - 0.02, tip[2] + 0.05)",
+													"fingers": "=new Vector3(-0.9, mix(0.2, -0.6, ease(s, 1.9, 2.8)), -0.4)",
+													"palm": "=new Vector3(-0.3, -0.6, -0.7)",
+													"curl": 0.55
+												},
+												{
+													"side": "left",
+													"to": "=new Vector3(bag[0] + 0.01, bag[1] - 0.022, bag[2] + 0.02)",
+													"fingers": "=new Vector3(-0.8, 0.1, -0.5)",
+													"palm": "=new Vector3(0, 1, 0)",
+													"curl": 0.42
+												}
+											]
+										}
+									},
+									"=s",
+									"=t"
+								],
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": ["=HERO[0] + 0.98", "=HERO[1] + 0.36", -0.52],
+												"to": ["=HERO[0] + 0.12", "=HERO[1] + 0.15", 0.14],
+												"fov": 38
+											},
+											{
+												"eye": ["=HERO[0] + 1.02", "=HERO[1] + 0.34", -0.44],
+												"to": ["=HERO[0] + 0.2", "=HERO[1] + 0.09", 0.18],
+												"fov": 37
+											},
+											"=ease(s, 1.4, 3.4)"
+										]
+									},
+									{
+										"now": true,
+										"half": 1.5
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"昔の、火山灰",
+									[760, 150],
+									"=during(s, 0.4, 3.4)",
+									{
+										"size": 48
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=BOOK",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "本を開く。"
+								},
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"s": "=t - BOOK",
+										"start": "=on(\"4-3\")"
+									}
+								},
+								{
+									"if": "t < start - 0.9",
+									"do": [
+										["bookOut", "=kit", "=ease(s, 0.2, 1.5)"],
+										[
+											"kit.people.pose",
+											"finder",
+											{
+												"...": "=seated",
+												"...1": "=reading(wordAt(4))"
+											},
+											"=s",
+											"=t"
+										],
+										[
+											"shoot",
+											"=kit",
+											"=t",
+											{
+												"$": [
+													"dolly",
+													{
+														"eye": [1.12, 1.46, 0.32],
+														"to": [2.3, 0.94, -0.74],
+														"fov": 36
+													},
+													{
+														"eye": [
+															"=BOOK_AT[0] + 0.1",
+															"=BOOK_AT[1] + 0.42",
+															"=BOOK_AT[2] + 0.06"
+														],
+														"to": [
+															"=BOOK_AT[0]",
+															"=BOOK_AT[1]",
+															"=BOOK_AT[2] - 0.02"
+														],
+														"fov": 46
+													},
+													"=ease(s, 0.7, 2.4)"
+												]
+											},
+											"=desk"
+										]
+									],
+									"else": [
+										{
+											"let": {
+												"at": "=mix(9.6, 27.4, ramp(t, start, off(\"4-3\")))"
+											}
+										},
+										[
+											"page",
+											"=kit",
+											"=s",
+											"=t",
+											"=at",
+											"=dolly(wordsView(11, 1.5), wordsView(22, 1.1), ease(t, start - 0.9, off(\"4-3\")))",
+											9.6
+										]
+									]
+								},
+								{
+									"let": {
+										"seen": "=during(t, BOOK + 1.7, start + 1.6)"
+									}
+								},
+								[
+									"tag",
+									"=kit.c",
+									"夢渓筆談（むけいひつだん）",
+									[960, 130],
+									"=seen",
+									{
+										"size": 52,
+										"align": "center"
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"およそ950年前の人が書いた本",
+									[960, 204],
+									"=seen",
+									{
+										"size": 42,
+										"align": "center"
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=ME",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								["onLedge", "=kit"],
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									"=dolly(shifted(CLOSE, [0.06, 0, 0]), shifted(CLOSE, [-0.12, -0.02, 0], [0, 0, 0]), ramp(t, ME, HATTED))",
+									{
+										"now": true,
+										"half": 1
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=HATTED",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "字のあいだに、あの日の、黒い帽子の背中。"
+								},
+								{
+									"let": {
+										"s": "=t - HATTED",
+										"seen": "=0.86 * during(t, HATTED + 0.4, SECOND - 0.1, 0.9)",
+										"back": {
+											"$": [
+												"apart",
+												{
+													"$fn": ["c"],
+													"do": [
+														["onLedge", "=kit"],
+														[
+															"kit.people.pose",
+															"shen",
+															{
+																"...": "=standing(1.75, 0.5, [HERO[0], 1.6, -0.5])",
+																"yaw": "=-Math.PI / 2 - 0.2"
+															},
+															"=s",
+															"=t"
+														],
+														[
+															"shoot",
+															"=kit",
+															"=t",
+															{
+																"eye": [3.5, 1.7, 1.5],
+																"to": [0.8, 1.42, 0.1],
+																"fov": 32
+															},
+															{
+																"half": 4,
+																"dark": 0
+															},
+															"=c"
+														],
+														{
+															"let": {
+																"g": "=c.createRadialGradient(960, 520, 260, 960, 540, 820)"
+															}
+														},
+														["g.addColorStop", 0, "rgba(0,0,0,1)"],
+														["g.addColorStop", 1, "rgba(0,0,0,0)"],
+														{
+															"set": {
+																"c.globalCompositeOperation": "destination-in",
+																"c.fillStyle": "=g"
+															}
+														},
+														["c.fillRect", 0, 0, 1920, 1080]
+													]
+												}
+											]
+										}
+									}
+								},
+								["kit.people.clear"],
+								["onLedge", "=kit"],
+								["bookOut", "=kit"],
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									{
+										"eye": [
+											"=BOOK_AT[0] + 0.1",
+											"=BOOK_AT[1] + 0.44",
+											"=BOOK_AT[2]"
+										],
+										"to": ["=BOOK_AT[0]", "=BOOK_AT[1]", "=BOOK_AT[2]"],
+										"fov": "=mix(37, 35, ramp(t, HATTED, SECOND))"
+									},
+									{
+										"...": "=desk",
+										"half": 0.8
+									}
+								],
+								{
+									"let": {
+										"{ c }": "=kit"
+									}
+								},
+								[
+									"faded",
+									"=c",
+									"=seen",
+									{
+										"$fn": [],
+										"do": [
+											{
+												"set": {
+													"c.globalCompositeOperation": "multiply",
+													"c.filter": "sepia(.6) saturate(.7) contrast(1.15) brightness(1.35)"
+												}
+											},
+											["c.drawImage", "=back", 0, 0, 1920, 1080],
+											{
+												"set": {
+													"c.filter": "none"
+												}
+											}
+										]
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"沈括（しんかつ）",
+									[1230, 640],
+									"=during(t, on(\"4-5\") + 0.5, off(\"4-5\") + 0.6)",
+									{
+										"size": 60
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"沈括が見た崖の場所は、今も、分かっていない",
+									[960, 130],
+									"=during(t, off(\"4-5\") + 0.1, SECOND + 1, 0.4)",
+									{
+										"size": 44,
+										"align": "center"
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=SECOND",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"at": "=mix(32.6, 38.6, ramp(t, on(\"4-6\"), off(\"4-6\")))"
+									}
+								},
+								[
+									"page",
+									"=kit",
+									"=t - SECOND",
+									"=t",
+									"=at",
+									"=dolly(wordsView(34, 1.25), wordsView(36, 1), ramp(t, SECOND, HEARD))",
+									32.6
+								],
+								[
+									"tag",
+									"=kit.c",
+									"沈括が見た崖の場所は、今も、分かっていない",
+									[960, 130],
+									"=1 - ease(t, SECOND + 0.6, SECOND + 1)",
+									{
+										"size": 44,
+										"align": "center"
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=HEARD",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "貝の上に、あの波の音。"
+								},
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"u": "=ramp(t, HEARD, THIRD)"
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									"=dolly(shifted(CLOSE, [0.3, 0.1, 0.16]), shifted(CLOSE, [0.02, 0.02, 0.02]), ease(u, 0, 1))",
+									{
+										"now": true,
+										"half": 1.2,
+										"sky": "=skies.after"
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=THIRD",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"at": "=mix(38.6, 46.6, ramp(t, on(\"4-8\"), off(\"4-8\")))"
+									}
+								},
+								[
+									"page",
+									"=kit",
+									"=t - THIRD",
+									"=t",
+									"=at",
+									"=dolly(wordsView(41, 1.2), wordsView(44, 1), ramp(t, THIRD, ASKS))",
+									38.6
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=ASKS",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								["onLedge", "=kit"],
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									"=dolly(BESIDE, shifted(BESIDE, [0.14, 0.04, 0]), ramp(t, ASKS, RIVER))",
+									{
+										"now": true,
+										"half": 5
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=RIVER",
+						"fade": 1.3,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "本の字が、にごった川になる。"
+								},
+								{
+									"let": {
+										"s": "=t - RIVER"
+									}
+								},
+								[
+									"river",
+									"=kit",
+									"=t",
+									"=s",
+									"大河悉是濁流",
+									"=during(t, RIVER, FIGURE - 0.4, 0.9)"
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=FIGURE",
+						"fade": 0.8,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "山のすぐ前まで、海。"
+								},
+								{
+									"let": {
+										"{ spot }": {
+											"$": [
+												"figure",
+												"=kit",
+												"=t",
+												"=muddy(t)",
+												{
+													"seen": 0,
+													"flow": 1
+												}
+											]
+										}
+									}
+								},
+								["labels", "=kit", "=spot", "=t"],
+								[
+									"tag",
+									"=kit.c",
+									"沈括の考えを、図で",
+									[1240, 120],
+									"=during(t, FIGURE + 0.4, FILL - 0.4)",
+									{
+										"size": 46
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=PLAIN",
+						"fade": 1.5,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "図が、そのまま、崖から見た景色に重なる。"
+								},
+								["onLedge", "=kit"],
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									"=dolly(PLAIN_VIEW, shifted(PLAIN_VIEW, [0, 0.1, 0], [0, 0, 0]), ramp(t, PLAIN, SOLVED))",
+									{
+										"now": true,
+										"half": 40,
+										"near": 0.1,
+										"sky": "=skies.after"
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=SOLVED",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								["onLedge", "=kit"],
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									"=dolly(CLOSE, shifted(CLOSE, [0.5, 0.24, 0.3]), ease(t, SOLVED + 0.4, AGAIN))",
+									{
+										"now": true,
+										"half": 1.6,
+										"sky": "=skies.after"
+									}
+								],
+								{
+									"let": {
+										"{ c }": "=kit",
+										"dark": "=ease(t, FALSE_END + 0.2, FALSE_END + 2.3)"
+									}
+								},
+								{
+									"set": {
+										"c.fillStyle": "=`rgba(6,7,10,${dark.toFixed(3)})`"
+									}
+								},
+								["c.fillRect", 0, 0, 1920, 1080],
+								{
+									"note": "「おわり」の、「お」だけが出る。"
+								},
+								[
+									"faded",
+									"=c",
+									"=ease(t, FALSE_END + 2.4, FALSE_END + 2.8)",
+									{
+										"$fn": [],
+										"do": [
+											{
+												"set": {
+													"c.font": "=`700 150px ${serif}`",
+													"c.textAlign": "center",
+													"c.textBaseline": "middle",
+													"c.fillStyle": "#efe6d2"
+												}
+											},
+											["c.fillText", "お", "=960 - 170", 520]
+										]
+									}
+								]
+							],
+							"method": true
+						}
+					}
+				]
+			}
+		}
+	]
+}

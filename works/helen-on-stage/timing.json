@@ -1,0 +1,364 @@
+{
+	"format": "film",
+	"needs": {
+		"./script": ["scenes", "names"],
+		"./takes": ["takes"]
+	},
+	"gives": [
+		"fps",
+		"beats",
+		"chapters",
+		"marks",
+		"freeze",
+		"duration",
+		"at",
+		"speaking",
+		"cue",
+		"caption",
+		"ticks"
+	],
+	"do": [
+		{
+			"let": {
+				"fps": 24,
+				"beats": [],
+				"next": 0,
+				"chapters": {
+					"$": [
+						"scenes.map",
+						{
+							"$fn": ["[name, lines]", "scene"],
+							"do": [
+								{
+									"let": {
+										"begin": "=next"
+									}
+								},
+								{
+									"for": "[view, role, text, gap]",
+									"of": "=lines",
+									"do": [
+										{
+											"let": {
+												"take": "=takes[view]"
+											}
+										},
+										{
+											"if": "Boolean(take) !== Boolean(text)",
+											"do": [
+												{
+													"fail": "=Error(\"収録を確認 \" + view)"
+												}
+											]
+										},
+										{
+											"let": {
+												"start": "=next",
+												"stop": "=start + (take?.seconds ?? 0)"
+											}
+										},
+										{
+											"set": {
+												"next": "=Math.ceil((stop + gap) * fps - 1e-6) / fps"
+											}
+										},
+										[
+											"beats.push",
+											{
+												"view": "=view",
+												"scene": "=scene",
+												"text": "=text",
+												"role": "=role",
+												"start": "=start",
+												"stop": "=stop",
+												"end": "=next",
+												"voice": "=role === \"narrator\" ? undefined : names[role]",
+												"speech": {
+													"$if": "take",
+													"then": {
+														"start": "=start",
+														"take": "=take"
+													},
+													"else": "=undefined"
+												}
+											}
+										]
+									]
+								},
+								{
+									"give": {
+										"scene": "=scene",
+										"name": "=name",
+										"start": "=begin",
+										"end": "=next"
+									}
+								}
+							]
+						}
+					]
+				},
+				"marks": "=Object.fromEntries(beats.map((b) => [b.view, b]))",
+				"freeze": "=next",
+				"duration": "=freeze + 10"
+			}
+		},
+		{
+			"set": {
+				"chapters.at(-1).end": "=duration"
+			}
+		},
+		{
+			"def": "at",
+			"takes": ["t"],
+			"do": [
+				{
+					"let": {
+						"b": "=beats.find((o) => t < o.end) ?? beats.at(-1)"
+					}
+				},
+				{
+					"give": {
+						"...": "=b",
+						"t": "=t",
+						"local": "=t - b.start",
+						"p": "=(t - b.start) / (b.end - b.start)"
+					}
+				}
+			]
+		},
+		{
+			"def": "speaking",
+			"takes": ["b"],
+			"do": [
+				{
+					"if": "!b.speech || b.t >= b.stop",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"let": {
+						"last": 0
+					}
+				},
+				{
+					"for": "[from, to]",
+					"of": "=b.speech.take.rests",
+					"do": [
+						{
+							"if": "b.local < from",
+							"do": [
+								{
+									"give": {
+										"since": "=b.local - last",
+										"long": "=from - last"
+									}
+								}
+							]
+						},
+						{
+							"if": "b.local < to",
+							"do": [
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"set": {
+								"last": "=to"
+							}
+						}
+					]
+				},
+				{
+					"give": {
+						"since": "=b.local - last",
+						"long": "=b.speech.take.seconds - last"
+					}
+				}
+			]
+		},
+		{
+			"note": "Only show the phrase being spoken. Long clauses and every answer in the exercise"
+		},
+		{
+			"note": "are separate captions. Find their starts in the pauses measured in the final takes."
+		},
+		{
+			"let": {
+				"splits": {
+					"list": ["この問い"],
+					"taste": ["手には"],
+					"spring": ["アン・", "手に触れて"],
+					"choose": ["水の", "それとも"],
+					"confused": ["ヘレンも"],
+					"water": ["先生は", "初めは", "それから"],
+					"meaning": ["私の手を"],
+					"awakening": ["光と希望と喜びを"],
+					"naming": ["一つひとつの名前が"],
+					"liveThings": ["生命に震えている"],
+					"ask": ["それから"],
+					"tap": ["これは"],
+					"teacher": ["私は、"],
+					"abstract": ["では、"],
+					"pattern": ["次も", "ところが"],
+					"think": ["どう直そう", "考えこん", "はっきり"],
+					"mind": ["そう分か"],
+					"choice": ["先生を"],
+					"letter": ["抗議の手紙"],
+					"glare": ["とうとう"],
+					"wages": ["収入が"],
+					"living": ["私への"],
+					"fear": ["先生には"],
+					"prepare": ["問答集には"],
+					"book": ["ヘレンが"],
+					"chase": ["つかまえようと", "トラでした"],
+					"yourTurn": ["どう答えますか"],
+					"secret": ["お母さんに"],
+					"bridge": ["それから"],
+					"mother": ["お母さんに", "アイスクリーム"],
+					"flavour": ["私たちは"],
+					"source": ["ヘレンが"],
+					"backstage": ["楽屋には", "彼女のために"],
+					"radio": ["ラジオで"],
+					"empty": ["私のことば"],
+					"breath": ["顔に、"],
+					"heart": ["きっと指先に"]
+				}
+			}
+		},
+		{
+			"note": "Rest indices in the recordings. A comma can produce a longer silence than"
+		},
+		{
+			"note": "a full stop, so a character count alone can disclose a later answer."
+		},
+		{
+			"let": {
+				"starts": {
+					"list": [1],
+					"taste": [1],
+					"spring": [2, 3],
+					"choose": [2, 3],
+					"confused": [1],
+					"water": [0, 3, 5],
+					"meaning": [1],
+					"ask": [0],
+					"tap": [1],
+					"teacher": [2],
+					"abstract": [0],
+					"pattern": [1, 3],
+					"think": [0, 1, 3],
+					"mind": [1],
+					"choice": [1],
+					"glare": [2],
+					"wages": [2],
+					"secret": [1],
+					"bridge": [1],
+					"mother": [1, 2],
+					"flavour": [1],
+					"source": [2],
+					"backstage": [2, 4],
+					"radio": [0]
+				}
+			}
+		},
+		{
+			"def": "phrasesOf",
+			"takes": ["b"],
+			"do": [
+				{
+					"let": {
+						"{ text, start, speech }": "=b",
+						"indices": [
+							0,
+							"=...(splits[b.view] ?? []).map((w) => text.indexOf(w))"
+						],
+						"last": -1
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"indices.map",
+							{
+								"$fn": ["n", "i"],
+								"do": [
+									{
+										"if": "n < 0 || i > 0 && n <= indices[i - 1]",
+										"do": [
+											{
+												"fail": "=Error(\"字幕の区切り \" + b.view)"
+											}
+										]
+									},
+									{
+										"let": {
+											"ideal": "=text.length ? (b.stop - start) * n / text.length : 0",
+											"rest": "=starts[b.view]?.[i - 1]",
+											"nearest": "=rest !== undefined ? speech?.take.rests[rest] : speech?.take.rests.filter(([, e]) => e > last + 0.3).sort((a, c) => Math.abs(a[1] - ideal) - Math.abs(c[1] - ideal))[0]",
+											"local": "=!i ? 0 : nearest && (rest !== undefined || Math.abs(nearest[1] - ideal) < 0.94) ? nearest[1] : Math.max(last + 0.3, ideal)"
+										}
+									},
+									{
+										"set": {
+											"last": "=local"
+										}
+									},
+									{
+										"give": {
+											"time": "=start + local",
+											"text": "=text.slice(n, indices[i + 1])"
+										}
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"phrases": "=new Map(beats.map((b) => [b.view, phrasesOf(b)]))",
+				"cue": "=(key, index = 0) => phrases.get(key)[index].time"
+			}
+		},
+		{
+			"def": "caption",
+			"takes": ["b"],
+			"do": [
+				{
+					"if": "b.t >= b.stop",
+					"do": [
+						{
+							"give": ""
+						}
+					]
+				},
+				{
+					"give": "=phrases.get(b.view).findLast((p) => p.time <= b.t)?.text ?? \"\""
+				}
+			]
+		},
+		{
+			"note": "Onsets of each pair of large beads and each run of small ones, shared by picture and sound."
+		},
+		{
+			"let": {
+				"ticks": {
+					"$then": [
+						[
+							0.06, 0.41, 1.6, 1.93, 2.27, 3.78, 4.03, 4.75, 5.04, 5.35, 6.48,
+							6.76, 7.41, 7.72, 8.16
+						],
+						[".map", "=(t) => marks.pattern.start + t"]
+					]
+				}
+			}
+		}
+	]
+}

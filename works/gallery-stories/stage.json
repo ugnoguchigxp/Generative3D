@@ -1,0 +1,213 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/caption": ["drawCaption", "drawDialogue"],
+		"../../film/gallery/hall": ["finishes"],
+		"../../film/gallery/title": ["titleWall"],
+		"../../film/poster": ["poster"],
+		"../../film/workshop": ["workshop"],
+		"./cast.json": ["default as cast"],
+		"./details": ["details"],
+		"./display": ["display", "installation"],
+		"./edit": ["sourceTime"],
+		"./images": ["images"],
+		"./labels": ["notes"],
+		"./script": ["announced", "credit"],
+		"./timing": ["captionAt", "ease", "exhibit"]
+	},
+	"gives": ["create"],
+	"do": [
+		{
+			"async": "create",
+			"takes": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"photos": {
+							"$await": {
+								"$": [
+									"Promise.all",
+									{
+										"$": [
+											"[...images, ...details.map((d) => d.url)].map",
+											{
+												"$async": ["url"],
+												"do": [
+													{
+														"let": {
+															"photo": "=new Image()"
+														}
+													},
+													{
+														"set": {
+															"photo.src": "=url.href"
+														}
+													},
+													["await photo.decode"],
+													{
+														"give": "=photo"
+													}
+												]
+											}
+										]
+									}
+								]
+							}
+						},
+						"cover": {
+							"$await": {
+								"$": [
+									"poster",
+									"=renderer",
+									{
+										"...": "=announced",
+										"who": "=cast.curator",
+										"feels": "calm"
+									}
+								]
+							}
+						},
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=width",
+						"canvas.height": "=height"
+					}
+				},
+				{
+					"let": {
+						"c": "=canvas.getContext(\"2d\")",
+						"camera": "=new T.PerspectiveCamera(34, 16 / 9, 0.008, 80)",
+						"k": "=workshop()",
+						"f": "=finishes()",
+						"sets": "=new Map()",
+						"title": "=titleWall(k, f, photos, camera, 1, [[10, 0.5, 0.226, 0.266], [14, 0.229, 0.121, 0.242], [13, 0.46, 0.335, 0.618]])"
+					}
+				},
+				["sets.set", "title", "=title"],
+				{
+					"let": {
+						"visible": "=undefined"
+					}
+				},
+				{
+					"give": {
+						"canvas": "=canvas",
+						"draw": {
+							"$fn": ["{ time: playTime }"],
+							"do": [
+								{
+									"let": { "time": "=sourceTime(playTime)" }
+								},
+								[
+									"c.setTransform",
+									"=width / 1920",
+									0,
+									0,
+									"=height / 1080",
+									0,
+									0
+								],
+								{
+									"let": {
+										"n": "=exhibit(time)",
+										"key": "=time < 5 ? \"title\" : installation(time, n)",
+										"room": "=sets.get(key)"
+									}
+								},
+								{
+									"if": "!room",
+									"do": [
+										{
+											"set": {
+												"room": "=display(k, f, photos, camera, n, time)"
+											}
+										},
+										["sets.set", "=key", "=room"]
+									]
+								},
+								{
+									"note": "Only the current exhibit needs full-resolution GPU textures."
+								},
+								{
+									"if": "room !== visible",
+									"do": [
+										["visible?.leave"],
+										{
+											"set": {
+												"visible": "=room"
+											}
+										}
+									]
+								},
+								{
+									"let": {
+										"space": "=room.aim(time)"
+									}
+								},
+								["renderer.render", "=room.scene", "=camera"],
+								["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080],
+								{
+									"if": "room === title",
+									"do": [["cover.over", "=c", "=time", "=time / 5"]],
+									"else": [["notes", "=c", "=n", "=time", "=space"]]
+								},
+								{
+									"let": {
+										"line": "=playTime < 9 ? undefined : captionAt(time)"
+									}
+								},
+								{
+									"if": "line",
+									"do": [["drawDialogue", "=c", "=line"]]
+								},
+								{
+									"if": "time >= 923",
+									"do": [
+										["c.save"],
+										{
+											"set": {
+												"c.fillStyle": "=\"rgba(10,9,10,\" + 0.77 * ease(time, 923, 923.8) + \")\""
+											}
+										},
+										["c.fillRect", 0, 0, 1920, 1080],
+										{
+											"set": {
+												"c.globalAlpha": "=ease(time, 923, 924)"
+											}
+										},
+										[
+											"drawCaption",
+											"=c",
+											"=credit",
+											{
+												"centerY": 540
+											}
+										],
+										{
+											"set": {
+												"c.globalAlpha": "=ease(time, 928, 929.95)",
+												"c.fillStyle": "black"
+											}
+										},
+										["c.fillRect", 0, 0, 1920, 1080],
+										["c.restore"]
+									]
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["cover.dispose"], ["k.dispose"], ["sets.clear"]],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

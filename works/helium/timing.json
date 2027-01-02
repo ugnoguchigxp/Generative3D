@@ -1,0 +1,217 @@
+{
+	"format": "film",
+	"needs": {
+		"./script": ["scenes"],
+		"./takes": ["takes"]
+	},
+	"gives": [
+		"fps",
+		"beats",
+		"total",
+		"chapters",
+		"line",
+		"moment",
+		"at",
+		"ease",
+		"marks"
+	],
+	"do": [
+		{
+			"let": {
+				"fps": 24
+			}
+		},
+		{
+			"def": "sequence",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"result": [],
+						"start": 0
+					}
+				},
+				{
+					"for": "[i, scene]",
+					"of": "=scenes.entries()",
+					"do": [
+						{
+							"for": "[view, text, pause, who]",
+							"of": "=scene.lines",
+							"do": [
+								{
+									"let": {
+										"take": "=text ? takes[view] : undefined",
+										"lead": "=view === \"three\" || view === \"eclipse\" ? 0 : view === \"headline\" ? 7 : 3",
+										"last": "=view === scene.lines.at(-1)[0]",
+										"hold": "=Math.round(pause * fps)",
+										"rest": "=Math.max(hold, last ? fps : view === \"close\" ? 18 : 7)",
+										"end": "=start + (take ? lead + Math.ceil(take.seconds * fps) + rest : hold)"
+									}
+								},
+								{
+									"note": "出典の前の余白を最大2コマ延ばし、全尺を1/8秒の整数倍にする。"
+								},
+								{
+									"if": "view === \"close\"",
+									"do": [
+										{
+											"set": {
+												"end": "=Math.ceil(end / 3) * 3"
+											}
+										}
+									]
+								},
+								{
+									"note": "問いの声の終端をコマ境界に置く。本数を考える3秒＋答えを見る2秒。"
+								},
+								{
+									"let": {
+										"speech": {
+											"$&&": [
+												"=take",
+												{
+													"start": "=view === \"bet\" ? (end - rest) / fps - take.seconds : (start + lead) / fps",
+													"take": "=take"
+												}
+											]
+										}
+									}
+								},
+								[
+									"result.push",
+									{
+										"view": "=view",
+										"text": "=text",
+										"who": "=who",
+										"scene": "=i",
+										"start": "=start",
+										"end": "=end",
+										"pause": "=pause",
+										"...": {
+											"$&&": [
+												"=speech",
+												{
+													"speech": "=speech"
+												}
+											]
+										}
+									}
+								],
+								{
+									"set": {
+										"start": "=end"
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=result"
+				}
+			]
+		},
+		{
+			"let": {
+				"beats": "=sequence()",
+				"total": "=beats.at(-1).end",
+				"chapters": {
+					"$": [
+						"scenes.map",
+						{
+							"$fn": ["{ name }", "i"],
+							"do": [
+								{
+									"let": {
+										"frame": "=beats.find((b) => b.scene === i).start",
+										"next": "=beats.find((b) => b.scene === i + 1)?.start ?? total"
+									}
+								},
+								{
+									"give": {
+										"name": "=name",
+										"frame": "=frame",
+										"start": "=frame / fps",
+										"end": "=next / fps"
+									}
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"def": "line",
+			"takes": ["view"],
+			"do": [
+				{
+					"give": "=beats.find((b) => b.view === view)"
+				}
+			]
+		},
+		{
+			"note": "語りが始まる前を含むカット内の秒数。声のないカットは指定した秒数そのまま。"
+		},
+		{
+			"def": "moment",
+			"takes": ["view", "fraction = 0"],
+			"do": [
+				{
+					"let": {
+						"b": "=line(view)"
+					}
+				},
+				{
+					"give": "=(b.start + (b.end - b.start) * fraction) / fps"
+				}
+			]
+		},
+		{
+			"let": {
+				"at": "=(frame) => beats.find((b) => frame < b.end) ?? beats.at(-1)"
+			}
+		},
+		{
+			"def": "ease",
+			"takes": ["n"],
+			"do": [
+				{
+					"let": {
+						"v": "=Math.min(1, Math.max(0, n))"
+					}
+				},
+				{
+					"give": "=v * v * (3 - 2 * v)"
+				}
+			]
+		},
+		{
+			"note": "絵と効果音が共有する、カットの頭を0、末尾を1とした合図。"
+		},
+		{
+			"let": {
+				"marks": {
+					"eclipse": 0.82,
+					"yellow": 0.69,
+					"light": 0.74,
+					"gas": 0.77,
+					"again": 0.39,
+					"focus": 0.54,
+					"argon": 0.293,
+					"match": 0.5,
+					"withdraw": 0.934,
+					"third": 0,
+					"firstBlue": 0.2,
+					"secondBlue": 0.51,
+					"flap": 0.16,
+					"letter": 0.49,
+					"pass": 0.76,
+					"firstTube": 0.095,
+					"secondTube": 0.265
+				}
+			}
+		}
+	]
+}

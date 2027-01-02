@@ -1,0 +1,376 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["PerspectiveCamera", "Vector3"],
+		"../../../film/comic": ["comicTrack", "motionTrail", "projected"]
+	},
+	"gives": ["takes"],
+	"do": [
+		{
+			"note": "同じ球が弧を描いて止まり、動き出して柱の向こうへ入る。画面端と、位置を飛ばしたカットの前後も比較する。"
+		},
+		{
+			"let": {
+				"xAt": "=f => f < 8 ? -1.45 : f < 36 ? -1.45 + (f - 8) * (1.652 / 27) : f < 50 ? 0.202 : f < 94 ? 0.202 + (f - 50) * 0.061 : -1.2 + (f - 94) * 0.055",
+				"world": "=f => new Vector3(xAt(f), -0.06 + (f < 36 ? 0.34 * Math.sin(Math.PI * Math.max(0, f - 8) / 27) : 0.12 * Math.sin(Math.max(0, f - 50) / 10)), f < 36 ? 0.28 * Math.sin(Math.PI * Math.max(0, f - 8) / 27) : 0)",
+				"read": "=f => f < 0 ? null : ({ at: world(f), cut: f < 94 ? \"first\" : \"second\", hidden: f >= 68 && f <= 74, stopped: f >= 36 && f < 50 ? 36 : undefined, restart: f === 49, jump: f === 94 })",
+				"caption": "=f => f < 8 ? \"球はまだ静止中\" : f < 36 ? \"弧を描いて進む\" : f < 50 ? \"停止\" : f < 68 ? \"再始動\" : f <= 74 ? \"柱の向こう\" : f < 94 ? \"右の画面端へ\" : \"カットを切り替えた後\""
+			}
+		},
+		{
+			"def": "example",
+			"takes": ["view", "strength", "linger"],
+			"do": [
+				{
+					"give": {
+						"fps": 24,
+						"duration": 5,
+						"size": [1920, 1080],
+						"seed": 73,
+						"create": {
+							"$fn": ["{ width, height, seed }"],
+							"do": [
+								{
+									"let": {
+										"canvas": "=document.createElement(\"canvas\")",
+										"c": "=canvas.getContext(\"2d\")",
+										"report": {}
+									}
+								},
+								{
+									"set": {
+										"canvas.width": "=width",
+										"canvas.height": "=height"
+									}
+								},
+								{
+									"let": {
+										"camera": "=new PerspectiveCamera(35, 16 / 9, 0.1, 40)",
+										"effects": {
+											"$": [
+												"comicTrack",
+												{
+													"version": 1,
+													"seed": "=seed",
+													"cues": "=strength === 0 ? [] : cuesOf(strength)",
+													"style": {
+														"paint": {
+															"ink": "#f8d989",
+															"rim": "#143246"
+														}
+													}
+												}
+											]
+										}
+									}
+								},
+								{
+									"give": {
+										"canvas": "=canvas",
+										"draw": {
+											"$fn": ["{ frame: f }"],
+											"do": [
+												{
+													"let": {
+														"worldPoint": "=world(f)",
+														"part": "=read(f)",
+														"follow": "=view === \"fixed\" ? 0 : worldPoint.x",
+														"yaw": "=view === \"orbit\" ? 0.69 * Math.sin(f / 31) : 0"
+													}
+												},
+												[
+													"camera.position.set",
+													"=follow + 4.5 * Math.sin(yaw)",
+													"=view === \"orbit\" ? 0.72 : 0.33",
+													"=4.5 * Math.cos(yaw)"
+												],
+												["camera.lookAt", "=follow", 0, 0],
+												["camera.updateMatrixWorld"],
+												{
+													"let": {
+														"ball": "=projected(camera, worldPoint)",
+														"gate": "=projected(camera, new Vector3(xAt(71), 0, 0.05))",
+														"ballNear": "=projected(camera, worldPoint.clone().add(new Vector3(0, 0.18, 0)))",
+														"r": "=ball && ballNear ? Math.abs(ballNear[1] - ball[1]) * 1000 : 55",
+														"inFrame": "=Boolean(ball && !part.hidden)",
+														"path": "=inFrame ? motionTrail(camera, f, read, {samples: 12, linger}) : null",
+														"fx": "=ball ? 800 + ball[0] * 1000 : 0",
+														"fy": "=ball ? 450 - ball[1] * 1000 : 0"
+													}
+												},
+												[
+													"c.setTransform",
+													"=width/1600",
+													0,
+													0,
+													"=height/900",
+													0,
+													0
+												],
+												{
+													"set": {
+														"c.fillStyle": "#12263a"
+													}
+												},
+												["c.fillRect", 0, 0, 1600, 900],
+												{
+													"set": {
+														"c.fillStyle": "#1e3a4e"
+													}
+												},
+												["c.fillRect", 0, 586, 1600, 207],
+												{
+													"set": {
+														"c.fillStyle": "#35556a"
+													}
+												},
+												["c.fillRect", 0, 586, 1600, 3],
+												{
+													"for": "n",
+													"of": "=Array.from({length: 24}, (_, i) => i - 8)",
+													"do": [
+														{
+															"let": {
+																"tick": "=projected(camera, new Vector3(n / 3, -0.44, 0))"
+															}
+														},
+														{
+															"if": "=tick !== null",
+															"do": [
+																[
+																	"c.fillRect",
+																	"=800 + tick[0] * 1000",
+																	619,
+																	2,
+																	"=n % 3 === 0 ? 31 : 13"
+																]
+															]
+														}
+													]
+												},
+												{
+													"if": "=inFrame",
+													"do": [
+														{
+															"let": {
+																"light": "=c.createRadialGradient(fx-r*0.34, fy-r*0.35, r*0.06, fx, fy, r)"
+															}
+														},
+														["light.addColorStop", 0, "#fff0ae"],
+														["light.addColorStop", 0.5, "#edb756"],
+														["light.addColorStop", 1, "#ab622f"],
+														{
+															"set": {
+																"c.fillStyle": "=light"
+															}
+														},
+														["c.beginPath"],
+														["c.arc", "=fx", "=fy", "=r", 0, "=2*Math.PI"],
+														["c.fill"]
+													]
+												},
+												{
+													"if": "=gate !== null",
+													"do": [
+														{
+															"let": {
+																"gx": "=800 + gate[0] * 1000"
+															}
+														},
+														{
+															"set": {
+																"c.fillStyle": "#446477"
+															}
+														},
+														["c.fillRect", "=gx - 77", 230, 154, 407],
+														{
+															"set": {
+																"c.fillStyle": "#597d8e"
+															}
+														},
+														["c.fillRect", "=gx - 77", 230, 12, 407],
+														{
+															"set": {
+																"c.fillStyle": "#294858"
+															}
+														},
+														["c.fillRect", "=gx + 62", 230, 15, 407],
+														{
+															"set": {
+																"c.fillStyle": "#92aebe",
+																"c.font": "28px sans-serif",
+																"c.textAlign": "center"
+															}
+														},
+														["c.fillText", "遮蔽板", "=gx", 601]
+													]
+												},
+												{
+													"set": {
+														"c.fillStyle": "#0b1b29"
+													}
+												},
+												["c.fillRect", 0, 780, 1600, 120],
+												{
+													"set": {
+														"c.fillStyle": "#e9e4d0",
+														"c.font": "36px sans-serif",
+														"c.textAlign": "center"
+													}
+												},
+												["c.fillText", "=caption(f)", 800, 848],
+												{
+													"set": {
+														"c.fillStyle": "#a8c5cf",
+														"c.font": "28px sans-serif",
+														"c.textAlign": "left"
+													}
+												},
+												[
+													"c.fillText",
+													"=({fixed:\"固定\",follow:\"追従\",orbit:\"回り込み\"})[view]",
+													57,
+													72
+												],
+												{
+													"set": {
+														"c.textAlign": "right"
+													}
+												},
+												[
+													"c.fillText",
+													"=String(f).padStart(3,\"0\")",
+													1543,
+													72
+												],
+												{
+													"let": {
+														"reserved": "=[{id:\"caption\",kind:\"rect\",at:[0,-0.39],wide:1.6,high:0.12}, {id:\"view\",kind:\"rect\",at:[-0.67,0.385],wide:0.2,high:0.065}, {id:\"frame\",kind:\"rect\",at:[0.72,0.385],wide:0.1,high:0.065}, ...(inFrame ? [{id:\"ball-body\",kind:\"ellipse\",at:ball,radii:[r/1000,r/1000]}] : []), ...(gate ? [{id:\"gate\",kind:\"rect\",at:[gate[0],0.0165],wide:0.154,high:0.407}] : [])]",
+														"picture": {
+															"$": [
+																"effects.draw",
+																"=c",
+																"=f",
+																{
+																	"ball": "=inFrame ? {at:ball,trail:path} : null",
+																	"field": {
+																		"at": [-0.14, 0.19]
+																	}
+																},
+																"=reserved"
+															]
+														}
+													}
+												},
+												{
+													"set": {
+														"report": {
+															"visible": "=picture.visible",
+															"trail": "=picture.paths.filter(line => line.id === \"ball\").length",
+															"opacity": "=path?.opacity ?? 0",
+															"visibleBall": "=inFrame",
+															"issues": "=picture.issues"
+														}
+													}
+												}
+											],
+											"method": true
+										},
+										"inspect": "=() => report",
+										"dispose": {
+											"$fn": [],
+											"do": [
+												{
+													"set": {
+														"canvas.width": 0
+													}
+												}
+											],
+											"method": true
+										}
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"def": "cuesOf",
+			"takes": ["strength"],
+			"do": [
+				{
+					"give": [
+						{
+							"id": "ball",
+							"recipe": "trail",
+							"target": "ball",
+							"from": 8,
+							"until": 120,
+							"clearance": 0.064,
+							"band": 0.054,
+							"set": {
+								"groups": 1,
+								"perGroup": "=strength === 1 ? 1 : 3",
+								"width": "=strength === 1 ? 0.007 : 0.008",
+								"rim": 0.001,
+								"taper": [0, 1]
+							}
+						},
+						{
+							"id": "drift",
+							"recipe": "speed",
+							"target": "field",
+							"from": 14,
+							"until": 35,
+							"size": 0.55,
+							"band": 0.49,
+							"enter": 6,
+							"leave": 7,
+							"set": {
+								"groups": 7,
+								"perGroup": 2,
+								"width": "=strength === 1 ? 0.0026 : 0.0045",
+								"opacity": "=strength === 1 ? 0.24 : 0.44",
+								"vary": 0.54,
+								"aim": 0.29
+							}
+						},
+						{
+							"id": "shiver",
+							"recipe": "shiver",
+							"target": "ball",
+							"from": 36,
+							"until": 45,
+							"radii": [0.092, 0.087],
+							"set": {
+								"aim": 1.57,
+								"span": 2.72,
+								"width": 0.006,
+								"opacity": 0.85
+							},
+							"amplitude": 0.25
+						}
+					]
+				}
+			]
+		},
+		{
+			"let": {
+				"takes": {
+					"off": "=example(\"fixed\",0,0)",
+					"soft": "=example(\"fixed\",1,0)",
+					"strong": "=example(\"fixed\",2,0)",
+					"followOff": "=example(\"follow\",0,0)",
+					"orbitOff": "=example(\"orbit\",0,0)",
+					"follow": "=example(\"follow\",1,0)",
+					"orbit": "=example(\"orbit\",1,0)",
+					"linger": "=example(\"fixed\",1,3)"
+				}
+			}
+		}
+	],
+	"film": "=takes.soft"
+}

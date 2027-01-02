@@ -1,0 +1,365 @@
+{
+	"format": "film",
+	"needs": {
+		"./kit": ["G", "V", "jitter", "Q"],
+		"./surface": ["surface", "pigment", "skin"],
+		"./foliage": ["leaf"]
+	},
+	"gives": ["bush"],
+	"do": [
+		{
+			"note": " 互い違いに重なる芽鱗。芽も果序も同じ幹の先端につく。"
+		},
+		{
+			"def": "tip",
+			"takes": ["p"],
+			"do": [
+				{
+					"def": "scales",
+					"takes": [],
+					"do": [
+						{
+							"let": {
+								"g": "=surface()"
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=18",
+							"do": [
+								{
+									"let": {
+										"a": "=i*2.4"
+									}
+								},
+								{
+									"let": {
+										"l": "=i/18"
+									}
+								},
+								{
+									"let": {
+										"height": "=.198-.116*l"
+									}
+								},
+								{
+									"def": "open",
+									"takes": ["u", "v"],
+									"do": [
+										{
+											"let": {
+												"t": "=a+(u-.5)*2.52*(1-v**2)"
+											}
+										},
+										{
+											"let": {
+												"w": "=(.009+.029*l)+.012*Math.sin(v*3.7)+(.077*l*l-.004)*v**2"
+											}
+										},
+										{
+											"let": {
+												"c": "=pigment(i<8?'#90a74a':i<12?'#819244':'#975032',.59+.53*v+.12*Math.cos(29*u))"
+											}
+										},
+										{
+											"run": "=c.lerp(pigment('#dbca80'),.6*Math.abs(u*2-1)**7)"
+										},
+										{
+											"give": "=[V(w*Math.sin(t),.296-.1*l+height*v,w*Math.cos(t)),c]"
+										}
+									]
+								},
+								{
+									"run": "=g.grid(23,22,open)"
+								}
+							]
+						},
+						{
+							"give": "=g.finish()"
+						}
+					]
+				},
+				{
+					"run": "=skin(p,'tara',scales)"
+				},
+				{
+					"for": "j",
+					"of": "=[-1,1]",
+					"do": [
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=3",
+							"do": [
+								{
+									"run": "=leaf(p,j*.013,.36+i*.019,.016,-j*(1.06-i*.28),.126-i*.019,i===0?'#748632':'#a0b54b')"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "fruit",
+			"takes": ["p"],
+			"do": [
+				{
+					"let": {
+						"r": "=jitter(28)"
+					}
+				},
+				{
+					"def": "berries",
+					"takes": [],
+					"do": [
+						{
+							"let": {
+								"g": "=surface()"
+							}
+						},
+						{
+							"for": "n",
+							"from": 0,
+							"below": "=15",
+							"do": [
+								{
+									"let": {
+										"a": "=n*2.4"
+									}
+								},
+								{
+									"let": {
+										"x": "=Math.cos(a)*(.18+.174*r())"
+									}
+								},
+								{
+									"let": {
+										"y": "=.335+.185*r()"
+									}
+								},
+								{
+									"let": {
+										"z": "=Math.sin(a)*.165"
+									}
+								},
+								{
+									"let": {
+										"stem": "=V(x,y,z)"
+									}
+								},
+								{
+									"run": "=g.fibre(V(0,.248,0),stem,.007,pigment('#875e36'),pigment('#bc6941'))"
+								},
+								{
+									"for": "j",
+									"from": 0,
+									"below": "=19",
+									"do": [
+										{
+											"let": {
+												"b": "=j*2.4"
+											}
+										},
+										{
+											"let": {
+												"t": "=1-2*(j+.5)/19"
+											}
+										},
+										{
+											"let": {
+												"size": "=.012+.007*r()"
+											}
+										},
+										{
+											"let": {
+												"h": "=Math.sqrt(1-t*t)*(.048+r()*.036)"
+											}
+										},
+										{
+											"let": {
+												"centre": "=stem.clone().add(V(h*Math.sin(b),t*.064,h*Math.cos(b)))"
+											}
+										},
+										{
+											"run": "=g.fibre(stem,centre,.0025,pigment('#a44837'),pigment('#cb7944'))"
+										},
+										{
+											"let": {
+												"c": "=pigment(j%7?'#211e30':'#413141',.71+.6*r())"
+											}
+										},
+										{
+											"def": "grape",
+											"takes": ["u", "v"],
+											"do": [
+												{
+													"let": {
+														"w": "=Math.sin(Math.PI*v)*size"
+													}
+												},
+												{
+													"give": "=[centre.clone().add(V(w*Math.sin(6.283*u),size*.96*Math.cos(v*Math.PI),w*Math.cos(6.283*u))),c]"
+												}
+											]
+										},
+										{
+											"run": "=g.grid(14,10,grape)"
+										}
+									]
+								}
+							]
+						},
+						{
+							"give": "=g.finish()"
+						}
+					]
+				},
+				{
+					"run": "=skin(p,'berries',berries,.27)"
+				},
+				{
+					"for": "k",
+					"of": "=[-1,1]",
+					"do": [
+						{
+							"for": "n",
+							"from": 0,
+							"below": "=5",
+							"do": [
+								{
+									"let": {
+										"a": "=k*(.036+.065*n)"
+									}
+								},
+								{
+									"let": {
+										"y": "=.156+n*.014"
+									}
+								},
+								{
+									"let": {
+										"z": "=-.046+n*.009"
+									}
+								},
+								{
+									"run": "=Q(p,[[.01,.11,0],[a*.5,y-.026,z],[a,y,z]],.003,'#885f33')"
+								},
+								{
+									"run": "=leaf(p,a,y,z,-k*(1.06+.236*n),.189,n%2?'#ac632e':'#989430')"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "bush",
+			"takes": ["p", "bud=false"],
+			"do": [
+				{
+					"let": {
+						"g": "=G(p)"
+					}
+				},
+				{
+					"def": "branch",
+					"takes": [],
+					"do": [
+						{
+							"let": {
+								"s": "=surface()"
+							}
+						},
+						{
+							"let": {
+								"r": "=jitter(474)"
+							}
+						},
+						{
+							"def": "bark",
+							"takes": ["u", "v"],
+							"do": [
+								{
+									"let": {
+										"a": "=u*6.2831853"
+									}
+								},
+								{
+									"let": {
+										"w": "=.043+.013*v+.008*Math.sin(v*27)+.002*Math.cos(a*14)+.003*r()"
+									}
+								},
+								{
+									"let": {
+										"c": "=pigment('#6a4b30',.55+.47*r()+.22*Math.sin(a*8+.6*Math.sin(7*v))+.45*v)"
+									}
+								},
+								{
+									"give": "=[V(-.13*(1-v)**1.37+w*Math.sin(a),-.544+.805*v,w*Math.cos(a)),c]"
+								}
+							]
+						},
+						{
+							"run": "=s.grid(89,141,bark)"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=67",
+							"do": [
+								{
+									"let": {
+										"a": "=r()"
+									}
+								},
+								{
+									"let": {
+										"v": "=r()*.94"
+									}
+								},
+								{
+									"let": {
+										"pt": "=bark(a,v)[0]"
+									}
+								},
+								{
+									"let": {
+										"len": "=.026+.043*r()"
+									}
+								},
+								{
+									"run": "=s.fibre(pt,pt.clone().add(V(len*Math.sin(6.28*a),len*.31,len*Math.cos(6.28*a))),.007+r()*.006,pigment('#8c6437'),pigment('#502718'),7)"
+								}
+							]
+						},
+						{
+							"give": "=s.finish()"
+						}
+					]
+				},
+				{
+					"run": "=skin(g,'tara-branch',branch)"
+				},
+				{
+					"if": "bud",
+					"do": [
+						{
+							"run": "=tip(g)"
+						}
+					],
+					"else": [
+						{
+							"run": "=fruit(g)"
+						}
+					]
+				},
+				{
+					"give": "=g"
+				}
+			]
+		}
+	]
+}

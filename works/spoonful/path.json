@@ -1,0 +1,426 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./chart": ["chart", "miller", "normal", "onSheet"],
+		"./kit": ["add", "chance", "clamp", "matte", "mix", "smooth"],
+		"./props": ["sky"]
+	},
+	"gives": ["path"],
+	"do": [
+		{
+			"note": "熱の表の線が、紙のはしをこえて、季節の中をのびていく所。"
+		},
+		{
+			"let": {
+				"BIG": 5.6,
+				"HIGH": 3.5
+			}
+		},
+		{
+			"note": "一つの季節の長さ（メートル）。"
+		},
+		{
+			"let": {
+				"TERM": 12.3,
+				"seasons": "=[0x9aa771, 0x7c8f58, 0xaa9159, 0xc6cbc8].map((it) => new T.Color(it))",
+				"leaves": "=[0xcdb3a9, 0x84926c, 0xab865e, 0xd9dcda].map((it) => new T.Color(it))",
+				"blend": {
+					"$fn": ["list", "x", "into"],
+					"do": [
+						{
+							"let": {
+								"at": "=Math.max(0, x) / TERM + 1",
+								"i": "=Math.floor(at)"
+							}
+						},
+						{
+							"give": "=into.copy(list[i % 4]).lerp(list[(i + 1) % 4], smooth((at - i - 0.62) / 0.38))"
+						}
+					]
+				}
+			}
+		},
+		{
+			"def": "path",
+			"takes": ["s"],
+			"do": [
+				{
+					"let": {
+						"{ scene, key }": {
+							"$": [
+								"s.set",
+								{
+									"back": "=0xe2dcc8",
+									"warm": 0.4,
+									"reach": 13,
+									"from": [-8, 14, 9],
+									"key": 2.5,
+									"fill": 1.1,
+									"fog": [34, 150]
+								}
+							]
+						},
+						"heaven": "=sky(scene, \"#9ab4c1\", \"#efdfc0\", 130)",
+						"way": {
+							"$": [
+								"new T.CatmullRomCurve3",
+								{
+									"$then": [
+										[
+											[0, 0],
+											[30, 0],
+											[62, 0],
+											[92, -3],
+											[112, -16],
+											[126, -44],
+											[136, -90],
+											[146, -170]
+										],
+										[".map", "=([x, z]) => new T.Vector3(x, HIGH, z)"]
+									]
+								}
+							]
+						},
+						"long": "=way.getLength()",
+						"STEPS": 700,
+						"line": {
+							"$": [
+								"new T.Mesh",
+								"=new T.TubeGeometry(way, STEPS, 0.075, 8)",
+								{
+									"$": [
+										"new T.MeshBasicMaterial",
+										{
+											"color": "=0xb1493d",
+											"fog": true
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"line.frustumCulled": false,
+						"line.castShadow": true
+					}
+				},
+				["scene.add", "=line"],
+				{
+					"note": "熱の表。右はしの線の高さを、のびていく線に合わせる。"
+				},
+				{
+					"let": {
+						"paper": "=chart(miller)"
+					}
+				},
+				["paper.root.scale.setScalar", "=BIG"],
+				{
+					"let": {
+						"[px, py]": "=onSheet(miller, 66, normal)"
+					}
+				},
+				["paper.root.position.set", "=-px * BIG", "=HIGH - py * BIG", -0.12],
+				["scene.add", "=paper.root"],
+				[
+					"paper.draw",
+					66,
+					{
+						"usual": 0.5
+					}
+				],
+				{
+					"note": "地面。季節ごとに、色が変わる。"
+				},
+				{
+					"let": {
+						"land": "=new T.PlaneGeometry(330, 260, 220, 60).rotateX(-Math.PI / 2)",
+						"at": "=land.attributes.position",
+						"paint": "=new Float32Array(at.count * 3)",
+						"color": "=new T.Color()",
+						"spot": "=new T.Vector3()"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=at.count",
+					"do": [
+						{
+							"let": {
+								"[x, z]": ["=at.getX(i) + 90", "=at.getZ(i) - 100"]
+							}
+						},
+						["at.setX", "=i", "=x"],
+						["at.setZ", "=i", "=z"],
+						{
+							"let": {
+								"far": "=smooth((-z - 9) / 30)"
+							}
+						},
+						[
+							"at.setY",
+							"=i",
+							"=far * (1.0 + 0.9 * Math.sin(x * 0.08 + z * 0.03) + 0.6 * Math.sin(x * 0.17 + 2 - z * 0.06))"
+						],
+						["blend", "=seasons", "=x - z * 0.25", "=color"],
+						["color.toArray", "=paint", "=i * 3"]
+					]
+				},
+				["land.setAttribute", "color", "=new T.BufferAttribute(paint, 3)"],
+				["land.computeVertexNormals"],
+				{
+					"let": {
+						"soil": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"vertexColors": true,
+									"roughness": 1
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"add(scene, land, soil).castShadow": false
+					}
+				},
+				{
+					"let": {
+						"high": "=(x, z) => smooth((-z - 9) / 30) * (1.0 + 0.9 * Math.sin(x * 0.08 + z * 0.03) + 0.6 * Math.sin(x * 0.17 + 2 - z * 0.06))"
+					}
+				},
+				{
+					"note": "木。"
+				},
+				{
+					"let": {
+						"next": "=chance(57)",
+						"many": 230,
+						"BLOBS": 6,
+						"trunks": "=new T.InstancedMesh(new T.CylinderGeometry(0.09, 0.17, 1, 7).translate(0, 0.5, 0), matte(0x7a6753, 1), many)",
+						"crowns": "=new T.InstancedMesh(new T.IcosahedronGeometry(1, 2), matte(0xffffff, 1), many * BLOBS)",
+						"it": "=new T.Object3D()",
+						"n": 0,
+						"points": {
+							"$": [
+								"Array.from",
+								{
+									"length": 60
+								},
+								"=(_, i) => way.getPointAt(i / 59)"
+							]
+						}
+					}
+				},
+				{
+					"loop": "let i = 0",
+					"while": "i < many",
+					"then": "",
+					"do": [
+						{
+							"let": {
+								"x": "=4 + 165 * next()",
+								"z": "=next() < 0.12 ? 3.6 + 2 * next() : -4.5 - 120 * next() ** 2"
+							}
+						},
+						["spot.set", "=x", "=HIGH", "=z"],
+						{
+							"note": "線の通り道は、空けておく。"
+						},
+						{
+							"if": "points.some((p) => p.distanceTo(spot) < (z > 0 ? 3 : 4.2))",
+							"do": ["continue"]
+						},
+						{
+							"let": {
+								"size": "=0.8 + 0.5 * next()",
+								"tall": "=(z > 0 ? 1.0 : 2.2) * size"
+							}
+						},
+						["it.position.set", "=x", "=high(x, z) - 0.1", "=z"],
+						["it.rotation.set", 0, 0, "=0.05 * (next() - 0.5)"],
+						["it.scale.set", "=size", "=tall", "=size"],
+						["it.updateMatrix"],
+						["trunks.setMatrixAt", "=i", "=it.matrix"],
+						["blend", "=leaves", "=x - z * 0.25", "=color"],
+						{
+							"note": "冬の木は、葉が少なく、雪をのせる。"
+						},
+						{
+							"let": {
+								"term": "=(Math.max(0, x - z * 0.25) / TERM + 1.3) % 4",
+								"bare": "=term >= 3 ? 0.55 : 1"
+							}
+						},
+						{
+							"for": "j",
+							"from": 0,
+							"below": "=BLOBS",
+							"do": [
+								{
+									"let": {
+										"a": "=next() * 6.3",
+										"r": "=(z > 0 ? 0.4 : 0.75) * size"
+									}
+								},
+								[
+									"it.position.set",
+									"=x + r * Math.cos(a) * (j ? 0.8 : 0)",
+									"=high(x, z) + tall + r * (0.2 + 0.7 * next())",
+									"=z + r * Math.sin(a) * (j ? 0.8 : 0)"
+								],
+								["it.scale.setScalar", "=r * (0.75 + 0.45 * next()) * bare"],
+								["it.updateMatrix"],
+								["crowns.setMatrixAt", "=n", "=it.matrix"],
+								[
+									"crowns.setColorAt",
+									"=n++",
+									"=new T.Color().copy(color).multiplyScalar(0.86 + 0.22 * next())"
+								]
+							]
+						},
+						{
+							"set": {
+								"i +": 1
+							}
+						}
+					]
+				},
+				{
+					"for": "mesh",
+					"of": ["=trunks", "=crowns"],
+					"do": [
+						{
+							"set": {
+								"mesh.receiveShadow": true,
+								"mesh.castShadow": true,
+								"mesh.frustumCulled": false
+							}
+						},
+						["scene.add", "=mesh"]
+					]
+				},
+				{
+					"let": {
+						"at0": "=new T.Vector3()",
+						"eye": "=new T.Vector3()",
+						"to": "=new T.Vector3()"
+					}
+				},
+				{
+					"note": "病室で見る紙と、ぴったり重なる見はじめの目の位置。紙のまん中から。"
+				},
+				{
+					"let": {
+						"lead": [0.36, -0.13, 1.65],
+						"home": "=paper.root.position"
+					}
+				},
+				{
+					"give": {
+						"scene": "=scene",
+						"long": "=long",
+						"lead": "=lead",
+						"at": "=(gone) => way.getPointAt(clamp(gone / long, 0, 0.999))",
+						"along": "=(gone) => way.getTangentAt(clamp(gone / long, 0, 0.999))",
+						"shoot": {
+							"$fn": ["tip", "reach", "ends"],
+							"do": [
+								{
+									"note": "線が、`gone` メートルまでのびた所。`ends` で、線のうしろから遠くを見る画になる。"
+								},
+								[
+									"line.geometry.setDrawRange",
+									0,
+									"=Math.round(STEPS * clamp(reach / long)) * 8 * 6"
+								],
+								{
+									"let": {
+										"here": "=way.getPointAt(clamp(tip / long, 0, 0.999))",
+										"dir": "=way.getTangentAt(clamp(tip / long, 0, 0.999))",
+										"start": "=1 - smooth(tip / 14)"
+									}
+								},
+								{
+									"note": "横から追う画。はじめは、紙の線に寄っている。"
+								},
+								["eye.set", "=here.x - 1.5", "=here.y + 0.9", "=here.z + 12.5"],
+								["to.set", "=here.x - 0.6", "=here.y + 0.1", "=here.z"],
+								{
+									"let": {
+										"[dx, dy, dz]": "=lead"
+									}
+								},
+								[
+									"eye.lerp",
+									"=at0.set(home.x + dx * BIG, home.y + dy * BIG, home.z + dz * BIG)",
+									"=start"
+								],
+								[
+									"to.lerp",
+									"=at0.set(home.x + dx * BIG, home.y + (dy - 0.02) * BIG, home.z)",
+									"=start"
+								],
+								{
+									"let": {
+										"behind": "=here.clone().addScaledVector(dir, -7.2)"
+									}
+								},
+								{
+									"set": {
+										"behind.y +": 2.1
+									}
+								},
+								{
+									"let": {
+										"ahead": "=way.getPointAt(clamp((tip + 40) / long, 0, 0.999))"
+									}
+								},
+								{
+									"set": {
+										"ahead.y +": 1.1
+									}
+								},
+								["eye.lerp", "=behind", "=ends"],
+								["to.lerp", "=ahead", "=ends"],
+								{
+									"let": {
+										"flat": "=to.clone().sub(eye).setY(0).normalize()"
+									}
+								},
+								[
+									"heaven.position.set",
+									"=eye.x + flat.x * 128",
+									50,
+									"=eye.z + flat.z * 128"
+								],
+								{
+									"set": {
+										"heaven.rotation.y": "=Math.atan2(-flat.x, -flat.z)"
+									}
+								},
+								["key.position.set", "=here.x - 8", 15, "=here.z + 9"],
+								["key.target.position.copy", "=here"],
+								[
+									"s.shoot",
+									"=scene",
+									[
+										["=eye.x", "=eye.y", "=eye.z"],
+										["=to.x", "=to.y", "=to.z"],
+										"=mix(34, 28, start)"
+									]
+								]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

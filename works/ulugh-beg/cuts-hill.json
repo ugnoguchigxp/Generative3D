@@ -1,0 +1,315 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./forms": ["box", "lump", "mesh", "plainStuff", "rod"],
+		"./hill": ["cutting", "floorAt", "heightAt", "hill", "MOUTH"],
+		"./ink": ["aside"],
+		"./kinds": ["once", "shoot"],
+		"./set": ["airs", "dolly"],
+		"./timing": ["ease", "on", "ramp"],
+		"./work": ["swing"]
+	},
+	"gives": ["digOf", "PERIOD", "digging", "trench1", "trenchUp"],
+	"do": [
+		{
+			"note": "丘で岩をほる画。第1場と第6場で同じ溝を見せる。"
+		},
+		{
+			"note": "ほっている最中の丘。つるはしと、くずれた岩がある。"
+		},
+		{
+			"let": {
+				"digOf": {
+					"$": [
+						"once",
+						{
+							"$fn": [],
+							"do": [
+								{
+									"let": {
+										"it": "=hill(airs.day)"
+									}
+								},
+								{
+									"note": "まだ、口の近くは浅い。"
+								},
+								{
+									"let": {
+										"low": "=(x) => Math.min(-1.25, floorAt(x) - 0.12)"
+									}
+								},
+								["it.scene.add", "=cutting(it.rock, low)"],
+								{
+									"let": {
+										"pick": "=new T.Group()",
+										"iron": "=plainStuff(\"#55524e\", 0.5, 0.6)"
+									}
+								},
+								[
+									"pick.add",
+									"=mesh(rod(0.018, 0.95, 12, 0.021).translate(0, 0.475, 0), plainStuff(\"#8a6b48\"))",
+									"=mesh(rod(0.024, 0.3, 8, 0.006).rotateZ(-1.42).translate(0.15, 0.9, 0), iron)",
+									"=mesh(rod(0.024, 0.26, 8, 0.012).rotateZ(1.42).translate(-0.13, 0.9, 0), iron)",
+									"=mesh(box(0.07, 0.07, 0.055).translate(0, 0.915, 0), iron)"
+								],
+								["it.scene.add", "=pick"],
+								{
+									"let": {
+										"chips": {
+											"$": [
+												"Array.from",
+												{
+													"length": 16
+												},
+												{
+													"$fn": ["_c", "i"],
+													"do": [
+														{
+															"let": {
+																"own": "=mesh(lump(0.07, 0.05, 0.05, i / 16), it.rock)"
+															}
+														},
+														["it.scene.add", "=own"],
+														{
+															"give": "=own"
+														}
+													]
+												}
+											]
+										}
+									}
+								},
+								{
+									"give": {
+										"...": "=it",
+										"pick": "=pick",
+										"chips": "=chips",
+										"low": "=low"
+									}
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "つるはしが岩に入る間の秒。"
+		},
+		{
+			"let": {
+				"PERIOD": 2.1
+			}
+		},
+		{
+			"note": "溝の口で、つるはしが岩に入る。`t0` は最初に当たる秒。"
+		},
+		{
+			"let": {
+				"digging": {
+					"$fn": ["t0", "close = false"],
+					"give": {
+						"$fn": ["kit", "t"],
+						"do": [
+							{
+								"let": {
+									"it": "=digOf(kit)"
+								}
+							},
+							["it.blow", "=t"],
+							{
+								"let": {
+									"x": "=MOUTH - 1.75",
+									"feet": ["=x", "=it.low(x) + 0.1", 0.05],
+									"to": ["=MOUTH - 0.55", "=it.low(x) + 0.72", 0.02],
+									"s": "=t - t0",
+									"turn": "=Math.floor((s + PERIOD * 0.62) / PERIOD)",
+									"hit": "=turn * PERIOD",
+									"u": "=s - hit"
+								}
+							},
+							{
+								"note": "当たる → 引く → ふり上げる → 落とす。"
+							},
+							{
+								"let": {
+									"lift": "=u < -0.22 ? 1 - ease(u, -1.3, -0.5) : u < 0 ? ((u + 0.22) / 0.22) ** 2 : 1",
+									"hands": {
+										"$": [
+											"swing",
+											"=it.pick",
+											{
+												"feet": "=feet",
+												"to": "=to",
+												"long": 0.98,
+												"up": 1.42,
+												"drop": 0.3
+											},
+											"=lift"
+										]
+									}
+								}
+							},
+							{
+								"for": "[i, own]",
+								"of": "=it.chips.entries()",
+								"do": [
+									{
+										"let": {
+											"v": "=Math.max(0, u)",
+											"a": "=i * 2.4 + turn"
+										}
+									},
+									{
+										"set": {
+											"own.visible": "=u > 0 && u < 0.8"
+										}
+									},
+									[
+										"own.position.set",
+										"=to[0] - 0.3 - (0.5 + i % 5 * 0.3) * v",
+										"=Math.max(feet[1], to[1] + (1.1 + i % 4 * 0.5) * v - 4.9 * v * v)",
+										"=to[2] + Math.sin(a) * 0.9 * v"
+									],
+									["own.rotation.set", "=a + v * 9", "=a", "=v * 7"]
+								]
+							},
+							[
+								"shoot",
+								"=kit",
+								"=it",
+								{
+									"$if": "close",
+									"then": {
+										"eye": ["=to[0] + 1.15", "=to[1] + 1.35", 1],
+										"to": ["=to[0] - 0.75", "=to[1] + 0.42", 0],
+										"fov": 42
+									},
+									"else": {
+										"$": [
+											"dolly",
+											{
+												"eye": ["=MOUTH + 2.2", 1.75, 2.7],
+												"to": ["=MOUTH - 4.4", -1.5, -0.5],
+												"fov": 40
+											},
+											{
+												"eye": ["=MOUTH + 1.9", 2.15, 2.5],
+												"to": ["=MOUTH - 4.6", -1.65, -0.5],
+												"fov": 40
+											},
+											"=ramp(t, t0 - 1, t0 + 5)"
+										]
+									}
+								},
+								{
+									"smith": {
+										"at": ["=feet[0]", "=feet[2]"],
+										"yaw": "=Math.PI / 2",
+										"look": "=to",
+										"feel": "grave",
+										"ground": "=feet[1]",
+										"tilt": "=-0.04 + 0.24 * lift",
+										"reaches": "=() => hands"
+									}
+								},
+								4,
+								"=t",
+								[["=x", -1, 0], 6]
+							]
+						]
+					}
+				},
+				"trench1": "=digging(on(\"1-6\") - 0.9)"
+			}
+		},
+		{
+			"note": "溝のいちばん深い所から見上げた、細長い空。"
+		},
+		{
+			"let": {
+				"trenchUp": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=digOf(kit)"
+							}
+						},
+						{
+							"set": {
+								"it.pick.visible": false
+							}
+						},
+						{
+							"for": "own",
+							"of": "=it.chips",
+							"do": [
+								{
+									"set": {
+										"own.visible": false
+									}
+								}
+							]
+						},
+						["it.blow", "=t"],
+						{
+							"let": {
+								"u": "=ramp(t, on(\"1-7\") - 1.4, on(\"2-1\") - 1)"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [0.4, "=floorAt(0) + 0.7", 0.1],
+										"to": [5.5, "=floorAt(0) + 10", 0],
+										"fov": 62
+									},
+									{
+										"eye": [0.4, "=floorAt(0) + 0.6", 0.1],
+										"to": [4.2, "=floorAt(0) + 10", 0],
+										"fov": 60
+									},
+									"=u"
+								]
+							},
+							{
+								"smith": {
+									"at": [4.6, -1.5],
+									"yaw": -0.5,
+									"look": [1.2, "=floorAt(0)", 0],
+									"feel": "calm",
+									"ground": "=heightAt(4.6, -1.5)",
+									"tilt": 0.2
+								},
+								"filer": {
+									"at": [6.4, 1.5],
+									"yaw": "=Math.PI + 0.4",
+									"look": [1.2, "=floorAt(0)", 0],
+									"feel": "calm",
+									"ground": "=heightAt(6.4, 1.5)",
+									"tilt": 0.2
+								}
+							},
+							3,
+							"=t",
+							[[3, -5, 0], 12]
+						],
+						["aside", "=kit.c", "ほった溝の底から、見上げたところ"],
+						{
+							"set": {
+								"it.pick.visible": true
+							}
+						}
+					]
+				}
+			}
+		}
+	]
+}

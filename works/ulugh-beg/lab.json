@@ -1,0 +1,612 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./forms": ["between", "box", "joined", "mesh", "plainStuff"],
+		"./ink": ["painted", "word"],
+		"./set": ["setOf"]
+	},
+	"gives": ["TABLE", "BIG", "TINY", "sagged", "onPaper", "lab"],
+	"do": [
+		{
+			"note": "今の机。紙の帯で作った輪を、立てて、手をはなす。紙の長さは変えずに、形だけが変わる。"
+		},
+		{
+			"let": {
+				"TABLE": 0.74,
+				"BIG": 0.3,
+				"TINY": 0.045,
+				"labAir": {
+					"low": "#e4e6e2",
+					"high": "#cfd8dc",
+					"from": [-0.55, 0.78, 0.5],
+					"sun": "#fff4e2",
+					"power": 2.5,
+					"above": "#e8ecee",
+					"below": "#b9ab97",
+					"soft": 1.7
+				},
+				"DEG": "=Math.PI / 180"
+			}
+		},
+		{
+			"note": "自分の重さでつぶれた輪。いちばん下が (0,0)。周の長さは、いつも 2πr。"
+		},
+		{
+			"def": "sagged",
+			"takes": ["r", "k", "many = 240"],
+			"do": [
+				{
+					"let": {
+						"high": "=r * (1 - 0.36 * k)",
+						"make": {
+							"$fn": ["wide"],
+							"give": {
+								"$": [
+									"Array.from",
+									{
+										"length": "=many + 1"
+									},
+									{
+										"$fn": ["_", "i"],
+										"do": [
+											{
+												"let": {
+													"a": "=-Math.PI / 2 + i / many * 2 * Math.PI",
+													"top": "=(((a - Math.PI / 2 + 3 * Math.PI) % (2 * Math.PI) - Math.PI) / (38 * DEG)) ** 2"
+												}
+											},
+											{
+												"give": [
+													"=wide * Math.cos(a)",
+													"=high * (1 + Math.sin(a)) - 0.17 * r * k * Math.exp(-top)"
+												]
+											}
+										]
+									}
+								]
+							}
+						},
+						"round": "=(p) => p.slice(1).reduce((sum, q, i) => sum + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0)",
+						"[lo, hi]": ["=r * 0.6", "=r * 1.8"]
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 24,
+					"do": [
+						{
+							"let": {
+								"mid": "=(lo + hi) / 2"
+							}
+						},
+						{
+							"if": "round(make(mid)) < 2 * Math.PI * r",
+							"do": [
+								{
+									"set": {
+										"lo": "=mid"
+									}
+								}
+							],
+							"else": [
+								{
+									"set": {
+										"hi": "=mid"
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=make((lo + hi) / 2)"
+				}
+			]
+		},
+		{
+			"note": "紙の上の、長さの割合 `u` の所。0 は、いちばん下。"
+		},
+		{
+			"def": "onPaper",
+			"takes": ["points", "u"],
+			"do": [
+				{
+					"let": {
+						"long": "=points.slice(1).map((q, i) => Math.hypot(q[0] - points[i][0], q[1] - points[i][1]))",
+						"left": "=u * long.reduce((a, b) => a + b, 0)"
+					}
+				},
+				{
+					"for": "[i, d]",
+					"of": "=long.entries()",
+					"do": [
+						{
+							"if": "left <= d || i === long.length - 1",
+							"do": [
+								{
+									"let": {
+										"[p, q]": ["=points[i]", "=points[i + 1]"],
+										"k": "=d ? left / d : 0"
+									}
+								},
+								{
+									"give": {
+										"at": [
+											"=p[0] + (q[0] - p[0]) * k",
+											"=p[1] + (q[1] - p[1]) * k"
+										],
+										"turn": "=Math.atan2(q[1] - p[1], q[0] - p[0])"
+									}
+								}
+							]
+						},
+						{
+							"set": {
+								"left -": "=d"
+							}
+						}
+					]
+				},
+				{
+					"fail": "=new Error(\"紙の外です\")"
+				}
+			]
+		},
+		{
+			"def": "strip",
+			"takes": ["material", "wide", "many = 240"],
+			"do": [
+				{
+					"let": {
+						"it": "=new T.BufferGeometry()"
+					}
+				},
+				[
+					"it.setAttribute",
+					"position",
+					"=new T.Float32BufferAttribute(new Float32Array((many + 1) * 6), 3)"
+				],
+				{
+					"let": {
+						"index": []
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=many",
+					"do": [
+						[
+							"index.push",
+							"=2 * i",
+							"=2 * i + 1",
+							"=2 * i + 2",
+							"=2 * i + 1",
+							"=2 * i + 3",
+							"=2 * i + 2"
+						]
+					]
+				},
+				["it.setIndex", "=index"],
+				{
+					"let": {
+						"own": "=mesh(it, material)"
+					}
+				},
+				{
+					"set": {
+						"own.frustumCulled": false
+					}
+				},
+				{
+					"give": {
+						"own": "=own",
+						"set": {
+							"$fn": ["points"],
+							"do": [
+								{
+									"let": {
+										"at": "=it.getAttribute(\"position\")"
+									}
+								},
+								{
+									"for": "[i, [x, y]]",
+									"of": "=points.entries()",
+									"do": [
+										["at.setXYZ", "=2 * i", "=x", "=y", "=-wide / 2"],
+										["at.setXYZ", "=2 * i + 1", "=x", "=y", "=wide / 2"]
+									]
+								},
+								{
+									"set": {
+										"at.needsUpdate": true
+									}
+								},
+								["it.computeVertexNormals"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"def": "lab",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"place": "=setOf(labAir)",
+						"{ scene }": "=place",
+						"top": "=mesh(box(2.4, 0.05, 0.7, 0.3).translate(0, TABLE - 0.025, 0), plainStuff(\"#c3a883\", 0.6))",
+						"legs": "=mesh(joined([-1.1, 1.1].flatMap((x) => [-0.28, 0.28].map((z) => box(0.06, TABLE, 0.06).translate(x, TABLE / 2 - 0.02, z)))), plainStuff(\"#a98c68\", 0.7))",
+						"back": "=mesh(box(9, 5, 0.1, 0.5).translate(0, 2, -2.6), plainStuff(\"#8fa09c\"))",
+						"floor": "=mesh(box(9, 0.1, 8, 0.5).translate(0, -0.05, 0), plainStuff(\"#8c7f70\"))",
+						"shelf": {
+							"$": [
+								"mesh",
+								{
+									"$": [
+										"joined",
+										[
+											"=box(2.2, 0.04, 0.24).translate(1.1, 1.72, -2.42)",
+											{
+												"$...": {
+													"$": [
+														"Array.from",
+														{
+															"length": 9
+														},
+														"=(_, i) => box(0.05 + 0.012 * (i % 3), 0.24 + 0.03 * (i % 4), 0.17).translate(0.3 + i * 0.085, 1.86 + 0.015 * (i % 4), -2.42)"
+													]
+												}
+											}
+										]
+									]
+								},
+								"=plainStuff(\"#6f7f7c\")"
+							]
+						}
+					}
+				},
+				["scene.add", "=top", "=legs", "=back", "=floor", "=shelf"],
+				{
+					"let": {
+						"paper": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "#efe7d4",
+									"roughness": 0.95,
+									"side": "=T.DoubleSide",
+									"emissive": "#efe7d4",
+									"emissiveIntensity": 0.12
+								}
+							]
+						},
+						"big": "=strip(paper, 0.062)",
+						"tiny": "=strip(paper, 0.03)"
+					}
+				},
+				{
+					"note": "手前のふちの、こい色の線。"
+				},
+				{
+					"let": {
+						"line": "=plainStuff(\"#a8743f\", 0.9)"
+					}
+				},
+				{
+					"set": {
+						"line.side": "=T.DoubleSide"
+					}
+				},
+				{
+					"let": {
+						"bigEdge": "=strip(line, 0.005)",
+						"tinyEdge": "=strip(line, 0.0022)"
+					}
+				},
+				{
+					"set": {
+						"bigEdge.own.position.z": 0.033,
+						"tinyEdge.own.position.z": 0.016
+					}
+				},
+				["big.own.add", "=bigEdge.own"],
+				["tiny.own.add", "=tinyEdge.own"],
+				["scene.add", "=big.own", "=tiny.own"],
+				{
+					"note": "輪についた目盛りの札。左の水平から、上へ数える。"
+				},
+				{
+					"let": {
+						"tabs": {
+							"$": [
+								"Array.from",
+								{
+									"length": 36
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"degree": "=i * 10",
+												"main": "=degree % 30 === 0",
+												"it": {
+													"$": [
+														"new T.Mesh",
+														"=new T.PlaneGeometry(main ? 0.052 : 0.006, main ? 0.034 : 0.022)",
+														{
+															"$if": "main",
+															"then": {
+																"$": [
+																	"new T.MeshBasicMaterial",
+																	{
+																		"map": {
+																			"$run": {
+																				"$fn": [],
+																				"do": [
+																					{
+																						"let": {
+																							"map": {
+																								"$": [
+																									"new T.CanvasTexture",
+																									{
+																										"$": [
+																											"painted",
+																											208,
+																											136,
+																											{
+																												"$fn": ["c", "w", "h"],
+																												"do": [
+																													{
+																														"set": {
+																															"c.fillStyle": "=degree === 30 ? \"#e6b95e\" : \"#f3ecdb\""
+																														}
+																													},
+																													[
+																														"c.fillRect",
+																														0,
+																														0,
+																														"=w",
+																														"=h"
+																													],
+																													{
+																														"set": {
+																															"c.strokeStyle": "#5b4c39",
+																															"c.lineWidth": 5
+																														}
+																													},
+																													[
+																														"c.strokeRect",
+																														3,
+																														3,
+																														"=w - 6",
+																														"=h - 6"
+																													],
+																													[
+																														"word",
+																														"=c",
+																														"=String(degree > 180 ? 360 - degree : degree)",
+																														[
+																															"=w / 2",
+																															"=h / 2 + 4"
+																														],
+																														92,
+																														"#2e2a26"
+																													]
+																												]
+																											}
+																										]
+																									}
+																								]
+																							}
+																						}
+																					},
+																					{
+																						"set": {
+																							"map.colorSpace": "=T.SRGBColorSpace"
+																						}
+																					},
+																					{
+																						"give": "=map"
+																					}
+																				]
+																			},
+																			"with": []
+																		},
+																		"side": "=T.DoubleSide"
+																	}
+																]
+															},
+															"else": {
+																"$": [
+																	"new T.MeshBasicMaterial",
+																	{
+																		"color": "#5b4c39",
+																		"side": "=T.DoubleSide"
+																	}
+																]
+															}
+														}
+													]
+												}
+											}
+										},
+										["scene.add", "=it"],
+										{
+											"give": {
+												"it": "=it",
+												"degree": "=degree",
+												"main": "=main"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "赤い糸と、二本の柱。糸は、輪の真ん中と「30」の前を通る。"
+				},
+				{
+					"let": {
+						"slope": "=Math.tan(30 * DEG)",
+						"[xl, xr]": [-0.66, 0.46],
+						"y": "=(x) => TABLE + BIG - x * slope",
+						"thread": {
+							"$": [
+								"new T.Mesh",
+								"=between([xl, y(xl), 0.05], [xr, y(xr), 0.05], 0.0022, 8)",
+								{
+									"$": [
+										"new T.MeshBasicMaterial",
+										{
+											"color": "#b8483b"
+										}
+									]
+								}
+							]
+						},
+						"posts": "=mesh(joined([box(0.028, y(xl) - TABLE + 0.02, 0.028).translate(xl, (y(xl) + TABLE + 0.02) / 2, 0.05), box(0.11, 0.02, 0.11).translate(xl, TABLE + 0.01, 0.05), box(0.028, y(xr) - TABLE + 0.02, 0.028).translate(xr, (y(xr) + TABLE + 0.02) / 2, 0.05), box(0.11, 0.02, 0.11).translate(xr, TABLE + 0.01, 0.05)]), plainStuff(\"#8b6b4a\", 0.7))"
+					}
+				},
+				["scene.add", "=thread", "=posts"],
+				{
+					"give": {
+						"...": "=place",
+						"tiny": "=tiny",
+						"big": "=big",
+						"small": {
+							"$fn": ["curl", "lift = 0"],
+							"do": [
+								{
+									"note": "小さい輪。`curl` は 0 でまっすぐな帯、1 で輪。"
+								},
+								{
+									"set": {
+										"big.own.visible": "=thread.visible = posts.visible = false"
+									}
+								},
+								{
+									"for": "{ it }",
+									"of": "=tabs",
+									"do": [
+										{
+											"set": {
+												"it.visible": false
+											}
+										}
+									]
+								},
+								{
+									"set": {
+										"tiny.own.visible": true
+									}
+								},
+								{
+									"let": {
+										"long": "=2 * Math.PI * TINY",
+										"whole": "=Math.max(1e-3, curl) * 2 * Math.PI",
+										"r": "=long / whole",
+										"points": {
+											"$": [
+												"Array.from",
+												{
+													"length": 241
+												},
+												{
+													"$fn": ["_", "i"],
+													"do": [
+														{
+															"let": {
+																"a": "=-Math.PI / 2 + (i / 240 - 0.5) * whole"
+															}
+														},
+														{
+															"give": [
+																"=r * Math.cos(a)",
+																"=r + r * Math.sin(a)"
+															]
+														}
+													]
+												}
+											]
+										}
+									}
+								},
+								["tiny.set", "=points"],
+								["tinyEdge.set", "=points"],
+								["tiny.own.position.set", 0, "=TABLE + 0.001 + lift", 0]
+							],
+							"method": true
+						},
+						"large": {
+							"$fn": ["k"],
+							"do": [
+								{
+									"note": "大きい輪。`k` は、つぶれ方。左右のいちばん張った所を返す。"
+								},
+								{
+									"set": {
+										"tiny.own.visible": false,
+										"big.own.visible": "=thread.visible = posts.visible = true"
+									}
+								},
+								{
+									"let": {
+										"points": "=sagged(BIG, k)"
+									}
+								},
+								["big.set", "=points"],
+								["bigEdge.set", "=points"],
+								["big.own.position.set", 0, "=TABLE + 0.001", 0],
+								{
+									"for": "{ it, degree, main }",
+									"of": "=tabs",
+									"do": [
+										{
+											"set": {
+												"it.visible": true
+											}
+										},
+										{
+											"note": "紙の始まりは、いちばん下。左の水平（180度の所）は、割合 0.75。"
+										},
+										{
+											"let": {
+												"u": "=(0.75 - degree / 360 + 1) % 1",
+												"{ at, turn }": "=onPaper(points, u)",
+												"out": "=main ? 0.02 : 0.013"
+											}
+										},
+										[
+											"it.position.set",
+											"=at[0] + Math.sin(turn) * out",
+											"=TABLE + at[1] - Math.cos(turn) * out",
+											0.038
+										],
+										{
+											"set": {
+												"it.rotation.z": "=main ? 0 : turn"
+											}
+										}
+									]
+								},
+								{
+									"give": "=Math.max(...points.map((p) => p[0]))"
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,192 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../../film/ancient-greece/props": [
+			"basket",
+			"chain",
+			"clew",
+			"couch",
+			"framed",
+			"gangplank",
+			"jarHigh",
+			"lamp",
+			"lotJar",
+			"mallet",
+			"openBook",
+			"openScroll",
+			"printFrame",
+			"stool",
+			"thread",
+			"wreath"
+		]
+	},
+	"gives": ["smalls"],
+	"do": [
+		{
+			"note": "小物を台に並べた見本。1コマに2〜4点。"
+		},
+		{
+			"def": "smalls",
+			"takes": ["scene", "{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"camera": "=new T.PerspectiveCamera(30, width / height, 0.02, 60)",
+						"ground": {
+							"$": [
+								"new T.Mesh",
+								"=new T.PlaneGeometry(40, 40).rotateX(-Math.PI / 2)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": "#a2957d",
+											"roughness": 1
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"ground.receiveShadow": true
+					}
+				},
+				["scene.add", "=ground"],
+				{
+					"let": {
+						"made": [],
+						"put": {
+							"$fn": ["page", "p", "at", "turn = [0, 0, 0]"],
+							"do": [
+								["p.root.position.set", "=...at"],
+								["p.root.rotation.set", "=...turn"],
+								{
+									"set": {
+										"p.root.userData.page": "=page"
+									}
+								},
+								["scene.add", "=p.root"],
+								["made.push", "=p"],
+								{
+									"give": "=p"
+								}
+							]
+						}
+					}
+				},
+				["put", 0, "=openScroll()", [-0.33, 0.17, 0], [-0.25, 0.1, 0]],
+				["put", 0, "=clew()", [0.02, 0.052, 0.1]],
+				[
+					"put",
+					0,
+					"=printFrame()",
+					[0.36, "=framed.high / 2 + 0.02", 0],
+					[-0.12, -0.1, 0]
+				],
+				{
+					"let": {
+						"line": "=put(0, thread(), [0, 0, 0])"
+					}
+				},
+				[
+					"line.set",
+					[
+						"=new T.Vector3(0.05, 0.08, 0.1)",
+						"=new T.Vector3(0.1, 0.004, 0.24)",
+						"=new T.Vector3(0.24, 0.004, 0.27)",
+						"=new T.Vector3(0.4, 0.004, 0.21)"
+					]
+				],
+				["put", 1, "=lotJar()", [-0.62, 0, 0], [0, 0.35, 0]],
+				["put", 1, "=wreath(false)", [0.05, 0.47, -0.05]],
+				["put", 1, "=wreath(true)", [1.02, 0.47, -0.05]],
+				["put", 2, "=couch()", [-0.5, 0, -0.2]],
+				["put", 2, "=stool()", [0.95, 0, 0.2], [0, 0.4, 0]],
+				{
+					"let": {
+						"iron": "=put(2, chain(), [0, 0, 0])"
+					}
+				},
+				["iron.cuffs[0].position.set", 0.2, 0.12, 0.72],
+				["iron.cuffs[1].position.set", 0.4, 0.12, 0.72],
+				[
+					"iron.set",
+					"=new T.Vector3(-0.8, 0.4, 0.4)",
+					"=new T.Vector3(0.14, 0.12, 0.72)"
+				],
+				["put(3, lamp(), [-0.3, 0, 0.2]).burn", 0.4, 0.7],
+				["put", 3, "=mallet()", [0.1, 0.1, 0.2], [0, 0, 0.7]],
+				["put", 3, "=gangplank(1.6)", [-0.8, 0.03, -0.5]],
+				["put", 4, "=openBook()", [-0.32, 0.12, 0.1], [0.5, 0.15, 0]],
+				["put", 4, "=basket()", [0.42, 0.02, 0], [0, 0.3, 0]],
+				{
+					"let": {
+						"eyes": [
+							[
+								[0.05, 0.42, 1.6],
+								[0.02, 0.13, 0]
+							],
+							[
+								[0.2, 1.05, 3.4],
+								[0.2, 0.42, 0]
+							],
+							[
+								[0.7, 1.55, 3.9],
+								[0.05, 0.3, 0]
+							],
+							[
+								[0.1, 0.75, 1.6],
+								[0, 0.08, 0]
+							],
+							[
+								[0.05, 1.05, 1.5],
+								[0.05, 0.1, 0.02]
+							]
+						]
+					}
+				},
+				{
+					"give": {
+						"pages": "=eyes.length",
+						"jarHigh": "=jarHigh",
+						"draw": {
+							"$fn": ["page"],
+							"do": [
+								{
+									"for": "{ root }",
+									"of": "=made",
+									"do": [
+										{
+											"set": {
+												"root.visible": "=root.userData.page === page"
+											}
+										}
+									]
+								},
+								["camera.position.set", "=...eyes[page][0]"],
+								["camera.lookAt", "=...eyes[page][1]"],
+								["renderer.render", "=scene", "=camera"]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "p",
+									"of": "=made",
+									"do": [["p.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

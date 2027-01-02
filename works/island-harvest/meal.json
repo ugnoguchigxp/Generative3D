@@ -1,0 +1,256 @@
+{
+	"format": "film",
+	"needs": {
+		"./kit": ["G", "jitter", "V", "blob"],
+		"./nuts": ["seed"],
+		"./surface": ["surface", "skin", "pigment"],
+		"./foliage": ["bulb"]
+	},
+	"gives": ["rootHalf", "porridge", "dumpling", "small"],
+	"do": [
+		{
+			"note": " さつまいもは一本の両端を残して二つに切る。断面に繊維、皮との境には薄い帯を入れる。"
+		},
+		{
+			"def": "rootHalf",
+			"takes": ["p", "x", "y", "z", "side"],
+			"do": [
+				{
+					"let": {
+						"r": "=jitter(78)"
+					}
+				},
+				{
+					"def": "shape",
+					"takes": [],
+					"do": [
+						{
+							"let": {
+								"g": "=surface()"
+							}
+						},
+						{
+							"def": "pulp",
+							"takes": ["u", "v"],
+							"do": [
+								{
+									"let": {
+										"t": "=u*Math.PI*2"
+									}
+								},
+								{
+									"let": {
+										"w": "=.036*Math.sin(Math.min(v/.15,1)*Math.PI*.5)*(1-.95*Math.max(0,(v-.15)/.85)**2.7)"
+									}
+								},
+								{
+									"let": {
+										"fibre": "=.017*Math.sin(t*19)+.027*Math.cos(4*t+v*8)"
+									}
+								},
+								{
+									"let": {
+										"c": "=pigment(v<.14?'#ecb850':v<.161?'#e4be77':'#803941',.77+.39*r()+fibre)"
+									}
+								},
+								{
+									"give": "=[V(Math.cos(t)*w*(1+fibre),Math.max(0,v-.15)*.141,w*Math.sin(t)+.008*v*v),c]"
+								}
+							]
+						},
+						{
+							"run": "=g.grid(102,90,pulp)"
+						},
+						{
+							"give": "=g.finish()"
+						}
+					]
+				},
+				{
+					"let": {
+						"a": "=G(p,x,y+.036,z,-1.54,side*.64,-.22)"
+					}
+				},
+				{
+					"run": "=skin(a,'sweet-cut',shape)"
+				},
+				{
+					"run": "=blob(p,x,y+.001,z-.026,.136,.124,.48)"
+				}
+			]
+		},
+		{
+			"def": "grain",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"g": "=surface()"
+					}
+				},
+				{
+					"let": {
+						"r": "=jitter(44)"
+					}
+				},
+				{
+					"def": "pearl",
+					"takes": ["u", "v"],
+					"do": [
+						{
+							"let": {
+								"t": "=6.283*u"
+							}
+						},
+						{
+							"let": {
+								"a": "=Math.PI*v"
+							}
+						},
+						{
+							"let": {
+								"w": "=Math.sin(a)**.89*(.95+.074*Math.sin(4*t+3*v)+.045*r())"
+							}
+						},
+						{
+							"let": {
+								"c": "=pigment('#f1dfb9',.88+.17*r())"
+							}
+						},
+						{
+							"give": "=[V(w*Math.sin(t),.76*Math.cos(a),w*Math.cos(t)),c]"
+						}
+					]
+				},
+				{
+					"run": "=g.grid(22,17,pearl)"
+				},
+				{
+					"give": "=g.finish()"
+				}
+			]
+		},
+		{
+			"def": "dumpling",
+			"takes": ["p", "x", "y", "z", "s=.019"],
+			"do": [
+				{
+					"let": {
+						"d": "=skin(p,'rice-ball',()=>grain(),.43)"
+					}
+				},
+				{
+					"run": "=d.scale.set(s,s*.97,s*1.14)"
+				},
+				{
+					"run": "=d.position.set(x,y,z)"
+				},
+				{
+					"set": {
+						"d.rotation.y": "=54*x"
+					}
+				},
+				{
+					"give": "=d"
+				}
+			]
+		},
+		{
+			"def": "porridge",
+			"takes": ["p"],
+			"do": [
+				{
+					"let": {
+						"r": "=jitter(171)"
+					}
+				},
+				{
+					"def": "cream",
+					"takes": [],
+					"do": [
+						{
+							"let": {
+								"g": "=surface()"
+							}
+						},
+						{
+							"def": "top",
+							"takes": ["u", "v"],
+							"do": [
+								{
+									"let": {
+										"t": "=6.2831853*u"
+									}
+								},
+								{
+									"let": {
+										"h": "=.062+.004*(1-v)+.0029*r()+.0008*Math.cos(t*15+11*v)"
+									}
+								},
+								{
+									"let": {
+										"c": "=pigment('#d7ba88',.67+.55*r())"
+									}
+								},
+								{
+									"give": "=[V(Math.sin(t)*v*.079,h,Math.cos(t)*v*.079),c]"
+								}
+							]
+						},
+						{
+							"run": "=g.grid(162,45,top)"
+						},
+						{
+							"give": "=g.finish()"
+						}
+					]
+				},
+				{
+					"run": "=skin(p,'porridge',cream,.49)"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=17",
+					"do": [
+						{
+							"let": {
+								"a": "=i*2.4"
+							}
+						},
+						{
+							"let": {
+								"d": "=Math.sqrt(i)*.014"
+							}
+						},
+						{
+							"let": {
+								"crust": "=seed(p,Math.cos(a)*d,.063,Math.sin(a)*d,'meat',.28+r()*.28)"
+							}
+						},
+						{
+							"run": "=crust.rotation.set(.88,a,r())"
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "small",
+			"takes": ["p", "x", "y", "z", "i"],
+			"do": [
+				{
+					"let": {
+						"g": "=G(p,x,y,z,.03,.7*i,0)"
+					}
+				},
+				{
+					"run": "=g.scale.setScalar(.174+.023*Math.cos(i))"
+				},
+				{
+					"run": "=bulb(g,0,0,0,i%5)"
+				}
+			]
+		}
+	]
+}

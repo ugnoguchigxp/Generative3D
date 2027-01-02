@@ -1,0 +1,390 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"]
+	},
+	"gives": ["iron", "brass", "wood", "red", "white", "workshop"],
+	"do": [
+		{
+			"let": {
+				"iron": "=0x244052",
+				"brass": "=0xd6a055",
+				"wood": "=0x775049",
+				"red": "=0xb34d3c",
+				"white": "=0xf5e2bd"
+			}
+		},
+		{
+			"def": "workshop",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"plain": "=new Map()",
+						"cube": "=new T.BoxGeometry()",
+						"pipe": "=new T.CylinderGeometry(1, 1, 1, 24)",
+						"stone": "=new T.DodecahedronGeometry(1, 0)",
+						"face": "=new T.PlaneGeometry()",
+						"upright": "=new T.Vector3(0, 1, 0)"
+					}
+				},
+				{
+					"def": "material",
+					"takes": ["c"],
+					"do": [
+						{
+							"if": "typeof c !== \"number\"",
+							"do": [
+								{
+									"give": "=c"
+								}
+							]
+						},
+						{
+							"if": "!plain.has(c)",
+							"do": [
+								[
+									"plain.set",
+									"=c",
+									{
+										"$": [
+											"new T.MeshStandardMaterial",
+											{
+												"color": "=c",
+												"roughness": "=c === brass ? 0.36 : 0.85",
+												"metalness": "=c === brass ? 0.38 : 0"
+											}
+										]
+									}
+								]
+							]
+						},
+						{
+							"give": "=plain.get(c)"
+						}
+					]
+				},
+				{
+					"def": "node",
+					"takes": ["parent", "p = [0, 0, 0]"],
+					"do": [
+						{
+							"let": {
+								"g": "=new T.Group()"
+							}
+						},
+						["g.position.set", "=...p"],
+						["parent.add", "=g"],
+						{
+							"give": "=g"
+						}
+					]
+				},
+				{
+					"def": "shape",
+					"takes": ["parent", "geo", "c", "p", "size = [1, 1, 1]"],
+					"do": [
+						{
+							"let": {
+								"mesh": "=new T.Mesh(geo, material(c))"
+							}
+						},
+						["mesh.position.set", "=...p"],
+						["mesh.scale.set", "=...size"],
+						["parent.add", "=mesh"],
+						{
+							"give": "=mesh"
+						}
+					]
+				},
+				{
+					"let": {
+						"box": "=(g, c, p, s) => shape(g, cube, c, p, s)",
+						"post": "=(g, c, p, r, h) => shape(g, pipe, c, p, [r, h, r])",
+						"rock": "=(g, c, p, s) => shape(g, stone, c, p, s)"
+					}
+				},
+				{
+					"def": "rod",
+					"takes": ["g", "c", "a", "b", "r"],
+					"do": [
+						{
+							"let": {
+								"from": "=new T.Vector3(...a)",
+								"to": "=new T.Vector3(...b)",
+								"mid": "=from.clone().lerp(to, 0.5)",
+								"m": "=post(g, c, mid.toArray(), r, from.distanceTo(to))"
+							}
+						},
+						[
+							"m.quaternion.setFromUnitVectors",
+							"=upright",
+							"=to.sub(from).normalize()"
+						],
+						{
+							"give": "=m"
+						}
+					]
+				},
+				{
+					"def": "paper",
+					"takes": ["w", "h", "draw"],
+					"do": [
+						{
+							"let": {
+								"page": "=document.createElement(\"canvas\")"
+							}
+						},
+						{
+							"set": {
+								"page.width": "=w",
+								"page.height": "=h"
+							}
+						},
+						["draw", "=page.getContext(\"2d\")"],
+						{
+							"let": {
+								"texture": "=new T.CanvasTexture(page)"
+							}
+						},
+						{
+							"set": {
+								"texture.colorSpace": "=T.SRGBColorSpace",
+								"texture.anisotropy": 4
+							}
+						},
+						{
+							"give": "=texture"
+						}
+					]
+				},
+				{
+					"def": "sign",
+					"takes": ["g", "p", "w", "h", "map"],
+					"do": [
+						{
+							"give": {
+								"$": [
+									"shape",
+									"=g",
+									"=face",
+									{
+										"$": [
+											"new T.MeshBasicMaterial",
+											{
+												"map": "=map",
+												"side": "=T.DoubleSide",
+												"transparent": true
+											}
+										]
+									},
+									"=p",
+									["=w", "=h", 1]
+								]
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"halo": {
+							"$": [
+								"paper",
+								128,
+								128,
+								{
+									"$fn": ["c"],
+									"do": [
+										{
+											"let": {
+												"m": "=c.createRadialGradient(64, 64, 0, 64, 64, 64)"
+											}
+										},
+										["m.addColorStop", 0, "#ffffff"],
+										["m.addColorStop", 0.14, "#ffffffad"],
+										["m.addColorStop", 0.48, "#ffffff2c"],
+										["m.addColorStop", 1, "#ffffff00"],
+										{
+											"set": {
+												"c.fillStyle": "=m"
+											}
+										},
+										["c.fillRect", 0, 0, 128, 128]
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"def": "gleam",
+					"takes": ["g", "p", "size", "color"],
+					"do": [
+						{
+							"let": {
+								"s": {
+									"$": [
+										"new T.Sprite",
+										{
+											"$": [
+												"new T.SpriteMaterial",
+												{
+													"map": "=halo",
+													"color": "=color",
+													"transparent": true,
+													"depthWrite": false,
+													"blending": "=T.AdditiveBlending"
+												}
+											]
+										}
+									]
+								}
+							}
+						},
+						["s.position.set", "=...p"],
+						["s.scale.set", "=size", "=size", 1],
+						["g.add", "=s"],
+						{
+							"give": "=s"
+						}
+					]
+				},
+				{
+					"note": "The fixed scenery shares draws within each stage. Moving ropes and lanterns live outside these groups."
+				},
+				{
+					"def": "batch",
+					"takes": ["g"],
+					"do": [
+						{
+							"let": {
+								"sets": "=new Map()"
+							}
+						},
+						{
+							"for": "m",
+							"of": "=g.children",
+							"do": [
+								{
+									"if": "!(m instanceof T.Mesh) || m.material.transparent",
+									"do": ["continue"]
+								},
+								{
+									"let": {
+										"a": "=sets.get(m.geometry) ?? new Map()",
+										"rows": "=a.get(m.material) ?? []"
+									}
+								},
+								["rows.push", "=m"],
+								["a.set", "=m.material", "=rows"],
+								["sets.set", "=m.geometry", "=a"]
+							]
+						},
+						{
+							"for": "[geo, list]",
+							"of": "=sets",
+							"do": [
+								{
+									"for": "[mat, rows]",
+									"of": "=list",
+									"do": [
+										{
+											"if": "rows.length < 3",
+											"do": ["continue"]
+										},
+										{
+											"let": {
+												"all": "=new T.InstancedMesh(geo, mat, rows.length)"
+											}
+										},
+										[
+											"rows.forEach",
+											{
+												"$fn": ["mesh", "i"],
+												"do": [
+													["mesh.updateMatrix"],
+													["all.setMatrixAt", "=i", "=mesh.matrix"],
+													["g.remove", "=mesh"]
+												]
+											}
+										],
+										["g.add", "=all"]
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"def": "dispose",
+					"takes": ["g"],
+					"do": [
+						{
+							"let": {
+								"mats": "=new Set()",
+								"geo": "=new Set()"
+							}
+						},
+						[
+							"g.traverse",
+							{
+								"$fn": ["m"],
+								"do": [
+									{
+										"if": "m instanceof T.InstancedMesh",
+										"do": [["m.dispose"]]
+									},
+									{
+										"if": "m instanceof T.Mesh || m instanceof T.Sprite",
+										"do": [
+											{
+												"if": "m instanceof T.Mesh",
+												"do": [["geo.add", "=m.geometry"]]
+											},
+											{
+												"for": "s",
+												"of": "=Array.isArray(m.material) ? m.material : [m.material]",
+												"do": [["mats.add", "=s"]]
+											}
+										]
+									}
+								]
+							}
+						],
+						{
+							"for": "m",
+							"of": "=mats",
+							"do": [
+								{
+									"if": "\"map\" in m && m.map instanceof T.Texture",
+									"do": [["m.map.dispose"]]
+								},
+								["m.dispose"]
+							]
+						},
+						{
+							"for": "t",
+							"of": "=geo",
+							"do": [["t.dispose"]]
+						}
+					]
+				},
+				{
+					"give": {
+						"node": "=node",
+						"shape": "=shape",
+						"box": "=box",
+						"post": "=post",
+						"rock": "=rock",
+						"rod": "=rod",
+						"sign": "=sign",
+						"paper": "=paper",
+						"gleam": "=gleam",
+						"batch": "=batch",
+						"dispose": "=dispose"
+					}
+				}
+			]
+		}
+	]
+}

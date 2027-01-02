@@ -1,0 +1,170 @@
+{
+	"format": "film",
+	"needs": {
+		"./mechanisms": ["strip", "grapple"],
+		"../../film/rockets/hubble": ["hubblePose"]
+	},
+	"gives": ["roller", "payload"],
+	"do": [
+		{
+			"note": "1990年は中心の軸から上下へ伸びる柔らかい太陽電池翼。共通模型の交換後の剛体翼は展開しない。"
+		},
+		{
+			"def": "roller",
+			"takes": ["h", "hub", "ctrl", "shuttle"],
+			"do": [
+				{
+					"let": {
+						"grip": "=grapple(h,shuttle)",
+						"rails": []
+					}
+				},
+				{
+					"run": "=hub.add(grip)"
+				},
+				{
+					"for": "side",
+					"of": ["left", "right"],
+					"do": [
+						{
+							"let": {
+								"mast": "=hub.getObjectByName('hubble-solar-'+side)"
+							}
+						},
+						{
+							"for": "dir",
+							"of": [-1, 1],
+							"do": [
+								{
+									"let": {
+										"{wing,end,extend}": "=strip(dir)"
+									}
+								},
+								{
+									"run": "=mast.add(wing,end)"
+								},
+								{
+									"run": "=wing.position.set(2.66,dir*0.15,0)"
+								},
+								{
+									"run": "=end.position.set(2.66,0,0)"
+								},
+								{
+									"run": "=rails.push({mast,side,extend})"
+								}
+							]
+						}
+					]
+				},
+				{
+					"def": "pose",
+					"takes": ["left", "right", "hold", "door", "packed=false"],
+					"do": [
+						{
+							"run": "=ctrl.pose({...hubblePose(door),'hubble-solar-left':0,'hubble-solar-right':0})"
+						},
+						{
+							"set": {
+								"grip.visible": "=hold>0",
+								"grip.position.z": "=-(1-hold)*11"
+							}
+						},
+						{
+							"for": "a",
+							"of": "=rails",
+							"do": [
+								{
+									"set": {
+										"a.mast.visible": "=!packed"
+									}
+								},
+								{
+									"run": "=a.extend(a.side==='left'?left:right)"
+								}
+							]
+						},
+						{
+							"for": "side",
+							"of": ["left", "right"],
+							"do": [
+								{
+									"for": "part",
+									"of": ["upper", "lower"],
+									"do": [
+										{
+											"set": {
+												"hub.getObjectByName('hubble-solar-'+side+'-'+part).visible": false
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=pose"
+				}
+			]
+		},
+		{
+			"note": "貨物室を見下ろすカットのため、汎用オービターの見本の積み荷を外す。"
+		},
+		{
+			"def": "payload",
+			"takes": ["shuttle"],
+			"do": [
+				{
+					"let": {
+						"deck": "=shuttle.getObjectByName('orbiter')"
+					}
+				},
+				{
+					"for": "m",
+					"of": "=deck.children",
+					"do": [
+						{
+							"if": "m.isMesh",
+							"do": [
+								{
+									"let": {
+										"geometry": "=m.geometry",
+										"p": "=geometry.attributes.position",
+										"tri": "=geometry.index.array",
+										"keep": "=[]"
+									}
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": "=tri.length/3",
+									"do": [
+										{
+											"let": {
+												"a": "=tri[3*i]",
+												"b": "=tri[3*i+1]",
+												"d": "=tri[3*i+2]",
+												"center": "=j=>(p.array[a*3+j]+p.array[b*3+j]+p.array[d*3+j])/3"
+											}
+										},
+										{
+											"if": "center(1)<9.7 || center(1)>25.7 || Math.abs(center(0))>1.84 || center(2)<-1.34 || center(2)>2.25",
+											"do": [
+												{
+													"run": "=keep.push(a,b,d)"
+												}
+											]
+										}
+									]
+								},
+								{
+									"run": "=geometry.setIndex(keep)"
+								}
+							]
+						}
+					]
+				}
+			]
+		}
+	]
+}

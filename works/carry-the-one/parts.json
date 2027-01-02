@@ -1,0 +1,677 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/workbench/kit": ["add", "box", "chance", "picture"]
+	},
+	"gives": ["transistor", "tangle", "sliver", "die"],
+	"do": [
+		{
+			"note": "小さくなっていく部品。トランジスタ、キルビーのかけら、チップ。"
+		},
+		{
+			"note": "三本足の、小さな缶。"
+		},
+		{
+			"def": "transistor",
+			"takes": ["stuff"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"can": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x85898a",
+									"roughness": 0.34,
+									"metalness": 0.75
+								}
+							]
+						}
+					}
+				},
+				[
+					"add",
+					"=root",
+					"=new T.CylinderGeometry(0.15, 0.15, 0.2, 32)",
+					"=can",
+					[0, 0.36, 0]
+				],
+				[
+					"add",
+					"=root",
+					"=new T.CylinderGeometry(0.18, 0.18, 0.03, 32)",
+					"=can",
+					[0, 0.25, 0]
+				],
+				[
+					"add",
+					"=root",
+					"=new T.SphereGeometry(0.15, 32, 12, 0, 7, 0, Math.PI / 2).scale(1, 0.25, 1)",
+					"=can",
+					[0, 0.46, 0]
+				],
+				{
+					"for": "[x, z]",
+					"of": [
+						[-0.08, 0],
+						[0.08, 0],
+						[0, 0.08]
+					],
+					"do": [
+						[
+							"add",
+							"=root",
+							"=new T.CylinderGeometry(0.012, 0.012, 0.25, 8)",
+							"=stuff.oldBrass",
+							["=x", 0.12, "=z"]
+						]
+					]
+				},
+				{
+					"give": "=root"
+				}
+			]
+		},
+		{
+			"note": "たくさんのトランジスタと、一本ずつつないだ線。`grown` は 0..1 で、増え方。"
+		},
+		{
+			"def": "tangle",
+			"takes": ["stuff"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"board": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x8a7350",
+									"roughness": 0.75
+								}
+							]
+						}
+					}
+				},
+				["add", "=root", "=box(5.4, 0.1, 3.4, 0.03)", "=board", [0, 0.05, 0]],
+				{
+					"let": {
+						"next": "=chance(1957)",
+						"[columns, rows]": [12, 7],
+						"spots": [],
+						"cans": []
+					}
+				},
+				{
+					"for": "r",
+					"from": 0,
+					"below": "=rows",
+					"do": [
+						{
+							"for": "k",
+							"from": 0,
+							"below": "=columns",
+							"do": [
+								{
+									"let": {
+										"at": "=new T.Vector3((k - (columns - 1) / 2) * 0.43, 0.08, (r - (rows - 1) / 2) * 0.46)"
+									}
+								},
+								["spots.push", "=at"],
+								{
+									"let": {
+										"can": "=transistor(stuff)"
+									}
+								},
+								["can.position.copy", "=at"],
+								["can.scale.setScalar", 0.92],
+								["root.add", "=can"],
+								["cans.push", "=can"]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"order": {
+							"$then": [
+								{
+									"$": [
+										"spots.map",
+										{
+											"$fn": ["at", "i"],
+											"give": {
+												"i": "=i",
+												"far": "=at.length()"
+											}
+										}
+									]
+								},
+								[".toSorted", "=(a, b) => a.far - b.far"],
+								[".map", "=({ i }) => i"]
+							]
+						},
+						"rank": "=new Map(order.map((i, k) => [i, k]))",
+						"tones": {
+							"$": [
+								"[0x9c6a4b, 0x5d7378, 0x8b7f54, 0x7d5563].map",
+								{
+									"$fn": ["color"],
+									"give": {
+										"$": [
+											"new T.MeshStandardMaterial",
+											{
+												"color": "=color",
+												"roughness": 0.55
+											}
+										]
+									}
+								}
+							]
+						},
+						"wires": {
+							"$": [
+								"Array.from",
+								{
+									"length": 150
+								},
+								{
+									"$fn": ["_", "n"],
+									"do": [
+										{
+											"let": {
+												"a": "=Math.floor(next() * spots.length)",
+												"b": "=Math.floor(next() * spots.length)",
+												"[p, q]": ["=spots[a]", "=spots[b]"],
+												"mid": "=p.clone().lerp(q, 0.3 + 0.4 * next())"
+											}
+										},
+										{
+											"set": {
+												"mid.x +": "=0.7 * (next() - 0.5)",
+												"mid.z +": "=0.7 * (next() - 0.5)",
+												"mid.y": "=0.55 + 0.65 * next()"
+											}
+										},
+										{
+											"let": {
+												"wire": {
+													"$": [
+														"add",
+														"=root",
+														{
+															"$": [
+																"new T.TubeGeometry",
+																{
+																	"$": [
+																		"new T.CatmullRomCurve3",
+																		[
+																			"=p.clone().setY(0.2)",
+																			"=p.clone().setY(0.6)",
+																			"=mid",
+																			"=q.clone().setY(0.6)",
+																			"=q.clone().setY(0.2)"
+																		]
+																	]
+																},
+																40,
+																0.013,
+																6
+															]
+														},
+														"=tones[n % 4]"
+													]
+												}
+											}
+										},
+										{
+											"give": {
+												"wire": "=wire",
+												"needs": "=Math.max(rank.get(a), rank.get(b)) / spots.length"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"pose": {
+							"$fn": ["grown"],
+							"do": [
+								{
+									"for": "[i, can]",
+									"of": "=cans.entries()",
+									"do": [
+										{
+											"set": {
+												"can.visible": "=rank.get(i) / spots.length <= grown"
+											}
+										}
+									]
+								},
+								{
+									"for": "{ wire, needs }",
+									"of": "=wires",
+									"do": [
+										{
+											"set": {
+												"wire.visible": "=needs <= grown"
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "一枚のかけらに並ぶ部品と、上を渡る金の線。`flat` で、線が板の表に寝る。"
+		},
+		{
+			"def": "sliver",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"glass": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x8fa3a4",
+									"roughness": 0.2,
+									"metalness": 0.1
+								}
+							]
+						}
+					}
+				},
+				["add", "=root", "=box(4.6, 0.09, 2.1, 0.02)", "=glass", [0, 0.045, 0]],
+				{
+					"let": {
+						"dark": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x474d52",
+									"roughness": 0.32,
+									"metalness": 0.55
+								}
+							]
+						}
+					}
+				},
+				["add", "=root", "=box(3.1, 0.12, 0.98, 0.03)", "=dark", [0, 0.15, 0]],
+				{
+					"let": {
+						"pads": [
+							[-1.25, 0.2],
+							[-0.72, -0.24],
+							[-0.18, 0.22],
+							[0.3, -0.2],
+							[0.82, 0.24],
+							[1.28, -0.18]
+						],
+						"gold": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0xb08d4f",
+									"roughness": 0.3,
+									"metalness": 0.85
+								}
+							]
+						},
+						"shade": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x6e6b62",
+									"roughness": 0.4,
+									"metalness": 0.4
+								}
+							]
+						}
+					}
+				},
+				{
+					"for": "[i, [x, z]]",
+					"of": "=pads.entries()",
+					"do": [
+						[
+							"add",
+							"=root",
+							"=box(0.36, 0.035, 0.3, 0.01)",
+							"=shade",
+							["=x", 0.222, "=z"]
+						],
+						[
+							"add",
+							"=root",
+							"=new T.CylinderGeometry(0.055, 0.055, 0.03, 20)",
+							"=gold",
+							["=x + (i % 2 ? 0.06 : -0.06)", 0.25, "=z"]
+						]
+					]
+				},
+				{
+					"let": {
+						"wires": {
+							"$then": [
+								[
+									[0, 1],
+									[1, 2],
+									[2, 3],
+									[3, 4],
+									[4, 5],
+									[0, 3]
+								],
+								[
+									".map",
+									{
+										"$fn": ["[a, b]", "i"],
+										"do": [
+											{
+												"let": {
+													"[p, q]": ["=pads[a]", "=pads[b]"],
+													"[from, to]": "=[a, b].map((k, end) => new T.Vector3((end ? q : p)[0] + (k % 2 ? 0.06 : -0.06), 0, (end ? q : p)[1]))",
+													"high": "=0.42 + 0.13 * (i % 3) + (i === 5 ? 0.3 : 0)",
+													"path": {
+														"$": [
+															"new T.CatmullRomCurve3",
+															[
+																"=from",
+																"=from.clone().lerp(to, 0.12).setY(high * 0.7)",
+																"=from.clone().lerp(to, 0.5).setY(high)",
+																"=to.clone().lerp(from, 0.12).setY(high * 0.7)",
+																"=to"
+															]
+														]
+													},
+													"wire": "=new T.Group()"
+												}
+											},
+											{
+												"set": {
+													"wire.position.y": 0.262
+												}
+											},
+											["root.add", "=wire"],
+											[
+												"add",
+												"=wire",
+												"=new T.TubeGeometry(path, 60, i === 5 ? 0.019 : 0.016, 10)",
+												"=gold"
+											],
+											{
+												"give": "=wire"
+											}
+										]
+									}
+								]
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"pose": {
+							"$fn": ["flat", "shake = 0"],
+							"do": [
+								{
+									"for": "[i, wire]",
+									"of": "=wires.entries()",
+									"do": [
+										{
+											"set": {
+												"wire.scale.y": "=1 - 0.97 * flat",
+												"wire.rotation.x": "=shake * (i === 5 ? 1 : 0.15) * (1 - flat)"
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						},
+						"poked": "=new T.Vector3(-0.45, 0.98, 0.02)"
+					}
+				}
+			]
+		},
+		{
+			"note": "指でつつく所。"
+		},
+		{
+			"note": "切り出したままのチップ。1辺が1で、面は上。"
+		},
+		{
+			"def": "die",
+			"takes": ["stuff", "seed", "dense"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"next": "=chance(seed)"
+					}
+				},
+				["add", "=root", "=box(1, 0.06, 1, 0.01)", "=stuff.lead", [0, 0.03, 0]],
+				{
+					"let": {
+						"tones": [
+							"#6d8288",
+							"#8c9478",
+							"#a48b61",
+							"#75738c",
+							"#8f6d5e",
+							"#55686f"
+						],
+						"map": {
+							"$": [
+								"picture",
+								1,
+								1,
+								1024,
+								{
+									"$fn": ["c", "w"],
+									"do": [
+										{
+											"set": {
+												"c.fillStyle": "#39474e"
+											}
+										},
+										["c.fillRect", 0, 0, "=w", "=w"],
+										{
+											"let": {
+												"split": {
+													"$fn": ["x", "y", "a", "b", "deep"],
+													"do": [
+														{
+															"if": "deep > dense || deep > 3 && next() < 0.14",
+															"do": [
+																{
+																	"set": {
+																		"c.fillStyle": "=tones[Math.floor(next() * tones.length)]"
+																	}
+																},
+																[
+																	"c.fillRect",
+																	"=x + 2",
+																	"=y + 2",
+																	"=a - 4",
+																	"=b - 4"
+																],
+																{
+																	"set": {
+																		"c.fillStyle": "#2d393f66"
+																	}
+																},
+																{
+																	"let": {
+																		"lines": "=3 + Math.floor(next() * 5)"
+																	}
+																},
+																{
+																	"for": "i",
+																	"from": 1,
+																	"below": "=lines",
+																	"do": [
+																		{
+																			"if": "a > b",
+																			"do": [
+																				[
+																					"c.fillRect",
+																					"=x + a * i / lines",
+																					"=y + 3",
+																					1.6,
+																					"=b - 6"
+																				]
+																			],
+																			"else": [
+																				[
+																					"c.fillRect",
+																					"=x + 3",
+																					"=y + b * i / lines",
+																					"=a - 6",
+																					1.6
+																				]
+																			]
+																		}
+																	]
+																},
+																{
+																	"give": "=undefined"
+																}
+															]
+														},
+														{
+															"let": {
+																"cut": "=0.34 + 0.32 * next()"
+															}
+														},
+														{
+															"if": "a > b",
+															"do": [
+																[
+																	"split",
+																	"=x",
+																	"=y",
+																	"=a * cut",
+																	"=b",
+																	"=deep + 1"
+																],
+																[
+																	"split",
+																	"=x + a * cut",
+																	"=y",
+																	"=a * (1 - cut)",
+																	"=b",
+																	"=deep + 1"
+																]
+															],
+															"else": [
+																[
+																	"split",
+																	"=x",
+																	"=y",
+																	"=a",
+																	"=b * cut",
+																	"=deep + 1"
+																],
+																[
+																	"split",
+																	"=x",
+																	"=y + b * cut",
+																	"=a",
+																	"=b * (1 - cut)",
+																	"=deep + 1"
+																]
+															]
+														}
+													]
+												}
+											}
+										},
+										[
+											"split",
+											"=w * 0.07",
+											"=w * 0.07",
+											"=w * 0.86",
+											"=w * 0.86",
+											0
+										],
+										{
+											"set": {
+												"c.fillStyle": "#c0a266"
+											}
+										},
+										{
+											"for": "i",
+											"from": 0,
+											"below": 12,
+											"do": [
+												{
+													"for": "[x, y]",
+													"of": [
+														["=0.1 + 0.07 * i", 0.012],
+														["=0.1 + 0.07 * i", 0.952],
+														[0.012, "=0.1 + 0.07 * i"],
+														[0.952, "=0.1 + 0.07 * i"]
+													],
+													"do": [
+														[
+															"c.fillRect",
+															"=w * x",
+															"=w * y",
+															"=w * 0.036",
+															"=w * 0.036"
+														]
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						},
+						"face": {
+							"$": [
+								"add",
+								"=root",
+								"=new T.PlaneGeometry(0.98, 0.98).rotateX(-Math.PI / 2)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"map": "=map",
+											"roughness": 0.34,
+											"metalness": 0.35
+										}
+									]
+								},
+								[0, 0.0615, 0]
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"face.castShadow": false
+					}
+				},
+				{
+					"give": "=root"
+				}
+			]
+		}
+	]
+}

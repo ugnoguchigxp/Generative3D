@@ -1,0 +1,108 @@
+{
+	"format": "film",
+	"needs": {
+		"./timing": ["beats", "duration", "cue", "opening"],
+		"./shots.json": ["default as shots"]
+	},
+	"gives": ["cuts", "shotAt"],
+	"do": [
+		{
+			"note": "行ごとの録音に合わせて割る。p は静止肖像、d は机、f は畑、b は堤、o は送水口、m は坑道、r は線路と宿舎、c は断面模型、s は碑。終幕の24秒は五つの独立したカット。"
+		},
+		{
+			"let": {
+				"cuts": "=[]",
+				"end": "=duration-24"
+			}
+		},
+		{
+			"def": "add",
+			"takes": ["b", "at", "to", "code", "label=''"],
+			"do": [
+				{
+					"let": {
+						"[place,mode]": "=code.split(':')",
+						"prev": "=cuts.at(-1)"
+					}
+				},
+				{
+					"if": "prev&&prev.place===place&&prev.mode===mode&&prev.to===at&&!label",
+					"do": [
+						{
+							"set": {
+								"prev.to": "=to"
+							}
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"run": "=cuts.push({at,to,place,mode,label,key:b.key})"
+				}
+			]
+		},
+		{
+			"run": "=add(cue(101),0,opening,'o:title')"
+		},
+		{
+			"for": "b",
+			"of": "=beats",
+			"do": [
+				{
+					"let": {
+						"[angles,label]": "=shots[b.key]",
+						"list": "=angles.split(' ')",
+						"from": "=b.key===101?opening:b.begin",
+						"to": "=b.key===1012?end:b.end"
+					}
+				},
+				{
+					"if": "b.key===1008",
+					"do": [
+						{
+							"run": "=add(b,from,from+(b.to-from)*.43,'s:letters',label)"
+						},
+						{
+							"run": "=add(b,from+(b.to-from)*.43,b.to,'s:signed')"
+						},
+						{
+							"run": "=add(b,b.to,to,'s:names')"
+						},
+						"continue"
+					]
+				},
+				{
+					"let": {
+						"split": "=({112:.54,206:.37,216:.33,411:.64,510:.61,608:.38,711:.54,714:.299,809:.34,912:.68})[b.key]??.5",
+						"times": "=list.length===1?[from,to]:list.length===2?[from,from+(to-from)*split,to]:[from,from+(to-from)/3,from+2*(to-from)/3,to]"
+					}
+				},
+				{
+					"for": "[i,code]",
+					"of": "=list.entries()",
+					"do": [
+						{
+							"run": "=add(b,times[i],times[i+1],code,i?'':label)"
+						}
+					]
+				}
+			]
+		},
+		{
+			"for": "[a,b,code]",
+			"of": "=[[0,6,'f:ditch'],[6,10,'d:two'],[10,17,'d:third'],[17,21,'p:ask'],[21,24,'end:credit']]",
+			"do": [
+				{
+					"run": "=add(cue(1012),end+a,end+b,code)"
+				}
+			]
+		},
+		{
+			"let": {
+				"shotAt": "=t=>cuts.find(shot=>t<shot.to)??cuts.at(-1)"
+			}
+		}
+	]
+}

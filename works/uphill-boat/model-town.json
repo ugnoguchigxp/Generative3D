@@ -1,0 +1,122 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/ease": ["mix"],
+		"../../film/strata/kit": [
+			"ball",
+			"box",
+			"joined",
+			"mesh",
+			"painted",
+			"plain",
+			"rod",
+			"rolls"
+		],
+		"./houses": ["homesOn"],
+		"./model-parts": ["BACK", "EDGE", "TOP", "TOWN", "height"],
+		"three": ["* as T"]
+	},
+	"gives": ["townOnModel"],
+	"do": [
+		{ "note": "模型の上の、町の家と、山の木と、今のビル。" },
+		{
+			"def": "townOnModel",
+			"takes": ["scene"],
+			"do": [
+				{
+					"let": {
+						"rnd": "=rolls(36)",
+						"town": "=new T.Group()",
+						"roofs": "=homesOn(Array.from({ length: 15 }, (_, i) => ({ x: (i % 5) * 8.6 + (i % 2), y: 0, z: -Math.floor(i / 5) * 12 - (i % 3), turn: 0 })), 5)"
+					}
+				},
+				["town.add", "=roofs.object"],
+				["town.scale.setScalar", 0.0118],
+				["town.position.set", -1.67, "=TOWN - 0.004", 0.07],
+				["scene.add", "=town"],
+				{
+					"let": {
+						"tree": "=joined([ball(1, 8).scale(1, 1.25, 1).translate(0, 1.5, 0), rod(0.16, 1).translate(0, 0.4, 0)])",
+						"wood": "=new T.InstancedMesh(tree, plain('#5a6b45', 0.95), 130)",
+						"m": "=new T.Matrix4()"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 130,
+					"do": [
+						{
+							"let": {
+								"x": "=0.16 + 0.76 * rnd()",
+								"z": "=mix(0.27, BACK + 0.03, rnd())",
+								"s": "=0.014 + 0.012 * rnd()"
+							}
+						},
+						["m.makeScale", "=s", "=s", "=s"],
+						["m.setPosition", "=x", "=height(x, z, 0) - 0.004", "=z"],
+						["wood.setMatrixAt", "=i", "=m"]
+					]
+				},
+				{ "set": { "wood.castShadow": true } },
+				["scene.add", "=wood"],
+				{
+					"let": {
+						"windows": {
+							"$": [
+								"painted",
+								256,
+								720,
+								{
+									"$fn": ["c", "w", "h"],
+									"do": [
+										{ "set": { "c.fillStyle": "#c3cacc" } },
+										["c.fillRect", 0, 0, "=w", "=h"],
+										{
+											"for": "i",
+											"from": 0,
+											"below": 12,
+											"do": [
+												{ "set": { "c.fillStyle": "#5f727e" } },
+												{
+													"for": "k",
+													"from": 0,
+													"below": 5,
+													"do": [
+														[
+															"c.fillRect",
+															"=14 + k * 47",
+															"=i * 60 + 14",
+															38,
+															32
+														]
+													]
+												},
+												{ "set": { "c.fillStyle": "#8f999d" } },
+												["c.fillRect", 0, "=i * 60 + 56", "=w", 4]
+											]
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"let": {
+						"tower": "=mesh(box(0.15, TOP - TOWN, 0.12).translate(0, (TOP - TOWN) / 2, 0), plain('#ffffff', 0.4, { transparent: true, map: windows }))"
+					}
+				},
+				["tower.position.set", "=EDGE - 0.17", "=TOWN", -0.12],
+				["scene.add", "=tower"],
+				{
+					"give": {
+						"roofs": "=roofs",
+						"windows": "=windows",
+						"tower": "=tower"
+					}
+				}
+			]
+		}
+	]
+}

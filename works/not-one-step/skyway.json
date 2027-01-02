@@ -1,0 +1,315 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/strata/flight": ["flight"],
+		"../../film/strata/kit": ["rolls"],
+		"./timing": ["mix"]
+	},
+	"gives": ["skyway"],
+	"do": [
+		{
+			"note": "雲を、東の海までさかのぼる。平野と海は前の作品の物で、その上に、雲と、海からのぼる水の気を足す。"
+		},
+		{
+			"note": "波うちぎわの、東西の場所。"
+		},
+		{
+			"let": {
+				"SHORE": 4930
+			}
+		},
+		{
+			"def": "skyway",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"place": "=flight()",
+						"rnd": "=rolls(64)"
+					}
+				},
+				{
+					"note": "一つの雲は、やわらかい粒を重ねた物。底は平らで、上がふくらむ。"
+				},
+				{
+					"let": {
+						"EACH": 34,
+						"heaps": {
+							"$": [
+								"Array.from",
+								{
+									"length": 44
+								},
+								{
+									"$fn": ["_", "i"],
+									"give": {
+										"x": "=mix(-500, SHORE + 1500, (i + 0.7 * rnd()) / 44)",
+										"y": "=158 + 30 * rnd()",
+										"z": "=(i % 2 ? 1 : -1) * mix(20, 330, rnd()) + 20",
+										"size": "=36 + 34 * rnd()"
+									}
+								}
+							]
+						},
+						"puffs": {
+							"$": [
+								"heaps.flatMap",
+								{
+									"$fn": ["it"],
+									"give": {
+										"$": [
+											"Array.from",
+											{
+												"length": "=EACH"
+											},
+											{
+												"$fn": [],
+												"do": [
+													{
+														"let": {
+															"[a, r]": [
+																"=2 * Math.PI * rnd()",
+																"=Math.sqrt(rnd())"
+															],
+															"up": "=rnd() * (1 - 0.75 * r * r)"
+														}
+													},
+													{
+														"give": {
+															"x": "=it.x + 1.7 * r * Math.cos(a) * it.size",
+															"y": "=it.y + 0.95 * up * it.size",
+															"z": "=it.z + 1.05 * r * Math.sin(a) * it.size",
+															"up": "=up",
+															"size": "=it.size * mix(0.62, 0.34, up) * (0.8 + 0.5 * rnd())",
+															"seed": "=rnd()"
+														}
+													}
+												]
+											}
+										]
+									}
+								}
+							]
+						},
+						"spots": "=new T.InstancedBufferAttribute(new Float32Array(puffs.length * 4), 4)",
+						"looks": "=new T.InstancedBufferAttribute(new Float32Array(puffs.length * 2), 2)",
+						"quad": "=new T.InstancedBufferGeometry()"
+					}
+				},
+				[
+					"quad.setAttribute",
+					"position",
+					"=new T.PlaneGeometry(2, 2).getAttribute(\"position\")"
+				],
+				["quad.setIndex", "=new T.PlaneGeometry(2, 2).getIndex()"],
+				["quad.setAttribute", "aSpot", "=spots"],
+				["quad.setAttribute", "aLook", "=looks"],
+				{
+					"set": {
+						"quad.instanceCount": "=puffs.length"
+					}
+				},
+				{
+					"let": {
+						"cloudy": {
+							"haze": {
+								"value": "=new T.Color()"
+							},
+							"thick": {
+								"value": 0
+							},
+							"wet": {
+								"value": 0
+							}
+						}
+					}
+				},
+				{
+					"note": "0 で白い雲、1 で雨の雲。"
+				},
+				{
+					"let": {
+						"clouds": {
+							"$": [
+								"new T.Mesh",
+								"=quad",
+								{
+									"$": [
+										"new T.ShaderMaterial",
+										{
+											"uniforms": "=cloudy",
+											"transparent": true,
+											"depthWrite": false,
+											"vertexShader": "=`attribute vec4 aSpot;attribute vec2 aLook;varying vec2 q;varying vec3 k;void main(){q=position.xy;vec4 m=viewMatrix*vec4(aSpot.xyz,1.);m.xy+=q*aSpot.w*vec2(1.25,.95);k=vec3(aLook,length(m.xyz));gl_Position=projectionMatrix*m;}`",
+											"fragmentShader": "=`uniform vec3 haze;uniform float thick,wet;varying vec2 q;varying vec3 k;\nfloat h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\nfloat n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}\nvoid main(){vec2 p=q*1.7+k.y*61.;float g=n(p)*.55+n(p*2.3)*.28+n(p*5.1)*.17;\nfloat a=smoothstep(1.,.25,length(q)+(g-.5)*1.1)*.62*smoothstep(25.,110.,k.z);if(a<.004)discard;\nfloat light=clamp(.12+.72*k.x+.3*q.y+.34*(g-.5),0.,1.);\nvec3 c=mix(mix(vec3(.50,.55,.60),vec3(.90,.905,.89),light),mix(vec3(.22,.25,.28),vec3(.47,.50,.53),light),wet);\nc=mix(haze,c,exp(-thick*thick*k.z*k.z*.6));gl_FragColor=vec4(c,a);\n#include <colorspace_fragment>\n}`"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"clouds.frustumCulled": false,
+						"clouds.renderOrder": 5
+					}
+				},
+				{
+					"let": {
+						"order": {
+							"$": [
+								"puffs.map",
+								{
+									"$fn": ["it"],
+									"give": {
+										"it": "=it",
+										"x": 0,
+										"far": 0
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "海の面から、うすくのぼる水の気。"
+				},
+				{
+					"let": {
+						"many": 900,
+						"mist": {
+							"$": [
+								"new T.Points",
+								{
+									"$": [
+										"new T.BufferGeometry().setAttribute",
+										"position",
+										{
+											"$": [
+												"new T.Float32BufferAttribute",
+												{
+													"$then": [
+														{
+															"$": [
+																"Array.from",
+																{
+																	"length": "=many"
+																},
+																"=() => [rnd(), rnd(), rnd()]"
+															]
+														},
+														[".flat"]
+													]
+												},
+												3
+											]
+										}
+									]
+								},
+								{
+									"$": [
+										"new T.ShaderMaterial",
+										{
+											"uniforms": {
+												"second": {
+													"value": 0
+												}
+											},
+											"transparent": true,
+											"depthWrite": false,
+											"vertexShader": "=`uniform float second;varying float a;void main(){vec3 s=position;float u=fract(s.y+second*(.035+.02*s.x));vec3 q=vec3(${SHORE + 40}.+s.x*1300.-90.*u*u+16.*sin(second*.5+s.z*40.)*u,2.+150.*u,(s.z-.5)*620.);vec4 m=viewMatrix*vec4(q,1.);gl_Position=projectionMatrix*m;a=smoothstep(0.,.12,u)*(1.-smoothstep(.7,1.,u));gl_PointSize=clamp(mix(9000.,24000.,u)/max(-m.z,40.),3.,150.);}`",
+											"fragmentShader": "=`varying float a;void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(.93,.96,.97,a*.1*smoothstep(.5,.05,r));\n#include <colorspace_fragment>\n}`"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"mist.frustumCulled": false,
+						"mist.renderOrder": 4
+					}
+				},
+				["place.scene.add", "=clouds", "=mist"],
+				{
+					"give": {
+						"...": "=place",
+						"along": {
+							"$fn": ["u", "now", "grey = 0"],
+							"do": [
+								{
+									"note": "`u` 0 で崖の近く、1 で海の上。空の色を決めたあとに呼ぶ。`grey` は雨の雲。"
+								},
+								{
+									"let": {
+										"view": "=place.view(u, now)"
+									}
+								},
+								{
+									"for": "own",
+									"of": "=order",
+									"do": [
+										{
+											"note": "雲は、海から崖へ、西へ流れる。"
+										},
+										{
+											"set": {
+												"own.x": "=own.it.x - 3.2 * (now % 200)",
+												"own.far": "=Math.hypot(own.x - view.eye[0], own.it.y - view.eye[1], own.it.z - view.eye[2])"
+											}
+										}
+									]
+								},
+								{
+									"note": "遠い粒から順に重ねる。"
+								},
+								["order.sort", "=(a, b) => b.far - a.far"],
+								{
+									"for": "[i, { it, x }]",
+									"of": "=order.entries()",
+									"do": [
+										["spots.setXYZW", "=i", "=x", "=it.y", "=it.z", "=it.size"],
+										["looks.setXY", "=i", "=it.up", "=it.seed"]
+									]
+								},
+								{
+									"set": {
+										"looks.needsUpdate": true,
+										"spots.needsUpdate": true
+									}
+								},
+								["cloudy.haze.value.copy", "=place.fog.color"],
+								{
+									"set": {
+										"cloudy.thick.value": "=place.fog.density",
+										"cloudy.wet.value": "=grey",
+										"mist.material.uniforms.second.value": "=now",
+										"mist.visible": "=u > 0.6"
+									}
+								},
+								{
+									"note": "上の三分の一に、雲の底を入れる。"
+								},
+								{
+									"give": {
+										"...": "=view",
+										"to": [
+											"=view.to[0]",
+											"=view.to[1] + mix(52, 60, u)",
+											"=view.to[2]"
+										]
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

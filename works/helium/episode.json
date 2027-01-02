@@ -1,0 +1,58 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/episode": ["scenesOf"],
+		"./script": ["label", "title"],
+		"./timing": ["beats", "chapters", "fps", "moment", "total"]
+	},
+	"gives": ["episode"],
+	"do": [
+		{
+			"note": "(Its beats are told in frames.)"
+		},
+		{
+			"let": {
+				"episode": {
+					"title": "=title",
+					"props": [],
+					"titleAt": "=moment(\"title\", 0.52)",
+					"scenes": {
+						"$": [
+							"scenesOf",
+							{
+								"$": [
+									"chapters.map",
+									{
+										"$fn": ["{ name, start }", "scene"],
+										"give": {
+											"name": "=name",
+											"scene": "=scene",
+											"start": "=start",
+											"end": "=chapters[scene + 1]?.start ?? total / fps"
+										}
+									}
+								]
+							},
+							{
+								"$": [
+									"beats.map",
+									{
+										"$fn": ["{ scene, text, who, view, speech, start, end }"],
+										"give": {
+											"scene": "=scene",
+											"text": "=text",
+											"voice": "=label(who, view)",
+											"speech": "=speech",
+											"start": "=start / fps",
+											"end": "=end / fps"
+										}
+									}
+								]
+							}
+						]
+					}
+				}
+			}
+		}
+	]
+}

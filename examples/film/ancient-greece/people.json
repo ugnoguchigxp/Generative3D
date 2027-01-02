@@ -1,0 +1,181 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../../film/cast": ["cast"],
+		"./cast.json": ["default as roles"]
+	},
+	"gives": ["people"],
+	"do": [
+		{
+			"note": "ソクラテス、パイドン、クリトン、プルタルコス、テセウス、アリアドネ、ホッブズ。並んだ7人の後、1秒に一人ずつ寄る。"
+		},
+		{
+			"let": {
+				"names": "=Object.keys(roles)",
+				"x": "=(i) => (i - (names.length - 1) / 2) * 0.86"
+			}
+		},
+		{
+			"async": "people",
+			"takes": ["{ renderer, width, height }", "scene"],
+			"do": [
+				{
+					"let": {
+						"hire": "=await cast()",
+						"camera": "=new T.PerspectiveCamera(24, width / height, 0.05, 200)",
+						"ground": {
+							"$": [
+								"new T.Mesh",
+								"=new T.PlaneGeometry(60, 60).rotateX(-Math.PI / 2)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": "#a99a7c",
+											"roughness": 1
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"ground.receiveShadow": true
+					}
+				},
+				["scene.add", "=ground"],
+				{
+					"let": {
+						"line": {
+							"$": [
+								"names.map",
+								{
+									"$fn": ["name"],
+									"do": [
+										{
+											"let": {
+												"it": "=hire(roles[name])"
+											}
+										},
+										[
+											"it.actor.object.traverse",
+											{
+												"$fn": ["o"],
+												"do": [
+													{
+														"if": "!(o instanceof T.Mesh)",
+														"do": [
+															{
+																"give": "=undefined"
+															}
+														]
+													},
+													{
+														"set": {
+															"o.castShadow": true,
+															"o.frustumCulled": false
+														}
+													}
+												]
+											}
+										],
+										["scene.add", "=it.actor.object"],
+										{
+											"give": "=it"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								{
+									"let": {
+										"near": "=Math.min(names.length, Math.floor(time)) - 1"
+									}
+								},
+								{
+									"if": "near < 0",
+									"do": [
+										["camera.position.set", 0, 1.35, 9],
+										["camera.lookAt", 0, 0.95, 0]
+									],
+									"else": [
+										["camera.position.set", "=x(near) + 0.25", 1.6, 2.1],
+										["camera.lookAt", "=x(near)", 1.48, 0]
+									]
+								},
+								{
+									"for": "[i, it]",
+									"of": "=line.entries()",
+									"do": [
+										{
+											"let": {
+												"look": "=near < 0 ? new T.Vector3(x(i), 1.5, 9) : camera.position"
+											}
+										},
+										{
+											"set": {
+												"it.actor.object.visible": "=near < 0 || near === i"
+											}
+										},
+										[
+											"it.pose",
+											{
+												"at": ["=x(i)", 0],
+												"yaw": 0,
+												"looks": {
+													"at": "look",
+													"before": "look",
+													"how": 1
+												},
+												"feels": {
+													"mood": "grave",
+													"before": "grave",
+													"how": 1,
+													"since": 5,
+													"was": 5
+												}
+											},
+											"=time",
+											{
+												"look": "=look.clone()",
+												"seat": "=new T.Vector3(x(i), 0, 0)"
+											},
+											{
+												"groundAt": "=() => 0"
+											}
+										]
+									]
+								},
+								["renderer.render", "=scene", "=camera"]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["ground.geometry.dispose"],
+								["ground.material.dispose"],
+								{
+									"for": "it",
+									"of": "=line",
+									"do": [["it.actor.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,321 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/ease": ["mix"],
+		"../../film/engraved": ["engraved"],
+		"../../film/jointed": ["jointed"],
+		"../../film/stillwater": ["stillWater"],
+		"../../film/strata/kit": [
+			"ball",
+			"box",
+			"joined",
+			"mesh",
+			"plain",
+			"rolls",
+			"rough",
+			"soft",
+			"woven"
+		],
+		"../../film/strata/set": ["setOf"],
+		"../../src/parts/trees/grove": ["grove"],
+		"../../src/things/stele": ["stele"],
+		"./paints": ["ashlar", "brick", "grass"],
+		"three": ["* as T"]
+	},
+	"gives": ["gate", "stone"],
+	"do": [
+		{
+			"note": "坂の上の、トンネルの入口。z>0 が水の道、z<0 がれんがのトンネル。まん中の石に、六つの文字。"
+		},
+		{
+			"async": "gate",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"day": {
+							"low": "#d9dcd6",
+							"high": "#7fa3bf",
+							"glow": "#f0dcb4",
+							"cloud": 0.5,
+							"from": [-0.5, 0.62, 0.7],
+							"sun": "#fff0d8",
+							"power": 3,
+							"above": "#cbd9e4",
+							"below": "#9c917c",
+							"soft": 1.3,
+							"fog": 0.002
+						},
+						"deep": {
+							"low": "#1a1c1c",
+							"high": "#0b0d0e",
+							"from": [0.1, 0.3, 1],
+							"sun": "#cfdfe6",
+							"power": 0.0,
+							"above": "#7c8a92",
+							"below": "#4a4238",
+							"soft": 0.42,
+							"fog": 0.02
+						},
+						"RADIUS": 2.5
+					}
+				},
+				{
+					"let": {
+						"place": "=setOf(day)",
+						"scene": "=place.scene",
+						"bricks": "=brick('#7f5f52')",
+						"blocks": "=ashlar('#9a9182', 1.35)"
+					}
+				},
+				{ "note": "輪の形の、れんがのトンネル。" },
+				{
+					"let": {
+						"arch": "=(u, a = u * 1.3 - 0.15) => (a < 0 ? [-RADIUS, 1.4 + a * 14] : a > 1 ? [RADIUS, 1.4 - (a - 1) * 14] : [-RADIUS * Math.cos(a * Math.PI), 1.4 + RADIUS * Math.sin(a * Math.PI) * 0.92])"
+					}
+				},
+				[
+					"scene.add",
+					"=mesh(woven(44, 60, (u, v) => [...arch(u), mix(0.1, -76, v)]), bricks)"
+				],
+				[
+					"scene.add",
+					"=mesh(new T.PlaneGeometry(9, 9).translate(0, 2, -76), plain('#050606', 1))"
+				],
+				{ "note": "石の正面。まん中をくりぬく。" },
+				{ "let": { "front": "=new T.Shape()" } },
+				["front.moveTo", -8.5, -1],
+				["front.lineTo", -8.5, 6],
+				["front.lineTo", 8.5, 6],
+				["front.lineTo", 8.5, -1],
+				["front.lineTo", "=RADIUS", -1],
+				["front.lineTo", "=RADIUS", 1.4],
+				{
+					"for": "i",
+					"from": 1,
+					"to": 30,
+					"do": [
+						{ "let": { "a": "=(i / 30) * Math.PI" } },
+						[
+							"front.lineTo",
+							"=RADIUS * Math.cos(a)",
+							"=1.4 + RADIUS * 0.92 * Math.sin(a)"
+						]
+					]
+				},
+				["front.lineTo", "=-RADIUS", -1],
+				[
+					"scene.add",
+					"=mesh(new T.ExtrudeGeometry(front, { depth: 0.7, bevelEnabled: false }).translate(0, 0, -0.35), blocks)"
+				],
+				[
+					"scene.add",
+					"=mesh(joined([-1, 1].flatMap((s) => [box(12, 5.4, 0.6).translate(s * 14.2, 2.2, -0.1), box(12.2, 0.26, 0.86).translate(s * 14.2, 4.95, -0.1)])), blocks)",
+					"=mesh(joined([box(17.6, 0.34, 1.1).translate(0, 6.1, 0), box(17.2, 0.22, 0.95).translate(0, 5.82, 0), ...[-1, 1].flatMap((s) => [box(1.1, 7, 0.35).translate(s * 4.6, 2.5, 0.46), box(1.35, 0.3, 0.5).translate(s * 4.6, 5.55, 0.46)])]), blocks)"
+				],
+				[
+					"scene.add",
+					"=mesh(joined(Array.from({ length: 17 }, (_, i) => new T.ExtrudeGeometry(new T.Shape([[i + 0.02, 0], [i + 0.98, 0], [i + 0.98, 0.74], [i + 0.5, i === 8 ? 0.92 : 0.74], [i + 0.02, 0.74]].map(([k, out]) => new T.Vector2(-(RADIUS + out) * Math.cos((k / 17) * Math.PI), 1.4 + (RADIUS * 0.92 + out) * Math.sin((k / 17) * Math.PI)))), { depth: 0.22, bevelEnabled: false }).translate(0, 0, 0.32))), plain('#a89f8f', 0.92))"
+				],
+				{ "note": "六つの文字の石。今とちがい、右から左へ読む。" },
+				[
+					"scene.add",
+					"=mesh(joined([box(4.5, 0.98, 0.14).translate(0, 4.92, 0.42), ...[-0.52, 0.52].map((y) => box(4.7, 0.09, 0.22).translate(0, 4.92 + y, 0.44)), ...[-2.3, 2.3].map((x) => box(0.09, 1.1, 0.22).translate(x, 4.92, 0.44))]), plain('#a59c8c', 0.92))"
+				],
+				{
+					"let": {
+						"words": {
+							"$await": "=engraved({ rows: ['藉水利資人工'], type: 'brush', high: 0.6, old: true, stone: '#a59c8c', dark: 0.8 })"
+						}
+					}
+				},
+				["words.position.set", 0, 4.92, 0.496],
+				["scene.add", "=words"],
+				{ "note": "両岸の石垣と、山すそ。" },
+				[
+					"scene.add",
+					"=mesh(joined([-1, 1].flatMap((s) => [box(0.7, 3.4, 40).translate(s * 5.6, 0, 20.4), box(1, 0.24, 40).translate(s * 5.65, 1.8, 20.4)])), blocks)"
+				],
+				[
+					"scene.add",
+					"=mesh(joined([woven(60, 34, (u, v, x = mix(-60, 60, u), z = mix(-0.32, -70, v), over = 34 * soft(-6, -70, z) + 9 * soft(8, 40, Math.abs(x)) + 5.4 * soft(0, -1.6, z)) => [x, 1.86 + 2.4 * soft(11, 7.5, Math.abs(x)) + over * (0.75 + 0.5 * rough(x * 0.09, z * 0.08)), z], () => new T.Color('#ffffff')), ...[-1, 1].map((s) => woven(40, 24, (u, v, x = s * mix(5.8, 60, s > 0 ? u : 1 - u), z = mix(42, -0.3, v)) => [x, 1.86 + 9 * soft(8, 40, Math.abs(x)) * (0.75 + 0.5 * rough(x * 0.09, z * 0.08)) + 0.2 * (rough(x * 0.5, z * 0.5) - 0.5), z], () => new T.Color('#ffffff')))]), grass(0.3))"
+				],
+				{
+					"let": {
+						"rnd": "=rolls(7)",
+						"wood": "=grove('maple', Array.from({ length: 16 }, (_, i) => ({ x: (i % 2 ? 1 : -1) * (8 + 16 * rnd()), z: -5 - 22 * rnd() + (i > 9 ? 24 : 0), y: 3 + (i > 9 ? 0 : 4), high: 7 + 3 * rnd(), turn: rnd() * 6 })), { dress: 'fresh' })"
+					}
+				},
+				["scene.add", "=wood"],
+				{
+					"let": {
+						"water": "=stillWater(new T.PlaneGeometry(11.2, 118).rotateX(-Math.PI / 2).translate(0, 0, -17), { colour: '#3b4d4a', thick: 0.62, flow: [0.03, 0.16] })"
+					}
+				},
+				["scene.add", "=water.object"],
+				{ "note": "水が吸いこまれる、管の口。" },
+				[
+					"scene.add",
+					"=mesh(joined([box(3.2, 2.2, 0.5).translate(-7.2, 0.8, 21), box(0.3, 2.4, 0.3).translate(-5.4, 0.9, 19.6), box(0.3, 2.4, 0.3).translate(-5.4, 0.9, 22.4)]), blocks)"
+				],
+				{ "let": { "torch": "=new T.PointLight('#ffc98a', 0, 16, 1.4)" } },
+				["scene.add", "=torch"],
+				{
+					"give": {
+						"...": "=place",
+						"set": {
+							"$fn": ["t", "{ inside = false, light = 0, spring = 'fresh' }"],
+							"do": [
+								["place.air", "=inside ? deep : day", "=t"],
+								{ "set": { "torch.intensity": "=inside ? 9 * light : 0" } },
+								["torch.position.set", 0, 0.9, -13],
+								[
+									"water.light",
+									"=inside ? [0, 0.4, 1] : day.from",
+									"=inside ? '#93a7b0' : day.sun",
+									"=place.fog"
+								],
+								["water.at", "=t", []],
+								["place.focus", [0, 2, 4], 16]
+							]
+						},
+						"dispose": { "$fn": [], "do": [["water.dispose"]] }
+					}
+				}
+			]
+		},
+		{
+			"note": "坂の近くの石碑。表に八つの文字、裏に十七人の名前。名前の字の形は確かめられていないので、読める字にはしない。"
+		},
+		{
+			"async": "stone",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"dusk": {
+							"low": "#6f6470",
+							"high": "#202b46",
+							"glow": "#c98262",
+							"stars": 0.7,
+							"cloud": 0.35,
+							"from": [0.42, 0.5, 0.86],
+							"sun": "#ffd3ad",
+							"power": 1.25,
+							"above": "#93a2c4",
+							"below": "#5d5348",
+							"soft": 1.15,
+							"fog": 0.003
+						}
+					}
+				},
+				{
+					"let": {
+						"place": "=setOf(dusk)",
+						"scene": "=place.scene",
+						"own": "=jointed(stele({}, 2), { along: 1 })",
+						"rnd": "=rolls(17)"
+					}
+				},
+				["scene.add", "=own.object"],
+				{
+					"let": {
+						"face": "=new T.Vector3(0.043, 1.128, 0.16)",
+						"words": {
+							"$await": "=engraved({ rows: ['一身殉事', '萬戸霑恩'], type: 'brush', high: 0.36, down: true, apart: 1.5, stone: '#8d8a82', dark: 0.8 })"
+						}
+					}
+				},
+				["words.position.set", "=face.x", "=face.y", "=face.z + 0.004"],
+				["scene.add", "=words"],
+				{
+					"let": {
+						"back": "=new T.Group()",
+						"cut": "=plain('#4a4843', 1)",
+						"ridge": "=plain('#b7b3a8', 0.9)"
+					}
+				},
+				{
+					"let": {
+						"strokes": "=Array.from({ length: 17 }, (_, i) => Array.from({ length: 5 }, (_, k) => Array.from({ length: 6 }, (_, q, all, across = rnd() < 0.55, [w, h] = across ? [0.03 + 0.018 * rnd(), 0.0055] : [0.0055, 0.03 + 0.024 * rnd()]) => box(w, h, 0.002).rotateZ((rnd() - 0.5) * 0.5).translate((i - 8) * -0.07 + (rnd() - 0.5) * 0.026, 1.62 - k * 0.098 + (rnd() - 0.5) * 0.042, 0)))).flat(2)"
+					}
+				},
+				[
+					"back.add",
+					"=mesh(joined(strokes), cut)",
+					"=mesh(joined(strokes.map((it) => it.clone().translate(0.0024, -0.0026, -0.0006))), ridge)"
+				],
+				["back.position.set", "=face.x", 0, "=-face.z - 0.002"],
+				{ "set": { "back.rotation.y": "=Math.PI" } },
+				{ "let": { "lantern": "=new T.PointLight('#ffc58a', 0, 9, 1.1)" } },
+				["scene.add", "=back", "=lantern"],
+				["lantern.position.set", -1.05, 1.75, -0.62],
+				[
+					"scene.add",
+					"=mesh(woven(80, 80, (u, v, x = mix(-34, 34, u), z = mix(-34, 24, v)) => [x, -0.02 + 0.5 * (rough(x * 0.2, z * 0.2) - 0.5) * soft(1.6, 7, Math.hypot(x, z)) - 9 * soft(8, 30, -z), z], () => new T.Color('#ffffff')), grass(0.35))"
+				],
+				[
+					"scene.add",
+					"=mesh(joined(Array.from({ length: 26 }, () => ball(0.1 + 0.1 * rnd(), 8).scale(1.2, 0.6, 1).translate((rnd() - 0.5) * 3.4, 0, (rnd() - 0.5) * 1.8))), ashlar('#7d776c', 0.4))"
+				],
+				[
+					"scene.add",
+					"=grove('cedar', Array.from({ length: 7 }, (_, i) => ({ x: (i % 2 ? 1 : -1) * (4.6 + 7 * rnd()), z: -1 - 6 * rnd(), y: -0.3, high: 9 + 4 * rnd(), turn: rnd() * 6 })))",
+					"=grove('maple', Array.from({ length: 5 }, (_, i) => ({ x: (i % 2 ? 1 : -1) * (5.2 + 4 * rnd()), z: -1.5 - 3 * rnd(), y: -0.1, high: 5 + 2 * rnd(), turn: rnd() * 6 })), { dress: 'leaf' })"
+				],
+				{ "note": "碑の向こうに見える町の明かり。" },
+				{
+					"let": {
+						"lights": "=new T.InstancedMesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ color: '#ffd08a' }), 2600)",
+						"m": "=new T.Matrix4()",
+						"at": "=Array.from({ length: 2600 }, (_, i, d = 90 + 520 * rnd() ** 1.3) => [(rnd() - 0.5) * d * 1.9, -11 - d * 0.012, -d, (0.35 + 0.6 * rnd()) * (0.6 + d / 420), rnd()])"
+					}
+				},
+				{ "set": { "lights.frustumCulled": false } },
+				["scene.add", "=lights"],
+				[
+					"scene.add",
+					"=mesh(new T.PlaneGeometry(1400, 700).rotateX(-Math.PI / 2 + 0.012).translate(0, -16.6, -380), plain('#262b33', 1))"
+				],
+				[
+					"scene.add",
+					"=mesh(woven(70, 1, (u, v) => [mix(-900, 900, u), v ? 18 + 74 * rough(u * 9, 2) : -60, -700]), plain('#2c3444', 1, { side: T.DoubleSide }))"
+				],
+				{
+					"give": {
+						"...": "=place",
+						"face": "=face.toArray()",
+						"set": {
+							"$fn": ["t", "{ town = 1, lamp = 0 }"],
+							"do": [
+								["place.air", "=dusk", "=t"],
+								{
+									"for": "[i, [x, y, z, s, when]]",
+									"of": "=at.entries()",
+									"do": [
+										{
+											"let": {
+												"k": "=town > when ? s * (0.92 + 0.08 * Math.sin(t * 2 + i)) : 0.0001"
+											}
+										},
+										["m.makeScale", "=k", "=k * 0.8", 1],
+										["m.setPosition", "=x", "=y", "=z"],
+										["lights.setMatrixAt", "=i", "=m"]
+									]
+								},
+								{ "set": { "lights.instanceMatrix.needsUpdate": true } },
+								{
+									"set": {
+										"lantern.intensity": "=13 * lamp * (1 + 0.04 * Math.sin(t * 11))"
+									}
+								},
+								["place.focus", [0, 1, 0], 5]
+							]
+						},
+						"dispose": "=() => {}"
+					}
+				}
+			]
+		}
+	]
+}

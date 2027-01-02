@@ -1,0 +1,75 @@
+{
+	"format": "film",
+	"needs": {
+		"./script": ["scenes", "said"],
+		"./shots": ["fps", "shots"],
+		"./lengths.json": ["default as lengths"]
+	},
+	"gives": ["fps", "chapters", "beats", "cuts", "duration", "cue"],
+	"do": [
+		{
+			"note": "全てのカットを録音の秒数から積み直す。場の間には最低一秒。音のないカットだけ、仮割りのコマ数をそのまま使う。"
+		},
+		{
+			"let": {
+				"beats": "=[]",
+				"cuts": "=[]",
+				"chapters": "=[]",
+				"byId": "=new Map(said.map(l=>[l.id,l]))",
+				"frame": "=t=>Math.ceil(t*fps-1e-6)/fps"
+			}
+		},
+		{ "let": { "cursor": "=0", "last": "=-1" } },
+		{
+			"for": "[i,scene]",
+			"of": "=scenes.entries()",
+			"do": [
+				{ "let": { "start": "=cursor", "lines": "=[]" } },
+				{
+					"for": "shot",
+					"of": "=shots.filter(s=>s.scene===i+1)",
+					"do": [
+						{ "let": { "from": "=cursor", "voices": "=[]" } },
+						{
+							"for": "id",
+							"of": "=shot.lineIds",
+							"do": [
+								{
+									"let": {
+										"l": "=byId.get(id)",
+										"speech": "=lengths[id]?.seconds??(.182*l.text.length+.2)",
+										"at": "=frame(Math.max(cursor+l.before,lines.length?0:last+1.08))",
+										"to": "=at+speech"
+									}
+								},
+								{
+									"let": {
+										"part": "={id,scene:i+1,from:at,to,text:l.text,who:l.who}"
+									}
+								},
+								{ "run": "=beats.push(part)" },
+								{ "run": "=voices.push(part)" },
+								{ "run": "=lines.push({from:at,to,text:l.text,who:l.who})" },
+								{ "set": { "last": "=to", "cursor": "=to+l.after" } }
+							]
+						},
+						{
+							"set": {
+								"cursor": "=frame(voices.length?cursor:cursor+(shot.end-shot.first)/fps)"
+							}
+						},
+						{
+							"run": "=cuts.push({...shot,key:shot.scene*100+shot.shot,from,to:cursor,voices})"
+						}
+					]
+				},
+				{
+					"run": "=chapters.push({name:scene.name,from:start,to:cursor,lines})"
+				}
+			]
+		},
+		{
+			"let": { "duration": "=cursor", "cue": "=key=>cuts.find(c=>c.key===key)" }
+		}
+	]
+}

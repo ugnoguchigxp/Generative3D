@@ -1,0 +1,149 @@
+{
+	"format": "film",
+	"needs": {
+		"./script": ["scenes"],
+		"./lengths.json": ["default as lengths"],
+		"./ink": ["sat"]
+	},
+	"gives": ["beats", "chapters", "duration", "locate", "on", "cue", "plateNo"],
+	"do": [
+		{
+			"note": "先頭は場に入ってから最初の声まで、あとは各発話の直後に残す無言の秒。機体、手がかり、答えが見えるまで待つ。"
+		},
+		{
+			"note": "冒頭5秒は共通の題字。暗い空へ切り替えて1.5秒後に声を入れる。元の題があった分を移し、第2場以降の発話時刻を保つ。"
+		},
+		{
+			"let": {
+				"rests": [
+					[6.5, 1.8, 5, 8.5, 1.5],
+					[1.4, 1.3, 1, 2.4, 1, 2, 2.3],
+					[3, 28, 4],
+					[4.2, 4.5, 5, 2, 1, 4, 4, 2],
+					[1.5, 4, 2, 1.2, 1, 2, 5, 2, 2.5, 2.5],
+					[2.3, 3, 1.5, 1, 1.5, 2],
+					[1, 1, 3.5, 1.8, 5.5, 1, 2, 4.5, 2, 2],
+					[2, 1.5, 2, 2, 2.5, 1.2, 1, 1, 3, 2, 2.8, 7],
+					[2.8, 28, 2.5, 1, 3.4],
+					[7, 2.2, 1.5, 3, 2.5, 1.8, 4, 1.2, 2.5, 2.8],
+					[5.7, 5.2, 3, 6, 6, 15],
+					[1.5, 5, 2.5, 3, 1.9, 4, 3.3, 1.6, 4, 4.2],
+					[3, 1.5, 4.5, 4, 2.8, 3.8, 3],
+					[1, 1.6, 2.5, 6, 1.8, 2, 4, 2, 5, 2.5],
+					[1.5, 1.5, 1, 3.2, 1, 1, 5.5, 2, 1, 4, 4, 3],
+					[5, 2, 12]
+				],
+				"cursor": 0,
+				"beats": [],
+				"chapters": []
+			}
+		},
+		{
+			"for": "i",
+			"from": 0,
+			"below": "=scenes.length",
+			"do": [
+				{
+					"let": {
+						"start": "=cursor",
+						"scene": "=i+1",
+						"part": "=scenes[i]",
+						"lines": []
+					}
+				},
+				{
+					"set": {
+						"cursor +": "=rests[i][0]"
+					}
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": "=part.lines.length",
+					"do": [
+						{
+							"let": {
+								"text": "=part.lines[j]",
+								"id": "=scene+'-'+(j+1)",
+								"from": "=cursor",
+								"stop": "=from+(lengths[id]?.seconds??Math.max(1.15,text.length/5.15))",
+								"to": "=Math.ceil(24*(stop+rests[i][j+1]))/24",
+								"line": "={scene,id,index:j+1,text,from,to,stop}"
+							}
+						},
+						{
+							"run": "=beats.push(line)"
+						},
+						{
+							"run": "=lines.push(line)"
+						},
+						{
+							"set": {
+								"cursor": "=to"
+							}
+						}
+					]
+				},
+				{
+					"run": "=chapters.push({scene,start,end:cursor,name:part.name,lines})"
+				}
+			]
+		},
+		{
+			"let": {
+				"duration": "=cursor",
+				"cue": "=id=>beats.find(x=>x.id===id)",
+				"on": "=id=>cue(id).from"
+			}
+		},
+		{
+			"def": "locate",
+			"takes": ["t"],
+			"do": [
+				{
+					"let": {
+						"ch": "=chapters.find(h=>t<h.end)??chapters.at(-1)",
+						"b": "=ch.lines.find(x=>t<x.to)??ch.lines.at(-1)",
+						"u": "=Math.max(0,Math.min(1,(t-b.from)/(b.to-b.from)))"
+					}
+				},
+				{
+					"give": "={t,ch,b,q:b.index+u,local:t-ch.start,scene:ch.scene,left:ch.end-t}"
+				}
+			]
+		},
+		{
+			"def": "plateNo",
+			"takes": ["at"],
+			"do": [
+				{
+					"let": {
+						"{t,ch,scene:s,local}": "=at",
+						"u": "=t-ch.lines[2]?.from",
+						"delta": "=ch.lines[3]?.from-t",
+						"p": "=ch.lines[0].from"
+					}
+				},
+				{
+					"if": "s===16",
+					"do": [
+						{
+							"give": "=local<1.9?15:16"
+						}
+					]
+				},
+				{
+					"if": "u>=0",
+					"do": [
+						{
+							"give": "=delta>8.2?15:delta>4.8?16:delta>2.4?17:delta>1.8?16:delta>1.1?15:16"
+						}
+					]
+				},
+				{
+					"give": "=1+Math.floor(14.001*sat((t-p-2)/(ch.lines[2].from-p-4))**1.7)"
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,54 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/episode": ["scenesOf"],
+		"./script": ["title", "sampleText"],
+		"./timing": ["beats", "chapters", "starts"]
+	},
+	"gives": ["episode"],
+	"do": [
+		{
+			"let": {
+				"episode": {
+					"title": "=title",
+					"titleAt": "=starts.title + 2.6",
+					"props": [],
+					"scenes": {
+						"$": [
+							"scenesOf",
+							"=chapters",
+							{
+								"$": [
+									"beats.flatMap",
+									{
+										"$fn": ["b"],
+										"give": [
+											"=b",
+											{
+												"$...": {
+													"$": [
+														"b.demos.map",
+														{
+															"$fn": ["{ start, end, rate }"],
+															"give": {
+																"scene": "=b.scene",
+																"start": "=start",
+																"end": "=end",
+																"text": "=sampleText",
+																"voice": "=rate === 2 ? \"実演（倍速）\" : \"実演（もとの速さ）\""
+															}
+														}
+													]
+												}
+											}
+										]
+									}
+								]
+							}
+						]
+					}
+				}
+			}
+		}
+	]
+}

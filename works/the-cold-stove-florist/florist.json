@@ -1,0 +1,452 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./shapes": ["ball", "drum", "group", "shape", "stroke", "v"]
+	},
+	"gives": ["bundle"],
+	"do": [
+		{
+			"let": {
+				"leaf": "#48745c",
+				"stem": "#648157",
+				"kraft": "#c79561",
+				"silk": "#f1dcb0"
+			}
+		},
+		{
+			"def": "folded",
+			"takes": ["p", "points", "color"],
+			"do": [
+				{
+					"let": {
+						"g": "=new T.BufferGeometry()"
+					}
+				},
+				[
+					"g.setAttribute",
+					"position",
+					"=new T.Float32BufferAttribute(points.flat(), 3)"
+				],
+				{
+					"let": {
+						"indices": []
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=points.length - 2",
+					"do": [["indices.push", "=i", "=i + 1 + i % 2", "=i + 2 - i % 2"]]
+				},
+				["g.setIndex", "=indices"],
+				["g.computeVertexNormals"],
+				{
+					"give": {
+						"$": [
+							"shape",
+							"=p",
+							"=g",
+							{
+								"$": [
+									"new T.MeshStandardMaterial",
+									{
+										"color": "=color",
+										"side": "=T.DoubleSide",
+										"roughness": 0.9
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"def": "sprig",
+			"takes": ["p", "x", "y", "z", "turn"],
+			"do": [
+				{
+					"let": {
+						"g": "=group(p, x, y, z)"
+					}
+				},
+				{
+					"set": {
+						"g.rotation.y": "=turn"
+					}
+				},
+				{
+					"for": "sign",
+					"of": [-1, 1],
+					"do": [
+						[
+							"folded",
+							"=g",
+							[
+								[0, 0, 0],
+								[0, 0, 0],
+								[0, 0.007, 0.043],
+								["=sign * 0.021", 0.001, 0.037],
+								[0, 0.005, 0.089],
+								["=sign * 0.013", 0.006, 0.063]
+							],
+							"=sign < 0 ? \"#739168\" : leaf"
+						]
+					]
+				},
+				[
+					"stroke",
+					"=g",
+					["=v()", "=v(0, 0.007, 0.043)", "=v(0, 0.005, 0.086)"],
+					0.0008,
+					"#a6b080"
+				]
+			]
+		},
+		{
+			"def": "rose",
+			"takes": ["p", "x", "y", "z", "size", "tone"],
+			"do": [
+				{
+					"let": {
+						"head": "=group(p, x, y, z)"
+					}
+				},
+				["head.scale.setScalar", "=size"],
+				{
+					"set": {
+						"head.rotation.x": "=0.44 + 0.23 * Math.sin(z * 37)",
+						"head.rotation.z": "=0.47 * Math.sin(x * 19)"
+					}
+				},
+				[
+					"ball",
+					"=head",
+					0.018,
+					0.017,
+					0.018,
+					"=tone ? \"#be7653\" : \"#c49160\""
+				],
+				{
+					"let": {
+						"shades": "=tone ? [\"#bc5548\", \"#da6f5f\", \"#ef9781\"] : [\"#df9e67\", \"#f0c590\", \"#fff0c5\"]"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 15,
+					"do": [
+						{
+							"let": {
+								"layer": "=Math.floor(Math.sqrt(1 + 2 * i) - 1) / 2",
+								"a": "=i * 2.4",
+								"radius": "=0.007 + 0.0125 * layer",
+								"petal": "=group(head, Math.sin(a) * radius, 0.009 - 0.004 * layer, Math.cos(a) * radius)"
+							}
+						},
+						{
+							"set": {
+								"petal.rotation.y": "=a"
+							}
+						},
+						{
+							"let": {
+								"cup": "=ball(petal, 0.012 + layer * 0.005, 0.018 + layer * 0.003, 0.007, shades[Math.floor(layer)])"
+							}
+						},
+						{
+							"set": {
+								"cup.rotation.x": "=0.12 + 0.33 * layer",
+								"cup.rotation.z": 0.27
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "snips",
+			"takes": ["p"],
+			"do": [
+				{
+					"let": {
+						"g": "=group(p, -0.552, 0.009, 0.523)"
+					}
+				},
+				{
+					"set": {
+						"g.rotation.y": -0.82
+					}
+				},
+				{
+					"let": {
+						"metal": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "#bdc6bf",
+									"metalness": 0.38,
+									"roughness": 0.39
+								}
+							]
+						}
+					}
+				},
+				{
+					"for": "sign",
+					"of": [-1, 1],
+					"do": [
+						{
+							"let": {
+								"arm": "=group(g, 0, sign * 0.002, 0)"
+							}
+						},
+						{
+							"set": {
+								"arm.rotation.y": "=sign * 0.265"
+							}
+						},
+						{
+							"let": {
+								"grip": "=shape(arm, new T.TorusGeometry(0.027, 0.006, 9, 36), \"#315954\", sign * 0.015, 0, 0.075)"
+							}
+						},
+						{
+							"set": {
+								"grip.scale.y": 1.42,
+								"grip.rotation.x": "=Math.PI / 2"
+							}
+						},
+						[
+							"stroke",
+							"=arm",
+							["=v()", "=v(0, 0, 0.021)", "=v(sign * 0.015, 0, 0.038)"],
+							0.006,
+							"=metal"
+						],
+						{
+							"let": {
+								"hook": "=new T.Shape()"
+							}
+						},
+						["hook.moveTo", -0.009, 0],
+						["hook.quadraticCurveTo", -0.016, 0.049, 0.008, 0.088],
+						["hook.quadraticCurveTo", 0.003, 0.049, 0.009, 0],
+						["hook.lineTo", -0.009, 0],
+						{
+							"let": {
+								"blade": {
+									"$": [
+										"shape",
+										"=arm",
+										{
+											"$": [
+												"new T.ExtrudeGeometry",
+												"=hook",
+												{
+													"depth": 0.002,
+													"bevelSize": 0.0008,
+													"bevelThickness": 0.0007,
+													"bevelSegments": 1
+												}
+											]
+										},
+										"=metal"
+									]
+								}
+							}
+						},
+						{
+							"set": {
+								"blade.rotation.x": "=-Math.PI / 2",
+								"blade.scale.x": "=sign"
+							}
+						}
+					]
+				},
+				["drum", "=g", 0.011, 0.012, "#c89850", 0, 0.002, 0, 0.011, 8],
+				["drum", "=g", 0.004, 0.002, "#584b44", 0, 0.009, 0]
+			]
+		},
+		{
+			"def": "bundle",
+			"takes": ["p", "height"],
+			"do": [
+				{
+					"let": {
+						"work": "=group(p, 0, height, 0)",
+						"wrap": "=group(work, -0.798, 0.001, 0.297)"
+					}
+				},
+				{
+					"set": {
+						"wrap.rotation.y": -0.38
+					}
+				},
+				{
+					"note": "The two flaps are still open. The tissue curls out over the kraft."
+				},
+				{
+					"for": "side",
+					"of": [-1, 1],
+					"do": [
+						{
+							"let": {
+								"flap": "=group(wrap)"
+							}
+						},
+						{
+							"set": {
+								"flap.scale.x": "=side"
+							}
+						},
+						[
+							"folded",
+							"=flap",
+							[
+								[0, 0, -0.124],
+								[0.051, 0.002, -0.121],
+								[0, 0.001, 0.077],
+								[0.135, 0.004, 0.067],
+								[0, 0.002, 0.201],
+								[0.175, 0.011, 0.177],
+								[0, 0.004, 0.29],
+								[0.126, 0.021, 0.231]
+							],
+							"=kraft"
+						],
+						[
+							"folded",
+							"=flap",
+							[
+								[0.051, 0.002, -0.121],
+								[0.111, 0.024, -0.039],
+								[0.135, 0.004, 0.067],
+								[0.197, 0.053, 0.116],
+								[0.175, 0.011, 0.177],
+								[0.208, 0.044, 0.161]
+							],
+							"#d8ab72"
+						],
+						[
+							"folded",
+							"=flap",
+							[
+								[0, 0.005, -0.094],
+								[0.041, 0.008, -0.099],
+								[0, 0.007, 0.094],
+								[0.132, 0.016, 0.058],
+								[0, 0.009, 0.228],
+								[0.16, 0.023, 0.172],
+								[0, 0.012, 0.257],
+								[0.105, 0.045, 0.282]
+							],
+							"=silk"
+						],
+						[
+							"folded",
+							"=flap",
+							[
+								[0.041, 0.008, -0.099],
+								[0.078, 0.033, -0.02],
+								[0.132, 0.016, 0.058],
+								[0.168, 0.073, 0.096],
+								[0.16, 0.023, 0.172],
+								[0.185, 0.069, 0.202]
+							],
+							"#f5e7cd"
+						]
+					]
+				},
+				{
+					"for": "[i, [x, y, z]]",
+					"of": {
+						"$then": [
+							[
+								[0.062, 0.053, 0.118],
+								[-0.088, 0.052, 0.166],
+								[0, 0.056, 0.217],
+								[0.086, 0.073, 0.214],
+								[-0.027, 0.091, 0.124],
+								[0.01, 0.118, 0.181]
+							],
+							[".entries"]
+						]
+					},
+					"do": [
+						[
+							"stroke",
+							"=wrap",
+							[
+								"=v(-x * 0.41, 0.0035, -0.2 + i * 0.009)",
+								"=v((i - 3) * 0.008, 0.012 + 0.004 * (i % 2), -0.043)",
+								"=v(x * 0.55, 0.03, 0.071)",
+								"=v(x, y, z)"
+							],
+							0.0035,
+							"=stem"
+						],
+						["sprig", "=wrap", "=x * 0.6", 0.028, 0.084, "=x < 0 ? -1.1 : 1.1"],
+						[
+							"rose",
+							"=wrap",
+							"=x",
+							"=y",
+							"=z",
+							"=0.84 + i % 3 * 0.08",
+							"=i % 3"
+						]
+					]
+				},
+				{
+					"let": {
+						"ribbon": "#a24948"
+					}
+				},
+				[
+					"stroke",
+					"=wrap",
+					[
+						"=v(0.2, 0.008, 0.016)",
+						"=v(0.128, 0.039, 0.004)",
+						"=v(0.055, 0.034, -0.066)",
+						"=v(-0.039, 0.03, -0.049)",
+						"=v(-0.083, 0.055, -0.006)",
+						"=v(-0.175, 0.009, 0.045)"
+					],
+					0.005,
+					"=ribbon"
+				],
+				{
+					"let": {
+						"reel": "=group(work, -1.105, 0, 0.623)"
+					}
+				},
+				{
+					"for": "y",
+					"of": [0.004, 0.067],
+					"do": [["drum", "=reel", 0.044, 0.007, "=kraft", 0, "=y", 0]]
+				},
+				["drum", "=reel", 0.038, 0.058, "=ribbon", 0, 0.036, 0],
+				["drum", "=reel", 0.013, 0.003, "#66493a", 0, 0.071, 0],
+				["snips", "=work"],
+				[
+					"stroke",
+					"=work",
+					[
+						"=v(-0.927, 0.0035, 0.634)",
+						"=v(-0.78, 0.006, 0.66)",
+						"=v(-0.668, 0.043, 0.709)"
+					],
+					0.0035,
+					"=stem"
+				],
+				["sprig", "=work", -0.798, 0.005, 0.654, 0.68],
+				["rose", "=work", -0.661, 0.042, 0.712, 0.91, 1],
+				["sprig", "=work", -0.449, 0.001, 0.562, 1.16]
+			]
+		}
+	]
+}

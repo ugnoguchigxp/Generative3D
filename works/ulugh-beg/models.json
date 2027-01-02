@@ -1,0 +1,256 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"three/examples/jsm/loaders/GLTFLoader.js": ["GLTFLoader"],
+		"three/examples/jsm/libs/meshopt_decoder.module.js": ["MeshoptDecoder"],
+		"../../film/animals": ["loadAnimalBank"],
+		"../../src/animals/actor": ["createFilmAnimal"],
+		"../../src/animals/herd": ["onGpu"],
+		"../../src/animals/motion": ["buildMotion"]
+	},
+	"gives": ["models"],
+	"do": [
+		{
+			"note": "読み込んで使う形。天文台の GLB（../../scripts/ulugh-beg/make.ts で作る）と、共有の羊。"
+		},
+		{
+			"let": {
+				"file": {
+					"$asset": "./observatory.glb"
+				}
+			}
+		},
+		{
+			"note": "三階分の三十二間と、門と屋根。窓は `panes` で灯せる。"
+		},
+		{
+			"async": "drum",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"{ scene }": "=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(file.href)",
+						"whole": "=scene.getObjectByName(\"observatory\")",
+						"parts": {
+							"$": [
+								"whole.children.map",
+								{
+									"$fn": ["it"],
+									"do": [
+										{
+											"let": {
+												"panes": []
+											}
+										},
+										[
+											"it.traverse",
+											{
+												"$fn": ["own"],
+												"do": [
+													{
+														"if": "!(own instanceof T.Mesh)",
+														"do": [
+															{
+																"give": "=undefined"
+															}
+														]
+													},
+													{
+														"set": {
+															"own.receiveShadow": true,
+															"own.castShadow": true
+														}
+													},
+													{
+														"let": {
+															"stuff": "=own.material"
+														}
+													},
+													{
+														"if": "stuff.map",
+														"do": [
+															{
+																"set": {
+																	"stuff.map.anisotropy": 8
+																}
+															}
+														]
+													},
+													{
+														"if": "stuff.name !== \"paint-pane\"",
+														"do": [
+															{
+																"give": "=undefined"
+															}
+														]
+													},
+													{
+														"set": {
+															"own.material": "=stuff.clone()"
+														}
+													},
+													["own.material.emissive.set", "#ffc46e"],
+													["panes.push", "=own.material"]
+												]
+											}
+										],
+										{
+											"give": {
+												"it": "=it",
+												"name": "=it.name",
+												"rest": "=it.position.y",
+												"panes": "=panes"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"scene": "=scene",
+						"parts": "=parts",
+						"size": "=whole.scale.y"
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"coats": [
+					{
+						"sex": -1,
+						"tall": 0.68,
+						"base": "#d2cab8",
+						"sub": "#e2dccd",
+						"accent": "#4a3f36"
+					},
+					{
+						"sex": 1,
+						"tall": 0.76,
+						"base": "#cbbfa9",
+						"sub": "#ddd3c0",
+						"accent": "#57483b"
+					},
+					{
+						"sex": -1,
+						"tall": 0.66,
+						"base": "#8a7461",
+						"sub": "#a08a75",
+						"accent": "#43372f"
+					}
+				]
+			}
+		},
+		{
+			"note": "歩く羊と、草を食べる羊。形と動きは src/animals の共有の物。"
+		},
+		{
+			"async": "flock",
+			"takes": ["many"],
+			"do": [
+				{
+					"let": {
+						"bank": "=await loadAnimalBank()"
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"Array.from",
+							{
+								"length": "=many"
+							},
+							{
+								"$fn": ["_", "i"],
+								"do": [
+									{
+										"let": {
+											"coat": {
+												"$then": ["=coats", "[[0, 2, 0, 1, 0, 2][i % 6]]"]
+											},
+											"own": {
+												"$": [
+													"createFilmAnimal",
+													"=bank",
+													{
+														"species": "sheep",
+														"seed": "=31 + i * 7",
+														"sex": "=coat.sex",
+														"shoulderHeight": "=coat.tall * (1 + 0.03 * Math.sin(i * 5))",
+														"horns": {
+															"amount": "=coat.sex > 0 ? 0.75 : 0"
+														},
+														"coat": {
+															"baseColour": "=coat.base",
+															"subColour": "=coat.sub",
+															"accentColour": "=coat.accent"
+														}
+													}
+												]
+											},
+											"{ rest, family, shoulderHeight }": "=own.animal",
+											"[walk, graze]": "=[\"walk\", \"graze\"].map((name) => buildMotion(name, rest, family, shoulderHeight))",
+											"light": "=onGpu(own)"
+										}
+									},
+									{
+										"give": {
+											"root": "=light.object",
+											"speed": "=walk.speed",
+											"pose": {
+												"$fn": ["does", "second", "at", "yaw"],
+												"do": [
+													{
+														"note": "一秒に進む長さ。足が地面をすべらない速さ。"
+													},
+													{
+														"let": {
+															"motion": "=does === \"walk\" ? walk : graze"
+														}
+													},
+													{
+														"set": {
+															"light.object.visible": true
+														}
+													},
+													[
+														"light.poseAt",
+														"=motion.at(second + i * 0.7)",
+														"=at",
+														"=yaw"
+													]
+												],
+												"method": true
+											}
+										}
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"async": "models",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"[building, sheep]": "=await Promise.all([drum(), flock(6)])"
+					}
+				},
+				{
+					"give": {
+						"building": "=building",
+						"sheep": "=sheep"
+					}
+				}
+			]
+		}
+	]
+}

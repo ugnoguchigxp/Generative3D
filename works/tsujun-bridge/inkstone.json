@@ -1,0 +1,243 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/strata/kit": ["mesh", "plain", "rough"],
+		"../../src/algorithms/random": ["randomOf"],
+		"./lettering": ["ink"]
+	},
+	"gives": ["scroll"],
+	"do": [
+		{
+			"note": "保之助の記録を今の言葉で示す模型図。原文の偽造とならないよう、問いと返事には大意と明記する。"
+		},
+		{
+			"def": "scroll",
+			"takes": [],
+			"do": [
+				{ "let": { "canvas": "=document.createElement('canvas')" } },
+				{ "set": { "canvas.width": "=1600", "canvas.height": "=950" } },
+				{
+					"let": {
+						"c": "=canvas.getContext('2d')",
+						"change": "=new T.CanvasTexture(canvas)",
+						"rng": "=randomOf(1852,14)"
+					}
+				},
+				{
+					"set": {
+						"change.colorSpace": "=T.SRGBColorSpace",
+						"change.anisotropy": "=8"
+					}
+				},
+				{ "let": { "base": "=document.createElement('canvas')" } },
+				{ "set": { "base.width": "=1600", "base.height": "=950" } },
+				{
+					"let": {
+						"b": "=base.getContext('2d')",
+						"g": "=b.createLinearGradient(0,0,1350,850)"
+					}
+				},
+				{ "run": "=g.addColorStop(0,'#d9ba85')" },
+				{ "run": "=g.addColorStop(.25,'#f7e9c6')" },
+				{ "run": "=g.addColorStop(.7,'#f3e1b2')" },
+				{ "run": "=g.addColorStop(1,'#d3b27a')" },
+				{ "set": { "b.fillStyle": "=g" } },
+				{ "run": "=b.fillRect(0,0,1600,950)" },
+				{
+					"for": "j",
+					"from": 0,
+					"below": "=12000",
+					"do": [
+						{ "set": { "b.fillStyle": "=j%2?'#6838120d':'#ffffff1e'" } },
+						{
+							"run": "=b.fillRect(rng()*1600,rng()*950,1+rng()*8,.4+rng()*.91)"
+						}
+					]
+				},
+				{ "set": { "b.lineWidth": "=3", "b.strokeStyle": "='#936541'" } },
+				{ "run": "=b.strokeRect(38,38,1524,874)" },
+				{ "run": "=b.strokeRect(46,46,1508,858)" },
+				{ "let": { "{fill,words,line,rect,dark,seal,blue}": "=ink(c)" } },
+				{
+					"def": "sketch",
+					"takes": ["k", "u", "show"],
+					"do": [
+						{ "run": "=c.drawImage(base,0,0)" },
+						{
+							"let": {
+								"red": "='#a93b23'",
+								"writing": "=[501,502,503,504,506,507,906,1004].includes(k)"
+							}
+						},
+						{
+							"if": "k===501",
+							"do": [
+								{ "run": "=words('熊本藩への願い',798,155,74,dark,'center')" },
+								{ "run": "=rect(155,227,1287,3,'#a07c58')" },
+								{ "run": "=words('大意',1392,168,41,red,'right')" },
+								{
+									"for": "[i,msg]",
+									"of": "=['谷に水路橋を架けたい','工事の費用をお貸しいただきたい'].entries()",
+									"do": [
+										{ "run": "=words('一',178,340+i*139,55,red)" },
+										{ "run": "=words(msg,293,340+i*139,63,dark)" }
+									]
+								}
+							],
+							"else": [
+								{
+									"if": "!writing||k===504",
+									"do": [
+										{
+											"for": "i",
+											"from": 0,
+											"below": "=4",
+											"do": [
+												{
+													"let": {
+														"path": "='M60 854 '+Array.from({length:145},(_,j)=>'L'+(55+10.31*j)+' '+(525+56*i-(i+1)*29*Math.sin(j*.064)-Math.cos(j*.075+i)*116-75*rough(j*.15,i*.047))).join(' ')+' L1540 854 Z'"
+													}
+												},
+												{
+													"run": "=fill(path,['#9baa8f','#77886c','#859469','#636e4d'][i])"
+												},
+												{ "run": "=line(path,'#475440',3)" }
+											]
+										},
+										{
+											"let": {
+												"valley": "='M53 244 L341 259 Q415 268 470 512 Q518 798 628 812 H914 Q1065 746 1111 455 L1173 287 L1547 310 V893 H53Z'"
+											}
+										},
+										{ "run": "=fill(valley,'#c1b888')" },
+										{ "run": "=line(valley,'#5f5739',7)" },
+										{
+											"for": "i",
+											"from": 0,
+											"below": "=13",
+											"do": [
+												{ "let": { "y": "=375+i*32" } },
+												{
+													"run": "=line('M1194 '+y+' l301 9 l-22 17 l-293 -7 z','#887044',3)"
+												}
+											]
+										},
+										{
+											"run": "=fill('M610 830 Q714 809 870 832 L1046 891 H464Z','#517f80')"
+										},
+										{
+											"run": "=words('五老滝川',765,860,38,'#faf2cf','center')"
+										},
+										{ "run": "=words('笹原川',105,143,50)" },
+										{ "run": "=words('白糸台地',1204,199,50)" },
+										{
+											"let": {
+												"home": "='M65 191 L256 215 L366 216'",
+												"path": "='M366 216 L517 526 L1002 526 L1172 284 L1507 314'"
+											}
+										},
+										{ "run": "=line(home,blue,23)" },
+										{
+											"if": "k!==203",
+											"do": [
+												{
+													"run": "=fill('M434 548 H1078 L1020 761 H935 A186 186 0 0 0 563 761 H495 Z','#8b7862')"
+												},
+												{
+													"run": "=line('M434 548 H1078 M552 761 A197 197 0 0 1 947 761',dark,6)"
+												},
+												{ "run": "=line(path,dark,34)" },
+												{ "run": "=line(path,k===601?'#ac672e':'#d7ccad',23)" },
+												{
+													"if": "k===403",
+													"do": [
+														{
+															"run": "=line('M922 528 L1002 526 L1050 455',blue,14)"
+														}
+													]
+												},
+												{
+													"if": "k===601",
+													"do": [
+														{
+															"run": "=words('板の管',766,441,67,seal,'center')"
+														}
+													]
+												}
+											]
+										}
+									],
+									"else": [
+										{
+											"let": {
+												"answer": "=[506,507,1004].includes(k)",
+												"mark": "=answer?'吹上樋仕法書覚':'熊本藩からの問い'",
+												"sel": "=answer?['地震で継ぎ目が傷んでも','そこだけを詰め替える','漆喰を使う']:['今ある田の水は足りるか','石と水の重さに耐えられるか','地震のあと、どう直すか']"
+											}
+										},
+										{ "run": "=words(mark,798,155,74,dark,'center')" },
+										{ "run": "=rect(155,227,1287,3,'#a07c58')" },
+										{ "run": "=words('大意',1392,168,41,red,'right')" },
+										{
+											"for": "[i,label]",
+											"of": "=sel.entries()",
+											"do": [
+												{
+													"if": "show>=i",
+													"do": [
+														{ "run": "=words('一',178,340+i*139,55,red)" },
+														{
+															"run": "=words(label,293,340+i*139,65,i===2?red:dark)"
+														}
+													]
+												}
+											]
+										},
+										{
+											"if": "k===506",
+											"do": [
+												{
+													"for": "[i,y]",
+													"of": "=[361,419,477,535,593].entries()",
+													"do": [
+														{
+															"run": "=rect(281,y,1028-(i%3)*82,5,'#9c835b66')"
+														}
+													]
+												},
+												{
+													"run": "=words('水を吹き上げる管のつなぎ方',301,296,48,dark)"
+												}
+											]
+										},
+										{
+											"if": "answer",
+											"do": [
+												{
+													"run": "=words('布田保之助',1125,792,57,dark,'right')"
+												},
+												{ "run": "=rect(1195,720,120,120,red)" },
+												{
+													"run": "=words('布田',1255,780,46,'#f5dbb8','center')"
+												}
+											]
+										}
+									]
+								}
+							]
+						},
+						{ "set": { "change.needsUpdate": "=true" } }
+					]
+				},
+				{
+					"let": {
+						"sheet": "=mesh(new T.PlaneGeometry(.96,.57).rotateX(-Math.PI/2),plain('#ffffff',.95,{map:change,side:T.DoubleSide}))"
+					}
+				},
+				{ "set": { "sheet.castShadow": "=false" } },
+				{ "give": "={sheet,sketch}" }
+			]
+		}
+	]
+}

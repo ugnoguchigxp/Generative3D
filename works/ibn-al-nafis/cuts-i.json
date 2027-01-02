@@ -1,0 +1,728 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/writing": ["linesBy"],
+		"./book": ["H as HIGH", "W as WIDE"],
+		"./cuts-a": ["roomOf", "SEAT", "SHEET"],
+		"./cuts-d": ["finger"],
+		"./ink": ["faded", "line", "MINCHO", "place as label", "plate", "word"],
+		"./kinds": ["once", "shoot"],
+		"./library": ["DESK", "library"],
+		"./marks": ["flying", "LINE", "shown", "slip"],
+		"./room": ["roomAirs", "TOP"],
+		"./set": ["dolly"],
+		"./sheets": ["ROW"],
+		"./timing": ["during", "ease", "mix", "off", "on", "ramp"]
+	},
+	"gives": ["OPENS", "READ", "STUCK", "PEN", "cutsI"],
+	"do": [
+		{
+			"note": "第9場。書き写す手が替わり、ベルリンの図書館で、また開かれる。"
+		},
+		{
+			"let": {
+				"v": "=(x, y, z) => new T.Vector3(x, y, z)",
+				"hallOf": "=once(() => library())"
+			}
+		},
+		{
+			"note": "流れていく年。"
+		},
+		{
+			"def": "years",
+			"takes": ["c", "t"],
+			"do": [
+				{
+					"let": {
+						"u": "=ease(t, I2 + 0.4, I4 - 0.2)",
+						"year": "=Math.round(mix(1242, 1924, u))"
+					}
+				},
+				[
+					"faded",
+					"=c",
+					"=during(t, I2 + 0.4, I4)",
+					{
+						"$fn": [],
+						"give": {
+							"$": [
+								"word",
+								"=c",
+								"=`${year}年`",
+								[1640, 130],
+								88,
+								"#fff1d6",
+								{
+									"face": "=MINCHO",
+									"heavy": 700,
+									"edge": "#1d1712d0"
+								}
+							]
+						}
+					}
+				],
+				[
+					"faded",
+					"=c",
+					"=during(t, I2 + 0.4, I4)",
+					{
+						"$fn": [],
+						"give": {
+							"$": [
+								"word",
+								"=c",
+								"書き写す　手から　手へ",
+								[1600, 216],
+								44,
+								"#fff1d6",
+								{
+									"heavy": 700,
+									"edge": "#1d1712d0"
+								}
+							]
+						}
+					}
+				]
+			]
+		},
+		{
+			"note": "べつの手が、書き写す。手も、袖も、光も替わる。"
+		},
+		{
+			"let": {
+				"copying": {
+					"$fn": ["role", "from", "seed", "air"],
+					"give": {
+						"$fn": ["kit", "t"],
+						"do": [
+							{
+								"let": {
+									"it": "=roomOf(kit)",
+									"s": "=t - from()"
+								}
+							},
+							["it.air", "=air"],
+							["it.burn", "=t", "=air === roomAirs.night ? 1 : 0.2"],
+							{
+								"set": {
+									"it.front.visible": true
+								}
+							},
+							[
+								"it.lay",
+								{
+									"old": 0,
+									"sheets": 12,
+									"fresh": 3
+								}
+							],
+							{
+								"let": {
+									"own": {
+										"at": "=SHEET",
+										"high": "=TOP",
+										"since": "=s + 1.6",
+										"leftward": true
+									},
+									"{ row, along }": "=linesBy(own)"
+								}
+							},
+							["it.write", "=4 + row + along", "=seed"],
+							[
+								"it.flat",
+								"=it.own",
+								["=SHEET[0]", "=TOP + 0.002", "=SHEET[1]"]
+							],
+							[
+								"shoot",
+								"=kit",
+								"=it",
+								{
+									"$": [
+										"dolly",
+										{
+											"eye": [0.36, 0.74, 0.28],
+											"to": [0, 0.38, 0.02],
+											"fov": 28
+										},
+										{
+											"eye": [0.3, 0.72, 0.3],
+											"to": [-0.01, 0.38, 0.03],
+											"fov": 27
+										},
+										"=ease(s, 0, 4)"
+									]
+								},
+								"={ [role]: { at: SEAT, yaw: 0, sits: 0, look: [0, 0.4, 0.1], writes: { with: it.pens, page: own } } }",
+								"=s",
+								"=t",
+								[[0, 0.4, 0], 0.9]
+							],
+							["years", "=kit.c", "=t"]
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "左のページの、四行目。右から左への割合で、その所。"
+		},
+		{
+			"let": {
+				"LINE_AT": 4,
+				"onRow": {
+					"$fn": ["u"],
+					"do": [
+						{
+							"let": {
+								"px": "=mix(ROW.right, ROW.left, u) / 1120",
+								"py": "=(ROW.first + LINE_AT * ROW.step + 14) / 1500"
+							}
+						},
+						{
+							"give": [
+								"=WIDE - px * WIDE",
+								"=DESK + 0.035",
+								"=0.2 + HIGH / 2 - py * HIGH"
+							]
+						}
+					]
+				},
+				"reader": {
+					"$fn": ["more"],
+					"give": {
+						"reader": {
+							"at": [0.04, -0.2],
+							"yaw": 0,
+							"sits": 0.46,
+							"look": [0, "=DESK", 0.2],
+							"feel": "calm",
+							"...": "=more"
+						}
+					}
+				}
+			}
+		},
+		{
+			"note": "開く秒。"
+		},
+		{
+			"let": {
+				"OPENS": "=on(\"9-3\") + 0.6",
+				"OPEN": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=hallOf(undefined)",
+								"u": "=ease(t, OPENS, OPENS + 1.7)"
+							}
+						},
+						["it.old.set", "=u"],
+						{
+							"let": {
+								"turn": "=Math.PI * (1 - u)",
+								"hand": "=v(-(WIDE - 0.02) * Math.cos(turn), DESK + 0.05 + (WIDE - 0.02) * Math.sin(turn) + 0.03, 0.14)",
+								"go": "=ease(t, OPENS - 0.9, OPENS - 0.1) * (1 - ease(t, OPENS + 2.0, OPENS + 2.8))"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [0.12, 1.5, 0.02],
+										"to": [0.04, "=DESK + 0.02", 0.32],
+										"fov": 46
+									},
+									{
+										"eye": [0.05, 1.42, 0.04],
+										"to": [0.03, "=DESK + 0.02", 0.24],
+										"fov": 42
+									},
+									"=ease(t, I4, I5)"
+								]
+							},
+							{
+								"$": [
+									"reader",
+									{
+										"reaches": {
+											"$fn": [],
+											"give": [
+												{
+													"side": "right",
+													"to": "=hand",
+													"fingers": "=v(0.5 * Math.cos(turn) + 0.2, 0.2, 1)",
+													"palm": "=v(Math.sin(turn) + 0.2, -Math.cos(turn) * 0.6 - 0.4, 0)",
+													"curl": 0.4,
+													"elbow": "=v(-1, 0, -0.3)",
+													"power": "=go"
+												},
+												{
+													"side": "left",
+													"to": "=v(0.27, DESK + 0.02, 0.08)",
+													"fingers": "=v(-0.1, 0, 1)",
+													"palm": "=v(0, -1, 0)",
+													"curl": 0.14,
+													"elbow": "=v(1, 0, -0.3)"
+												}
+											]
+										}
+									}
+								]
+							},
+							"=t - I4",
+							"=t",
+							[[0, "=DESK", 0.2], 0.7]
+						],
+						[
+							"label",
+							"=kit.c",
+							"1924年　ベルリンの図書館",
+							"=during(t, on(\"9-2\") - 0.1, I5 + 0.1)"
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "指が、行をたどり始める秒。行の上に、あの金色の線がのびる。"
+		},
+		{
+			"let": {
+				"READ": "=off(\"9-3\") + 0.5",
+				"THROUGH": "=READ + 4.8",
+				"said": ["血は　管を通って　", "肺へ行き　", "左の部屋へ　行く"],
+				"TRACE": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"{ c }": "=kit",
+								"it": "=hallOf(undefined)"
+							}
+						},
+						["it.old.set", 1],
+						{
+							"let": {
+								"done": "=ramp(t, READ, THROUGH)",
+								"view": {
+									"$": [
+										"dolly",
+										{
+											"eye": [0.1, 1.14, 0],
+											"to": [0.115, "=DESK + 0.02", 0.215],
+											"fov": 36
+										},
+										{
+											"eye": [0.115, 1.08, 0.03],
+											"to": [0.12, "=DESK + 0.02", 0.205],
+											"fov": 35
+										},
+										"=ease(t, I5, THROUGH)"
+									]
+								},
+								"[x, y, z]": "=onRow(done)"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							"=view",
+							{
+								"$": [
+									"reader",
+									{
+										"reaches": "=() => [finger([x, y - 0.012, z - 0.012])]"
+									}
+								]
+							},
+							"=t - I5",
+							"=t",
+							[[0.1, "=DESK", 0.2], 0.4]
+						],
+						{
+							"let": {
+								"at": {
+									"$fn": ["k"],
+									"do": [
+										{
+											"let": {
+												"[px, py]": "=kit.eye.spot(onRow(k))"
+											}
+										},
+										{
+											"give": ["=px", "=py - 34"]
+										}
+									]
+								}
+							}
+						},
+						{
+							"if": "done > 0",
+							"do": [
+								{
+									"let": {
+										"points": {
+											"$": [
+												"Array.from",
+												{
+													"length": 60
+												},
+												{
+													"$fn": ["_", "i"],
+													"do": [
+														{
+															"let": {
+																"k": "=i / 59 * done",
+																"[px, py]": "=at(k)"
+															}
+														},
+														{
+															"note": "肺の所で、ぐるりと。"
+														},
+														{
+															"give": [
+																"=px",
+																"=py - 34 * Math.exp(-(((k - 0.5) / 0.13) ** 2))"
+															]
+														}
+													]
+												}
+											]
+										}
+									}
+								},
+								["c.save"],
+								{
+									"set": {
+										"c.shadowColor": "#f4cf7a",
+										"c.shadowBlur": 20
+									}
+								},
+								["line", "=c", "=points", "#7d5a20", 15],
+								["c.restore"],
+								["line", "=c", "=points", "=LINE", 11],
+								["line", "=c", "=points", "#fbe6ae", 4],
+								{
+									"for": "[k, text]",
+									"of": [
+										[0.02, "右の部屋"],
+										[0.5, "肺"],
+										[0.97, "左の部屋"]
+									],
+									"do": [
+										{
+											"let": {
+												"[px, py]": "=at(k)"
+											}
+										},
+										[
+											"faded",
+											"=c",
+											"=ramp(done, k - 0.02, k + 0.06)",
+											{
+												"$fn": [],
+												"give": {
+													"$": [
+														"word",
+														"=c",
+														"=text",
+														["=px", "=py - 92"],
+														44,
+														"#fff3dc",
+														{
+															"edge": "#3a2616",
+															"heavy": 700
+														}
+													]
+												}
+											}
+										]
+									]
+								}
+							]
+						},
+						{
+							"note": "その下に、今の文字。"
+						},
+						[
+							"faded",
+							"=c",
+							"=ease(t, READ, READ + 0.4)",
+							{
+								"$fn": [],
+								"do": [
+									["plate", "=c", 400, 832, 1120, 96, "#f3ead5ee", 8],
+									{
+										"let": {
+											"text": "=said.join(\"\")",
+											"n": "=Math.floor(done * 1.04 * text.length + 0.01)"
+										}
+									},
+									[
+										"word",
+										"=c",
+										"=text.slice(0, n)",
+										[450, 882],
+										46,
+										"#3a322a",
+										{
+											"align": "left",
+											"heavy": 700
+										}
+									]
+								]
+							}
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "年が二つ。"
+		},
+		{
+			"let": {
+				"AGES": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"{ c }": "=kit"
+							}
+						},
+						{
+							"set": {
+								"c.fillStyle": "#e9e2d2"
+							}
+						},
+						["c.fillRect", 0, 0, 1920, 1080],
+						{
+							"let": {
+								"one": "=shown(t, I6 + 0.3)",
+								"two": "=shown(t, I6 + 1.2)",
+								"long": "=ease(t, on(\"9-4\") + 0.6, on(\"9-4\") + 2.4)",
+								"[a, b, y]": [430, 1490, 600]
+							}
+						},
+						[
+							"line",
+							"=c",
+							[
+								[180, "=y"],
+								[1740, "=y"]
+							],
+							"#b9ab90",
+							8
+						],
+						[
+							"line",
+							"=c",
+							[
+								["=a", "=y"],
+								["=mix(a, b, long)", "=y"]
+							],
+							"=LINE",
+							20
+						],
+						{
+							"for": "[x, alpha, name, year, soft]",
+							"of": [
+								["=a", "=one", "この本", "1242年", "おそくとも"],
+								["=b", "=two", "ヨーロッパの本", "1553年", "医者　セルベトの本"]
+							],
+							"do": [
+								[
+									"faded",
+									"=c",
+									"=alpha",
+									{
+										"$fn": [],
+										"do": [
+											{
+												"set": {
+													"c.fillStyle": "#6a5238"
+												}
+											},
+											["c.beginPath"],
+											["c.arc", "=x", "=y", 22, 0, 7],
+											["c.fill"],
+											[
+												"word",
+												"=c",
+												"=name",
+												["=x", "=y - 226"],
+												54,
+												"#4b4038",
+												{
+													"heavy": 700
+												}
+											],
+											{
+												"if": "soft",
+												"do": [
+													[
+														"word",
+														"=c",
+														"=soft",
+														["=x", "=y - 158"],
+														38,
+														"#7a6c5c",
+														{
+															"heavy": 600
+														}
+													]
+												]
+											},
+											[
+												"word",
+												"=c",
+												"=year",
+												["=x", "=y - 84"],
+												112,
+												"#3a2f27",
+												{
+													"face": "=MINCHO",
+													"heavy": 700
+												}
+											]
+										]
+									}
+								]
+							]
+						},
+						[
+							"faded",
+							"=c",
+							"=ramp(long, 0.7, 1)",
+							{
+								"$fn": [],
+								"give": {
+									"$": [
+										"word",
+										"=c",
+										"三百年より　長い",
+										["=(a + b) / 2", "=y + 74"],
+										56,
+										"#8a6420",
+										{
+											"heavy": 700
+										}
+									]
+								}
+							}
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "「一万年のこるはず」。閉じた本に、札。"
+		},
+		{
+			"let": {
+				"STUCK": "=on(\"9-5\") - 0.7",
+				"PEN": "=off(\"9-6\") + 0.7",
+				"COVER": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"{ c }": "=kit",
+								"it": "=hallOf(undefined)"
+							}
+						},
+						["it.old.set", 0],
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [0.12, 1.3, -0.2],
+										"to": [0.12, "=DESK + 0.03", 0.22],
+										"fov": 32
+									},
+									{
+										"eye": [0.12, 1.24, -0.12],
+										"to": [0.12, "=DESK + 0.03", 0.21],
+										"fov": 31
+									},
+									"=ease(t, I8, PEN)"
+								]
+							},
+							{},
+							"=t",
+							"=t",
+							[[0.1, "=DESK", 0.2], 0.5]
+						],
+						{
+							"let": {
+								"[x, y]": "=kit.eye.spot([WIDE / 2, DESK + 0.06, 0.2])"
+							}
+						},
+						[
+							"slip",
+							"=c",
+							["=x", "=y - 10"],
+							"=ramp(t, STUCK, STUCK + 0.22)",
+							0,
+							{
+								"size": 1.75,
+								"tilt": -0.05,
+								"text": "一万年\nのこる\nはず"
+							}
+						],
+						["flying", "=c", "=ramp(t, PEN - 0.5, PEN + 0.1)"]
+					]
+				},
+				"I2": "=on(\"9-1\") - 0.8",
+				"I3": "=on(\"9-1\") + 3.0",
+				"I4": "=on(\"9-2\") - 1.0",
+				"I5": "=off(\"9-3\") + 0.1",
+				"I6": "=on(\"9-4\") - 1.7",
+				"I8": "=on(\"9-5\") - 1.6",
+				"cutsI": [
+					{
+						"at": "=I2",
+						"draw": "=copying(\"scribe\", () => I2, 13, roomAirs.desk)",
+						"fade": 0.7
+					},
+					{
+						"at": "=I3",
+						"draw": "=copying(\"copyist\", () => I3, 17, roomAirs.night)",
+						"fade": 0.7
+					},
+					{
+						"at": "=I4",
+						"draw": "=OPEN",
+						"fade": 0.6
+					},
+					{
+						"at": "=I5",
+						"draw": "=TRACE"
+					},
+					{
+						"at": "=I6",
+						"draw": "=AGES",
+						"fade": 0.4
+					},
+					{
+						"at": "=I8",
+						"draw": "=COVER",
+						"fade": 0.5
+					}
+				]
+			}
+		}
+	]
+}

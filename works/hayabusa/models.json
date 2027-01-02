@@ -1,0 +1,1170 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./paint": ["dice", "Pen", "sheet", "tau"],
+		"./capsule": ["shields"]
+	},
+	"gives": ["outletRadius", "space"],
+	"do": [
+		{
+			"def": "texture",
+			"takes": ["canvas"],
+			"do": [
+				{
+					"let": {
+						"map": "=new T.CanvasTexture(canvas)"
+					}
+				},
+				{
+					"set": {
+						"map.colorSpace": "=T.SRGBColorSpace",
+						"map.anisotropy": 4
+					}
+				},
+				{
+					"give": "=map"
+				}
+			]
+		},
+		{
+			"def": "surface",
+			"takes": ["color", "metalness = 0.24", "roughness = 0.52"],
+			"do": [
+				{
+					"give": {
+						"$": [
+							"new T.MeshStandardMaterial",
+							{
+								"color": "=color",
+								"metalness": "=metalness",
+								"roughness": "=roughness",
+								"side": "=T.DoubleSide"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"def": "put",
+			"takes": ["g", "geo", "m", "x", "y", "z"],
+			"do": [
+				{
+					"let": {
+						"o": "=new T.Mesh(geo, m)"
+					}
+				},
+				["o.position.set", "=x", "=y", "=z"],
+				["g.add", "=o"],
+				{
+					"give": "=o"
+				}
+			]
+		},
+		{
+			"let": {
+				"box": "=(g, m, x, y, z, w, h, d) => put(g, new T.BoxGeometry(w, h, d), m, x, y, z)"
+			}
+		},
+		{
+			"def": "pipe",
+			"takes": ["g", "m", "a", "b", "r"],
+			"do": [
+				{
+					"let": {
+						"p": "=new T.Vector3().fromArray(a)",
+						"q": "=new T.Vector3().fromArray(b)",
+						"dir": "=q.sub(p)",
+						"o": "=put(g, new T.CylinderGeometry(r, r, dir.length(), 8), m, ...p.addScaledVector(dir, 0.5).toArray())"
+					}
+				},
+				[
+					"o.quaternion.setFromUnitVectors",
+					"=new T.Vector3(0, 1, 0)",
+					"=dir.normalize()"
+				]
+			]
+		},
+		{
+			"def": "panel",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"p": "=new Pen(sheet(960, 480))",
+						"r": "=dice(634)"
+					}
+				},
+				["p.box", 0, 0, 960, 480, "#94a7b2"],
+				{
+					"for": "y",
+					"from": 0,
+					"below": 12,
+					"do": [
+						{
+							"for": "x",
+							"from": 0,
+							"below": 16,
+							"do": [
+								{
+									"let": {
+										"a": "=x * 60",
+										"b": "=y * 40"
+									}
+								},
+								[
+									"p.box",
+									"=a + 1",
+									"=b + 1",
+									58,
+									38,
+									"=p.gradient(a, b, a + 61, b + 40, \"#1f365c\", r() < 0.5 ? \"#415694\" : \"#415e8b\", \"#192d59\")",
+									4
+								],
+								{
+									"for": "i",
+									"from": 1,
+									"below": 6,
+									"do": [
+										["p.box", "=a + 10 * i", "=b + 1", 0.8, 38, "#9abde3ab"]
+									]
+								},
+								["p.box", "=a + 1", "=b + 18", 58, 2, "#b3c4dd"]
+							]
+						}
+					]
+				},
+				{
+					"give": "=texture(p.c.canvas)"
+				}
+			]
+		},
+		{
+			"def": "dish",
+			"takes": ["g", "r"],
+			"do": [
+				{
+					"let": {
+						"metal": "=surface(0xaea999)",
+						"white": "=surface(0xf6eddb, 0.12)",
+						"bowl": {
+							"$": [
+								"Array.from",
+								{
+									"length": 18
+								},
+								"=(_, i) => new T.Vector2(r * i / 17, 0.29 * r * (i / 17) ** 2)"
+							]
+						}
+					}
+				},
+				["put", "=g", "=new T.LatheGeometry(bowl, 64)", "=white", 0, 0, 0],
+				{
+					"set": {
+						"put(g, new T.TorusGeometry(r, r * 0.017, 8, 64), metal, 0, r * 0.29, 0).rotation.x": "=Math.PI / 2"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 4,
+					"do": [
+						{
+							"let": {
+								"a": "=tau * (i + 0.5) / 4"
+							}
+						},
+						[
+							"pipe",
+							"=g",
+							"=metal",
+							["=r * Math.cos(a)", "=r * 0.29", "=r * Math.sin(a)"],
+							[0, "=r * 0.83", 0],
+							"=r * 0.017"
+						]
+					]
+				},
+				[
+					"put",
+					"=g",
+					"=new T.CylinderGeometry(r * 0.08, r * 0.11, r * 0.17, 16)",
+					"=metal",
+					0,
+					"=r * 0.84",
+					0
+				]
+			]
+		},
+		{
+			"def": "probe",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"body": "=new T.Group()",
+						"metal": "=surface(0xc8cbd3)",
+						"rim": "=surface(0x424653)",
+						"gold": "=surface(0xe9a956, 0.32)",
+						"dark": "=surface(0x182034)",
+						"rnd": "=dice(112)",
+						"foil": "=new T.BoxGeometry(1.66, 1.37, 1.43, 38, 30, 32)",
+						"pos": "=foil.attributes.position"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=pos.count",
+					"do": [
+						{
+							"let": {
+								"s": "=0.985 + 0.036 * rnd()"
+							}
+						},
+						[
+							"pos.setXYZ",
+							"=i",
+							"=pos.getX(i) * s",
+							"=pos.getY(i) * s",
+							"=pos.getZ(i) * s"
+						]
+					]
+				},
+				["foil.computeVertexNormals"],
+				{
+					"set": {
+						"gold.flatShading": true
+					}
+				},
+				["put", "=body", "=foil", "=gold", 0, 0, 0],
+				{
+					"let": {
+						"cell": "=surface(0xbad1ff, 0.18, 0.36)"
+					}
+				},
+				{
+					"set": {
+						"cell.map": "=panel()",
+						"cell.emissiveMap": "=cell.map"
+					}
+				},
+				["cell.emissive.setHex", "=0x9aabcf"],
+				{
+					"for": "side",
+					"of": [-1, 1],
+					"do": [
+						{
+							"for": "edge",
+							"of": [-1, 1],
+							"do": [
+								[
+									"box",
+									"=body",
+									"=metal",
+									"=side * 0.84",
+									0,
+									"=edge * 0.72",
+									0.038,
+									1.42,
+									0.038
+								],
+								[
+									"box",
+									"=body",
+									"=rim",
+									0,
+									"=0.68 * side",
+									"=edge * 0.73",
+									1.74,
+									0.04,
+									0.04
+								],
+								[
+									"pipe",
+									"=body",
+									"=metal",
+									["=side * 0.82", 0.03, "=edge * 0.58"],
+									["=side * 1.24", 0.01, "=edge * 0.7"],
+									0.036
+								]
+							]
+						},
+						["box", "=body", "=metal", "=side * 1.01", 0, 0, 0.45, 0.12, 0.12],
+						{
+							"for": "i",
+							"from": 0,
+							"below": 2,
+							"do": [
+								{
+									"let": {
+										"wing": "=new T.Group()"
+									}
+								},
+								{
+									"set": {
+										"wing.position.x": "=side * (2.01 + i * 1.62)",
+										"wing.rotation.x": 0.18
+									}
+								},
+								["box", "=wing", "=rim", 0, 0, 0, 1.6, 0.047, 1.47],
+								{
+									"for": "sign",
+									"of": [-1, 1],
+									"do": [
+										{
+											"let": {
+												"face": "=put(wing, new T.PlaneGeometry(1.56, 1.42), cell, 0, sign * 0.026, 0)"
+											}
+										},
+										{
+											"set": {
+												"face.rotation.x": "=-sign * Math.PI / 2"
+											}
+										},
+										[
+											"box",
+											"=wing",
+											"=metal",
+											0,
+											0,
+											"=sign * 0.735",
+											1.61,
+											0.062,
+											0.027
+										],
+										[
+											"box",
+											"=wing",
+											"=metal",
+											"=sign * 0.797",
+											0,
+											0,
+											0.033,
+											0.07,
+											1.47
+										]
+									]
+								},
+								["box", "=wing", "=metal", 0, 0.035, 0, 1.6, 0.02, 0.023],
+								["body.add", "=wing"]
+							]
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 4,
+							"do": [
+								[
+									"box",
+									"=body",
+									"=metal",
+									"=side * 0.86",
+									"=-0.46 + 0.125 * i",
+									-0.06,
+									0.032,
+									0.047,
+									1.15
+								]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"antenna": "=new T.Group()"
+					}
+				},
+				["body.add", "=antenna"],
+				["antenna.position.set", 0, 0.81, -0.08],
+				["dish", "=antenna", 0.83],
+				[
+					"put",
+					"=body",
+					"=new T.CylinderGeometry(0.22, 0.35, 0.2, 24)",
+					"=metal",
+					0,
+					0.75,
+					0
+				],
+				[
+					"pipe",
+					"=body",
+					"=metal",
+					[0.72, 0.53, 0.61],
+					[0.76, 1.52, 0.64],
+					0.021
+				],
+				[
+					"put",
+					"=body",
+					"=new T.CylinderGeometry(0.075, 0.044, 0.14)",
+					"=metal",
+					0.76,
+					1.55,
+					0.64
+				],
+				{
+					"note": "The sampling horn and the small return capsule are separate parts on the underside."
+				},
+				[
+					"put",
+					"=body",
+					"=new T.CylinderGeometry(0.128, 0.095, 0.8, 24)",
+					"=rim",
+					-0.34,
+					-1.08,
+					-0.23
+				],
+				[
+					"put",
+					"=body",
+					"=new T.CylinderGeometry(0.091, 0.265, 0.4, 32)",
+					"=dark",
+					-0.34,
+					-1.68,
+					-0.23
+				],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 8,
+					"do": [
+						[
+							"put",
+							"=body",
+							"=new T.CylinderGeometry(0.142, 0.142, 0.03, 20)",
+							"=metal",
+							-0.34,
+							"=-0.79 - 0.077 * i",
+							-0.23
+						]
+					]
+				},
+				{
+					"let": {
+						"capsule": "=new T.Group()",
+						"{fore,aft}": "=shields()"
+					}
+				},
+				["capsule.add", "=fore", "=aft"],
+				["capsule.scale.setScalar", 0.208],
+				["body.add", "=capsule"],
+				["box", "=body", "=rim", 0, 0, 0.746, 1.14, 1.19, 0.056],
+				{
+					"let": {
+						"grill": "=new Pen(sheet(256, 256))"
+					}
+				},
+				["grill.box", 0, 0, 256, 256, "#788795"],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 26,
+					"do": [
+						{
+							"for": "j",
+							"from": 0,
+							"below": 26,
+							"do": [
+								["grill.disk", "=10 * i + 5 * (j % 2)", "=10 * j", 4, "#172439"]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"holes": "=surface(0xd6dcdf)"
+					}
+				},
+				{
+					"set": {
+						"holes.map": "=texture(grill.c.canvas)"
+					}
+				},
+				{
+					"for": "x",
+					"of": [-0.27, 0.27],
+					"do": [
+						{
+							"for": "y",
+							"of": [-0.25, 0.31],
+							"do": [
+								[
+									"put",
+									"=body",
+									"=new T.TorusGeometry(0.21, 0.035, 12, 48)",
+									"=metal",
+									"=x",
+									"=y",
+									0.81
+								],
+								[
+									"put",
+									"=body",
+									"=new T.CircleGeometry(0.203, 48)",
+									"=holes",
+									"=x",
+									"=y",
+									0.806
+								],
+								[
+									"put",
+									"=body",
+									"=new T.TorusGeometry(0.046, 0.015, 8, 24)",
+									"=gold",
+									"=x + 0.188",
+									"=y - 0.193",
+									0.82
+								],
+								[
+									"put",
+									"=body",
+									"=new T.CircleGeometry(0.049, 24)",
+									"=dark",
+									"=x + 0.188",
+									"=y - 0.193",
+									0.815
+								]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"plume": "=new T.Group()"
+					}
+				},
+				["body.add", "=plume"],
+				["plume.position.set", 0.27, -0.25, 0.82],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 7,
+					"do": [
+						{
+							"let": {
+								"jet": {
+									"$": [
+										"new T.MeshBasicMaterial",
+										{
+											"color": "=0x6ecbff",
+											"transparent": true,
+											"opacity": 0.092,
+											"blending": "=T.AdditiveBlending",
+											"depthWrite": false
+										}
+									]
+								}
+							}
+						},
+						{
+							"set": {
+								"put(plume, new T.CylinderGeometry(0.18, 0.34 + i * 0.022, 2.6 - 0.31 * i, 28, 1, true), jet, 0, 0, 1.3 - 0.155 * i).rotation.x": "=-Math.PI / 2"
+							}
+						}
+					]
+				},
+				{
+					"give": {
+						"body": "=body",
+						"capsule": "=capsule",
+						"plume": "=plume"
+					}
+				}
+			]
+		},
+		{
+			"def": "asteroid",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"g": "=new T.Group()",
+						"r": "=dice(541)",
+						"rock": "=new T.DodecahedronGeometry(1, 0)",
+						"stones": "=[0x766b62, 0xa0978d, 0xc1b7a8, 0x595453].map((color) => surface(color, 0, 1))",
+						"shape": {
+							"$fn": ["a", "b"],
+							"do": [
+								{
+									"let": {
+										"x": "=Math.sin(b) * Math.cos(a)",
+										"w": "=0.87 - 0.28 * Math.exp(-((x - 0.36) ** 2) * 19)"
+									}
+								},
+								{
+									"give": "=new T.Vector3(x * 1.77, w * Math.sin(b) * Math.sin(a), w * 0.87 * Math.cos(b))"
+								}
+							]
+						},
+						"mesh": "=new T.SphereGeometry(1, 62, 40)",
+						"pos": "=mesh.attributes.position"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=pos.count",
+					"do": [
+						{
+							"let": {
+								"a": "=Math.atan2(pos.getY(i), pos.getX(i))",
+								"b": "=Math.acos(pos.getZ(i))"
+							}
+						},
+						[
+							"pos.setXYZ",
+							"=i",
+							"=...shape(a, b).multiplyScalar(0.95 + 0.09 * r()).toArray()"
+						]
+					]
+				},
+				["mesh.computeVertexNormals"],
+				["put", "=g", "=mesh", "=stones[0]", 0, 0, 0],
+				{
+					"for": "m",
+					"of": "=stones",
+					"do": [
+						{
+							"let": {
+								"pieces": "=new T.InstancedMesh(rock, m, 320)",
+								"o": "=new T.Object3D()"
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=pieces.count",
+							"do": [
+								[
+									"o.position.copy",
+									"=shape(r() * tau, Math.acos(r() * 2 - 1))"
+								],
+								["o.rotation.set", "=r() * 5", "=r() * 5", "=r() * 5"],
+								[
+									"o.scale.set(0.9, 1, 0.68).multiplyScalar",
+									"=0.034 + 0.14 * r() ** 4"
+								],
+								["o.updateMatrix"],
+								["pieces.setMatrixAt", "=i", "=o.matrix"]
+							]
+						},
+						["g.add", "=pieces"]
+					]
+				},
+				{
+					"give": "=g"
+				}
+			]
+		},
+		{
+			"def": "yen",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"g": "=new T.Group()",
+						"al": "=surface(0xe6e6dd, 0.38, 0.37)"
+					}
+				},
+				[
+					"put",
+					"=g",
+					"=new T.CylinderGeometry(1, 1, 0.14, 96)",
+					"=al",
+					0,
+					0,
+					0
+				],
+				{
+					"let": {
+						"p": "=new Pen(sheet(512, 512))"
+					}
+				},
+				[
+					"p.box",
+					0,
+					0,
+					512,
+					512,
+					"=p.gradient(0, 0, 436, 485, \"#a8aeb3\", \"#ffffff\", \"#b7b7b7\")"
+				],
+				["p.ring", 256, 256, 237, "#838d94", 8],
+				["p.text", 264, 281, "1", 366, "#818588"],
+				["p.text", 259, 274, "1", 366, "#f5f6f7"],
+				{
+					"let": {
+						"face": "=surface(0xffffff)"
+					}
+				},
+				{
+					"set": {
+						"face.map": "=texture(p.c.canvas)",
+						"put(g, new T.CircleGeometry(1, 96), face, 0, 0.071, 0).rotation.x": "=-Math.PI / 2"
+					}
+				},
+				{
+					"give": "=g"
+				}
+			]
+		},
+		{
+			"def": "receiver",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"g": "=new T.Group()",
+						"head": "=new T.Group()",
+						"m": "=surface(0xc9c7c1)"
+					}
+				},
+				["dish", "=head", 1],
+				{
+					"set": {
+						"head.rotation.z": -0.65,
+						"head.rotation.x": 0.36,
+						"head.position.y": 0.6
+					}
+				},
+				["g.add", "=head"],
+				[
+					"put",
+					"=g",
+					"=new T.CylinderGeometry(0.11, 0.16, 1.45)",
+					"=m",
+					0,
+					-0.12,
+					0
+				],
+				{
+					"for": "x",
+					"of": [-0.68, 0.68],
+					"do": [["pipe", "=g", "=m", ["=x", -0.85, 0], [0, 0.46, 0], 0.034]]
+				},
+				["box", "=g", "=m", 0, -0.92, 0, 1.56, 0.17, 1.03],
+				{
+					"give": "=g"
+				}
+			]
+		},
+		{
+			"note": "Directional receiver at the landing site, separate from the deep-space dish."
+		},
+		{
+			"def": "aerial",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"g": "=new T.Group()",
+						"steel": "=surface(0x9badc1, 0.53)",
+						"dark": "=surface(0x172131)",
+						"trim": "=surface(0xb99566)"
+					}
+				},
+				["pipe", "=g", "=steel", [0, -2, 0], [0, 0, 0], 0.042],
+				{
+					"for": "y",
+					"of": [-0.79, -0.67, -0.24],
+					"do": [
+						["pipe", "=g", "=dark", [0, "=y", 0], [0, "=y + 0.066", 0], 0.061]
+					]
+				},
+				{
+					"for": "x",
+					"of": [-1, 1],
+					"do": [
+						["pipe", "=g", "=steel", [0, -0.55, 0], ["=x * 1.4", -2, 0], 0.004]
+					]
+				},
+				{
+					"let": {
+						"boom": "=new T.Group()"
+					}
+				},
+				{
+					"set": {
+						"boom.rotation.z": 0.45
+					}
+				},
+				["g.add", "=boom"],
+				["pipe", "=boom", "=steel", [-0.93, 0, 0], [1.27, 0, 0], 0.033],
+				["box", "=boom", "=dark", 0, 0, 0, 0.22, 0.18, 0.16],
+				["box", "=boom", "=trim", -0.54, 0, 0, 0.18, 0.12, 0.145],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 9,
+					"do": [
+						{
+							"let": {
+								"x": "=-0.88 + i * 0.26",
+								"z": "=0.78 - i * 0.039"
+							}
+						},
+						[
+							"pipe",
+							"=boom",
+							"=steel",
+							["=x", 0, "=-z"],
+							["=x", 0, "=z"],
+							0.017
+						],
+						["pipe", "=boom", "=dark", ["=x", 0, -0.06], ["=x", 0, 0.06], 0.038]
+					]
+				},
+				{
+					"let": {
+						"feed": "=new T.CatmullRomCurve3([new T.Vector3(-0.49, -0.23, 0.06), new T.Vector3(-0.39, -0.67, 0.09), new T.Vector3(-0.07, -0.76, 0.04), new T.Vector3(-0.05, -1.67, 0.03)])"
+					}
+				},
+				[
+					"put",
+					"=g",
+					"=new T.TubeGeometry(feed, 30, 0.013, 6, false)",
+					"=dark",
+					0,
+					0,
+					0
+				],
+				{
+					"give": "=g"
+				}
+			]
+		},
+		{
+			"def": "sample",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"g": "=new T.Group()",
+						"metal": "=surface(0xc2cad0, 0.5, 0.37)"
+					}
+				},
+				[
+					"put",
+					"=g",
+					"=new T.CylinderGeometry(1, 1, 0.59, 96, 1, true)",
+					"=metal",
+					0,
+					0,
+					0
+				],
+				[
+					"put",
+					"=g",
+					"=new T.CylinderGeometry(1, 1, 0.1, 96)",
+					"=metal",
+					0,
+					-0.27,
+					0
+				],
+				{
+					"for": "y",
+					"of": [-0.2, 0.3],
+					"do": [
+						{
+							"set": {
+								"put(g, new T.TorusGeometry(1, 0.044, 12, 96), metal, 0, y, 0).rotation.x": "=Math.PI / 2"
+							}
+						}
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 3,
+					"do": [
+						{
+							"let": {
+								"a": "=tau * i / 3"
+							}
+						},
+						{
+							"set": {
+								"box(g, metal, 0.5 * Math.sin(a), 0, 0.5 * Math.cos(a), 0.035, 0.52, 1).rotation.y": "=a"
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"blade": "=box(g, surface(0xfffced), 0, 0, 0, 0.102, 1.72, 0.024)"
+					}
+				},
+				{
+					"give": {
+						"g": "=g",
+						"blade": "=blade"
+					}
+				}
+			]
+		},
+		{
+			"note": "The white line follows the inside rim of B's grid, clear of its smaller nozzle."
+		},
+		{
+			"let": {
+				"outletRadius": "=(which, scale) => scale * (which === \"A\" ? 0.083 : 0.21)"
+			}
+		},
+		{
+			"def": "space",
+			"takes": ["renderer", "sky", "globe"],
+			"do": [
+				{
+					"let": {
+						"scene": "=new T.Scene()",
+						"cam": "=new T.OrthographicCamera(-960, 960, 540, -540, 1, 32000)"
+					}
+				},
+				{
+					"set": {
+						"cam.position.z": 15000
+					}
+				},
+				{
+					"let": {
+						"sun": "=new T.DirectionalLight(0xffeed7, 2.65)",
+						"edge": "=new T.DirectionalLight(0x81baff, 2.15)"
+					}
+				},
+				["sun.position.set", -5, 5, 3.6],
+				["edge.position.set", 3, -0.5, -5],
+				[
+					"scene.add",
+					"=sun",
+					"=edge",
+					"=new T.HemisphereLight(0xd3e9ff, 0x9895b0, 1.14)"
+				],
+				{
+					"let": {
+						"ship": "=probe()",
+						"rock": "=asteroid()",
+						"world": "=globe.object",
+						"coin": "=yen()",
+						"dish": "=receiver()",
+						"mast": "=aerial()",
+						"cup": "=sample()",
+						"models": [
+							"=ship.body",
+							"=rock",
+							"=world",
+							"=coin",
+							"=dish",
+							"=mast",
+							"=cup.g"
+						],
+						"stars": "=texture(sky)"
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=stars"
+					}
+				},
+				["scene.add", "=...models"],
+				{
+					"def": "place",
+					"takes": ["o", "x", "y", "scale", "rx", "ry", "rz"],
+					"do": [
+						{
+							"set": {
+								"o.visible": true
+							}
+						},
+						["o.position.set", "=x - 960", "=540 - y", 0],
+						["o.scale.setScalar", "=scale"],
+						["o.rotation.set", "=rx", "=ry", "=rz", "ZXY"]
+					]
+				},
+				{
+					"give": {
+						"begin": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "o",
+									"of": "=models",
+									"do": [
+										{
+											"set": {
+												"o.visible": false
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						},
+						"earth": {
+							"$fn": ["x", "y", "r", "lon = 136", "lat = -31"],
+							"do": [
+								[
+									"place",
+									"=world",
+									"=x",
+									"=y",
+									"=r",
+									"=lat * Math.PI / 180",
+									"=-(lon * Math.PI) / 180",
+									0
+								],
+								{
+									"set": {
+										"world.position.z": -7200
+									}
+								}
+							],
+							"method": true
+						},
+						"ship": {
+							"$fn": [
+								"x",
+								"y",
+								"s",
+								"rx",
+								"ry",
+								"rz",
+								"jet = false",
+								"split = 0"
+							],
+							"do": [
+								["place", "=ship.body", "=x", "=y", "=s", "=rx", "=ry", "=rz"],
+								{
+									"set": {
+										"ship.plume.visible": "=Boolean(jet)",
+										"ship.plume.position.y": "=jet === \"AB\" ? 0.31 : -0.25"
+									}
+								},
+								[
+									"ship.capsule.position.set",
+									"=0.46 + split * 1.34",
+									"=-0.81 - split * 1.07",
+									"=0.47 + 0.4 * split"
+								]
+							],
+							"method": true
+						},
+						"capsule": {
+							"$fn": [],
+							"do": [
+								{
+									"let": {
+										"v": "=ship.capsule.getWorldPosition(new T.Vector3())"
+									}
+								},
+								{
+									"give": ["=960 + v.x", "=540 - v.y"]
+								}
+							],
+							"method": true
+						},
+						"outlet": {
+							"$fn": ["which"],
+							"do": [
+								{
+									"note": "In the model A's small nozzle sits down and to the right of its grid."
+								},
+								{
+									"let": {
+										"v": "=ship.body.localToWorld(which === \"A\" ? new T.Vector3(-0.27 + 0.188, -0.25 - 0.193, 0.82) : new T.Vector3(which === \"gridA\" ? -0.27 : 0.27, which === \"B\" ? 0.31 : -0.25, 0.81))"
+									}
+								},
+								{
+									"give": ["=960 + v.x", "=540 - v.y"]
+								}
+							],
+							"method": true
+						},
+						"dish": {
+							"$fn": ["x", "y", "r", "yaw"],
+							"do": [["place", "=dish", "=x", "=y", "=r", 0, "=yaw", 0]],
+							"method": true
+						},
+						"aerial": {
+							"$fn": ["x", "y", "r", "yaw"],
+							"do": [["place", "=mast", "=x", "=y", "=r", 0.32, "=yaw", 0]],
+							"method": true
+						},
+						"sample": {
+							"$fn": ["x", "y", "s", "a"],
+							"do": [
+								["place", "=cup.g", "=x", "=y", "=s", 0.97, 0.2, 0],
+								[
+									"cup.blade.position.set",
+									"=0.87 * Math.cos(a)",
+									0.78,
+									"=0.87 * Math.sin(a)"
+								],
+								{
+									"set": {
+										"cup.blade.rotation.z": -0.21
+									}
+								}
+							],
+							"method": true
+						},
+						"rock": {
+							"$fn": ["x", "y", "r", "angle"],
+							"do": [
+								["place", "=rock", "=x", "=y", "=r", 0.54, "=angle", -0.28]
+							],
+							"method": true
+						},
+						"coin": {
+							"$fn": ["x", "y", "r", "tilt"],
+							"do": [["place", "=coin", "=x", "=y", "=r", "=tilt", 0, 0]],
+							"method": true
+						},
+						"draw": {
+							"$fn": ["c"],
+							"do": [
+								{
+									"if": "!models.some((o) => o.visible)",
+									"do": [["c.drawImage", "=sky", 0, 0]],
+									"else": [
+										["renderer.render", "=scene", "=cam"],
+										["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080]
+									]
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["globe.dispose"],
+								["stars.dispose"],
+								[
+									"scene.traverse",
+									{
+										"$fn": ["o"],
+										"do": [
+											{
+												"if": "o instanceof T.Mesh",
+												"do": [
+													["o.geometry.dispose"],
+													["o.material.map?.dispose"],
+													["o.material.dispose"]
+												]
+											},
+											{
+												"if": "o instanceof T.InstancedMesh",
+												"do": [["o.dispose"]]
+											}
+										]
+									}
+								]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

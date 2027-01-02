@@ -1,0 +1,358 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/solar/model": ["loadSun", "loadMoon"],
+		"three": ["* as T"],
+		"three/examples/jsm/loaders/GLTFLoader.js": ["GLTFLoader"],
+		"three/examples/jsm/libs/meshopt_decoder.module.js": ["MeshoptDecoder"],
+		"three/examples/jsm/utils/BufferGeometryUtils.js": ["toCreasedNormals"],
+		"./assets": ["assets"]
+	},
+	"gives": ["stage"],
+	"do": [
+		{
+			"async": "stage",
+			"takes": ["renderer", "c"],
+			"do": [
+				{
+					"let": {
+						"loader": "=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)",
+						"camera": "=new T.OrthographicCamera(0, 1920, 1080, 0, 1, 9000)"
+					}
+				},
+				{
+					"set": {
+						"camera.position.z": 4500
+					}
+				},
+				{
+					"let": {
+						"scene": "=new T.Scene()",
+						"key": "=new T.DirectionalLight(0xffe3bb, 2.5)",
+						"rim": "=new T.DirectionalLight(0xc0eaff, 3.5)"
+					}
+				},
+				["key.position.set", -3, 5, 4],
+				["rim.position.set", 2, 3, -4],
+				[
+					"scene.add",
+					"=key",
+					"=rim",
+					"=new T.HemisphereLight(0xf0faff, 0xc7ad99, 1.55)"
+				],
+				{
+					"let": {
+						"stock": "=new Map()",
+						"spare": [],
+						"gas": {
+							"$": [
+								"new T.MeshBasicMaterial",
+								{
+									"vertexColors": true
+								}
+							]
+						},
+						"lit": {
+							"$": [
+								"new T.MeshBasicMaterial",
+								{
+									"vertexColors": true
+								}
+							]
+						},
+						"metal": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"vertexColors": true,
+									"roughness": 0.34,
+									"metalness": 0.19
+								}
+							]
+						},
+						"clay": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"vertexColors": true,
+									"roughness": 0.65
+								}
+							]
+						},
+						"glass": {
+							"$": [
+								"new T.MeshPhongMaterial",
+								{
+									"vertexColors": true,
+									"transparent": true,
+									"opacity": 0.63,
+									"side": "=T.DoubleSide",
+									"shininess": 80
+								}
+							]
+						}
+					}
+				},
+				["spare.push", "=gas", "=lit", "=metal", "=clay", "=glass"],
+				[
+					"await Promise.all",
+					{
+						"$": [
+							"Object.keys(assets).map",
+							{
+								"$async": ["name"],
+								"do": [
+									{
+										"let": {
+											"{ scene: root }": "=await loader.loadAsync(assets[name].href)"
+										}
+									},
+									{
+										"for": "node",
+										"of": "=root.children",
+										"do": [
+											{
+												"if": "!(node instanceof T.Mesh)",
+												"do": [
+													{
+														"fail": "=Error(name)"
+													}
+												]
+											},
+											{
+												"let": {
+													"original": "=node.geometry"
+												}
+											},
+											{
+												"if": "name !== \"prominence\" && !original.hasAttribute(\"normal\")",
+												"do": [
+													{
+														"set": {
+															"node.geometry": "=toCreasedNormals(original, 0.7)"
+														}
+													},
+													["original.dispose"]
+												]
+											},
+											["spare.push", "=node.geometry"],
+											["node.material.dispose"],
+											{
+												"set": {
+													"node.material": "=node.name === \"gas\" ? gas : node.name === \"fire\" || name === \"prominence\" ? lit : name === \"prism\" ? glass : name === \"scope\" || name === \"balloon\" || name === \"tube\" ? metal : clay"
+												}
+											}
+										]
+									},
+									["stock.set", "=name", "=root"],
+									["scene.add", "=root"]
+								]
+							}
+						]
+					}
+				],
+				{
+					"let": {
+						"[sun, moon]": {
+							"$await": {
+								"$": [
+									"Promise.all",
+									[
+										{
+											"$": [
+												"loadSun",
+												{
+													"air": 0.26,
+													"exposure": 0.95
+												}
+											]
+										},
+										{
+											"$": [
+												"loadMoon",
+												{
+													"fill": 0.012,
+													"exposure": 0
+												}
+											]
+										}
+									]
+								]
+							}
+						}
+					}
+				},
+				["stock.get(\"prominence\").add", "=sun.object"],
+				["moon.sun.set", 0, 0, -1],
+				["scene.add", "=moon.object"],
+				["spare.push", "=sun", "=moon"],
+				{
+					"let": {
+						"clear": {
+							"$fn": [],
+							"do": [
+								{
+									"set": {
+										"moon.object.visible": false
+									}
+								},
+								{
+									"for": "obj",
+									"of": "=stock.values()",
+									"do": [
+										{
+											"set": {
+												"obj.visible": false
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["clear"],
+				["renderer.setClearColor", 0, 0],
+				{
+					"give": {
+						"print": {
+							"$fn": ["canvas", "w", "h"],
+							"do": [
+								{
+									"note": "紙に刷った絵や文字も本体とともに回し、近い方のページで隠す。"
+								},
+								{
+									"let": {
+										"map": "=new T.CanvasTexture(canvas)"
+									}
+								},
+								{
+									"set": {
+										"map.colorSpace": "=T.SRGBColorSpace"
+									}
+								},
+								{
+									"let": {
+										"geometry": "=new T.PlaneGeometry(w, h)",
+										"mat": {
+											"$": [
+												"new T.MeshBasicMaterial",
+												{
+													"map": "=map",
+													"transparent": true,
+													"depthWrite": false
+												}
+											]
+										},
+										"decal": "=new T.Mesh(geometry, mat)"
+									}
+								},
+								{
+									"set": {
+										"decal.rotation.x": "=-Math.PI / 2"
+									}
+								},
+								["spare.push", "=geometry", "=mat", "=map"],
+								{
+									"give": "=decal"
+								}
+							],
+							"method": true
+						},
+						"copy": {
+							"$fn": ["name"],
+							"do": [
+								{
+									"let": {
+										"model": "=stock.get(name).clone()"
+									}
+								},
+								{
+									"set": {
+										"model.visible": true
+									}
+								},
+								{
+									"give": "=model"
+								}
+							],
+							"method": true
+						},
+						"put": {
+							"$fn": ["name", "x", "y", "size", "yaw = 0", "pitch = 0"],
+							"do": [
+								{
+									"let": {
+										"root": "=stock.get(name)"
+									}
+								},
+								{
+									"set": {
+										"root.visible": true
+									}
+								},
+								["root.position.set", "=x", "=1080 - y", 0],
+								["root.scale.setScalar", "=size"],
+								["root.rotation.set", "=pitch", "=yaw", 0, "ZXY"],
+								{
+									"give": "=root"
+								}
+							],
+							"method": true
+						},
+						"eclipse": {
+							"$fn": ["x", "y", "r", "cover"],
+							"do": [
+								{
+									"set": {
+										"moon.object.visible": "=cover > 0"
+									}
+								},
+								[
+									"moon.object.position.set",
+									"=x + 2.15 * r * (1 - cover)",
+									"=1080 - y",
+									"=2.15 * r"
+								],
+								["moon.object.scale.setScalar", "=1.012 * r"]
+							],
+							"method": true
+						},
+						"light": {
+							"$fn": ["color", "power"],
+							"do": [
+								[
+									"gas.color.set(\"#586e7b\").lerp",
+									"=new T.Color(color).multiplyScalar(1.64)",
+									"=power"
+								]
+							],
+							"method": true
+						},
+						"draw": {
+							"$fn": [],
+							"do": [
+								["renderer.render", "=scene", "=camera"],
+								["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080],
+								["clear"]
+							],
+							"method": true
+						},
+						"clear": "=clear",
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "it",
+									"of": "=spare",
+									"do": [["it.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

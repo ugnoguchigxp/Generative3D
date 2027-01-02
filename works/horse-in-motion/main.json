@@ -1,0 +1,424 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/cast": ["cast"],
+		"../../film/poster": ["aside", "poster"],
+		"../../film/riding": ["riding"],
+		"./sallie": ["sallie", "waiting"],
+		"./cast.json": ["default as roles"],
+		"./meadow": ["meadow"],
+		"../../film/gallop": ["seconds", "wrap"],
+		"./script": ["announced"],
+		"./timing": ["duration", "edit", "opening", "trot"],
+		"./cameras": ["cameras", "early"],
+		"./ride": ["released", "ride"],
+		"./stage": ["technician", "surface", "cleanup", "ease", "point"],
+		"./prints": ["prints"],
+		"./desk": ["desk"],
+		"./lecture": ["lecture"],
+		"./titles": ["titles"]
+	},
+	"do": [
+		{
+			"note": "本編の、夕方の光になる秒。"
+		},
+		{
+			"let": {
+				"dusk": 440
+			}
+		}
+	],
+	"film": {
+		"size": [1920, 1080],
+		"duration": "=opening + duration",
+		"fps": 24,
+		"seed": 1878,
+		"create": {
+			"$async": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"[player, art]": "=await Promise.all([cast(), prints()])",
+						"who": "=technician(player)",
+						"domm": "=player(roles.domm)",
+						"tie": "=domm.actor.object.getObjectByName(\"cravat\")"
+					}
+				},
+				{
+					"if": "tie instanceof T.Mesh",
+					"do": [["tie.material.color.set", "=0x317079"]]
+				},
+				{
+					"let": {
+						"mare": "=sallie()",
+						"mount": "=riding(mare.horse, domm)",
+						"horse": "=mount.object",
+						"scene": "=new T.Scene()",
+						"camera": "=new T.PerspectiveCamera(31, width / height, 0.007, 510)",
+						"field": "=meadow(scene)",
+						"first": "=early(renderer)",
+						"track": "=cameras(scene, who, first.photos, art.cells[0].paper)",
+						"table": "=desk(who, art, first.photos)",
+						"show": "=lecture(art, who)",
+						"shadows": "=renderer.shadowMap.enabled"
+					}
+				},
+				{
+					"set": {
+						"renderer.shadowMap.enabled": true
+					}
+				},
+				["scene.add", "=horse", "=first.drawn.object"],
+				{
+					"let": {
+						"ctx": "=surface(width, height)",
+						"cover": {
+							"$await": {
+								"$": [
+									"poster",
+									"=renderer",
+									{
+										"...": "=announced",
+										"who": "=roles.operator",
+										"feels": "grave"
+									}
+								]
+							}
+						},
+						"marks": {
+							"grip": "=point(-0.065, 1.87, 0.51)",
+							"course": "=point(0, 1.86, 12)"
+						},
+						"rider": {
+							"$fn": ["down"],
+							"give": {
+								"looks": {
+									"at": "grip",
+									"before": "course",
+									"how": "=down"
+								},
+								"feels": {
+									"mood": "grave",
+									"before": "calm",
+									"how": 0.76,
+									"was": 4,
+									"since": 2
+								}
+							}
+						},
+						"gallop": {
+							"$fn": ["f"],
+							"give": {
+								"$": [
+									"mount.pose",
+									"=mare.run(f)",
+									{
+										"phase": "=wrap(f) / 11",
+										"pace": 1
+									},
+									"=84 + f * seconds / 11",
+									"=rider(0)",
+									"=marks"
+								]
+							}
+						},
+						"cut": "=edit(0)"
+					}
+				},
+				{
+					"def": "picture",
+					"takes": ["set"],
+					"do": [
+						["renderer.render", "=set", "=camera"],
+						{
+							"note": "芝の縁には被覆率が残る。字幕用の画面に前のコマを透かさない。"
+						},
+						{
+							"set": {
+								"ctx.fillStyle": "#000"
+							}
+						},
+						["ctx.fillRect", 0, 0, "=width", "=height"],
+						["ctx.drawImage", "=renderer.domElement", 0, 0, "=width", "=height"]
+					]
+				},
+				{
+					"note": "題の5秒。写真技師の見つめる先を、夕方のサリーが走る。脚は本編の始めの5秒と同じ拍で運ぶ。"
+				},
+				{
+					"def": "front",
+					"takes": ["time"],
+					"do": [
+						{
+							"set": {
+								"cut": "=edit(time)",
+								"first.drawn.object.visible": false,
+								"who.body.visible": false
+							}
+						},
+						["track.show", "=camera", "=cut"],
+						{
+							"set": {
+								"horse.visible": true,
+								"horse.position.z": 0
+							}
+						},
+						["gallop", "=cut.f"],
+						[
+							"aside",
+							"=camera",
+							{
+								"eye": [-5.2, 0.92, 0.2],
+								"to": [0, 1.4, 0.15],
+								"fov": 31
+							},
+							"=time / opening"
+						],
+						[
+							"field.set",
+							"=dusk",
+							"=cut.metres",
+							"=camera",
+							"=cut.f",
+							true,
+							328
+						],
+						["picture", "=scene"],
+						["cover.over", "=ctx", "=time", "=time / opening"]
+					]
+				},
+				{
+					"give": {
+						"canvas": "=ctx.canvas",
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								{
+									"if": "time < opening",
+									"do": [
+										["front", "=time"],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"let": {
+										"t": "=time - opening"
+									}
+								},
+								{
+									"set": {
+										"cut": "=edit(t)"
+									}
+								},
+								{
+									"let": {
+										"{ n, start, speed, metres, f }": "=cut"
+									}
+								},
+								{
+									"set": {
+										"who.body.visible": false
+									}
+								},
+								{
+									"for": "texture",
+									"of": "=first.photos",
+									"do": [
+										{
+											"set": {
+												"texture.offset.x": 0
+											}
+										}
+									]
+								},
+								{
+									"set": {
+										"horse.visible": false
+									}
+								},
+								{
+									"let": {
+										"set": "=scene"
+									}
+								},
+								{
+									"if": "cut.compare",
+									"do": [
+										{
+											"set": {
+												"set": "=table.scene"
+											}
+										},
+										["table.show", "=camera", "=cut"]
+									],
+									"else": [
+										{
+											"if": {
+												"$then": [
+													[6, 7, 8, 68, 69, 70, 71, 72],
+													[".includes", "=n"]
+												]
+											},
+											"do": [
+												{
+													"set": {
+														"set": "=show.scene"
+													}
+												},
+												["show.show", "=camera", "=cut"]
+											],
+											"else": [
+												{
+													"if": {
+														"$then": [
+															[
+																14, 18, 19, 36, 37, 38, 41, 42, 43, 44, 45, 46,
+																52, 53, 57, 58, 59, 60, 61, 62, 63, 64, 65, 67
+															],
+															[".includes", "=n"]
+														]
+													},
+													"do": [
+														{
+															"set": {
+																"set": "=table.scene"
+															}
+														},
+														["table.show", "=camera", "=cut"]
+													],
+													"else": [
+														{
+															"let": {
+																"slow": "=speed === \"速歩\"",
+																"stand": "=n === 24",
+																"run": "=speed === \"実\" || speed === \"緩\" || n === 48 || n === 49"
+															}
+														},
+														{
+															"set": {
+																"horse.visible": "=stand || run || n === 35"
+															}
+														},
+														{
+															"let": {
+																"dist": "=n === 35 ? 11 + (t - start) * 17.145 : released(t)"
+															}
+														},
+														{
+															"set": {
+																"horse.position.z": "=dist"
+															}
+														},
+														{
+															"if": "horse.visible",
+															"do": [
+																{
+																	"let": {
+																		"s": "=t - start",
+																		"down": "=stand ? ease(s, 0.94, 2.32) - ease(s, 4.06, 5.51) : 0"
+																	}
+																},
+																{
+																	"if": "stand",
+																	"do": [
+																		[
+																			"mount.pose",
+																			"=mare.wait(s)",
+																			"=waiting(s)",
+																			"=s",
+																			"=rider(down)",
+																			"=marks"
+																		]
+																	],
+																	"else": [["gallop", "=f"]]
+																}
+															]
+														},
+														{
+															"set": {
+																"first.drawn.object.visible": "=slow"
+															}
+														},
+														{
+															"let": {
+																"gone": "=trot.lead + (t - start) * trot.speed"
+															}
+														},
+														{
+															"if": "slow",
+															"do": [["first.position", "=t", "=gone"]]
+														},
+														["ride", "=camera", "=cut"],
+														["track.show", "=camera", "=cut"],
+														[
+															"field.set",
+															"=t",
+															"=slow ? gone : n === 35 ? 0 : metres - dist",
+															"=camera",
+															"=f",
+															"=run && dist < 2",
+															"=t < 33 ? 136 : t >= 431 ? 7 : 328"
+														]
+													]
+												}
+											]
+										}
+									]
+								},
+								["picture", "=set"],
+								["titles", "=ctx", "=t"]
+							],
+							"method": true
+						},
+						"inspect": {
+							"$fn": [],
+							"do": [
+								{
+									"give": {
+										"cut": "=cut.n",
+										"photo": "=wrap(cut.f) + 1",
+										"metres": "=cut.metres",
+										"mounted": "=horse.visible",
+										"eye": "=camera.position.toArray()",
+										"face": "=who.body.visible ? who.face(camera) : horse.visible ? domm.face(camera) : undefined"
+									}
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["cover.dispose"],
+								["who.body.removeFromParent"],
+								["who.dispose"],
+								["mount.dispose"],
+								["domm.actor.dispose"],
+								["first.dispose"],
+								["field.dispose"],
+								["track.rack.dispose"],
+								["art.dispose"],
+								["table.dispose"],
+								{
+									"for": "set",
+									"of": ["=scene", "=show.scene", "=table.scene"],
+									"do": [["cleanup", "=set"]]
+								},
+								{
+									"set": {
+										"renderer.shadowMap.enabled": "=shadows"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

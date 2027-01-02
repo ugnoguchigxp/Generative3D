@@ -1,0 +1,272 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/caption": ["drawCaption", "drawDialogue"],
+		"../../film/poster": ["poster"],
+		"./acting": ["company", "frame"],
+		"./stage": ["exhibition"],
+		"./cast.json": ["default as roles"],
+		"./script": ["announced", "credit"],
+		"./track": ["track"],
+		"./ink": ["print"],
+		"./timing": ["at", "duration", "fps", "startOf"]
+	},
+	"gives": ["inserts"],
+	"do": [
+		{
+			"let": {
+				"inserts": {
+					"$": [
+						"new Set",
+						[
+							"title",
+							"monitor",
+							"detail",
+							"sign",
+							"scope",
+							"wire",
+							"slate",
+							"letter",
+							"cat",
+							"watch",
+							"box"
+						]
+					]
+				}
+			}
+		},
+		{
+			"def": "captions",
+			"takes": ["c", "s"],
+			"do": [
+				{
+					"let": {
+						"{ time, view, lens }": "=s"
+					}
+				},
+				{
+					"if": "view === \"first\"",
+					"do": [
+						{
+							"set": {
+								"c.fillStyle": "#122b34d9"
+							}
+						},
+						["c.fillRect", 50, 45, 421, 82],
+						["print", "=c", "科学館　　開館前", 260, 86, 45, "#ffebca"]
+					],
+					"else": [
+						{
+							"if": "lens === \"scope\"",
+							"do": [
+								["print", "=c", "電子顕微鏡の模型", 1396, 311, 59, "#ffedca"],
+								[
+									"print",
+									"=c",
+									"=view === \"scope\" ? \"1989 年　実験を発表\" : view === \"source\" ? \"約１メートル\" : \"約１億分の１秒\"",
+									1396,
+									555,
+									52,
+									"#92d7cc"
+								]
+							],
+							"else": [
+								{
+									"if": "lens === \"wire\"",
+									"do": [
+										[
+											"print",
+											"=c",
+											"電子線バイプリズムの模型",
+											960,
+											68,
+											45,
+											"#ffe3b2"
+										],
+										{
+											"if": "view === \"plates\"",
+											"do": [
+												["print", "=c", "金属板", 347, 501, 39, "#b4dad2"],
+												["print", "=c", "金属板", 1573, 501, 39, "#b4dad2"],
+												["print", "=c", "細い電極", 960, 806, 39, "#ffe2a6"]
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"if": "time >= startOf.credit",
+					"do": [["drawCaption", "=c", "=credit"]],
+					"else": [
+						{
+							"if": "s.subtitle",
+							"do": [
+								[
+									"drawDialogue",
+									"=c",
+									"=s.subtitle",
+									{
+										"speaker": "=s.voice"
+									}
+								]
+							]
+						}
+					]
+				},
+				{
+					"if": "time >= startOf.fade",
+					"do": [
+						{
+							"set": {
+								"c.fillStyle": "=\"rgba(0,0,0,\" + Math.min(1, (time - startOf.fade) / 1.9) + \")\""
+							}
+						},
+						["c.fillRect", 0, 0, 1920, 1080]
+					]
+				}
+			]
+		}
+	],
+	"film": {
+		"fps": "=fps",
+		"duration": "=duration",
+		"size": [1920, 1080],
+		"seed": 1989,
+		"create": {
+			"$async": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"scene": "=new T.Scene()",
+						"camera": "=new T.PerspectiveCamera(30, 16 / 9, 0.03, 22)",
+						"[set, people]": "=await Promise.all([exhibition(scene), company(scene, renderer)])",
+						"front": {
+							"$await": {
+								"$": [
+									"poster",
+									"=renderer",
+									{
+										"...": "=announced",
+										"who": "=roles.schrodinger"
+									}
+								]
+							}
+						},
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=width",
+						"canvas.height": "=height"
+					}
+				},
+				{
+					"let": {
+						"c": {
+							"$": [
+								"canvas.getContext",
+								"2d",
+								{
+									"alpha": false
+								}
+							]
+						}
+					}
+				},
+				["c.scale", "=width / 1920", "=height / 1080"],
+				{
+					"let": {
+						"shadows": "=renderer.shadowMap.enabled",
+						"type": "=renderer.shadowMap.type"
+					}
+				},
+				{
+					"set": {
+						"renderer.shadowMap.enabled": true,
+						"renderer.shadowMap.type": "=T.PCFShadowMap"
+					}
+				},
+				{
+					"let": {
+						"s": "=at(0)",
+						"count": 0,
+						"insert": true
+					}
+				},
+				{
+					"give": {
+						"audio": "=track()",
+						"canvas": "=canvas",
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								{
+									"set": {
+										"s": "=at(time)",
+										"insert": "=inserts.has(s.lens)"
+									}
+								},
+								["people.visible", "=!insert"],
+								{
+									"set": {
+										"count": "=set.prepare(s, insert, people.senders)"
+									}
+								},
+								{
+									"if": "!insert",
+									"do": [
+										[
+											"frame",
+											"=camera",
+											"=s",
+											"=people.act(s, set.sign, set.pen)"
+										]
+									]
+								},
+								["renderer.render", "=scene", "=insert ? set.small : camera"],
+								["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080],
+								{
+									"if": "s.lens === \"title\"",
+									"do": [["front.over", "=c", "=s.local", "=s.local / 5"]]
+								},
+								["captions", "=c", "=s"]
+							],
+							"method": true
+						},
+						"inspect": {
+							"$fn": [],
+							"give": {
+								"view": "=s.view",
+								"cut": "=s.from",
+								"lens": "=s.lens",
+								"count": "=count",
+								"faces": "=insert ? [] : people.faces(camera)"
+							}
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["people.dispose"],
+								["front.dispose"],
+								["set.dispose"],
+								{
+									"set": {
+										"renderer.shadowMap.enabled": "=shadows",
+										"renderer.shadowMap.type": "=type"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

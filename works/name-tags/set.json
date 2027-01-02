@@ -1,0 +1,460 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/ancient-greece/look": ["randomFrom"],
+		"./timing": ["mix"]
+	},
+	"gives": ["mix3", "dolly", "setOf", "lens", "haze"],
+	"do": [
+		{
+			"note": "立体の場所を一つ作る。空、日の光、まわりの明るさと、影の届く広さ。"
+		},
+		{
+			"let": {
+				"mix3": "=(a, b, u) => [mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u)]",
+				"dolly": {
+					"$fn": ["a", "b", "u"],
+					"give": {
+						"eye": "=mix3(a.eye, b.eye, u)",
+						"to": "=mix3(a.to, b.to, u)",
+						"fov": "=mix(a.fov, b.fov, u)"
+					}
+				}
+			}
+		},
+		{
+			"note": "Air\nglow: 日のまわりの空の色。\nfrom: 日の来る方。"
+		},
+		{
+			"def": "setOf",
+			"takes": ["first"],
+			"do": [
+				{
+					"let": {
+						"scene": "=new T.Scene()",
+						"key": "=new T.DirectionalLight()"
+					}
+				},
+				{
+					"set": {
+						"key.castShadow": true
+					}
+				},
+				["key.shadow.mapSize.set", 2048, 2048],
+				{
+					"set": {
+						"key.shadow.normalBias": 0.03,
+						"key.shadow.bias": -0.0003
+					}
+				},
+				{
+					"let": {
+						"fill": "=new T.HemisphereLight()",
+						"uniforms": {
+							"low": {
+								"value": "=new T.Color()"
+							},
+							"high": {
+								"value": "=new T.Color()"
+							},
+							"glow": {
+								"value": "=new T.Color()"
+							},
+							"way": {
+								"value": "=new T.Vector3()"
+							}
+						},
+						"dome": {
+							"$": [
+								"new T.Mesh",
+								"=new T.SphereGeometry(900, 32, 20)",
+								{
+									"$": [
+										"new T.ShaderMaterial",
+										{
+											"uniforms": "=uniforms",
+											"side": "=T.BackSide",
+											"depthWrite": false,
+											"fog": false,
+											"vertexShader": "varying vec3 r;void main(){r=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+											"fragmentShader": "=`uniform vec3 low,high,glow,way;varying vec3 r;\nfloat h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\nfloat n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}\nvoid main(){vec3 d=normalize(r);vec3 a=mix(low,high,pow(smoothstep(-.02,.8,d.y),.6));\nvec2 p=d.xz/(max(d.y,0.)+.2);float w=n(p*1.2+n(p*2.))*.6+n(p*4.6)*.28+n(p*11.)*.12;\na=mix(a,low*1.06,.45*smoothstep(.52,.85,w)*smoothstep(.03,.3,d.y));\nfloat k=max(dot(d,way),0.);a+=glow*(.22*pow(k,8.)+.5*pow(k,90.));\ngl_FragColor=vec4(a,1.);\n#include <colorspace_fragment>\n}`"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"dome.renderOrder": -10
+					}
+				},
+				{
+					"let": {
+						"rnd": "=randomFrom(1420)",
+						"spots": [],
+						"tints": []
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 1500,
+					"do": [
+						{
+							"let": {
+								"y": "=0.02 + 0.98 * rnd()",
+								"a": "=2 * Math.PI * rnd()",
+								"r": "=Math.sqrt(1 - y * y)"
+							}
+						},
+						[
+							"spots.push",
+							"=860 * r * Math.cos(a)",
+							"=860 * y",
+							"=860 * r * Math.sin(a)"
+						],
+						{
+							"let": {
+								"bright": "=0.25 + 0.75 * rnd() ** 3"
+							}
+						},
+						[
+							"tints.push",
+							"=bright",
+							"=bright * (0.93 + 0.07 * rnd())",
+							"=bright"
+						]
+					]
+				},
+				{
+					"let": {
+						"field": "=new T.BufferGeometry()"
+					}
+				},
+				[
+					"field.setAttribute",
+					"position",
+					"=new T.Float32BufferAttribute(spots, 3)"
+				],
+				[
+					"field.setAttribute",
+					"color",
+					"=new T.Float32BufferAttribute(tints, 3)"
+				],
+				{
+					"let": {
+						"stars": {
+							"$": [
+								"new T.Points",
+								"=field",
+								{
+									"$": [
+										"new T.PointsMaterial",
+										{
+											"size": 3.1,
+											"sizeAttenuation": false,
+											"vertexColors": true,
+											"transparent": true,
+											"depthWrite": false,
+											"fog": false,
+											"blending": "=T.AdditiveBlending"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["scene.add", "=dome", "=stars", "=key", "=key.target", "=fill"],
+				{
+					"let": {
+						"fog": "=new T.FogExp2(\"#fff\", 0)"
+					}
+				},
+				{
+					"set": {
+						"scene.fog": "=fog"
+					}
+				},
+				{
+					"let": {
+						"now": "=first"
+					}
+				},
+				{
+					"def": "air",
+					"takes": ["next"],
+					"do": [
+						{
+							"set": {
+								"now": "=next"
+							}
+						},
+						["uniforms.low.value.set", "=next.low"],
+						["uniforms.high.value.set", "=next.high"],
+						["uniforms.glow.value.set", "=next.glow ?? \"#000\""],
+						["uniforms.way.value.set(...next.from).normalize"],
+						{
+							"set": {
+								"stars.material.opacity": "=next.stars ?? 0",
+								"stars.visible": "=! !next.stars"
+							}
+						},
+						["key.color.set", "=next.sun"],
+						{
+							"set": {
+								"key.intensity": "=next.power"
+							}
+						},
+						["fill.color.set", "=next.above"],
+						["fill.groundColor.set", "=next.below"],
+						{
+							"set": {
+								"fill.intensity": "=next.soft"
+							}
+						},
+						["fog.color.set", "=next.low"],
+						{
+							"set": {
+								"fog.density": "=next.fog ?? 0"
+							}
+						}
+					]
+				},
+				["air", "=first"],
+				{
+					"give": {
+						"scene": "=scene",
+						"picture": {
+							"$fn": ["c", "{ renderer, camera, aim }", "view"],
+							"do": [
+								["aim", "=view"],
+								["dome.position.copy", "=camera.position"],
+								{
+									"set": {
+										"renderer.autoClear": true,
+										"renderer.shadowMap.enabled": true
+									}
+								},
+								["renderer.render", "=scene", "=camera"],
+								["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080]
+							],
+							"method": true
+						},
+						"key": "=key",
+						"fill": "=fill",
+						"dome": "=dome",
+						"air": "=air",
+						"focus": {
+							"$fn": ["at", "half"],
+							"do": [
+								{
+									"note": "影の届く所の真ん中と、そこからの広さ。寄りでは小さくすると、影のふちが細かい。"
+								},
+								{
+									"let": {
+										"way": "=new T.Vector3(...now.from).normalize()"
+									}
+								},
+								["key.target.position.set", "=...at"],
+								[
+									"key.position.set(...at).addScaledVector",
+									"=way",
+									"=half * 3 + 6"
+								],
+								{
+									"let": {
+										"box": "=key.shadow.camera"
+									}
+								},
+								[
+									"Object.assign",
+									"=box",
+									{
+										"left": "=-half",
+										"right": "=half",
+										"top": "=half",
+										"bottom": "=-half",
+										"near": 0.1,
+										"far": "=half * 7 + 14"
+									}
+								],
+								["box.updateProjectionMatrix"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "Place: 写す場所。自作の `setOf` か、共通の舞台を載せた `staged`（./stages.json）。\nfocus: 影を細かくする所と、その広さ。\ncrew: その場所だけの人物と、いま立っている役。無ければ、作品の人物を使う。"
+		},
+		{
+			"def": "lens",
+			"takes": ["renderer", "aspect"],
+			"do": [
+				{
+					"let": {
+						"camera": "=new T.PerspectiveCamera(35, aspect, 0.03, 1900)"
+					}
+				},
+				{
+					"set": {
+						"renderer.shadowMap.enabled": true,
+						"renderer.shadowMap.type": "=T.PCFShadowMap"
+					}
+				},
+				{
+					"give": {
+						"renderer": "=renderer",
+						"camera": "=camera",
+						"aim": {
+							"$fn": ["{ eye, to, fov, roll = 0 }"],
+							"do": [
+								["camera.position.set", "=...eye"],
+								["camera.up.set", 0, 1, 0],
+								{
+									"set": {
+										"camera.fov": "=fov"
+									}
+								},
+								["camera.updateProjectionMatrix"],
+								["camera.lookAt", "=...to"],
+								{
+									"if": "roll",
+									"do": [["camera.rotateZ", "=roll"]]
+								},
+								["camera.updateMatrixWorld", true]
+							],
+							"method": true
+						},
+						"shoot": {
+							"$fn": ["c", "place", "view", "t", "over = []"],
+							"do": [
+								{
+									"note": "`over` は、その画の上に重ねて写す物。板や、名札の寄り。"
+								},
+								["place.picture", "=c", "=this", "=view", "=t"],
+								{
+									"if": "over.length",
+									"do": [["this.lay", "=c", "=over"]]
+								}
+							],
+							"method": true
+						},
+						"lay": {
+							"$fn": ["c", "over"],
+							"do": [
+								{
+									"note": "今ある画の上に、透けた板や名札だけを重ねる。"
+								},
+								{
+									"let": {
+										"alpha": "=renderer.getClearAlpha()"
+									}
+								},
+								["renderer.setRenderTarget", null],
+								["renderer.setClearAlpha", 0],
+								["renderer.clear"],
+								{
+									"set": {
+										"renderer.autoClear": false
+									}
+								},
+								{
+									"for": "it",
+									"of": "=over",
+									"do": [
+										["renderer.clearDepth"],
+										["renderer.render", "=it.scene", "=it.camera"]
+									]
+								},
+								{
+									"set": {
+										"renderer.autoClear": true
+									}
+								},
+								["renderer.setClearAlpha", "=alpha"],
+								["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080]
+							],
+							"method": true
+						},
+						"spot": {
+							"$fn": ["at"],
+							"do": [
+								{
+									"note": "今の画の中で、その点がある所。1920×1080 で。"
+								},
+								{
+									"let": {
+										"p": "=new T.Vector3(...at).project(camera)"
+									}
+								},
+								{
+									"give": ["=960 * (1 + p.x)", "=540 * (1 - p.y)"]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "縁へ向けて消える光。火、灯、金色の丸に使う。"
+		},
+		{
+			"let": {
+				"soft": "=undefined"
+			}
+		},
+		{
+			"def": "haze",
+			"takes": [],
+			"do": [
+				{
+					"if": "soft",
+					"do": [
+						{
+							"give": "=soft"
+						}
+					]
+				},
+				{
+					"let": {
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.height": 128,
+						"canvas.width": 128
+					}
+				},
+				{
+					"let": {
+						"c": "=canvas.getContext(\"2d\")",
+						"g": "=c.createRadialGradient(64, 64, 0, 64, 64, 64)"
+					}
+				},
+				["g.addColorStop", 0, "rgba(255,255,255,1)"],
+				["g.addColorStop", 0.2, "rgba(255,255,255,.5)"],
+				["g.addColorStop", 0.5, "rgba(255,255,255,.13)"],
+				["g.addColorStop", 1, "rgba(255,255,255,0)"],
+				{
+					"set": {
+						"c.fillStyle": "=g"
+					}
+				},
+				["c.fillRect", 0, 0, 128, 128],
+				{
+					"give": "=soft = new T.CanvasTexture(canvas)"
+				}
+			]
+		}
+	]
+}

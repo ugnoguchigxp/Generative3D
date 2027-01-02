@@ -1,0 +1,1287 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/iguanodon/animal": ["dinosaur"],
+		"../../film/strata/kit": [
+			"mesh",
+			"noise",
+			"rolls",
+			"rough",
+			"skinned",
+			"soft",
+			"woven"
+		],
+		"../../film/strata/set": ["airs", "setOf"],
+		"../../film/strata/shell": ["dab"],
+		"./timing": ["clamp", "mix"]
+	},
+	"gives": ["LAYERS", "SHORE", "FILLED", "FLAT", "section"],
+	"do": [
+		{
+			"note": "横から切って見せる大地。左が西で山、右が東で海。y=0 が今の海の高さで、最後まで動かない。1 が 100 メートル。\n横の長さは縮めてあり、高さの比だけが正しい。貝は 5.12、氷を全部とかした海は 0.7。"
+		},
+		{
+			"note": "Ground\nup: 横から押されて、持ち上がった分。1 で今の高さ。\nworn: 雨が、けずった分。\nsunk: 右の土地が沈んで、海になった分。\nmud: 川の泥が、何重ね入ったか。0〜8。\nlevel: 海の面の高さ。"
+		},
+		{
+			"let": {
+				"LAYERS": 8,
+				"BEAST": 0.7
+			}
+		},
+		{
+			"note": "海が、山のすぐ前まで来ている。沈括の考えの、始まり。"
+		},
+		{
+			"let": {
+				"SHORE": {
+					"up": 1,
+					"worn": 1,
+					"sunk": 1,
+					"mud": 0,
+					"level": 0
+				}
+			}
+		},
+		{
+			"note": "泥がうめて、今の平野になった。"
+		},
+		{
+			"let": {
+				"FILLED": {
+					"...": "=SHORE",
+					"mud": "=LAYERS"
+				}
+			}
+		},
+		{
+			"note": "恐竜のいたころ。貝の層は、海の高さより低い。"
+		},
+		{
+			"let": {
+				"FLAT": {
+					"up": 0,
+					"worn": 0,
+					"sunk": 0,
+					"mud": 0,
+					"level": 0
+				},
+				"[WEST, EAST, NORTH, FLOOR]": [-13.4, 13.4, -8, -5]
+			}
+		},
+		{
+			"note": "持ち上がる前の、層のさかい目。古い岩、貝の層、陸の層が三枚。"
+		},
+		{
+			"let": {
+				"BEDS": [-2.15, -1.2, -0.45, 0.15, 0.8],
+				"TOP": "=BEDS[4]"
+			}
+		},
+		{
+			"note": "貝の、層の中の高さと、今の高さ。"
+		},
+		{
+			"let": {
+				"SHELL": {
+					"h": -1.62,
+					"now": 5.12
+				},
+				"HILL": -8,
+				"arch": "=(x) => Math.exp(-(((x - HILL) / (x < HILL ? 5.6 : 3.2)) ** 2))"
+			}
+		},
+		{
+			"note": "けずられた崖の面に、貝が顔を出す所。貝は、はじめから、この真下にいる。"
+		},
+		{
+			"let": {
+				"FACE": {
+					"$run": {
+						"$fn": [],
+						"do": [
+							{
+								"loop": "let x = -8",
+								"while": "x < -5",
+								"then": "x += 0.005",
+								"do": [
+									{
+										"if": "carved(x, 0) < SHELL.now",
+										"do": [
+											{
+												"give": "=x"
+											}
+										]
+									}
+								]
+							},
+							{
+								"fail": "=new Error(\"貝の出る崖がありません\")"
+							}
+						]
+					},
+					"with": []
+				},
+				"LIFT": "=(SHELL.now - SHELL.h) / arch(FACE)",
+				"lifted": "=(x, now) => now.up * LIFT * arch(x) - now.sunk * 2.9 * soft(-5.4, -3.2, x)"
+			}
+		},
+		{
+			"note": "横から押された分だけ、左のはしが寄る。"
+		},
+		{
+			"let": {
+				"pushed": "=(x, now) => x + now.up * 1.1 * soft(-9.4, WEST, x)"
+			}
+		},
+		{
+			"note": "けずられた後の、山の形。"
+		},
+		{
+			"def": "carved",
+			"takes": ["east", "z"],
+			"do": [
+				{
+					"note": "崖は、奥ほど西へ下がる。"
+				},
+				{
+					"let": {
+						"x": "=east - 0.12 * z",
+						"crest": "=7.3 + 0.8 * Math.sin(x * 1.1 + z * 0.5) + 1.1 * (noise(x * 0.9 + 4, z * 0.7) - 0.5) - 0.5 * (x + 10) * 0.3",
+						"[a, b]": ["=soft(-7.6, -6.62, x)", "=soft(-6.7, -4.5, x)"],
+						"cliff": "=mix(crest, 2.7, a)",
+						"slope": "=mix(cliff, -0.45, b)"
+					}
+				},
+				{
+					"give": "=slope + 0.3 * (rough(x * 1.6, z * 1.4) - 0.5) * (1 - b * 0.6)"
+				}
+			]
+		},
+		{
+			"note": "泥の面。西から、一重ねごとに、海をうめていく。"
+		},
+		{
+			"def": "mudTop",
+			"takes": ["x", "z", "n", "bed"],
+			"do": [
+				{
+					"if": "n <= 0",
+					"do": [
+						{
+							"give": "=bed"
+						}
+					]
+				},
+				{
+					"let": {
+						"lobes": "=0.9 * (noise(z * 0.55 + 3, 2) - 0.5) * soft(0, -1, z)"
+					}
+				},
+				{
+					"note": "三重ねめで、海の底が、水の上に出る。"
+				},
+				{
+					"let": {
+						"k": "=Math.min(2, Math.floor(n))",
+						"of": "=(all) => mix(all[k], all[k + 1], n - k)",
+						"high": "=n < 3 ? of([-2.2, -0.95, -0.2, 0.5]) : mix(0.5, 5.6, (n - 3) / (LAYERS - 3))",
+						"line": "=high - (n < 3 ? of([0.15, 0.17, 0.2, 0.26]) : 0.26) * (x - lobes + 4.6)",
+						"plain": "=0.36 - 0.012 * (x + 4) + 0.04 * (rough(x * 0.8, z * 0.8) - 0.5)"
+					}
+				},
+				{
+					"give": "=Math.max(bed, Math.min(plain, line))"
+				}
+			]
+		},
+		{
+			"def": "column",
+			"takes": ["x", "z", "now", "worn"],
+			"do": [
+				{
+					"let": {
+						"by": "=lifted(x, now)",
+						"stack": "=TOP + by + 0.07 * (rough(x * 0.7 + 3, z * 0.7) - 0.5)",
+						"rock": "=Math.min(stack, mix(stack, worn, now.worn * soft(-3, -3.5, x)))"
+					}
+				},
+				{
+					"give": {
+						"by": "=by",
+						"rock": "=rock",
+						"top": "=mudTop(x, z, now.mud, rock)"
+					}
+				}
+			]
+		},
+		{
+			"note": "岩の肌。`h` は、持ち上がる前の高さ。"
+		},
+		{
+			"let": {
+				"beds": "=`\nvec3 seaRock(float h,vec3 p){vec3 a=vec3(.36,.38,.385)*(.82+.3*f3(p*3.));a*=.9+.12*sin(h*46.+2.*n3(p*2.));\n vec2 q=vec2(p.x*4.2,h*5.6);vec2 k=floor(q);float s=h3(vec3(k,4.));vec2 o=fract(q)-.5-.3*vec2(h3(vec3(k,1.))-.5,h3(vec3(k,2.))-.5);\n float d=length(o*vec2(1.,1.3));float a1=atan(o.y,o.x);float curl=abs(fract(d*9.-a1*.159)-.5);float shell=(1.-smoothstep(.2,.24,d))*step(.7,s);\n a=mix(a,mix(vec3(.66,.63,.55),vec3(.40,.39,.36),smoothstep(.3,.12,curl)),shell*.85);return a;}\nvec3 bedAt(float h,vec3 p){h+=.05*(n3(p*1.3)-.5);\n vec3 a=h<${BEDS[0]}?vec3(.24,.22,.215)*(.78+.34*f3(p*vec3(.7,1.6,.7))+.2*(n3(p*22.)-.5)):h<${BEDS[1]}?seaRock(h,p):\n (h<${BEDS[2]}?vec3(.50,.375,.27):h<${BEDS[3]}?vec3(.415,.375,.29):vec3(.52,.42,.30))*(.85+.26*f3(p*3.))*(.93+.09*sin(h*52.+2.*n3(p)));\n float seam=min(min(abs(h-(${BEDS[1]})),abs(h-(${BEDS[2]}))),min(abs(h-(${BEDS[3]})),abs(h-(${BEDS[0]}))));\n a*=1.-.45*smoothstep(.035,.0,seam);a=mix(a,vec3(.72,.71,.66),smoothstep(.05,.035,abs(h+1.27)));return a;}`"
+			}
+		},
+		{
+			"note": "glsl"
+		},
+		{
+			"def": "withBeds",
+			"takes": ["material"],
+			"do": [
+				{
+					"let": {
+						"before": "=material.onBeforeCompile"
+					}
+				},
+				{
+					"set": {
+						"material.onBeforeCompile": {
+							"$fn": ["shader", "renderer"],
+							"do": [
+								["before.call", "=material", "=shader", "=renderer"],
+								{
+									"set": {
+										"shader.fragmentShader": "=shader.fragmentShader.replace(\"float bumped=0.;\", `float bumped=0.;${beds}`)"
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": "=material"
+				}
+			]
+		},
+		{
+			"let": {
+				"[NX, NZ]": [300, 46],
+				"xs": {
+					"$": [
+						"Array.from",
+						{
+							"length": "=NX + 1"
+						},
+						{
+							"$fn": ["_", "i"],
+							"do": [
+								{
+									"note": "山のまわりを、細かく。"
+								},
+								{
+									"let": {
+										"u": "=i / NX"
+									}
+								},
+								{
+									"give": "=u < 0.62 ? mix(WEST, -3, u / 0.62) : mix(-3, EAST, (u - 0.62) / 0.38)"
+								}
+							]
+						}
+					]
+				},
+				"zs": {
+					"$": [
+						"Array.from",
+						{
+							"length": "=NZ + 1"
+						},
+						"=(_, j) => NORTH * (1 - j / NZ) ** 1.3"
+					]
+				}
+			}
+		},
+		{
+			"note": "川の通り道。"
+		},
+		{
+			"let": {
+				"RIVER": -2.1
+			}
+		},
+		{
+			"def": "section",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"place": {
+							"$": [
+								"setOf",
+								{
+									"...": "=airs.void",
+									"low": "#2a3140",
+									"high": "#161b26",
+									"from": [0.42, 0.72, 0.62],
+									"power": 2.7,
+									"soft": 1.35
+								}
+							]
+						},
+						"{ scene }": "=place",
+						"root": "=new T.Group()"
+					}
+				},
+				["scene.add", "=root"],
+				{
+					"let": {
+						"many": "=(NX + 1) * (NZ + 1)",
+						"worn": "=new Float32Array(many)"
+					}
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"to": "=NZ",
+					"do": [
+						{
+							"for": "i",
+							"from": 0,
+							"to": "=NX",
+							"do": [
+								{
+									"set": {
+										"worn[j * (NX + 1) + i]": "=carved(xs[i], zs[j])"
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"buffer": "=(n, size) => new T.BufferAttribute(new Float32Array(n * size), size)"
+					}
+				},
+				{
+					"note": "上の面。"
+				},
+				{
+					"let": {
+						"topShape": "=new T.BufferGeometry()"
+					}
+				},
+				["topShape.setAttribute", "position", "=buffer(many, 3)"],
+				["topShape.setAttribute", "color", "=buffer(many, 3)"],
+				["topShape.setAttribute", "aBy", "=buffer(many, 1)"],
+				["topShape.setAttribute", "aBare", "=buffer(many, 1)"],
+				{
+					"let": {
+						"index": []
+					}
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": "=NZ",
+					"do": [
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=NX",
+							"do": [
+								{
+									"let": {
+										"k": "=j * (NX + 1) + i"
+									}
+								},
+								[
+									"index.push",
+									"=k",
+									"=k + NX + 1",
+									"=k + 1",
+									"=k + 1",
+									"=k + NX + 1",
+									"=k + NX + 2"
+								]
+							]
+						}
+					]
+				},
+				["topShape.setIndex", "=index"],
+				{
+					"let": {
+						"top": {
+							"$": [
+								"mesh",
+								"=topShape",
+								{
+									"$": [
+										"withBeds",
+										{
+											"$": [
+												"skinned",
+												{
+													"vertexColors": true,
+													"bump": 0.05,
+													"carry": "aBy,aBare",
+													"paint": "=`float g=f3(p*2.4);float d=f3(p*9.);vec3 r=bedAt(p.y-v_aBy,p)*(.8+.42*d);c=mix(c*(.7+.42*g+.24*d),r*1.12,smoothstep(.3,.7,v_aBare+.3*(g-.5)));b=g+.5*d;`"
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "切り口。下が底、上が地面。泥は、一重ねずつ色を変える。"
+				},
+				{
+					"let": {
+						"frontShape": "=new T.BufferGeometry()"
+					}
+				},
+				["frontShape.setAttribute", "position", "=buffer((NX + 1) * 2, 3)"],
+				{
+					"for": "name",
+					"of": ["aBy", "aRock"],
+					"do": [
+						["frontShape.setAttribute", "=name", "=buffer((NX + 1) * 2, 1)"]
+					]
+				},
+				[
+					"frontShape.setAttribute",
+					"normal",
+					{
+						"$": [
+							"new T.BufferAttribute",
+							{
+								"$": [
+									"Float32Array.from",
+									{
+										"length": "=(NX + 1) * 6"
+									},
+									"=(_, i) => i % 3 === 2 ? 1 : 0"
+								]
+							},
+							3
+						]
+					}
+				],
+				[
+					"frontShape.setIndex",
+					{
+						"$then": [
+							{
+								"$": [
+									"Array.from",
+									{
+										"length": "=NX"
+									},
+									{
+										"$fn": ["_", "i"],
+										"do": [
+											{
+												"let": {
+													"n": "=NX + 1"
+												}
+											},
+											{
+												"give": [
+													"=i",
+													"=i + 1",
+													"=n + i",
+													"=n + i",
+													"=i + 1",
+													"=n + i + 1"
+												]
+											}
+										]
+									}
+								]
+							},
+							[".flat"]
+						]
+					}
+				],
+				{
+					"let": {
+						"front": {
+							"$": [
+								"mesh",
+								"=frontShape",
+								{
+									"$": [
+										"withBeds",
+										{
+											"$": [
+												"skinned",
+												{
+													"color": "#ffffff",
+													"bump": 0.012,
+													"carry": "aBy,aRock",
+													"paint": "=`c=bedAt(p.y-v_aBy,p)*.86;c=mix(c,vec3(.80,.76,.66),.7*smoothstep(.075,.045,v_aRock-p.y));b=f3(p*4.);`"
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "泥の重なり。一重ねが、一枚の面。"
+				},
+				{
+					"let": {
+						"sheets": {
+							"$": [
+								"Array.from",
+								{
+									"length": "=LAYERS"
+								},
+								{
+									"$fn": ["_", "k"],
+									"do": [
+										{
+											"let": {
+												"shape": "=new T.BufferGeometry()"
+											}
+										},
+										[
+											"shape.setAttribute",
+											"position",
+											"=buffer((NX + 1) * 2, 3)"
+										],
+										[
+											"shape.setAttribute",
+											"normal",
+											"=frontShape.getAttribute(\"normal\").clone()"
+										],
+										["shape.setIndex", "=frontShape.getIndex().clone()"],
+										{
+											"let": {
+												"it": {
+													"$": [
+														"mesh",
+														"=shape",
+														{
+															"$": [
+																"skinned",
+																{
+																	"color": "=k % 2 ? \"#a98247\" : \"#c39c5f\"",
+																	"bump": 0.01,
+																	"paint": "=`float l=n3(vec3(p.x*.5,p.y*15.,1.));c*=.84+.2*l+.14*(f3(p*4.)-.5);b=l;`"
+																}
+															]
+														}
+													]
+												}
+											}
+										},
+										{
+											"set": {
+												"it.castShadow": false,
+												"it.frustumCulled": false
+											}
+										},
+										["root.add", "=it"],
+										{
+											"give": "=it"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"top.frustumCulled": "=front.frustumCulled = front.castShadow = false"
+					}
+				},
+				["root.add", "=top", "=front"],
+				{
+					"note": "海。面と、切り口。"
+				},
+				{
+					"let": {
+						"seconds": {
+							"value": 0
+						},
+						"turbid": {
+							"value": 0
+						},
+						"mouth": {
+							"value": -5
+						},
+						"[WX, WZ]": [200, 20],
+						"cells": "=(WX + 1) * (WZ + 1)",
+						"seaShape": "=new T.BufferGeometry()"
+					}
+				},
+				[
+					"seaShape.setAttribute",
+					"position",
+					"=buffer(cells + 2 * (WX + 1), 3)"
+				],
+				["seaShape.setAttribute", "aDeep", "=buffer(cells + 2 * (WX + 1), 1)"],
+				{
+					"let": {
+						"wet": []
+					}
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": "=WZ",
+					"do": [
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=WX",
+							"do": [
+								{
+									"let": {
+										"k": "=j * (WX + 1) + i"
+									}
+								},
+								[
+									"wet.push",
+									"=k",
+									"=k + WX + 1",
+									"=k + 1",
+									"=k + 1",
+									"=k + WX + 1",
+									"=k + WX + 2"
+								]
+							]
+						}
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=WX",
+					"do": [
+						{
+							"let": {
+								"k": "=cells + i"
+							}
+						},
+						[
+							"wet.push",
+							"=k",
+							"=k + 1",
+							"=k + WX + 1",
+							"=k + WX + 1",
+							"=k + 1",
+							"=k + WX + 2"
+						]
+					]
+				},
+				["seaShape.setIndex", "=wet"],
+				{
+					"let": {
+						"sea": {
+							"$": [
+								"new T.Mesh",
+								"=seaShape",
+								{
+									"$": [
+										"skinned",
+										{
+											"color": "#4d8299",
+											"roughness": 0.2,
+											"transparent": true,
+											"opacity": 0.84,
+											"bump": 0.03,
+											"side": "=T.DoubleSide",
+											"depthWrite": false,
+											"uniforms": {
+												"second": "=seconds",
+												"turbid": "=turbid",
+												"mouth": "=mouth"
+											},
+											"carry": "aDeep",
+											"paint": "=`if(v_aDeep<=.0005)discard;float g=f3(vec3(p.x*1.3-second*.25,p.z*1.1+p.y,second*.2));c*=.82+.36*g;\nfloat foam=(1.-smoothstep(.004,.03+.016*sin(second*1.7+p.z*3.),v_aDeep))*step(-7.9,p.z);c=mix(c,vec3(.82,.86,.85),foam*.8);\nfloat far=length(vec2((p.x-mouth)*.42,(p.z-(${RIVER}))*.6));float cloud=smoothstep(1.1,.1,far+.5*(f3(vec3(p.x*1.2-second*.5,p.z*2.+p.y*2.,second*.15))-.5))*turbid;c=mix(c,vec3(.47,.36,.2),cloud*.85);b=g;`"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"sea.receiveShadow": true,
+						"sea.frustumCulled": false,
+						"sea.renderOrder": 2
+					}
+				},
+				["root.add", "=sea"],
+				{
+					"note": "にごった川。山のすそから、海まで。"
+				},
+				{
+					"let": {
+						"REACH": 90,
+						"riverShape": "=woven(REACH, 1, () => [0, 0, 0])",
+						"river": {
+							"$": [
+								"new T.Mesh",
+								"=riverShape",
+								{
+									"$": [
+										"skinned",
+										{
+											"color": "#b48f4f",
+											"roughness": 0.3,
+											"side": "=T.DoubleSide",
+											"uniforms": {
+												"second": "=seconds"
+											},
+											"polygonOffset": true,
+											"polygonOffsetFactor": -4,
+											"polygonOffsetUnits": -4,
+											"paint": "=`float g=n3(vec3(p.x*3.4-second*2.2,p.z*9.,1.));c*=.72+.56*g;`"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"river.frustumCulled": false,
+						"river.receiveShadow": true
+					}
+				},
+				["root.add", "=river"],
+				{
+					"let": {
+						"mark": "=dab(0.3, 0.16)",
+						"markStuff": "=mark.material"
+					}
+				},
+				[
+					"Object.assign",
+					"=markStuff",
+					{
+						"transparent": true,
+						"depthTest": false
+					}
+				],
+				{
+					"set": {
+						"mark.renderOrder": 6
+					}
+				},
+				["root.add", "=mark"],
+				{
+					"note": "木。"
+				},
+				{
+					"let": {
+						"rnd": "=rolls(8)",
+						"woods": {
+							"$": [
+								"Array.from",
+								{
+									"length": 340
+								},
+								{
+									"$fn": [],
+									"give": {
+										"x": "=mix(WEST + 0.3, EAST - 0.2, rnd())",
+										"z": "=-1.75 + (NORTH + 1.9) * rnd() ** 1.3",
+										"s": "=0.6 + 0.8 * rnd()"
+									}
+								}
+							]
+						},
+						"trees": {
+							"$": [
+								"new T.InstancedMesh",
+								"=new T.IcosahedronGeometry(1, 1)",
+								{
+									"$": [
+										"skinned",
+										{
+											"color": "#ffffff",
+											"bump": 0.02,
+											"paint": "=`float g=f3(p*9.);c*=.62+.7*g;b=g;`"
+										}
+									]
+								},
+								"=woods.length"
+							]
+						},
+						"tint": "=new T.Color()"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=woods.length",
+					"do": [
+						[
+							"trees.setColorAt",
+							"=i",
+							"=tint.set([\"#66724a\", \"#737a4e\", \"#5a6844\"][i % 3])"
+						]
+					]
+				},
+				{
+					"set": {
+						"trees.receiveShadow": true,
+						"trees.castShadow": true,
+						"trees.frustumCulled": false
+					}
+				},
+				["root.add", "=trees"],
+				{
+					"note": "恐竜。大きさは、合わせていない。"
+				},
+				{
+					"let": {
+						"beast": "=new T.Group()",
+						"walker": "=dinosaur(beast, \"living\")"
+					}
+				},
+				[
+					"beast.traverse",
+					{
+						"$fn": ["it"],
+						"do": [
+							{
+								"if": "it instanceof T.Mesh",
+								"do": [
+									{
+										"set": {
+											"it.receiveShadow": true,
+											"it.castShadow": true,
+											"it.frustumCulled": false
+										}
+									}
+								]
+							}
+						]
+					}
+				],
+				["beast.scale.setScalar", "=BEAST"],
+				{
+					"set": {
+						"beast.rotation.y": "=Math.PI"
+					}
+				},
+				["root.add", "=beast"],
+				{
+					"let": {
+						"tones": {
+							"grass": "=new T.Color(\"#7c8158\")",
+							"mud": "=new T.Color(\"#bd9a60\")",
+							"sand": "=new T.Color(\"#a99c7e\")"
+						},
+						"colour": "=new T.Color()",
+						"m": "=new T.Matrix4()",
+						"last": "",
+						"shellAt": "=(now) => [FACE, SHELL.h + lifted(FACE, now), 0]"
+					}
+				},
+				{
+					"def": "shape",
+					"takes": ["now"],
+					"do": [
+						{
+							"let": {
+								"key": "=JSON.stringify(now)"
+							}
+						},
+						{
+							"if": "key === last",
+							"do": [
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"set": {
+								"last": "=key"
+							}
+						},
+						{
+							"let": {
+								"get": "=(of, name) => of.getAttribute(name)",
+								"[p, rgb, by, bare]": "=[\"position\", \"color\", \"aBy\", \"aBare\"].map((it) => get(topShape, it))"
+							}
+						},
+						{
+							"for": "j",
+							"from": 0,
+							"to": "=NZ",
+							"do": [
+								{
+									"for": "i",
+									"from": 0,
+									"to": "=NX",
+									"do": [
+										{
+											"let": {
+												"k": "=j * (NX + 1) + i",
+												"[x, z]": ["=xs[i]", "=zs[j]"],
+												"it": "=column(x, z, now, worn[k])"
+											}
+										},
+										["p.setXYZ", "=k", "=pushed(x, now)", "=it.top", "=z"],
+										["by.setX", "=k", "=it.by"],
+										{
+											"let": {
+												"muddy": "=it.top > it.rock + 0.01",
+												"cut": "=clamp((TOP + it.by - it.top) * 2)",
+												"dry": "=soft(-0.02, 0.12, it.top - now.level)"
+											}
+										},
+										[
+											"bare.setX",
+											"=k",
+											"=muddy ? 0 : cut * (x < -5 ? 0.86 : 0.4)"
+										],
+										{
+											"if": "muddy",
+											"do": [
+												[
+													"colour.copy(tones.mud).lerp",
+													"=tones.grass",
+													"=0.55 * dry"
+												]
+											],
+											"else": [
+												["colour.copy(tones.sand).lerp", "=tones.grass", "=dry"]
+											]
+										},
+										["rgb.setXYZ", "=k", "=colour.r", "=colour.g", "=colour.b"]
+									]
+								}
+							]
+						},
+						{
+							"for": "it",
+							"of": ["=p", "=rgb", "=by", "=bare"],
+							"do": [
+								{
+									"set": {
+										"it.needsUpdate": true
+									}
+								}
+							]
+						},
+						["topShape.computeVertexNormals"],
+						{
+							"let": {
+								"n": "=NX + 1",
+								"[q, qBy, qRock]": "=[\"position\", \"aBy\", \"aRock\"].map((it) => get(frontShape, it))"
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"to": "=NX",
+							"do": [
+								{
+									"let": {
+										"x": "=xs[i]",
+										"own": "=worn[NZ * n + i]",
+										"it": "=column(x, 0, now, own)",
+										"px": "=pushed(x, now)"
+									}
+								},
+								{
+									"for": "[k, y]",
+									"of": [
+										["=i", "=FLOOR"],
+										["=n + i", "=it.rock"]
+									],
+									"do": [
+										["q.setXYZ", "=k", "=px", "=y", 0],
+										["qBy.setX", "=k", "=it.by"],
+										["qRock.setX", "=k", "=it.rock"]
+									]
+								},
+								{
+									"let": {
+										"under": "=it.rock"
+									}
+								},
+								{
+									"for": "[k, sheet]",
+									"of": "=sheets.entries()",
+									"do": [
+										{
+											"let": {
+												"over": "=mudTop(x, 0, Math.min(now.mud, k + 1), it.rock)",
+												"at": "=get(sheet.geometry, \"position\")"
+											}
+										},
+										["at.setXYZ", "=i", "=px", "=under", 0.002],
+										[
+											"at.setXYZ",
+											"=n + i",
+											"=px",
+											"=Math.max(under, over)",
+											0.002
+										],
+										{
+											"set": {
+												"under": "=Math.max(under, over)"
+											}
+										}
+									]
+								}
+							]
+						},
+						{
+							"for": "it",
+							"of": ["=q", "=qBy", "=qRock"],
+							"do": [
+								{
+									"set": {
+										"it.needsUpdate": true
+									}
+								}
+							]
+						},
+						{
+							"for": "[k, { geometry }]",
+							"of": "=sheets.entries()",
+							"do": [
+								{
+									"set": {
+										"get(geometry, \"position\").needsUpdate": true,
+										"sheets[k].visible": "=now.mud > k + 0.001"
+									}
+								}
+							]
+						},
+						{
+							"let": {
+								"heightAt": "=(x, z) => column(x, z, now, carved(x, z)).top",
+								"[w, deep]": [
+									"=get(seaShape, \"position\")",
+									"=get(seaShape, \"aDeep\")"
+								]
+							}
+						},
+						{
+							"for": "j",
+							"from": 0,
+							"to": "=WZ",
+							"do": [
+								{
+									"for": "i",
+									"from": 0,
+									"to": "=WX",
+									"do": [
+										{
+											"let": {
+												"k": "=j * (WX + 1) + i",
+												"[x, z]": [
+													"=mix(-6.5, EAST, i / WX)",
+													"=NORTH * (1 - j / WZ)"
+												]
+											}
+										},
+										["w.setXYZ", "=k", "=x", "=now.level", "=z"],
+										[
+											"deep.setX",
+											"=k",
+											"=Math.max(0, now.level - heightAt(x, z))"
+										]
+									]
+								}
+							]
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"to": "=WX",
+							"do": [
+								{
+									"let": {
+										"x": "=mix(-6.5, EAST, i / WX)",
+										"g": "=heightAt(x, 0)",
+										"k": "=cells + i"
+									}
+								},
+								["w.setXYZ", "=k", "=x", "=Math.min(now.level, g)", 0.012],
+								["w.setXYZ", "=k + WX + 1", "=x", "=now.level", 0.012],
+								{
+									"for": "at",
+									"of": ["=k", "=k + WX + 1"],
+									"do": [["deep.setX", "=at", "=Math.max(0, now.level - g)"]]
+								}
+							]
+						},
+						{
+							"set": {
+								"deep.needsUpdate": true,
+								"w.needsUpdate": true
+							}
+						},
+						["seaShape.computeVertexNormals"],
+						{
+							"note": "川は、山の斜面から、波うちぎわまで。"
+						},
+						{
+							"let": {
+								"end": "=EAST"
+							}
+						},
+						{
+							"loop": "let x = -5.6",
+							"while": "x < EAST",
+							"then": "x += 0.05",
+							"do": [
+								{
+									"if": "heightAt(x, RIVER) < now.level - 0.02",
+									"do": [
+										{
+											"set": {
+												"end": "=x"
+											}
+										},
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"set": {
+								"mouth.value": "=end"
+							}
+						},
+						{
+							"let": {
+								"r": "=get(riverShape, \"position\")"
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"to": "=REACH",
+							"do": [
+								{
+									"let": {
+										"x": "=mix(-6.6, end + 0.08, i / REACH)",
+										"wide": "=0.12 + 0.1 * soft(-6, 2, x)",
+										"z": "=RIVER + 0.35 * Math.sin(x * 1.1) * soft(-5, -3, x)"
+									}
+								},
+								{
+									"for": "k",
+									"of": [0, 1],
+									"do": [
+										[
+											"r.setXYZ",
+											"=k * (REACH + 1) + i",
+											"=x",
+											"=heightAt(x, z) + 0.03",
+											"=z + (k ? wide : -wide)"
+										]
+									]
+								}
+							]
+						},
+						{
+							"set": {
+								"r.needsUpdate": true
+							}
+						},
+						["riverShape.computeVertexNormals"],
+						{
+							"for": "[i, { x, z, s }]",
+							"of": "=woods.entries()",
+							"do": [
+								{
+									"let": {
+										"y": "=heightAt(x, z)",
+										"steep": "=Math.abs(y - heightAt(x + 0.12, z)) / 0.12",
+										"fresh": "=now.mud > 0 && x > -4.4 ? 0.45 : 1",
+										"size": "=y > now.level + 0.1 && steep < 0.9 && Math.abs(z - RIVER) > 0.5 ? 0.12 * s * fresh : 1e-4"
+									}
+								},
+								[
+									"m.makeScale(size, size * 1.2, size).setPosition",
+									"=pushed(x, now)",
+									"=y + size * 0.7",
+									"=z"
+								],
+								["trees.setMatrixAt", "=i", "=m"]
+							]
+						},
+						{
+							"set": {
+								"trees.instanceMatrix.needsUpdate": true
+							}
+						}
+					]
+				},
+				{
+					"give": {
+						"...": "=place",
+						"shellAt": "=shellAt",
+						"set": {
+							"$fn": [
+								"now",
+								"second",
+								"{ seen = 1, flow = 0, left = 0 } = {  }"
+							],
+							"do": [
+								{
+									"note": "`left` は、西へ歩く恐竜が、画から消えるまでの歩数。0 なら、もういない。"
+								},
+								{
+									"set": {
+										"seconds.value": "=second",
+										"turbid.value": "=flow"
+									}
+								},
+								["shape", "=now"],
+								{
+									"set": {
+										"river.visible": "=flow > 0.01"
+									}
+								},
+								["mark.position.set", "=...shellAt(now)"],
+								{
+									"set": {
+										"mark.position.z": 0.1,
+										"mark.visible": "=seen > 0.01",
+										"markStuff.opacity": "=seen",
+										"beast.visible": "=left > 0"
+									}
+								},
+								{
+									"if": "left > 0",
+									"do": [
+										["walker.walk", "=100 - left", true],
+										{
+											"let": {
+												"x": "=-16 + left * 0.92 * BEAST"
+											}
+										},
+										[
+											"beast.position.set",
+											"=x",
+											"=column(x, -0.8, now, carved(x, -0.8)).top - 0.02",
+											-0.8
+										]
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

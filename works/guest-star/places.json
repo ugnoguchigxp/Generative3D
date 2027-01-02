@@ -1,0 +1,221 @@
+{
+	"format": "film",
+	"needs": {
+		"./boxes": ["boxes"],
+		"./chart": ["photo"],
+		"./coast": ["coast"],
+		"./crab": ["crab"],
+		"./folk": ["folk"],
+		"./kaifeng": ["kaifeng"],
+		"./kit": ["letGo", "painted"],
+		"./library": ["library"],
+		"./rooms": ["friend", "hall", "leiden", "lick", "wilson"],
+		"./scope": ["scope"],
+		"../../film/solar/earth": ["loadEarth"],
+		"./space": ["space"]
+	},
+	"gives": ["placesOf"],
+	"do": [
+		{
+			"note": "場所は、初めて使う時に作り、その後は同じ物を使い続ける。読み込みの要る物だけ、先に待つ。"
+		},
+		{
+			"let": {
+				"makers": {
+					"boxes": "=boxes",
+					"friend": "=friend",
+					"hall": "=hall",
+					"leiden": "=leiden",
+					"library": "=library",
+					"lick": "=lick",
+					"scope": "=scope",
+					"wilson": "=wilson"
+				}
+			}
+		},
+		{
+			"async": "placesOf",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"made": "=new Map()",
+						"get": {
+							"$fn": ["name"],
+							"do": [
+								{
+									"let": {
+										"it": "=made.get(name)"
+									}
+								},
+								{
+									"if": "!it",
+									"do": [
+										{
+											"set": {
+												"it": "=makers[name]()"
+											}
+										},
+										["made.set", "=name", "=it"]
+									]
+								},
+								{
+									"give": "=it"
+								}
+							]
+						},
+						"[city, shore, earth]": {
+							"$await": {
+								"$": [
+									"Promise.all",
+									[
+										"=kaifeng()",
+										"=coast(renderer)",
+										{
+											"$": [
+												"loadEarth",
+												{
+													"fill": 0.12
+												}
+											]
+										}
+									]
+								]
+							}
+						},
+						"outside": "=space(earth.object)",
+						"walkers": "=await folk(city.groundAt)"
+					}
+				},
+				["city.scene.add", "=walkers.object"],
+				{
+					"let": {
+						"cloud": "=crab(renderer)",
+						"pictures": "=new Map()"
+					}
+				},
+				{
+					"note": "乾板に写った、かに星雲。`grown` は、今とくらべた広がり。"
+				},
+				{
+					"let": {
+						"plates": {
+							"$fn": ["grown"],
+							"do": [
+								{
+									"let": {
+										"it": "=pictures.get(grown)"
+									}
+								},
+								{
+									"if": "!it",
+									"do": [
+										{
+											"set": {
+												"it": {
+													"$": [
+														"painted",
+														768,
+														960,
+														{
+															"$fn": ["c"],
+															"do": [
+																["c.scale", 0.71, 0.71],
+																[
+																	"photo",
+																	"=c",
+																	"=cloud",
+																	{
+																		"at": [540, 560],
+																		"radius": 440,
+																		"grown": "=grown",
+																		"tall": 1400,
+																		"power": 1.5
+																	}
+																]
+															]
+														}
+													]
+												}
+											}
+										},
+										["pictures.set", "=grown", "=it"]
+									]
+								},
+								{
+									"give": "=it"
+								}
+							]
+						},
+						"lazy": {
+							"$": [
+								"Object.fromEntries",
+								{
+									"$": [
+										"Object.keys(makers).map",
+										{
+											"$fn": ["name"],
+											"give": [
+												"=name",
+												{
+													"enumerable": true,
+													"get": "=() => get(name)"
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"Object.defineProperties",
+							{
+								"space": "=outside",
+								"city": "=city",
+								"shore": "=shore",
+								"walkers": "=walkers",
+								"crab": "=cloud",
+								"plates": "=plates",
+								"dispose": {
+									"$fn": [],
+									"do": [
+										{
+											"for": "it",
+											"of": "=made.values()",
+											"do": [
+												["letGo", "=it.scene"],
+												{
+													"if": "\"quill\" in it",
+													"do": [["it.quill.dispose"]]
+												}
+											]
+										},
+										["earth.dispose"],
+										["letGo", "=outside.scene"],
+										["letGo", "=city.scene"],
+										["walkers.dispose"],
+										["city.dispose"],
+										["shore.dispose"],
+										{
+											"for": "it",
+											"of": "=pictures.values()",
+											"do": [["it.dispose"]]
+										},
+										["cloud.dispose"],
+										["renderer.renderLists.dispose"]
+									],
+									"method": true
+								}
+							},
+							"=lazy"
+						]
+					}
+				}
+			]
+		}
+	]
+}

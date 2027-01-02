@@ -1,0 +1,144 @@
+{
+	"format": "film",
+	"needs": {
+		"./score": ["files", "made"],
+		"./timing": ["cue", "duration", "beats"]
+	},
+	"gives": ["made", "sounds", "beats", "duration"],
+	"do": [
+		{
+			"note": "放水の切れ目、爆発、三枚目の紙は曲を置かない。全ての声の前後は共通のミキサーで音量を下げる。"
+		},
+		{
+			"let": {
+				"sounds": "=[]"
+			}
+		},
+		{
+			"def": "sound",
+			"takes": ["name", "at", "peak=.13", "rate=1", "pan=0"],
+			"do": [
+				{
+					"run": "=sounds.push({file:files[name],at,peak,rate,pan})"
+				}
+			]
+		},
+		{
+			"def": "bed",
+			"takes": ["name", "at", "end", "peak", "rate=1", "pan=0", "down=.7"],
+			"do": [
+				{
+					"run": "=sounds.push({file:files[name],at,long:end-at,peak,rate,pan,loops:true,fades:[.35,down]})"
+				}
+			]
+		},
+		{
+			"def": "music",
+			"takes": ["name", "n", "m"],
+			"do": [
+				{
+					"let": {
+						"at": "=cue(n).from",
+						"long": "=Math.min(cue(m).end-at,made.find(s=>s.of===name).seconds-.1)"
+					}
+				},
+				{
+					"run": "=sounds.push({file:files[name],at,long,music:true,fades:[1.8,3.2]})"
+				}
+			]
+		},
+		{
+			"for": "[name,n,m]",
+			"of": "=[['two-jars',105,112],['left-hand',201,209],['climbing',301,307],['inquiry',402,410],['moonlight',415,419],['one-drop-spreads',501,508],['in-the-dark',607,613],['left-hand',701,706],['one-jar',904,909],['both-jars',917,1006]]",
+			"do": [
+				{
+					"run": "=music(name,n,m)"
+				}
+			]
+		},
+		{
+			"for": "[name,a,b,gain,rate]",
+			"of": "=[['wind',109,112,.038,.87],['stream',204,206,.103,1],['rain',301,301,.084,1],['wind',302,307,.048,1.08],['wind',311,316,.023,.73],['wind',403,410,.033,.85],['stream',506,507,.072,1.14],['rain',509,510,.066,.9],['wind',601,602,.058,.6],['stream',603,604,.083,.82],['rain',607,608,.085,.8],['wind',707,711,.041,.84],['wind',1003,1004,.035,1],['stream',1005,1007,.059,.94],['wind',1008,1010,.027,.82]]",
+			"do": [
+				{
+					"run": "=bed(name,cue(a).begin,cue(b).end,gain,rate)"
+				}
+			]
+		},
+		{
+			"run": "=bed('pipe-falls',0,cue(102).from-.3,.14,.88,0,.045)"
+		},
+		{
+			"for": "[name,ids]",
+			"of": "=[['brush-writes',[106,211,303,314,411,416,701,905,911]],['pencil-line',[111,207,314,416,508,704,906,912,915]],['rubs-out',[103,105,212,301,411,504,605,614,708,803,813,905,910,916,1003]],['card-in-box',[105,212,506,507,509,605,615,708,809,812,813,902,1001]],['birdsong',[109,303,506,604,1005]],['grains-pour',[204,306]],['clay-set',[201,202,809,813,902]],['shop-door',[304,415]],['steam-train',[203,302,403]],['train-whistle',[410]],['noon-bell-island',[303]],['one-drop',[508,510,608]],['crumbles',[309,601]],['drips',[510,602]],['plank-creaks',[312,416]],['coin-drop',[809,902]]]",
+			"do": [
+				{
+					"for": "id",
+					"of": "=ids",
+					"do": [
+						{
+							"run": "=sound(name,cue(id).from+.21,id===902?.055:.092,1+((id%7)-3)*.036,((id%5)-2)*.17)"
+						}
+					]
+				}
+			]
+		},
+		{
+			"for": "[id,times,name,step]",
+			"of": "=[[308,5,'pick-rock',.64],[312,4,'step-stone',.61],[601,6,'pick-rock',.55],[711,3,'hands-dig',1.31],[711,3,'mallet',1.31]]",
+			"do": [
+				{
+					"loop": "let i=0",
+					"while": "i<times",
+					"then": "i++",
+					"do": [
+						{
+							"run": "=sound(name,cue(id).from+i*step+(name==='hands-dig'?.25:.08),name==='mallet'?.09:.14,.82+.04*i,((i%2)-.5)*.55)"
+						}
+					]
+				}
+			]
+		},
+		{
+			"run": "=sound('dark-boom',cue(308).to+.16,.47,.91)"
+		},
+		{
+			"run": "=sound('cave-falls-in',cue(308).to+.56,.17,.82)"
+		},
+		{
+			"let": {
+				"flow": "=cue(714).end-6",
+				"stop": "=cue(801).begin"
+			}
+		},
+		{
+			"run": "=bed('pipe-falls',flow,stop,.29,.88,.05,.038)"
+		},
+		{
+			"run": "=bed('jet-on-wheel',flow+.13,stop,.22,1.02,-.19,.028)"
+		},
+		{
+			"run": "=sound('rubs-out',stop,.25,1.38)"
+		},
+		{
+			"run": "=sound('card-in-box',stop+.06,.24,.91)"
+		},
+		{
+			"let": {
+				"tail": "=duration-24"
+			}
+		},
+		{
+			"run": "=bed('stream',tail-4,tail+6,.115,1.13,0,.024)"
+		},
+		{
+			"run": "=sound('rubs-out',tail+6,.18,1.23)"
+		},
+		{
+			"run": "=sound('card-in-box',tail+10.15,.11,.93)"
+		},
+		{
+			"run": "=sound('brush-writes',tail+11,.072,1)"
+		}
+	]
+}

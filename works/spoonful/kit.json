@@ -1,0 +1,623 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"three/examples/jsm/geometries/RoundedBoxGeometry.js": [
+			"RoundedBoxGeometry"
+		]
+	},
+	"gives": [
+		"serif",
+		"sans",
+		"clamp",
+		"mix",
+		"smooth",
+		"over",
+		"during",
+		"pop",
+		"mix3",
+		"chance",
+		"sway",
+		"picture",
+		"matte",
+		"metal",
+		"glass",
+		"liquid",
+		"add",
+		"group",
+		"box",
+		"post",
+		"ball",
+		"turned",
+		"tube",
+		"halo",
+		"sign",
+		"manage",
+		"forget"
+	],
+	"do": [
+		{
+			"note": "時刻から値を出す関数と、どの場面も使う形・材質・絵。"
+		},
+		{
+			"let": {
+				"serif": "\"Hiragino Mincho ProN\",\"Yu Mincho\",serif",
+				"sans": "\"Hiragino Sans\",\"Yu Gothic\",sans-serif",
+				"clamp": "=(x, low = 0, high = 1) => Math.min(high, Math.max(low, x))",
+				"mix": "=(a, b, k) => a + (b - a) * k",
+				"smooth": {
+					"$fn": ["k"],
+					"do": [
+						{
+							"let": {
+								"x": "=clamp(k)"
+							}
+						},
+						{
+							"give": "=x * x * (3 - 2 * x)"
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "`from` から `long` 秒で 0 から 1 へ、なめらかに。"
+		},
+		{
+			"let": {
+				"over": "=(t, from, long) => smooth((t - from) / long)"
+			}
+		},
+		{
+			"note": "行って、いる、もどる。0 → 1 → 0。"
+		},
+		{
+			"let": {
+				"during": "=(t, from, to, soft = 0.4) => over(t, from, soft) * (1 - over(t, to - soft, soft))"
+			}
+		},
+		{
+			"note": "飛び出して少し行き過ぎ、落ち着く。0 → 1。"
+		},
+		{
+			"let": {
+				"pop": {
+					"$fn": ["t", "from", "long = 0.5"],
+					"do": [
+						{
+							"let": {
+								"x": "=clamp((t - from) / long)"
+							}
+						},
+						{
+							"give": "=x <= 0 ? 0 : 1 - Math.cos(x * Math.PI * 2.5) * (1 - x) ** 2"
+						}
+					]
+				},
+				"mix3": "=(a, b, k) => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)]"
+			}
+		},
+		{
+			"note": "同じ数からは、いつも同じ並びが出る。"
+		},
+		{
+			"def": "chance",
+			"takes": ["seed"],
+			"do": [
+				{
+					"let": {
+						"s": "=seed >>> 0"
+					}
+				},
+				{
+					"give": {
+						"$fn": [],
+						"do": [
+							{
+								"set": {
+									"s": "=s + 0x6d2b79f5 >>> 0"
+								}
+							},
+							{
+								"let": {
+									"t": "=Math.imul(s ^ s >>> 15, 1 | s)"
+								}
+							},
+							{
+								"set": {
+									"t": "=t + Math.imul(t ^ t >>> 7, 61 | t) ^ t"
+								}
+							},
+							{
+								"give": "=((t ^ t >>> 14) >>> 0) / 4294967296"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "ゆっくりした、でたらめに見える揺れ。-1 から 1。"
+		},
+		{
+			"let": {
+				"sway": "=(t, seed, speed = 1) => (Math.sin(t * 0.83 * speed + seed * 12.9) + Math.sin(t * 1.37 * speed + seed * 78.2) * 0.62 + Math.sin(t * 2.21 * speed + seed * 37.7) * 0.28) / 1.9"
+			}
+		},
+		{
+			"note": "縦横 `w`×`h` の絵。長い辺を `px` 画素で描く。"
+		},
+		{
+			"def": "picture",
+			"takes": ["w", "h", "px", "draw"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement(\"canvas\")",
+						"scale": "=px / Math.max(w, h)"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=Math.round(w * scale)",
+						"canvas.height": "=Math.round(h * scale)"
+					}
+				},
+				[
+					"draw",
+					"=canvas.getContext(\"2d\")",
+					"=canvas.width",
+					"=canvas.height"
+				],
+				{
+					"let": {
+						"map": "=new T.CanvasTexture(canvas)"
+					}
+				},
+				{
+					"set": {
+						"map.colorSpace": "=T.SRGBColorSpace",
+						"map.anisotropy": 8
+					}
+				},
+				{
+					"give": "=map"
+				}
+			]
+		},
+		{
+			"let": {
+				"matte": {
+					"$fn": ["color", "roughness = 0.85"],
+					"give": {
+						"$": [
+							"new T.MeshStandardMaterial",
+							{
+								"color": "=color",
+								"roughness": "=roughness"
+							}
+						]
+					}
+				},
+				"metal": {
+					"$fn": ["color", "roughness = 0.38"],
+					"give": {
+						"$": [
+							"new T.MeshStandardMaterial",
+							{
+								"color": "=color",
+								"roughness": "=roughness",
+								"metalness": 0.8
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "向こうが透けるガラス。縁だけが、少し明るい。"
+		},
+		{
+			"def": "glass",
+			"takes": ["color = 0xcfdcd8", "edge = 0.55", "middle = 0.06"],
+			"do": [
+				{
+					"give": {
+						"$": [
+							"new T.ShaderMaterial",
+							{
+								"transparent": true,
+								"depthWrite": false,
+								"side": "=T.DoubleSide",
+								"uniforms": {
+									"uColor": {
+										"value": "=new T.Color(color)"
+									},
+									"uEdge": {
+										"value": "=edge"
+									},
+									"uMiddle": {
+										"value": "=middle"
+									}
+								},
+								"vertexShader": "=`varying vec3 vN; varying vec3 vV;\nvoid main() {\n\tvec4 at = modelViewMatrix * vec4(position, 1.0);\n\tvN = normalMatrix * normal; vV = -at.xyz;\n\tgl_Position = projectionMatrix * at;\n}`",
+								"fragmentShader": "=`uniform vec3 uColor; uniform float uEdge; uniform float uMiddle;\nvarying vec3 vN; varying vec3 vV;\nvoid main() {\n\tvec3 n = normalize(vN), v = normalize(vV);\n\tfloat side = 1.0 - abs(dot(n, v));\n\tfloat shine = pow(max(0.0, dot(reflect(-normalize(vec3(-0.5, 0.75, 0.6)), n), v)), 42.0);\n\tgl_FragColor = vec4(uColor + shine * 0.5, uMiddle + uEdge * pow(side, 2.2) + shine * 0.75);\n\t#include <tonemapping_fragment>\n\t#include <colorspace_fragment>\n}`"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "びんの中の水。"
+		},
+		{
+			"let": {
+				"liquid": {
+					"$fn": ["color", "opacity = 0.62"],
+					"give": {
+						"$": [
+							"new T.MeshStandardMaterial",
+							{
+								"color": "=color",
+								"roughness": 0.2,
+								"transparent": true,
+								"opacity": "=opacity",
+								"depthWrite": false
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"def": "add",
+			"takes": ["to", "shape", "stuff", "at = [0, 0, 0]"],
+			"do": [
+				{
+					"let": {
+						"mesh": "=new T.Mesh(shape, stuff)"
+					}
+				},
+				["mesh.position.set", "=...at"],
+				{
+					"set": {
+						"mesh.castShadow": "=mesh.receiveShadow = !stuff.transparent"
+					}
+				},
+				["to.add", "=mesh"],
+				{
+					"give": "=mesh"
+				}
+			]
+		},
+		{
+			"def": "group",
+			"takes": ["to", "at = [0, 0, 0]"],
+			"do": [
+				{
+					"let": {
+						"made": "=new T.Group()"
+					}
+				},
+				["made.position.set", "=...at"],
+				["to.add", "=made"],
+				{
+					"give": "=made"
+				}
+			]
+		},
+		{
+			"let": {
+				"box": "=(w, h, d, round = 0.012) => new RoundedBoxGeometry(w, h, d, 3, Math.min(round, w / 2.1, h / 2.1, d / 2.1))"
+			}
+		},
+		{
+			"note": "立った円柱。上と下の半径。"
+		},
+		{
+			"let": {
+				"post": "=(top, bottom, high, sides = 32) => new T.CylinderGeometry(top, bottom, high, sides)",
+				"ball": "=(r, fine = 24) => new T.SphereGeometry(r, fine, Math.ceil(fine * 0.7))"
+			}
+		},
+		{
+			"note": "横顔（半径と高さ）を回した形。"
+		},
+		{
+			"let": {
+				"turned": "=(profile, sides = 48) => new T.LatheGeometry(profile.map(([r, y]) => new T.Vector2(r, y)), sides)"
+			}
+		},
+		{
+			"note": "点をなめらかに通る管。"
+		},
+		{
+			"let": {
+				"tube": "=(points, r, sides = 10) => new T.TubeGeometry(new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p))), points.length * 12, r, sides)"
+			}
+		},
+		{
+			"note": "まわりがぼけた光の玉。"
+		},
+		{
+			"let": {
+				"glowing": "=undefined"
+			}
+		},
+		{
+			"def": "halo",
+			"takes": ["color", "size", "much = 0.5"],
+			"do": [
+				{
+					"set": {
+						"glowing ??": {
+							"$": [
+								"picture",
+								1,
+								1,
+								128,
+								{
+									"$fn": ["c", "w"],
+									"do": [
+										{
+											"let": {
+												"g": "=c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2)"
+											}
+										},
+										["g.addColorStop", 0, "rgba(255,255,255,1)"],
+										["g.addColorStop", 0.25, "rgba(255,255,255,0.55)"],
+										["g.addColorStop", 0.55, "rgba(255,255,255,0.16)"],
+										["g.addColorStop", 1, "rgba(255,255,255,0)"],
+										{
+											"set": {
+												"c.fillStyle": "=g"
+											}
+										},
+										["c.fillRect", 0, 0, "=w", "=w"]
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"let": {
+						"sprite": {
+							"$": [
+								"new T.Sprite",
+								{
+									"$": [
+										"new T.SpriteMaterial",
+										{
+											"map": "=glowing",
+											"color": "=color",
+											"opacity": "=much",
+											"transparent": true,
+											"depthWrite": false,
+											"blending": "=T.AdditiveBlending"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["sprite.scale.setScalar", "=size"],
+				{
+					"give": "=sprite"
+				}
+			]
+		},
+		{
+			"note": "文字だけの板。地は透明か、`back` の色。高さが `high`。"
+		},
+		{
+			"def": "sign",
+			"takes": ["text", "high", "look = {  }"],
+			"do": [
+				{
+					"let": {
+						"{ ink = \"#33302c\", back, font = sans, weight = 700, edge = back ? undefined : \"#00000000\" }": "=look",
+						"rows": "=text.split(\"\\n\")",
+						"pen": "=document.createElement(\"canvas\").getContext(\"2d\")"
+					}
+				},
+				{
+					"set": {
+						"pen.font": "=`${weight} 100px ${font}`"
+					}
+				},
+				{
+					"let": {
+						"wide": "=Math.max(...rows.map((row) => pen.measureText(row).width)) / 100 + (back ? 0.9 : 0.3)",
+						"tall": "=rows.length * 1.3 + (back ? 0.4 : 0.1)",
+						"map": {
+							"$": [
+								"picture",
+								"=wide",
+								"=tall",
+								1024,
+								{
+									"$fn": ["c", "w", "h"],
+									"do": [
+										{
+											"if": "back",
+											"do": [
+												{
+													"set": {
+														"c.fillStyle": "=back"
+													}
+												},
+												["c.beginPath"],
+												["c.roundRect", 2, 2, "=w - 4", "=h - 4", "=h * 0.1"],
+												["c.fill"]
+											]
+										},
+										{
+											"let": {
+												"unit": "=w / wide"
+											}
+										},
+										{
+											"set": {
+												"c.font": "=`${weight} ${unit}px ${font}`",
+												"c.textAlign": "center",
+												"c.textBaseline": "middle",
+												"c.lineJoin": "round"
+											}
+										},
+										{
+											"for": "[i, row]",
+											"of": "=rows.entries()",
+											"do": [
+												{
+													"let": {
+														"y": "=h / 2 + (i - (rows.length - 1) / 2) * unit * 1.3 + unit * 0.04"
+													}
+												},
+												{
+													"if": "edge",
+													"do": [
+														{
+															"set": {
+																"c.strokeStyle": "=edge",
+																"c.lineWidth": "=unit * 0.2"
+															}
+														},
+														["c.strokeText", "=row", "=w / 2", "=y"]
+													]
+												},
+												{
+													"set": {
+														"c.fillStyle": "=ink"
+													}
+												},
+												["c.fillText", "=row", "=w / 2", "=y"]
+											]
+										}
+									]
+								}
+							]
+						},
+						"mesh": {
+							"$": [
+								"new T.Mesh",
+								"=new T.PlaneGeometry(high * wide / tall, high)",
+								{
+									"$": [
+										"new T.MeshBasicMaterial",
+										{
+											"map": "=map",
+											"transparent": true,
+											"toneMapped": false,
+											"depthWrite": false
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"mesh.renderOrder": 6
+					}
+				},
+				{
+					"give": "=mesh"
+				}
+			]
+		},
+		{
+			"note": "共通部品の形や絵は、最後の一つを片付けるときだけ解放する。"
+		},
+		{
+			"let": {
+				"releases": "=new WeakMap()"
+			}
+		},
+		{
+			"def": "manage",
+			"takes": ["item"],
+			"do": [
+				["releases.set", "=item.root", "=item.dispose"],
+				{
+					"give": "=item"
+				}
+			]
+		},
+		{
+			"def": "forget",
+			"takes": ["root"],
+			"do": [
+				{
+					"let": {
+						"owned": []
+					}
+				},
+				[
+					"root.traverse",
+					{
+						"$fn": ["node"],
+						"do": [
+							{
+								"let": {
+									"release": "=releases.get(node)"
+								}
+							},
+							{
+								"if": "release",
+								"do": [["owned.push", "=release"]]
+							}
+						]
+					}
+				],
+				{
+					"note": "dispose は親から外すので、走査を終えてから呼ぶ。"
+				},
+				{
+					"for": "release",
+					"of": "=owned",
+					"do": [["release"]]
+				},
+				[
+					"root.traverse",
+					{
+						"$fn": ["o"],
+						"do": [
+							{
+								"if": "o instanceof T.DirectionalLight || o instanceof T.SpotLight",
+								"do": [["o.shadow.dispose"]]
+							},
+							{
+								"if": "!(o instanceof T.Mesh || o instanceof T.Sprite || o instanceof T.Points)",
+								"do": [
+									{
+										"give": "=undefined"
+									}
+								]
+							},
+							{
+								"if": "o instanceof T.InstancedMesh",
+								"do": [["o.dispose"]]
+							},
+							["o.geometry.dispose"],
+							{
+								"for": "m",
+								"of": "=[o.material].flat()",
+								"do": [
+									{
+										"if": "\"map\" in m && m.map instanceof T.Texture && m.map !== glowing",
+										"do": [["m.map.dispose"]]
+									},
+									["m.dispose"]
+								]
+							}
+						]
+					}
+				]
+			]
+		}
+	]
+}

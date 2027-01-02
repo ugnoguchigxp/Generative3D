@@ -1,0 +1,1209 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["BufferAttribute", "BufferGeometry", "Color"],
+		"../../src/algorithms/random": ["randomOf"],
+		"../../src/algorithms/rock": ["rock", "rockForms"],
+		"../../src/props/cel": ["celledPieces"]
+	},
+	"gives": ["cactus", "palm", "scrub", "lava"],
+	"do": [
+		{
+			"note": "What grows on the shores of this work, and the rock it grows on: each corner has a colour of its own."
+		},
+		{
+			"let": {
+				"{ PI, cos, sin, hypot, min, max }": "=Math",
+				"add": "=(a, b, by = 1) => [a[0] + b[0] * by, a[1] + b[1] * by, a[2] + b[2] * by]",
+				"cross": "=(a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]",
+				"unit": {
+					"$fn": ["a"],
+					"do": [
+						{
+							"let": {
+								"long": "=hypot(...a) || 1"
+							}
+						},
+						{
+							"give": ["=a[0] / long", "=a[1] / long", "=a[2] / long"]
+						}
+					]
+				},
+				"paint": "=(hex) => new Color(hex)"
+			}
+		},
+		{
+			"note": "From the one colour to the other, and lighter or darker by a share."
+		},
+		{
+			"let": {
+				"between": "=(a, b, t, light = 1) => a.clone().lerp(b, min(1, max(0, t))).multiplyScalar(light)"
+			}
+		},
+		{
+			"note": "Corners that are gathered: skins that are round to the light, one after the other."
+		},
+		{
+			"def": "skins",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"[places, colours, faces]": [[], [], []]
+					}
+				},
+				{
+					"give": {
+						"add": {
+							"$fn": ["spots", "triangles", "colour"],
+							"do": [
+								{
+									"let": {
+										"first": "=places.length / 3"
+									}
+								},
+								[
+									"spots.forEach",
+									{
+										"$fn": ["spot", "i"],
+										"do": [
+											["places.push", "=...spot"],
+											["colours.push", "=...colour(i).toArray()"]
+										]
+									}
+								],
+								{
+									"for": "three",
+									"of": "=triangles",
+									"do": [["faces.push", "=...three.map((i) => first + i)"]]
+								}
+							],
+							"method": true
+						},
+						"shape": {
+							"$fn": [],
+							"do": [
+								{
+									"let": {
+										"shape": "=new BufferGeometry()",
+										"three": "=(from) => new BufferAttribute(Float32Array.from(from), 3)"
+									}
+								},
+								["shape.setAttribute", "position", "=three(places)"],
+								["shape.setAttribute", "color", "=three(colours)"],
+								["shape.setIndex", "=faces"],
+								["shape.computeVertexNormals"],
+								{
+									"give": "=shape"
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "Rows of `n` corners that go round, joined; the last of them is shut."
+		},
+		{
+			"let": {
+				"rowed": {
+					"$fn": ["rows", "n"],
+					"give": {
+						"$then": [
+							{
+								"$": [
+									"Array.from",
+									{
+										"length": "=(rows - 1) * n"
+									},
+									{
+										"$fn": ["_", "i"],
+										"do": [
+											{
+												"let": {
+													"[row, k]": ["=Math.floor(i / n) * n", "=i % n"],
+													"next": "=(k + 1) % n"
+												}
+											},
+											{
+												"give": [
+													["=row + k", "=row + n + next", "=row + next"],
+													["=row + k", "=row + n + k", "=row + n + next"]
+												]
+											}
+										]
+									}
+								]
+							},
+							[".flat"]
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "`line` is what has a line round it; `leaf` is thin, and is seen from both sides."
+		},
+		{
+			"def": "grown",
+			"takes": ["line", "leaf", "bulks"],
+			"do": [
+				{
+					"let": {
+						"white": "=new Color(1, 1, 1)",
+						"{ object, dispose }": {
+							"$": [
+								"celledPieces",
+								[
+									{
+										"geometry": "=line.shape()",
+										"colour": "=white",
+										"metal": 0
+									},
+									{
+										"$...": {
+											"$if": "leaf",
+											"then": [
+												{
+													"geometry": "=leaf.shape()",
+													"colour": "=white",
+													"metal": 0,
+													"soft": true
+												}
+											],
+											"else": []
+										}
+									}
+								]
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"object.matrixAutoUpdate": false
+					}
+				},
+				{
+					"give": {
+						"object": "=object",
+						"lies": 0,
+						"bulks": "=() => bulks",
+						"dispose": "=dispose"
+					}
+				}
+			]
+		},
+		{
+			"note": "A round stem along a line, `n` corners to a ring."
+		},
+		{
+			"def": "stem",
+			"takes": ["to", "line", "wide", "n", "colour"],
+			"do": [
+				{
+					"let": {
+						"spots": [],
+						"ts": [],
+						"side": [1, 0, 0]
+					}
+				},
+				[
+					"line.forEach",
+					{
+						"$fn": ["at", "i"],
+						"do": [
+							{
+								"let": {
+									"way": "=unit(add(line[min(i + 1, line.length - 1)], line[max(i - 1, 0)], -1))"
+								}
+							},
+							{
+								"if": "Math.abs(way[0]) > 0.95",
+								"do": [
+									{
+										"set": {
+											"side": [0, 0, 1]
+										}
+									}
+								]
+							},
+							{
+								"let": {
+									"back": "=unit(cross(way, side))"
+								}
+							},
+							{
+								"set": {
+									"side": "=unit(cross(back, way))"
+								}
+							},
+							{
+								"let": {
+									"t": "=i / (line.length - 1)"
+								}
+							},
+							{
+								"for": "k",
+								"from": 0,
+								"below": "=n",
+								"do": [
+									{
+										"let": {
+											"a": "=2 * PI * k / n",
+											"r": "=wide(t)"
+										}
+									},
+									[
+										"spots.push",
+										"=add(add(at, side, r * cos(a)), back, -r * sin(a))"
+									],
+									["ts.push", ["=t", "=k"]]
+								]
+							}
+						]
+					}
+				],
+				[
+					"to.add",
+					"=spots",
+					"=rowed(line.length, n)",
+					"=(i) => colour(...ts[i])"
+				]
+			]
+		},
+		{
+			"note": "Leaves are seen from both sides: each face there twice."
+		},
+		{
+			"let": {
+				"twice": "=(faces) => (m) => [...faces, ...faces.map(([a, b, c]) => [m + a, m + c, m + b])]",
+				"BARK": ["=paint(\"#8f5f49\")", "=paint(\"#6b4436\")"],
+				"PADS": [
+					"=paint(\"#74895f\")",
+					"=paint(\"#647b57\")",
+					"=paint(\"#8a9a6c\")"
+				],
+				"RIM": "=paint(\"#a3ad7c\")",
+				"THORN": "=paint(\"#ddd2ae\")"
+			}
+		},
+		{
+			"note": "The prickly pear of those islands: a tree with red bark in plates, and flat pads that grow out of the edges of pads."
+		},
+		{
+			"def": "cactus",
+			"takes": ["{ tall = 2.4, seed = 1 } = {  }"],
+			"do": [
+				{
+					"let": {
+						"random": "=randomOf(seed)",
+						"[body, thorns]": ["=skins()", "=skins()"],
+						"some": "=(a, b) => a + (b - a) * random()",
+						"trunk": "=tall * 0.46",
+						"lean": "=some(-0.12, 0.12)",
+						"rings": 14
+					}
+				},
+				[
+					"stem",
+					"=body",
+					{
+						"$": [
+							"Array.from",
+							{
+								"length": "=rings"
+							},
+							{
+								"$fn": ["_", "i"],
+								"do": [
+									{
+										"let": {
+											"t": "=i / (rings - 1)"
+										}
+									},
+									{
+										"give": ["=lean * t * t", "=trunk * t", "=0.4 * lean * t"]
+									}
+								]
+							}
+						]
+					},
+					"=(t) => (0.062 * tall * (1 - 0.35 * t) + 0.035 * tall * (1 - t) ** 6) * (Math.round(t * (rings - 1)) % 2 ? 1.07 : 0.95)",
+					10,
+					"=(t, k) => between(...BARK, Math.round(t * (rings - 1)) % 2 ? 0.15 * (k % 3) : 0.75, 0.86 + 0.28 * random())"
+				],
+				{
+					"note": "(Its bark hangs in plates, one over the next.)"
+				},
+				{
+					"note": "One pad: it stands on `foot` and grows to `up`; its flat side looks to `out`."
+				},
+				{
+					"def": "pad",
+					"takes": ["foot", "up", "out", "size", "age"],
+					"do": [
+						{
+							"let": {
+								"side": "=unit(cross(up, out))",
+								"face": "=unit(cross(side, up))",
+								"[rows, n]": [8, 14],
+								"colour": "=between(PADS[0], PADS[random() < 0.5 ? 1 : 2], random(), 1 - 0.14 * age)",
+								"wide": "=(t) => 0.44 * sin(PI * min(1, 0.07 + 0.93 * t ** 0.86)) ** 0.62 + 0.03",
+								"spots": [],
+								"edge": [],
+								"bow": "=some(-0.1, 0.1)"
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=rows",
+							"do": [
+								{
+									"let": {
+										"t": "=(1 - cos(PI * i / (rows - 1))) / 2"
+									}
+								},
+								{
+									"for": "k",
+									"from": 0,
+									"below": "=n",
+									"do": [
+										{
+											"let": {
+												"a": "=2 * PI * k / n",
+												"flat": "=Math.sign(sin(a)) * Math.abs(sin(a)) ** 0.8",
+												"thick": "=0.075 * (0.45 + 0.55 * wide(t) / 0.47)"
+											}
+										},
+										[
+											"spots.push",
+											"=add(add(add(foot, up, size * t), side, size * wide(t) * cos(a)), face, size * (thick * flat + bow * t * t))"
+										],
+										[
+											"edge.push",
+											"=max(Math.abs(cos(a)) ** 8, t > 0.93 ? 0.8 : 0)"
+										]
+									]
+								}
+							]
+						},
+						{
+							"let": {
+								"top": "=rowed(rows, n)",
+								"last": "=(rows - 1) * n"
+							}
+						},
+						{
+							"for": "k",
+							"from": 1,
+							"below": "=n - 1",
+							"do": [["top.push", ["=last", "=last + k + 1", "=last + k"]]]
+						},
+						[
+							"body.add",
+							"=spots",
+							"=top",
+							"=(i) => between(colour, RIM, 0.75 * edge[i], 0.8 + 0.25 * min(1, Math.floor(i / n) / 4))"
+						],
+						{
+							"note": "Its thorns, in small stars, in slanting rows on either side."
+						},
+						{
+							"for": "g",
+							"of": [-1, 1],
+							"do": [
+								{
+									"for": "i",
+									"from": 0,
+									"below": 11,
+									"do": [
+										{
+											"let": {
+												"t": "=0.2 + 0.72 * ((i + 0.5) / 11)",
+												"s": "=(i * 0.618 % 1 * 2 - 1) * 0.8 * wide(t)",
+												"at": "=add(add(add(foot, up, size * t), side, size * s), face, size * (g * 0.066 + bow * t * t))"
+											}
+										},
+										{
+											"for": "j",
+											"from": 0,
+											"below": 3,
+											"do": [
+												{
+													"let": {
+														"a": "=2.1 * j + i",
+														"to": "=add(add(add(at, face, g * size * 0.075), side, size * 0.06 * cos(a)), up, size * 0.06 * sin(a))",
+														"w": "=add([0, 0, 0], add(add([0, 0, 0], side, -sin(a)), up, cos(a)), size * 0.006)"
+													}
+												},
+												[
+													"thorns.add",
+													["=add(at, w)", "=add(at, w, -1)", "=to"],
+													[
+														[0, 1, 2],
+														[0, 2, 1]
+													],
+													"=() => THORN"
+												]
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"give": "=(t, s) => add(add(add(foot, up, size * t), side, size * s * wide(t)), face, size * bow * t * t)"
+						}
+					]
+				},
+				{
+					"let": {
+						"limbs": 5
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=limbs",
+					"do": [
+						{
+							"let": {
+								"round": "=2 * PI * i / limbs + some(-0.35, 0.35)",
+								"spread": "=i === 0 ? 0.25 : some(0.65, 1.05)",
+								"foot": [
+									"=lean + 0.03 * tall * cos(round)",
+									"=trunk - 0.03 * tall",
+									"=0.4 * lean + 0.03 * tall * sin(round)"
+								],
+								"up": "=unit([spread * cos(round), 1, spread * sin(round)])",
+								"size": "=tall * some(0.2, 0.235)",
+								"many": 3
+							}
+						},
+						{
+							"for": "j",
+							"from": 0,
+							"below": "=many",
+							"do": [
+								{
+									"note": "(Its flat side looks out sideways, and never two alike.)"
+								},
+								{
+									"let": {
+										"turn": "=round + PI / 2 + some(-0.9, 0.9)",
+										"on": "=pad(foot, up, [cos(turn), 0.1, sin(turn)], size, j ? 0 : 1)"
+									}
+								},
+								{
+									"if": "j && random() < 0.8",
+									"do": [
+										{
+											"let": {
+												"g": "=random() < 0.5 ? -1 : 1",
+												"start": "=on(0.72, 0.86 * g)",
+												"way": "=unit(add(add(up, add(start, on(0.72, 0), -1), 2.2 / size * 0.5), [0, 0.5, 0]))"
+											}
+										},
+										[
+											"pad",
+											"=start",
+											"=way",
+											["=sin(round)", 0.1, "=cos(round)"],
+											"=size * some(0.6, 0.78)",
+											0
+										]
+									]
+								},
+								{
+									"if": "j === many - 1",
+									"do": [
+										{
+											"for": "s",
+											"of": [-0.5, 0.35],
+											"do": [
+												{
+													"if": "random() < 0.7",
+													"do": [
+														["flower", "=on(0.95, s)", "=up", "=tall * 0.016"]
+													]
+												}
+											]
+										}
+									]
+								},
+								{
+									"set": {
+										"foot": "=on(0.95, some(-0.3, 0.3))",
+										"up": "=unit([up[0] * 0.72 + some(-0.22, 0.22), up[1] + 0.12, up[2] * 0.72 + some(-0.22, 0.22)])",
+										"size *": "=some(0.8, 0.93)"
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"def": "flower",
+					"takes": ["at", "up", "size"],
+					"do": [
+						[
+							"stem",
+							"=body",
+							["=at", "=add(at, up, size * 1.6)", "=add(at, up, size * 2.4)"],
+							"=(t) => size * (0.55 + 0.5 * t)",
+							6,
+							"=(t) => between(PADS[1], paint(\"#cdaa52\"), t * 1.6)"
+						]
+					]
+				},
+				{
+					"give": {
+						"$": [
+							"grown",
+							"=body",
+							"=thorns",
+							[
+								{
+									"from": [0, 0, 0],
+									"to": ["=lean", "=trunk", 0],
+									"round": "=0.08 * tall"
+								},
+								{
+									"from": ["=lean", "=trunk", 0],
+									"to": ["=lean", "=tall * 0.85", 0],
+									"round": "=0.22 * tall"
+								}
+							]
+						]
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"HUSK": ["=paint(\"#8f7f69\")", "=paint(\"#6f6252\")"],
+				"FROND": [
+					"=paint(\"#66804f\")",
+					"=paint(\"#8b9a5f\")",
+					"=paint(\"#4c6343\")"
+				]
+			}
+		},
+		{
+			"note": "A coconut palm that leans to the water: a bare trunk in rings, and leaves whose many narrow parts hang from their ribs."
+		},
+		{
+			"def": "palm",
+			"takes": ["{ tall = 5, seed = 1 } = {  }"],
+			"do": [
+				{
+					"let": {
+						"random": "=randomOf(seed)",
+						"some": "=(a, b) => a + (b - a) * random()",
+						"[body, leaves]": ["=skins()", "=skins()"],
+						"lean": "=tall * some(0.12, 0.26)",
+						"at": "=(t) => [lean * t ** 1.8, tall * t, 0]",
+						"rings": 26
+					}
+				},
+				[
+					"stem",
+					"=body",
+					{
+						"$": [
+							"Array.from",
+							{
+								"length": "=rings"
+							},
+							"=(_, i) => at(i / (rings - 1))"
+						]
+					},
+					"=(t) => (0.105 - 0.035 * t + 0.07 * (1 - t) ** 9) * (Math.round(t * (rings - 1)) % 2 ? 1.05 : 0.96)",
+					9,
+					"=(t, k) => between(...HUSK, Math.round(t * (rings - 1)) % 2 ? 0.2 + 0.1 * (k % 3) : 0.8)"
+				],
+				{
+					"let": {
+						"top": "=at(1)",
+						"many": 15
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=many",
+					"do": [
+						{
+							"let": {
+								"round": "=i * 2.39996 + some(-0.2, 0.2)"
+							}
+						},
+						{
+							"note": "(The young ones stand up in the middle, the old ones hang.)"
+						},
+						{
+							"let": {
+								"rise": "=1.15 - 1.55 * i / many",
+								"long": "=tall * some(0.34, 0.42)",
+								"way": ["=cos(round)", 0, "=sin(round)"],
+								"beside": ["=-way[2]", 0, "=way[0]"],
+								"spine": "=(t) => add(add(top, way, long * t * (1 - 0.2 * t * t)), [0, long * (rise * t * 0.75 - (0.52 + 0.3 * max(0, rise)) * t * t), 0])",
+								"green": "=between(FROND[0], FROND[i % 2 ? 1 : 2], some(0.1, 0.6))"
+							}
+						},
+						[
+							"stem",
+							"=body",
+							{
+								"$": [
+									"Array.from",
+									{
+										"length": 9
+									},
+									"=(_, j) => spine(j / 8)"
+								]
+							},
+							"=(t) => 0.02 * (1 - 0.85 * t)",
+							4,
+							"=() => between(FROND[1], HUSK[0], 0.35)"
+						],
+						{
+							"let": {
+								"pairs": 19
+							}
+						},
+						{
+							"for": "j",
+							"from": 0,
+							"below": "=pairs",
+							"do": [
+								{
+									"let": {
+										"t": "=0.1 + 0.9 * (j + 0.5) / pairs",
+										"[here, next]": ["=spine(t)", "=spine(min(1, t + 0.035))"],
+										"ahead": "=unit(add(next, here, -1))",
+										"span": "=long * 0.3 * sin(PI * (0.12 + 0.8 * t)) ** 0.7"
+									}
+								},
+								{
+									"for": "g",
+									"of": [-1, 1],
+									"do": [
+										{
+											"let": {
+												"tip": "=add(add(add(here, beside, g * span * 0.82), ahead, span * 0.55), [0, 1, 0], -span * some(0.36, 0.56))",
+												"middle": "=add(add(add(here, beside, g * span * 0.45), ahead, span * 0.24), [0, 1, 0], -span * 0.08)",
+												"w": "=long * 0.013",
+												"light": "=some(0.85, 1.15)",
+												"blade": [
+													"=here",
+													"=add(middle, ahead, -w)",
+													"=add(middle, ahead, w)",
+													"=tip"
+												]
+											}
+										},
+										[
+											"leaves.add",
+											["=...blade", "=...blade"],
+											"=twice([[0, 1, 2], [1, 3, 2]])(4)",
+											"=(k) => between(green, FROND[1], k % 4 === 3 ? 0.6 : 0.1, light)"
+										]
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 6,
+					"do": [
+						{
+							"let": {
+								"a": "=1.05 * i",
+								"middle": [
+									"=top[0] + 0.13 * cos(a)",
+									"=top[1] - 0.13 - 0.05 * (i % 2)",
+									"=0.13 * sin(a)"
+								]
+							}
+						},
+						[
+							"stem",
+							"=body",
+							{
+								"$then": [
+									[-1, -0.6, 0, 0.6, 1],
+									[".map", "=(y) => add(middle, [0, 0.105 * y, 0])"]
+								]
+							},
+							"=(t) => 0.085 * sin(PI * (0.06 + 0.88 * t)) ** 0.6",
+							7,
+							"=(t) => between(paint(\"#8b8a52\"), paint(\"#7a6845\"), t + 0.15 * (i % 3))"
+						]
+					]
+				},
+				{
+					"give": {
+						"$": [
+							"grown",
+							"=body",
+							"=leaves",
+							[
+								{
+									"from": [0, 0, 0],
+									"to": ["=lean * 0.3", "=tall / 2", 0],
+									"round": 0.14
+								}
+							]
+						]
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"TWIG": ["=paint(\"#8b7c69\")", "=paint(\"#675848\")"]
+			}
+		},
+		{
+			"note": "Grass in a tuft, whose blades bend outward; or a low `bush` of grey twigs with small leaves."
+		},
+		{
+			"def": "scrub",
+			"takes": ["{ seed = 1, colour = \"#8d8a63\", bush = 0 } = {  }"],
+			"do": [
+				{
+					"let": {
+						"random": "=randomOf(seed)",
+						"some": "=(a, b) => a + (b - a) * random()",
+						"[body, leaves]": ["=skins()", "=skins()"],
+						"green": "=paint(colour)",
+						"[low, high]": [
+							"=between(green, paint(\"#4a4a38\"), 0.45)",
+							"=between(green, paint(\"#c9c08d\"), 0.4)"
+						]
+					}
+				},
+				{
+					"def": "blade",
+					"takes": ["at", "round", "tall", "out", "wide"],
+					"do": [
+						{
+							"let": {
+								"steps": 4,
+								"spots": []
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"to": "=steps",
+							"do": [
+								{
+									"let": {
+										"t": "=i / steps",
+										"far": "=out * t ** 1.7",
+										"w": "=wide * (1 - t ** 1.6) + 0.0004"
+									}
+								},
+								{
+									"for": "g",
+									"of": [-1, 1],
+									"do": [
+										[
+											"spots.push",
+											[
+												"=at[0] + far * cos(round) - g * w * sin(round)",
+												"=at[1] + tall * (t - 0.24 * (out / tall) * t ** 3)",
+												"=at[2] + far * sin(round) + g * w * cos(round)"
+											]
+										]
+									]
+								}
+							]
+						},
+						{
+							"let": {
+								"faces": {
+									"$then": [
+										{
+											"$": [
+												"Array.from",
+												{
+													"length": "=steps"
+												},
+												"=(_, i) => [[2 * i, 2 * i + 1, 2 * i + 3], [2 * i, 2 * i + 3, 2 * i + 2]]"
+											]
+										},
+										[".flat"]
+									]
+								},
+								"m": "=spots.length"
+							}
+						},
+						[
+							"leaves.add",
+							["=...spots", "=...spots"],
+							"=twice(faces)(m)",
+							"=(i) => between(low, high, i % m / m * 1.1 + tint)"
+						]
+					]
+				},
+				{
+					"let": {
+						"tint": 0
+					}
+				},
+				{
+					"if": "!bush",
+					"do": [
+						{
+							"for": "i",
+							"from": 0,
+							"below": 46,
+							"do": [
+								{
+									"let": {
+										"round": "=random() * 2 * PI",
+										"from": "=0.055 * random()"
+									}
+								},
+								{
+									"set": {
+										"tint": "=some(-0.2, 0.2)"
+									}
+								},
+								{
+									"let": {
+										"tall": "=some(0.13, 0.32)"
+									}
+								},
+								[
+									"blade",
+									["=from * cos(round)", -0.01, "=from * sin(round)"],
+									"=round + some(-0.5, 0.5)",
+									"=tall",
+									"=tall * some(0.12, 0.75)",
+									"=some(0.0028, 0.005)"
+								]
+							]
+						},
+						{
+							"note": "(Of the grass no line is drawn; what is under it holds it together.)"
+						},
+						[
+							"stem",
+							"=body",
+							[
+								[0, -0.02, 0],
+								[0, 0.012, 0]
+							],
+							"=(t) => 0.05 * (1 - 0.6 * t)",
+							7,
+							"=() => low"
+						],
+						{
+							"give": {
+								"$": [
+									"grown",
+									"=body",
+									"=leaves",
+									[
+										{
+											"from": [0, 0, 0],
+											"to": [0, 0.08, 0],
+											"round": 0.1
+										}
+									]
+								]
+							}
+						}
+					]
+				},
+				{
+					"note": "Twigs that part again and again, with leaves about their ends."
+				},
+				{
+					"def": "twig",
+					"takes": ["at", "way", "long", "thick", "left"],
+					"do": [
+						{
+							"let": {
+								"line": ["=at"],
+								"now": "=way"
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 3,
+							"do": [
+								{
+									"set": {
+										"now": "=unit(add(now, [some(-0.35, 0.35), some(-0.05, 0.3), some(-0.35, 0.35)]))"
+									}
+								},
+								["line.push", "=add(line.at(-1), now, long / 3)"]
+							]
+						},
+						[
+							"stem",
+							"=body",
+							"=line",
+							"=(t) => thick * (1 - 0.45 * t)",
+							5,
+							"=(t) => between(...TWIG, 0.8 - 0.6 * t, some(0.9, 1.1))"
+						],
+						{
+							"let": {
+								"end": "=line.at(-1)"
+							}
+						},
+						{
+							"if": "left",
+							"do": [
+								{
+									"let": {
+										"many": "=random() < 0.45 ? 3 : 2"
+									}
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": "=many",
+									"do": [
+										[
+											"twig",
+											"=end",
+											"=unit(add(now, [some(-0.95, 0.95), some(-0.1, 0.4), some(-0.95, 0.95)]))",
+											"=long * some(0.62, 0.85)",
+											"=thick * 0.58",
+											"=left - 1"
+										]
+									]
+								}
+							]
+						},
+						{
+							"if": "left < 2",
+							"do": [
+								{
+									"for": "i",
+									"from": 0,
+									"below": 13,
+									"do": [
+										{
+											"let": {
+												"from": "=line[1 + Math.floor(random() * 3)]",
+												"out": "=unit([some(-1, 1), some(-0.2, 1), some(-1, 1)])",
+												"root": "=add(from, out, some(0, 0.022))",
+												"side": "=unit(cross(out, [some(-1, 1), 1, some(-1, 1)]))",
+												"size": "=some(0.022, 0.036)",
+												"[a, b]": [
+													"=add(root, out, size)",
+													"=add(add(root, out, size * 0.55), [0, 0.12 * size, 0])"
+												],
+												"spots": [
+													"=root",
+													"=add(b, side, size * 0.3)",
+													"=a",
+													"=add(b, side, -size * 0.3)"
+												],
+												"shade": "=some(0, 1)"
+											}
+										},
+										[
+											"leaves.add",
+											["=...spots", "=...spots"],
+											"=twice([[0, 1, 2], [0, 2, 3]])(4)",
+											"=() => between(low, high, shade * 0.9 + 1.2 * (root[1] - 0.2))"
+										]
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"many": 7
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=many",
+					"do": [
+						{
+							"let": {
+								"round": "=2 * PI * i / many + some(-0.3, 0.3)",
+								"out": "=some(0.35, 1.15)"
+							}
+						},
+						[
+							"twig",
+							["=0.02 * cos(round)", -0.01, "=0.02 * sin(round)"],
+							"=unit([out * cos(round), 0.85, out * sin(round)])",
+							"=some(0.13, 0.18)",
+							0.0085,
+							2
+						]
+					]
+				},
+				{
+					"give": {
+						"$": [
+							"grown",
+							"=body",
+							"=leaves",
+							[
+								{
+									"from": [0, 0.06, 0],
+									"to": [0, 0.22, 0],
+									"round": 0.22
+								}
+							]
+						]
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"STONE": [
+					"=paint(\"#3f3a39\")",
+					"=paint(\"#5b534f\")",
+					"=paint(\"#8b7f70\")"
+				]
+			}
+		},
+		{
+			"note": "Black lava as it lies on those shores: blocks that have parted and slid on one another, dusty where they look up."
+		},
+		{
+			"def": "lava",
+			"takes": ["{ metres = 1, seed = 1, flat = 0.5 } = {  }"],
+			"do": [
+				{
+					"let": {
+						"random": "=randomOf(seed + 60)",
+						"{ position, normal, index, extra }": {
+							"$": [
+								"rock",
+								{
+									"...": "=rockForms.basalt",
+									"chips": 9,
+									"metres": "=metres",
+									"heap": [4, 8]
+								},
+								"=seed"
+							]
+						},
+						"open": "=extra.open.data",
+						"colours": "=new Float32Array(position.length)"
+					}
+				},
+				{
+					"loop": "let i = 0",
+					"while": "i < position.length",
+					"then": "i += 9",
+					"do": [
+						{
+							"note": "(Each face has corners of its own, and a colour of its own.)"
+						},
+						{
+							"let": {
+								"up": "=normal[i + 1]",
+								"tone": "=random()"
+							}
+						},
+						{
+							"for": "k",
+							"from": 0,
+							"below": 3,
+							"do": [
+								{
+									"let": {
+										"light": "=0.5 + 0.6 * open[i / 3 + k]"
+									}
+								},
+								[
+									"between(between(STONE[0], STONE[1], tone), STONE[2], max(0, up - 0.55) * (0.6 + 0.9 * tone), light).toArray",
+									"=colours",
+									"=i + 3 * k"
+								]
+							]
+						},
+						{
+							"for": "k",
+							"from": 0,
+							"below": 3,
+							"do": [
+								{
+									"set": {
+										"position[i + 3 * k + 1] *": "=flat"
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"shape": "=new BufferGeometry()"
+					}
+				},
+				["shape.setAttribute", "position", "=new BufferAttribute(position, 3)"],
+				["shape.setAttribute", "normal", "=new BufferAttribute(normal, 3)"],
+				["shape.setAttribute", "color", "=new BufferAttribute(colours, 3)"],
+				["shape.setIndex", "=new BufferAttribute(index, 1)"],
+				["shape.computeVertexNormals"],
+				{
+					"let": {
+						"{ object, dispose }": {
+							"$": [
+								"celledPieces",
+								[
+									{
+										"geometry": "=shape",
+										"colour": "=new Color(1, 1, 1)",
+										"metal": 0
+									}
+								]
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"object.matrixAutoUpdate": false
+					}
+				},
+				{
+					"give": {
+						"object": "=object",
+						"lies": 0,
+						"bulks": {
+							"$fn": [],
+							"give": [
+								{
+									"from": [0, 0, 0],
+									"to": [0, "=0.2 * metres * flat", 0],
+									"round": "=0.45 * metres"
+								}
+							]
+						},
+						"dispose": "=dispose"
+					}
+				}
+			]
+		}
+	]
+}

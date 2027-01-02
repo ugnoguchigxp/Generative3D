@@ -1,0 +1,590 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./kit": [
+			"add",
+			"box",
+			"chance",
+			"group",
+			"halo",
+			"matte",
+			"metal",
+			"picture"
+		],
+		"./vessel": ["flask"]
+	},
+	"gives": ["TOP", "rooms", "tabletop", "lab"],
+	"do": [
+		{
+			"note": "研究する人の部屋。実験台の天板の高さが 0.92。人は、台のうしろか、横に立つ。"
+		},
+		{
+			"let": {
+				"TOP": 0.92
+			}
+		},
+		{
+			"note": "Room\nlow: 腰から下。\nlight: 光の色と強さ。\npots: 棚に並ぶ、びんの数。"
+		},
+		{
+			"let": {
+				"rooms": {
+					"london": {
+						"wall": "=0x9c927c",
+						"low": "=0x6f6250",
+						"floor": "=0x6a5b49",
+						"bench": "=0x5d4a39",
+						"outside": "=0xdadccf",
+						"light": "=0xffe9cc",
+						"pots": 11
+					},
+					"oxford": {
+						"wall": "=0x8f9c9f",
+						"low": "=0x5f7076",
+						"floor": "=0x5f6466",
+						"bench": "=0x5a5650",
+						"outside": "=0xcfdde4",
+						"light": "=0xe3eef6",
+						"pots": 9,
+						"tiles": true,
+						"key": 2.05
+					},
+					"peoria": {
+						"wall": "=0xb9b196",
+						"low": "=0x8a9074",
+						"floor": "=0x8b7d63",
+						"bench": "=0x7b694f",
+						"outside": "=0xf1ecd2",
+						"light": "=0xfff0cf",
+						"pots": 10,
+						"key": 2.5
+					},
+					"plant": {
+						"wall": "=0x8b9aa0",
+						"low": "=0x6a7c84",
+						"floor": "=0x5d666a",
+						"bench": "=0x7f8687",
+						"outside": "=0x9fb4c0",
+						"light": "=0xdfeaf2",
+						"pots": 6,
+						"tiles": true,
+						"key": 1.9
+					}
+				}
+			}
+		},
+		{
+			"note": "同じ部屋を、場面ごとの道具に着せかえる。"
+		},
+		{
+			"def": "dressed",
+			"takes": ["scene"],
+			"do": [
+				{
+					"let": {
+						"sets": []
+					}
+				},
+				{
+					"give": {
+						"dress": {
+							"$fn": [],
+							"do": [
+								{
+									"let": {
+										"made": "=group(scene)"
+									}
+								},
+								{
+									"set": {
+										"made.visible": false
+									}
+								},
+								["sets.push", "=made"],
+								{
+									"give": "=made"
+								}
+							],
+							"method": true
+						},
+						"use": {
+							"$fn": ["it"],
+							"do": [
+								{
+									"for": "one",
+									"of": "=sets",
+									"do": [
+										{
+											"set": {
+												"one.visible": "=one === it"
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "物だけを寄って見せる、暗い木の台。天板が y=0。"
+		},
+		{
+			"def": "tabletop",
+			"takes": ["s"],
+			"do": [
+				{
+					"let": {
+						"{ scene, key, fill }": {
+							"$": [
+								"s.set",
+								{
+									"back": "=0x3a332b",
+									"warm": 0.35,
+									"reach": 0.9,
+									"key": 2.5,
+									"fill": 0.85,
+									"from": [-1.3, 2.1, 1.7]
+								}
+							]
+						},
+						"wood": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"roughness": 0.62,
+									"map": {
+										"$": [
+											"picture",
+											3,
+											2,
+											1536,
+											{
+												"$fn": ["c", "w", "h"],
+												"do": [
+													{
+														"set": {
+															"c.fillStyle": "#6f5b47"
+														}
+													},
+													["c.fillRect", 0, 0, "=w", "=h"],
+													{
+														"let": {
+															"next": "=chance(4)"
+														}
+													},
+													{
+														"for": "i",
+														"from": 0,
+														"below": 420,
+														"do": [
+															{
+																"let": {
+																	"y": "=next() * h"
+																}
+															},
+															{
+																"set": {
+																	"c.strokeStyle": "=next() > 0.5 ? \"#5e4c3b\" : \"#7d6852\"",
+																	"c.globalAlpha": "=0.25 + 0.3 * next()",
+																	"c.lineWidth": "=1 + 2 * next()"
+																}
+															},
+															["c.beginPath"],
+															["c.moveTo", 0, "=y"],
+															[
+																"c.bezierCurveTo",
+																"=w / 3",
+																"=y + 9",
+																"=2 * w / 3",
+																"=y - 9",
+																"=w",
+																"=y + 4"
+															],
+															["c.stroke"]
+														]
+													}
+												]
+											}
+										]
+									}
+								}
+							]
+						}
+					}
+				},
+				[
+					"add",
+					"=scene",
+					"=new T.PlaneGeometry(3, 2).rotateX(-Math.PI / 2)",
+					"=wood"
+				],
+				{
+					"give": {
+						"...": "=dressed(scene)",
+						"scene": "=scene",
+						"key": "=key",
+						"fill": "=fill",
+						"shoot": "=(view) => s.shoot(scene, view)"
+					}
+				}
+			]
+		},
+		{
+			"note": "人のいる画。"
+		},
+		{
+			"note": "物だけの、寄った画。"
+		},
+		{
+			"def": "lab",
+			"takes": ["s", "look"],
+			"do": [
+				{
+					"let": {
+						"{ scene, key, fill }": {
+							"$": [
+								"s.set",
+								{
+									"back": "=look.back ?? 0x3f3d39",
+									"warm": 0,
+									"reach": "=look.reach ?? 3.2",
+									"key": "=look.key ?? 2.2",
+									"fill": "=look.fill ?? 0.9",
+									"from": [-3.4, 4.2, 3.6]
+								}
+							]
+						}
+					}
+				},
+				["key.color.set", "=look.light"],
+				{
+					"let": {
+						"BACK": -1.75,
+						"wall": "=add(scene, box(11, 3.6, 0.1, 0.01), matte(look.wall, 0.95), [0, 1.8, BACK - 0.05])"
+					}
+				},
+				{
+					"set": {
+						"wall.castShadow": false
+					}
+				},
+				{
+					"let": {
+						"lower": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"roughness": "=look.tiles ? 0.45 : 0.85",
+									"color": "=look.tiles ? 0xffffff : look.low"
+								}
+							]
+						}
+					}
+				},
+				{
+					"if": "look.tiles",
+					"do": [
+						{
+							"set": {
+								"lower.map": {
+									"$": [
+										"picture",
+										8,
+										1,
+										2048,
+										{
+											"$fn": ["c", "w", "h"],
+											"do": [
+												{
+													"let": {
+														"base": "=new T.Color(look.low)"
+													}
+												},
+												{
+													"for": "i",
+													"from": 0,
+													"below": 72,
+													"do": [
+														{
+															"for": "j",
+															"from": 0,
+															"below": 9,
+															"do": [
+																{
+																	"let": {
+																		"k": "=0.94 + 0.1 * ((i * 7 + j * 13) % 5 / 5)"
+																	}
+																},
+																{
+																	"set": {
+																		"c.fillStyle": "=`#${base.clone().multiplyScalar(k).getHexString()}`"
+																	}
+																},
+																[
+																	"c.fillRect",
+																	"=i * w / 72 + 1",
+																	"=j * h / 9 + 1",
+																	"=w / 72 - 2",
+																	"=h / 9 - 2"
+																]
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								}
+							}
+						}
+					]
+				},
+				[
+					"add",
+					"=scene",
+					"=box(11, 1.35, 0.03, 0.005)",
+					"=lower",
+					[0, 0.675, "=BACK + 0.012"]
+				],
+				{
+					"let": {
+						"floor": "=add(scene, new T.PlaneGeometry(14, 9).rotateX(-Math.PI / 2), matte(look.floor, 0.8), [0, 0, 1])"
+					}
+				},
+				{
+					"set": {
+						"floor.castShadow": false
+					}
+				},
+				{
+					"let": {
+						"pane": {
+							"$": [
+								"new T.MeshBasicMaterial",
+								{
+									"color": "=look.outside",
+									"toneMapped": false
+								}
+							]
+						}
+					}
+				},
+				{
+					"for": "x",
+					"of": [-2.35, 2.5],
+					"do": [
+						{
+							"let": {
+								"window": "=group(scene, [x, 1.95, BACK + 0.03])"
+							}
+						},
+						{
+							"set": {
+								"add(window, new T.PlaneGeometry(1.15, 1.5), pane).castShadow": false
+							}
+						},
+						{
+							"let": {
+								"frame": "=matte(0xb9b4a4, 0.7)"
+							}
+						},
+						{
+							"for": "[w, h, dx, dy]",
+							"of": [
+								[1.3, 0.08, 0, 0.78],
+								[1.4, 0.07, 0, -0.79],
+								[0.08, 1.6, -0.61, 0],
+								[0.08, 1.6, 0.61, 0],
+								[0.04, 1.5, 0, 0],
+								[1.15, 0.04, 0, 0.25],
+								[1.15, 0.04, 0, -0.25]
+							],
+							"do": [
+								[
+									"add",
+									"=window",
+									"=box(w, h, 0.07, 0.01)",
+									"=frame",
+									["=dx", "=dy", 0.02]
+								]
+							]
+						}
+					]
+				},
+				{
+					"note": "壁の棚と、びん。"
+				},
+				{
+					"let": {
+						"wood": "=matte(look.bench, 0.75)",
+						"next": "=chance(look.wall)",
+						"shelved": "=group(scene)",
+						"tones": [
+							"=0x9a6f3f",
+							"=0x6e7f7c",
+							"=0xa99a63",
+							"=0x7a5a44",
+							"=0x8f9a92"
+						]
+					}
+				},
+				{
+					"for": "[i, y]",
+					"of": "=[1.62, 2.1].entries()",
+					"do": [
+						[
+							"add",
+							"=scene",
+							"=box(2.3, 0.03, 0.24, 0.005)",
+							"=wood",
+							[0.05, "=y", "=BACK + 0.14"]
+						],
+						{
+							"let": {
+								"many": "=Math.round((look.pots ?? 8) * (i ? 0.7 : 1))"
+							}
+						},
+						{
+							"for": "j",
+							"from": 0,
+							"below": "=many",
+							"do": [
+								{
+									"let": {
+										"it": {
+											"$": [
+												"flask",
+												"=next() > 0.45 ? \"jar\" : \"cone\"",
+												"=0.17 + 0.15 * next()",
+												"=tones[Math.floor(next() * 5)]",
+												"=0.2 + 0.45 * next()",
+												0,
+												0.62,
+												{
+													"stoppered": true,
+													"graduations": false
+												}
+											]
+										}
+									}
+								},
+								[
+									"it.root.position.set",
+									"=-0.98 + 2.05 * (j + 0.5 * next()) / many",
+									"=y + 0.016",
+									"=BACK + 0.14"
+								],
+								["(i ? scene : shelved).add", "=it.root"]
+							]
+						}
+					]
+				},
+				{
+					"note": "実験台。"
+				},
+				{
+					"let": {
+						"bench": "=group(scene)"
+					}
+				},
+				[
+					"add",
+					"=bench",
+					"=box(3.4, 0.05, 0.78, 0.01)",
+					"=wood",
+					[0, "=TOP - 0.025", 0]
+				],
+				[
+					"add",
+					"=bench",
+					"=box(3.2, 0.12, 0.7, 0.01)",
+					"=wood",
+					[0, "=TOP - 0.11", 0]
+				],
+				{
+					"for": "x",
+					"of": [-1.52, 1.52],
+					"do": [
+						{
+							"for": "z",
+							"of": [-0.3, 0.3],
+							"do": [
+								[
+									"add",
+									"=bench",
+									"=box(0.075, TOP - 0.1, 0.075, 0.008)",
+									"=wood",
+									["=x", "=(TOP - 0.1) / 2", "=z"]
+								]
+							]
+						}
+					]
+				},
+				{
+					"for": "x",
+					"of": [-0.95, 0, 0.95],
+					"do": [
+						[
+							"add",
+							"=bench",
+							"=box(0.2, 0.016, 0.014, 0.004)",
+							"=metal(0x8d8a80, 0.4)",
+							["=x", "=TOP - 0.11", 0.36]
+						]
+					]
+				},
+				{
+					"let": {
+						"lamp": "=new T.PointLight(0xffc98a, 0, 6, 1.6)"
+					}
+				},
+				["lamp.position.set", 0, 1.55, 0.7],
+				["scene.add", "=lamp"],
+				{
+					"let": {
+						"bloom": "=halo(0xffcf8c, 0.5, 0)"
+					}
+				},
+				["scene.add", "=bloom"],
+				{
+					"give": {
+						"...": "=dressed(scene)",
+						"scene": "=scene",
+						"bench": "=bench",
+						"lamp": "=lamp",
+						"shelved": "=shelved",
+						"night": {
+							"$fn": ["k"],
+							"do": [
+								{
+									"note": "下の棚に並ぶ、びん。"
+								},
+								{
+									"note": "夜の部屋。0 が昼。"
+								},
+								{
+									"set": {
+										"key.intensity": "=(look.key ?? 2.2) * (1 - 0.88 * k)",
+										"fill.intensity": "=(look.fill ?? 0.9) * (1 - 0.72 * k)"
+									}
+								},
+								[
+									"pane.color.set(look.outside).lerp",
+									"=new T.Color(0x1d2632)",
+									"=k"
+								]
+							],
+							"method": true
+						},
+						"plain": "=(view) => s.plain(scene, view)",
+						"shoot": "=(view) => s.shoot(scene, view)"
+					}
+				}
+			]
+		}
+	]
+}

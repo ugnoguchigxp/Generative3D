@@ -1,0 +1,633 @@
+{
+	"format": "film",
+	"needs": {
+		"./courtyard": ["courtyard"],
+		"./planting": ["planting"],
+		"./puy": ["groundAt", "puy"],
+		"../../film/pages": ["strokes"],
+		"../../film/tabletop": [
+			"inkBottle",
+			"painted",
+			"paperStock",
+			"pointed",
+			"printOn",
+			"quill as plume",
+			"release"
+		],
+		"../../film/writing": ["LINES", "linesBy"],
+		"three": [
+			"BoxGeometry",
+			"BufferGeometry",
+			"CanvasTexture",
+			"CylinderGeometry",
+			"Group",
+			"Mesh",
+			"MeshBasicMaterial",
+			"MeshStandardMaterial",
+			"SRGBColorSpace"
+		]
+	},
+	"gives": ["scenery"],
+	"do": [
+		{
+			"let": {
+				"variation": "=(a, b = 0) => (Math.sin(a * 19.85 + b * 89.2 + 17.9) * 24617.374 % 1 + 1) % 1"
+			}
+		},
+		{
+			"async": "scenery",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"textures": [],
+						"materials": [],
+						"geometry": []
+					}
+				},
+				{
+					"def": "mesh",
+					"takes": ["parent", "g", "m", "x = 0", "y = 0", "z = 0"],
+					"do": [
+						{
+							"let": {
+								"node": "=new Mesh(g, m)"
+							}
+						},
+						["node.position.set", "=x", "=y", "=z"],
+						["parent.add", "=node"],
+						{
+							"if": "!geometry.includes(g)",
+							"do": [["geometry.push", "=g"]]
+						},
+						{
+							"give": "=node"
+						}
+					]
+				},
+				{
+					"def": "surface",
+					"takes": ["color", "map", "roughness = 0.88"],
+					"do": [
+						{
+							"let": {
+								"material": {
+									"$": [
+										"new MeshStandardMaterial",
+										{
+											"color": "=color",
+											"map": "=map ?? null",
+											"roughness": "=roughness"
+										}
+									]
+								}
+							}
+						},
+						["materials.push", "=material"],
+						{
+							"give": "=material"
+						}
+					]
+				},
+				{
+					"def": "grain",
+					"takes": [],
+					"do": [
+						{
+							"let": {
+								"canvas": "=document.createElement(\"canvas\")"
+							}
+						},
+						{
+							"set": {
+								"canvas.height": 128,
+								"canvas.width": 128
+							}
+						},
+						{
+							"let": {
+								"context": "=canvas.getContext(\"2d\")",
+								"data": "=context.createImageData(128, 128)"
+							}
+						},
+						{
+							"for": "y",
+							"from": 0,
+							"below": 128,
+							"do": [
+								{
+									"for": "x",
+									"from": 0,
+									"below": 128,
+									"do": [
+										{
+											"let": {
+												"a": "=(y * 128 + x) * 4",
+												"tint": "=209 + variation(x, y) * 21 + 13 * Math.sin(x * 0.24 + Math.cos(y * 0.33)) + 11 * Math.sin(x * 0.32 + y * 0.28)"
+											}
+										},
+										["data.data.set", ["=tint", "=tint", "=tint", 255], "=a"]
+									]
+								}
+							]
+						},
+						["context.putImageData", "=data", 0, 0],
+						{
+							"let": {
+								"texture": "=new CanvasTexture(canvas)"
+							}
+						},
+						{
+							"set": {
+								"texture.colorSpace": "=SRGBColorSpace"
+							}
+						},
+						["textures.push", "=texture"],
+						{
+							"give": "=texture"
+						}
+					]
+				},
+				{
+					"let": {
+						"texture": "=grain()",
+						"oak": "=surface(\"#674e37\", texture)",
+						"beam": "=surface(\"#533e2e\", texture)",
+						"lime": "=surface(\"#b6ab91\", texture)",
+						"silver": "=surface(\"#bec8cc\", undefined, 0.24)"
+					}
+				},
+				{
+					"set": {
+						"silver.metalness": 0.28
+					}
+				},
+				{
+					"let": {
+						"lead": "=surface(\"#677579\", undefined, 0.51)",
+						"glass": {
+							"$": [
+								"new MeshStandardMaterial",
+								{
+									"color": "#c4dddd",
+									"transparent": true,
+									"opacity": 0.28,
+									"roughness": 0.18,
+									"depthWrite": false
+								}
+							]
+						},
+						"glint": {
+							"$": [
+								"new MeshBasicMaterial",
+								{
+									"color": "#d7e8e4",
+									"transparent": true,
+									"opacity": 0.46,
+									"depthWrite": false
+								}
+							]
+						}
+					}
+				},
+				["materials.push", "=glass", "=glint"],
+				{
+					"let": {
+						"red": "=surface(\"#9d463a\")",
+						"cube": "=new BoxGeometry(1, 1, 1)"
+					}
+				},
+				{
+					"def": "box",
+					"takes": ["parent", "m", "x", "y", "z", "w", "h", "d"],
+					"do": [
+						{
+							"let": {
+								"part": "=mesh(parent, cube, m, x, y, z)"
+							}
+						},
+						{
+							"set": {
+								"part.castShadow": "=m === oak || m === beam"
+							}
+						},
+						["part.scale.set", "=w", "=h", "=d"],
+						{
+							"give": "=part"
+						}
+					]
+				},
+				{
+					"let": {
+						"plants": "=planting()",
+						"court": "=courtyard(plants)",
+						"{ garden }": "=court",
+						"mountain": "=puy(plants)"
+					}
+				},
+				{
+					"def": "bench",
+					"takes": ["parent", "x = 0", "z = 0"],
+					"do": [
+						["box", "=parent", "=oak", "=x", 0.745, "=z", 1.29, 0.09, 0.61],
+						{
+							"for": "dx",
+							"of": [-0.56, 0.56],
+							"do": [
+								{
+									"for": "dz",
+									"of": [-0.24, 0.24],
+									"do": [
+										[
+											"box",
+											"=parent",
+											"=beam",
+											"=x + dx",
+											0.352,
+											"=z + dz",
+											0.074,
+											0.706,
+											0.072
+										]
+									]
+								}
+							]
+						},
+						[
+							"box",
+							"=parent",
+							"=oak",
+							"=x",
+							0.51,
+							"=z - 0.24",
+							1.15,
+							0.088,
+							0.067
+						]
+					]
+				},
+				["bench", "=garden"],
+				{
+					"let": {
+						"room": "=new Group()"
+					}
+				},
+				["box", "=room", "=oak", 0, -0.08, 0, 8, 0.16, 9],
+				["box", "=room", "=lime", 0, 1.7, -2.4, 8, 3.4, 0.2],
+				["box", "=room", "=lime", -2.65, 1.7, -0.8, 0.2, 3.4, 3.2],
+				["box", "=room", "=beam", -2.54, 1.76, -0.65, 0.16, 1.5, 0.92],
+				[
+					"box",
+					"=room",
+					"=surface(\"#c0b39b\")",
+					-2.43,
+					1.76,
+					-0.65,
+					0.03,
+					1.33,
+					0.81
+				],
+				["box", "=room", "=beam", -2.4, 1.77, -0.65, 0.05, 0.04, 0.81],
+				["box", "=room", "=beam", -2.4, 1.77, -0.65, 0.05, 1.33, 0.038],
+				["bench", "=room"],
+				{
+					"let": {
+						"[sheet, pot, shaft]": "=await Promise.all([paperStock(), inkBottle(), plume()])",
+						"letter": {
+							"at": [0.08, -0.11],
+							"high": 0.79,
+							"wide": 0.32,
+							"deep": 0.25
+						}
+					}
+				},
+				[
+					"sheet.scale.set",
+					"=letter.wide / 0.14",
+					0.32,
+					"=letter.deep / 0.196"
+				],
+				[
+					"sheet.position.set",
+					"=letter.at[0]",
+					"=letter.high",
+					"=letter.at[1]"
+				],
+				{
+					"set": {
+						"sheet.rotation.y": "=Math.PI"
+					}
+				},
+				["pot.position.set", -0.196, "=letter.high", -0.103],
+				{
+					"set": {
+						"pot.rotation.y": "=Math.PI"
+					}
+				},
+				["pot.scale.setScalar", 1.36],
+				["room.add", "=sheet", "=pot"],
+				{
+					"let": {
+						"ink": "=painted(1024, 800, () => {})"
+					}
+				},
+				["printOn", "=sheet", "message", "=ink"],
+				{
+					"let": {
+						"canvas": "=ink.image",
+						"ctx": "=canvas.getContext(\"2d\")"
+					}
+				},
+				{
+					"def": "write",
+					"takes": ["page"],
+					"do": [
+						{
+							"let": {
+								"{ row, along }": "=linesBy(page)",
+								"scale": "=canvas.width / letter.wide",
+								"width": "=LINES.long * scale",
+								"x": "=(canvas.width - width) / 2"
+							}
+						},
+						{
+							"set": {
+								"ctx.fillStyle": "#ebdabd"
+							}
+						},
+						["ctx.fillRect", 0, 0, "=canvas.width", "=canvas.height"],
+						{
+							"set": {
+								"ctx.strokeStyle": "#453529"
+							}
+						},
+						["strokes", "=ctx", "=x", 147, "=width * 0.72", 47, 25, true],
+						["strokes", "=ctx", "=x", 244, "=width", 33, 26, true],
+						{
+							"for": "line",
+							"from": 0,
+							"to": "=row",
+							"do": [
+								["ctx.save"],
+								["ctx.beginPath"],
+								[
+									"ctx.rect",
+									"=x",
+									0,
+									"=width * (line === row ? along : 1)",
+									"=canvas.height"
+								],
+								["ctx.clip"],
+								[
+									"strokes",
+									"=ctx",
+									"=x",
+									"=canvas.height / 2 + (line * LINES.below - LINES.first) * scale",
+									"=width",
+									36,
+									"=line + 29",
+									true
+								],
+								["ctx.restore"]
+							]
+						},
+						{
+							"set": {
+								"ink.needsUpdate": true
+							}
+						}
+					]
+				},
+				["box", "=room", "=beam", -0.33, 0.901, -0.95, 0.46, 0.06, 0.46],
+				{
+					"for": "x",
+					"of": [-0.51, -0.15],
+					"do": [["box", "=room", "=beam", "=x", 0.44, -0.95, 0.05, 0.88, 0.42]]
+				},
+				{
+					"let": {
+						"basinTop": 0.815
+					}
+				},
+				{
+					"def": "basin",
+					"takes": ["x", "z"],
+					"do": [
+						{
+							"let": {
+								"bowl": "=new Group()"
+							}
+						},
+						["bowl.position.set", "=x", "=basinTop", "=z"],
+						[
+							"mesh",
+							"=bowl",
+							"=new CylinderGeometry(0.19, 0.141, 0.05, 32)",
+							"=lead",
+							0,
+							-0.018
+						],
+						[
+							"mesh",
+							"=bowl",
+							"=new CylinderGeometry(0.169, 0.169, 0.004, 32)",
+							"=silver",
+							0,
+							0.008
+						],
+						{
+							"let": {
+								"rim": "=new CylinderGeometry(0.192, 0.192, 0.016, 32, 1, true)"
+							}
+						},
+						["mesh", "=bowl", "=rim", "=lead", 0, 0.008],
+						{
+							"give": "=bowl"
+						}
+					]
+				},
+				{
+					"let": {
+						"tubeLength": 1.29
+					}
+				},
+				{
+					"def": "tube",
+					"takes": [],
+					"do": [
+						{
+							"let": {
+								"frame": "=new Group()",
+								"shell": "=mesh(frame, new CylinderGeometry(0.023, 0.023, tubeLength, 20, 1, true), glass, 0, tubeLength / 2)"
+							}
+						},
+						{
+							"set": {
+								"shell.renderOrder": 3
+							}
+						},
+						[
+							"mesh",
+							"=frame",
+							"=new CylinderGeometry(0.024, 0.024, 0.013, 20)",
+							"=glass",
+							0,
+							"=tubeLength - 0.006"
+						],
+						{
+							"let": {
+								"shine": "=box(frame, glint, -0.015, tubeLength / 2, 0.017, 0.003, tubeLength - 0.01, 0.003)"
+							}
+						},
+						{
+							"set": {
+								"shine.renderOrder": 4
+							}
+						},
+						{
+							"let": {
+								"fill": "=mesh(frame, new CylinderGeometry(0.015, 0.015, 1, 20), silver)",
+								"tick": "=box(frame, red, 0, 0, 0.027, 0.049, 0.008, 0.005)"
+							}
+						},
+						{
+							"set": {
+								"tick.renderOrder": 5
+							}
+						},
+						{
+							"give": {
+								"frame": "=frame",
+								"tick": "=tick",
+								"set": {
+									"$fn": ["metres", "marked = false"],
+									"do": [
+										{
+											"set": {
+												"fill.visible": "=metres > 0",
+												"fill.scale.y": "=Math.max(0.001, metres)",
+												"fill.position.y": "=metres * 0.5",
+												"tick.visible": "=marked",
+												"tick.position.y": "=metres"
+											}
+										}
+									],
+									"method": true
+								}
+							}
+						}
+					]
+				},
+				{
+					"def": "support",
+					"takes": ["parent", "x", "y", "z"],
+					"do": [
+						[
+							"box",
+							"=parent",
+							"=oak",
+							"=x",
+							"=y + 0.023",
+							"=z - 0.076",
+							0.2,
+							0.037,
+							0.17
+						],
+						[
+							"box",
+							"=parent",
+							"=oak",
+							"=x",
+							"=y + 0.56",
+							"=z - 0.092",
+							0.034,
+							1.11,
+							0.045
+						],
+						{
+							"for": "high",
+							"of": [0.27, 0.91],
+							"do": [
+								[
+									"box",
+									"=parent",
+									"=lead",
+									"=x",
+									"=y + high",
+									"=z - 0.041",
+									0.056,
+									0.018,
+									0.095
+								]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"chalk": "=new Group()"
+					}
+				},
+				["box", "=chalk", "=red", 0, 0, 0.045, 0.012, 0.012, 0.09],
+				{
+					"let": {
+						"quill": "=new Group()",
+						"pen": "=pointed(shaft, 0.2, 0.217)"
+					}
+				},
+				{
+					"set": {
+						"pen.position.z": 0.1
+					}
+				},
+				["quill.add", "=pen"],
+				{
+					"give": {
+						"garden": "=garden",
+						"room": "=room",
+						"hill": "=mountain.hill",
+						"groundAt": "=groundAt",
+						"tube": "=tube",
+						"basin": "=basin",
+						"support": "=support",
+						"basinTop": "=basinTop",
+						"chalk": "=chalk",
+						"quill": "=quill",
+						"letter": "=letter",
+						"write": "=write",
+						"box": "=box",
+						"beam": "=beam",
+						"oak": "=oak",
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["court.dispose"],
+								["mountain.dispose"],
+								["plants.dispose"],
+								["release", "=sheet"],
+								["release", "=pot"],
+								["release", "=quill"],
+								{
+									"for": "g",
+									"of": "=geometry",
+									"do": [["g.dispose"]]
+								},
+								{
+									"for": "m",
+									"of": "=materials",
+									"do": [["m.dispose"]]
+								},
+								{
+									"for": "t",
+									"of": "=textures",
+									"do": [["t.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

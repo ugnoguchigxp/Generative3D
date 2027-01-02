@@ -1,0 +1,259 @@
+{
+	"format": "film",
+	"needs": {
+		"./light": ["canvasOf", "scuff"],
+		"./records.json": ["default as records"]
+	},
+	"gives": ["paper", "vertical", "type", "register"],
+	"do": [
+		{
+			"note": "書面、寄稿は要旨を組み直した画面用の紙。墨の文字と紙の折り目。名前は左端の三列で右から楊、劉、陳。"
+		},
+		{
+			"def": "type",
+			"takes": ["c", "size", "ink='#332719'", "align='center'", "weight=600"],
+			"do": [
+				{
+					"set": {
+						"c.fillStyle": "=ink",
+						"c.textAlign": "=align",
+						"c.font": "=weight+' '+size+'px \"Hiragino Mincho ProN\",\"YuMincho\",serif'"
+					}
+				}
+			]
+		},
+		{
+			"def": "vertical",
+			"takes": ["c", "text", "x", "y", "size", "color='#372b20'", "weight=600"],
+			"do": [
+				{
+					"run": "=type(c,size,color,'center',weight)"
+				},
+				{
+					"for": "[i,v]",
+					"of": "=[...text].entries()",
+					"do": [
+						{
+							"run": "=c.fillText(v,x,y+size*(i*1.12+.81))"
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "paper",
+			"takes": ["seed", "grey=false"],
+			"do": [
+				{
+					"let": {
+						"sheet": "=canvasOf(1440,960)",
+						"c": "=sheet.getContext('2d')",
+						"tint": "=c.createLinearGradient(0,0,1440,940)"
+					}
+				},
+				{
+					"run": "=tint.addColorStop(0,grey?'#bfc2ad':'#edd5a8')"
+				},
+				{
+					"run": "=tint.addColorStop(.51,grey?'#e4dfca':'#fff1cf')"
+				},
+				{
+					"run": "=tint.addColorStop(1,grey?'#b9baa3':'#efd7a6')"
+				},
+				{
+					"set": {
+						"c.fillStyle": "=tint"
+					}
+				},
+				{
+					"run": "=c.fillRect(0,0,1440,960)"
+				},
+				{
+					"run": "=scuff(c,1440,960,seed,24192)"
+				},
+				{
+					"set": {
+						"c.strokeStyle": "#9e6843",
+						"c.lineWidth": 3
+					}
+				},
+				{
+					"run": "=c.strokeRect(62,75,1316,814)"
+				},
+				{
+					"set": {
+						"c.lineWidth": 1.5
+					}
+				},
+				{
+					"run": "=c.strokeRect(71,84,1298,796)"
+				},
+				{
+					"give": "=sheet"
+				}
+			]
+		},
+		{
+			"def": "register",
+			"takes": ["mode"],
+			"do": [
+				{
+					"let": {
+						"[header,date,...body]": "=records[mode]",
+						"news": "=header==='紙上議會'",
+						"page": "=paper(header.length+17,news)",
+						"c": "=page.getContext('2d')"
+					}
+				},
+				{
+					"set": {
+						"c.lineWidth": 1,
+						"c.strokeStyle": "=news?'#807865':'#c59970'"
+					}
+				},
+				{
+					"loop": "let i=0",
+					"while": "i<11",
+					"then": "i++",
+					"do": [
+						{
+							"let": {
+								"x": "=1211-i*109.3"
+							}
+						},
+						["c.beginPath"],
+						{
+							"run": "=c.moveTo(x,84)"
+						},
+						{
+							"run": "=c.lineTo(x,880)"
+						},
+						["c.stroke"]
+					]
+				},
+				{
+					"set": {
+						"c.fillStyle": "rgba(87,57,32,.052)"
+					}
+				},
+				{
+					"run": "=c.fillRect(1213,85,155,793)"
+				},
+				{
+					"run": "=vertical(c,header,1291,127,Math.min(87,639/(header.length+.12)))"
+				},
+				{
+					"run": "=vertical(c,date,1154,131,41)"
+				},
+				{
+					"for": "[i,line]",
+					"of": "=body.entries()",
+					"do": [
+						{
+							"let": {
+								"promise": "=mode==='word'&&line==='口約'"
+							}
+						},
+						{
+							"run": "=vertical(c,line,1050-i*109,promise?291:158,promise?98:Math.min(62,605/Math.max(1,line.length)),promise?'#803326':'#3b3024')"
+						}
+					]
+				},
+				{
+					"if": "mode==='word'",
+					"do": [
+						{
+							"set": {
+								"c.strokeStyle": "#903629",
+								"c.lineWidth": 5
+							}
+						},
+						["c.beginPath"],
+						{
+							"run": "=c.ellipse(830,396,65,143,-.086,0,6.284)"
+						},
+						["c.stroke"]
+					]
+				},
+				{
+					"let": {
+						"party": "=['pet','drop'].includes(mode)?['楊深江','劉清風','陳油']:mode==='meeting'?['楊深江','陳油']:['article','application'].includes(mode)?['楊深江']:['chen','seat'].includes(mode)?['陳油']:mode==='memorial'?['八田與一']:[]"
+					}
+				},
+				{
+					"if": "mode!=='reply'",
+					"do": [
+						{
+							"run": "=type(c,27,'#77432b','left')"
+						},
+						{
+							"run": "=c.fillText(news?'寄稿の要旨　　紙面は再構成':'資料に基づく再構成',70,55)"
+						}
+					]
+				},
+				{
+					"for": "[i,name]",
+					"of": "=party.entries()",
+					"do": [
+						{
+							"let": {
+								"x": "=388-i*106"
+							}
+						},
+						{
+							"run": "=vertical(c,name,x,386,82,'#191e1c',700)"
+						},
+						{
+							"set": {
+								"c.strokeStyle": "#a64231",
+								"c.lineWidth": 5
+							}
+						},
+						{
+							"run": "=c.strokeRect(x-26,786,53,56)"
+						},
+						{
+							"run": "=type(c,35,'#9f402c')"
+						},
+						{
+							"run": "=c.fillText(name[0],x,826)"
+						}
+					]
+				},
+				{
+					"if": "['drop','pet','word','defer'].includes(mode)",
+					"do": [
+						{
+							"let": {
+								"fold": "=c.createLinearGradient(296,0,363,0)"
+							}
+						},
+						{
+							"run": "=fold.addColorStop(0,'#291b0e00')"
+						},
+						{
+							"run": "=fold.addColorStop(.47,'#57351734')"
+						},
+						{
+							"run": "=fold.addColorStop(.51,'#fffdeed5')"
+						},
+						{
+							"run": "=fold.addColorStop(1,'#fffdee00')"
+						},
+						{
+							"set": {
+								"c.fillStyle": "=fold"
+							}
+						},
+						{
+							"run": "=c.fillRect(296,63,67,836)"
+						}
+					]
+				},
+				{
+					"give": "=page"
+				}
+			]
+		}
+	]
+}

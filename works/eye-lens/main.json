@@ -1,0 +1,251 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/poster": ["poster"],
+		"./acting": ["company"],
+		"./bench": ["detail", "tabletop"],
+		"./cast.json": ["default as roles"],
+		"./clinic": ["clinic"],
+		"./flight": ["flight"],
+		"./models": ["models"],
+		"./optics": ["optics"],
+		"./plates": ["finish"],
+		"./script": ["announced"],
+		"./shots": ["framing"],
+		"./timing": ["at", "duration", "fps", "starts"],
+		"./track": ["track"]
+	},
+	"do": [],
+	"film": {
+		"fps": "=fps",
+		"size": [1920, 1080],
+		"seed": 1950,
+		"duration": "=duration",
+		"create": {
+			"$async": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=width",
+						"canvas.height": "=height"
+					}
+				},
+				{
+					"let": {
+						"c": {
+							"$": [
+								"canvas.getContext",
+								"2d",
+								{
+									"alpha": false
+								}
+							]
+						}
+					}
+				},
+				["c.scale", "=width / 1920", "=height / 1080"],
+				{
+					"set": {
+						"c.lineJoin": "round",
+						"c.lineCap": "round"
+					}
+				},
+				{
+					"let": {
+						"scene": "=new T.Scene()"
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=new T.Color(0x3f5657)"
+					}
+				},
+				{
+					"let": {
+						"m": "=await models(scene)",
+						"lens": "=optics(renderer, width, height)",
+						"room": "=clinic(scene, m)",
+						"outside": "=flight(scene, m, lens)",
+						"cast": "=await company(scene, lens)",
+						"shadows": "=renderer.shadowMap.enabled"
+					}
+				},
+				{
+					"set": {
+						"renderer.shadowMap.enabled": true
+					}
+				},
+				{
+					"let": {
+						"front": {
+							"$await": {
+								"$": [
+									"poster",
+									"=renderer",
+									{
+										"...": "=announced",
+										"who": "=roles.ridley",
+										"feels": "calm"
+									}
+								]
+							}
+						},
+						"b": "=at(0)",
+						"shot": "=framing(b)",
+						"power": "=undefined"
+					}
+				},
+				{
+					"give": {
+						"canvas": "=canvas",
+						"audio": "=track()",
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								{
+									"set": {
+										"b": "=at(time)",
+										"shot": "=framing(b)"
+									}
+								},
+								["m.reset"],
+								{
+									"let": {
+										"old": "=b.scene === 3 || b.scene === 6 || time >= starts.notClearYet && time < starts.compare || shot.angle === \"lectern\" || shot.angle === \"paper\"",
+										"fly": "=outside.shoot(b, shot)"
+									}
+								},
+								[
+									"room.light",
+									"=old",
+									"=fly",
+									"=time >= starts.date1950",
+									"=b.scene === 6",
+									"=time >= starts.answer || b.view === \"lecture1951\" || b.view === \"cautionFair\" || shot.angle === \"lensToReader\" || b.view === \"clearChart\" && shot.angle === \"reader\""
+								],
+								{
+									"set": {
+										"lens.uniforms.warm.value": "=old ? 0.84 : 0"
+									}
+								},
+								{
+									"let": {
+										"section": {
+											"$run": {
+												"$fn": [],
+												"do": [
+													{
+														"if": "fly",
+														"do": [
+															["cast.hide"],
+															{
+																"give": "=undefined"
+															}
+														]
+													},
+													{
+														"if": "cast.shoot(b, shot, old)",
+														"do": [
+															["tabletop", "=m", "=b", "=shot", "=old"],
+															{
+																"give": "=undefined"
+															}
+														]
+													},
+													["cast.hide"],
+													{
+														"if": {
+															"$!": [
+																{
+																	"$then": [
+																		[
+																			"desk",
+																			"hospital",
+																			"calendar",
+																			"ledger",
+																			"window"
+																		],
+																		[".includes", "=shot.angle"]
+																	]
+																}
+															]
+														},
+														"do": [
+															["m.clearBench"],
+															{
+																"set": {
+																	"room.table.visible": "=![\"lectern\", \"paper\"].includes(shot.angle)"
+																}
+															}
+														]
+													},
+													{
+														"give": "=detail(m, lens, b, shot)"
+													}
+												]
+											},
+											"with": []
+										}
+									}
+								},
+								{
+									"set": {
+										"power": "=section?.power"
+									}
+								},
+								["lens.render", "=scene"],
+								["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080],
+								{
+									"if": "shot.angle === \"title\"",
+									"do": [["front.over", "=c", "=b.local", "=shot.u"]],
+									"else": [
+										["finish", "=c", "=b", "=shot", "=lens.camera", "=section"]
+									]
+								}
+							],
+							"method": true
+						},
+						"inspect": {
+							"$fn": [],
+							"do": [
+								{
+									"give": {
+										"view": "=b.view",
+										"shot": "=shot",
+										"faces": "=cast.faces()",
+										"power": "=power"
+									}
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"set": {
+										"renderer.shadowMap.enabled": "=shadows"
+									}
+								},
+								["cast.dispose"],
+								["outside.dispose"],
+								["room.dispose"],
+								["m.dispose"],
+								["lens.dispose"],
+								["front.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

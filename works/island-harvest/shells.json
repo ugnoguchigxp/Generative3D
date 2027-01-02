@@ -1,0 +1,186 @@
+{
+	"format": "film",
+	"needs": {
+		"./kit": ["V", "jitter"],
+		"./surface": ["surface", "pigment"]
+	},
+	"gives": ["meat", "acorn"],
+	"do": [
+		{
+			"note": " クルミの中身。左右のしわの寄った子葉が中央でつながる。"
+		},
+		{
+			"def": "meat",
+			"takes": ["fine"],
+			"do": [
+				{
+					"let": {
+						"s": "=surface()"
+					}
+				},
+				{
+					"let": {
+						"r": "=jitter(733)"
+					}
+				},
+				{
+					"for": "k",
+					"of": "=[-1,1]",
+					"do": [
+						{
+							"def": "cotyledon",
+							"takes": ["u", "v"],
+							"do": [
+								{
+									"let": {
+										"a": "=u*Math.PI*2"
+									}
+								},
+								{
+									"let": {
+										"y": "=v*Math.PI"
+									}
+								},
+								{
+									"let": {
+										"z": "=Math.sin(y)"
+									}
+								},
+								{
+									"let": {
+										"vein": "=Math.cos(a*8+.8*Math.sin(v*16)+k)+Math.sin(31*a+v*24)*.27"
+									}
+								},
+								{
+									"let": {
+										"fold": "=Math.sin(16*v+k*.77+Math.sin(4*a))+.45*Math.sin(39*v+k)*Math.cos(a*4)"
+									}
+								},
+								{
+									"let": {
+										"c": "=pigment('#d19a56',.83+fold*.17+vein*.2+.17*r())"
+									}
+								},
+								{
+									"let": {
+										"w": "=(1+.09*vein+.14*fold)*z**.78"
+									}
+								},
+								{
+									"give": "=[V(k*(.0046+.0016*Math.sin(12*v))+.0064*Math.cos(a)*w,.012-.0118*Math.cos(y),.0065*w*Math.sin(a)+.0011*Math.sin(y*4)),c]"
+								}
+							]
+						},
+						{
+							"run": "=s.grid(fine?149:51,fine?78:31,cotyledon)"
+						}
+					]
+				},
+				{
+					"give": "=s.finish()"
+				}
+			]
+		},
+		{
+			"note": " スダジイ。落ちた堅果と、先端が三つに割れて枝に残る殻斗を描き分ける。"
+		},
+		{
+			"def": "acorn",
+			"takes": ["fine", "branch"],
+			"do": [
+				{
+					"let": {
+						"g": "=surface()"
+					}
+				},
+				{
+					"let": {
+						"r": "=jitter(55)"
+					}
+				},
+				{
+					"def": "hull",
+					"takes": ["u", "v"],
+					"do": [
+						{
+							"let": {
+								"t": "=u*Math.PI*2"
+							}
+						},
+						{
+							"let": {
+								"w": "=Math.sin(Math.PI*v)**(.82-.56*v)*(.0057+.0038*v)*(1+.04*Math.sin(t*3))"
+							}
+						},
+						{
+							"let": {
+								"c": "=pigment(v>.968?'#c49360':'#502817',.67+.1*Math.sin(29*t)+.28*r()+.28*v+.22*Math.cos(t*7+v))"
+							}
+						},
+						{
+							"give": "=[V(w*Math.sin(t),v*.025,w*Math.cos(t)+.00063*v),c]"
+						}
+					]
+				},
+				{
+					"run": "=g.grid(fine?121:38,fine?55:23,hull)"
+				},
+				{
+					"run": "=g.fibre(V(0,.00076,0),V(0,-.0011,0),.00081,pigment('#b59870'))"
+				},
+				{
+					"if": "branch",
+					"do": [
+						{
+							"for": "j",
+							"from": 0,
+							"below": "=3",
+							"do": [
+								{
+									"def": "cup",
+									"takes": ["u", "v"],
+									"do": [
+										{
+											"let": {
+												"a": "=2.0944*(j+u+.04*Math.sin(u*5.8))"
+											}
+										},
+										{
+											"let": {
+												"depth": "=1-.44*Math.abs(2*u-1)**2.1"
+											}
+										},
+										{
+											"let": {
+												"d": "=depth*v"
+											}
+										},
+										{
+											"let": {
+												"w": "=.0111*Math.sin(1.94*d)**.47+.0018*v**3+.00027*Math.cos(11*Math.PI*d+u*5)+r()*.00053"
+											}
+										},
+										{
+											"let": {
+												"c": "=pigment('#886034',.64+.22*Math.cos(11*Math.PI*d+u*5)+.52*r())"
+											}
+										},
+										{
+											"give": "=[V(w*Math.sin(a),.0276-.026*d,w*Math.cos(a)),c]"
+										}
+									]
+								},
+								{
+									"run": "=g.grid(32,46,cup)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=g.finish()"
+				}
+			]
+		}
+	]
+}

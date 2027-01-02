@@ -1,0 +1,120 @@
+{
+	"format": "film",
+	"needs": {
+		"./script": ["said", "scenes"],
+		"./cuts-1.json": ["default as first"],
+		"./cuts-2.json": ["default as middle"],
+		"./cuts-3.json": ["default as last"],
+		"./lengths.json": ["default as lengths"]
+	},
+	"gives": [
+		"fps",
+		"shots",
+		"beats",
+		"chapters",
+		"duration",
+		"here",
+		"cue",
+		"lineAt",
+		"titleAt",
+		"filterSeated"
+	],
+	"do": [
+		{
+			"note": "基準は第2稿のカット表。声は次のカットへまたいでよい。次の台詞、場の頭、答えを待つ無言のカットは、前の声が納まってから始める。"
+		},
+		{
+			"let": {
+				"fps": 24,
+				"filterSeated": { "50": 0.83, "67": 0.83, "85": 0.69 },
+				"round": "=t => Math.max(0, Math.ceil(t * fps - .00001)) / fps",
+				"lead": {
+					"1": 0.9,
+					"39": 1,
+					"45": 0.75,
+					"57": 2,
+					"72": 0.4,
+					"104": 1.6,
+					"122": 0.75,
+					"133": 0.7,
+					"135": 2.1
+				},
+				"textById": "=new Map(said.map(line => [line.id, line]))",
+				"clock": 0,
+				"beats": [],
+				"shots": [],
+				"quiet": [11, 17, 44, 57, 70, 71, 82, 100, 103, 120, 132, 135, 143, 144]
+			}
+		},
+		{
+			"for": "[n, scene, frames, fov, kind, title, ids]",
+			"of": ["=...first", "=...middle", "=...last"],
+			"do": [
+				{
+					"let": {
+						"previous": "=beats.at(-1)",
+						"newScene": "=previous && previous.scene !== scene",
+						"offset": "=lead[n] ?? .24",
+						"locked": "=previous ? previous.to + (newScene ? 1.05 : quiet.includes(n) ? .12 : ids.length ? .37-offset : -1e6) : 0",
+						"from": "=round(Math.max(clock,locked))",
+						"next": "=from + offset"
+					}
+				},
+				{
+					"if": "from > clock && shots.length",
+					"do": [{ "set": { "shots[shots.length-1].to": "=from" } }]
+				},
+				{
+					"for": "id",
+					"of": "=ids",
+					"do": [
+						{
+							"let": {
+								"line": "=textById.get(id)",
+								"take": "=lengths[id]",
+								"start": "=round(next)",
+								"end": "=start + (take?.seconds ?? Math.max(1.05, line.text.length / 6 + .16))",
+								"beat": "={...line, scene, cut: n, from: start, to: end, levels: take?.levels, shapes: take?.shapes}"
+							}
+						},
+						["beats.push", "=beat"],
+						{ "set": { "next": "=end + .36" } }
+					]
+				},
+				{
+					"set": {
+						"clock": "=round(Math.max(from+frames/fps,n===98?beats.at(-1).to+1.4:0))"
+					}
+				},
+				["shots.push", "={n, scene, title, kind, fov, from, to: clock}"]
+			]
+		},
+		{
+			"let": {
+				"duration": "=clock",
+				"here": "=t => shots.find(shot => t < shot.to) ?? shots.at(-1)",
+				"cue": "=n => shots[n]",
+				"lineAt": "=t => beats.find(line => line.from <= t && t < line.to)",
+				"titleAt": 2.6,
+				"chapters": {
+					"$": [
+						"scenes.map",
+						{
+							"$fn": ["s", "i"],
+							"do": [
+								{
+									"let": {
+										"which": "=shots.filter(shot => shot.scene === i + 1)"
+									}
+								},
+								{
+									"give": "={name: s.name, from: which[0].from, to: which.at(-1).to, lines: beats.filter(line => line.scene === i + 1)}"
+								}
+							]
+						}
+					]
+				}
+			}
+		}
+	]
+}

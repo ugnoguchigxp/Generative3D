@@ -1,0 +1,281 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/stages/ship": ["makeShip"],
+		"../../src/stages/ship/plan": ["stageFor", "groundOf"],
+		"../../film/ease": ["ease"],
+		"../../film/open-sea/ocean": ["ocean"],
+		"../../film/arm/place": ["place"],
+		"./look": ["ink", "tag"],
+		"./models/polarizer": ["polarizer"],
+		"./sea-reflection": ["seaReflection"]
+	},
+	"gives": ["voyage"],
+	"do": [
+		{
+			"async": "voyage",
+			"takes": ["renderer", "c", "view", "players", "body"],
+			"do": [
+				{
+					"let": {
+						"values": {
+							"kind": "steamer",
+							"motion": "underway"
+						},
+						"plan": "=stageFor('ship-deck',values)",
+						"height": "=groundOf('ship-deck',values)",
+						"at": "=[plan.marks['deck-rail'].at[0]-.18,plan.marks['deck-rail'].at[1]+.57]",
+						"stage": "=makeShip('ship-deck')(renderer,{name:'ship-deck',seed:21,values})",
+						"hour": {
+							"time": "day",
+							"weather": "clear"
+						},
+						"sea": "=new T.Scene()",
+						"water": "=ocean(sea)",
+						"a": "=ink(c)",
+						"raman": "=players.person('raman').actor",
+						"tube": "=polarizer(view.kit)",
+						"rightEye": "=raman.object.getObjectByName('right_eye')",
+						"irisOffset": "=body.irises.right.clone().sub(new T.Vector3().fromArray(body.joints,body.rig.names.indexOf('right_eye')*3))",
+						"watermark": "=[at[0]+5,height-.95,at[1]+.25]",
+						"quarter": "=Math.PI/2",
+						"firstTurn": 0.32,
+						"rolls": {
+							"6": [0, "=firstTurn", 0.36, 0.85],
+							"7": ["=firstTurn", "=firstTurn", 0, 1],
+							"8": ["=firstTurn", "=quarter", 0.08, 0.45],
+							"9": ["=quarter", "=quarter", 0, 1],
+							"10": ["=quarter", "=quarter", 0, 1],
+							"25": ["=quarter", 0, 0.07, 0.57],
+							"140": [0, "=quarter", 0.44, 0.9]
+						},
+						"turnAngle": {
+							"$fn": ["n", "u"],
+							"do": [
+								{
+									"let": {
+										"[from,to,start,end]": "=rolls[n] ?? [0,0,0,1]"
+									}
+								},
+								{
+									"give": "=from+(to-from)*ease(u,start,end)"
+								}
+							]
+						},
+						"sky": "=seaReflection(renderer,c,view.camera)"
+					}
+				},
+				{
+					"note": "手すりと歩く位置は共通の蒸気船。筒だけを目と掌の位置から合わせる。"
+				},
+				["stage.actors.add", "=tube"],
+				[
+					"stage.resize",
+					"=renderer.getSize(new T.Vector2()).x",
+					"=renderer.getSize(new T.Vector2()).y",
+					1
+				],
+				["await stage.prepare", null, ["=hour"]],
+				{
+					"def": "wake",
+					"takes": ["time"],
+					"do": [
+						{
+							"for": "j",
+							"of": "=Array.from({length:28},(_,i)=>i)",
+							"do": [
+								{
+									"let": {
+										"d": "=j/28",
+										"x": "=960+Math.sin(j*1.6+time*.8)*(80+d*115)",
+										"y": "=465+d*405"
+									}
+								},
+								["c.save"],
+								{
+									"set": {
+										"c.globalAlpha": "=.08 + d*.17"
+									}
+								},
+								[
+									"a.line",
+									"#e1f5f6",
+									"=x-45-d*90",
+									"=y",
+									"=x+35+d*60",
+									"=y-8",
+									"=1.3+d*3.6"
+								],
+								["c.restore"]
+							]
+						}
+					]
+				},
+				{
+					"give": {
+						"showSea": {
+							"$fn": ["n", "u", "time"],
+							"do": [
+								["water.light", "day", "=time+14", 0.72, 0.006],
+								{
+									"let": {
+										"observing": "=[1,2,5,7,8,9,24,41].includes(n)",
+										"eye": "=observing?[0,3.8,6.5]:[.2,3.5,4.8]",
+										"to": "=observing?[0,n===1?.65:2.1,-18]:[.3,.05,-6.8]"
+									}
+								},
+								["view.aim", "=eye", "=to", "=observing?38:45"],
+								["view.render", "=sea"],
+								{
+									"if": "observing",
+									"do": [
+										[
+											"sky.draw",
+											"=n",
+											"=time",
+											"=n===41?quarter*ease(u,.16,.51)*(1-ease(u,.69,.94)):turnAngle(n,u)"
+										]
+									]
+								},
+								{
+									"if": "n===11 || n===109",
+									"do": [["wake", "=time"]]
+								}
+							]
+						},
+						"showDeck": {
+							"$fn": ["n", "u", "time", "fov"],
+							"do": [
+								{
+									"note": "手元にある偏光筒を右目まで上げる。肩越しと寄りでも構えた位置を保ち、目印の回転を丸い視野へつなぐ。"
+								},
+								["players.clear"],
+								{
+									"let": {
+										"lift": "=n===3 ? ease(u,.14,.43) : n===140 ? ease(u,.07,.40) : n===25 ? 1-ease(u,.07,.57) : 1",
+										"raising": "=n===3||n===140"
+									}
+								},
+								[
+									"players.pose",
+									"raman",
+									{
+										"at": "=at",
+										"yaw": "=Math.PI*.49",
+										"ground": "=height",
+										"look": "=watermark",
+										"from": "=[at[0]+5,height+.4,at[1]-.2]",
+										"turn": 0.25,
+										"slow": 1.6,
+										"feel": "grave",
+										"tilt": 0.08
+									},
+									"=raising ? lift*3 : 3",
+									"=time"
+								],
+								["stage.actors.add", "=raman.object"],
+								{
+									"let": {
+										"head": "=raman.head().at",
+										"iris": "=rightEye.localToWorld(irisOffset.clone())",
+										"sightline": "=new T.Vector3(...watermark).sub(iris).normalize()",
+										"axis": "=new T.Vector3(.62,-.78,.12).lerp(sightline,lift).normalize()",
+										"right": "=axis.clone().cross(new T.Vector3(0,1,0)).normalize()",
+										"up": "=right.clone().cross(axis)",
+										"low": "=iris.clone().add(new T.Vector3(.15,-.37,.12))",
+										"raised": "=iris.clone().addScaledVector(sightline,.080)"
+									}
+								},
+								["tube.position.copy", "=low.lerp(raised,lift)"],
+								[
+									"tube.quaternion.setFromRotationMatrix",
+									"=new T.Matrix4().makeBasis(right,axis,up)"
+								],
+								["tube.rotateY", "=turnAngle(n,u)"],
+								{
+									"let": {
+										"outside": "=new T.Vector3(.97,0,.24).normalize().applyQuaternion(tube.quaternion)",
+										"grip": "=tube.position.clone().addScaledVector(axis,-.008).addScaledVector(outside,.032)"
+									}
+								},
+								[
+									"place",
+									"=raman.object",
+									{
+										"side": "right",
+										"at": "=grip",
+										"by": "palm",
+										"palm": "=outside.clone().negate()",
+										"fingers": "=outside.clone().cross(axis)",
+										"elbow": "=new T.Vector3(-.1,-1,.35)",
+										"shape": "rim"
+									}
+								],
+								{
+									"let": {
+										"close": "=[6,10,140].includes(n)",
+										"lensEye": "=n===4?[at[0]-.73,height+1.88,at[1]+.89]:close?[at[0]+.22,head[1]+.04,at[1]+.77]:[at[0]+.41,height+1.57,at[1]+1.13]",
+										"lensTo": "=n===4?[at[0]+3,height+.48,at[1]-.42]:close?[head[0]+.10,head[1]-(n===140?.17-.105*lift:.065),head[2]]:[head[0]+.11,head[1]-.22,head[2]]"
+									}
+								},
+								[
+									"stage.draw",
+									"={eye:lensEye,to:lensTo,fov:n===3?38:fov,near:.025}",
+									"=time",
+									"=hour",
+									"=[{object:raman.object,bulks:raman.bulks(),head:raman.head()}]"
+								],
+								["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080],
+								{
+									"if": "n===6",
+									"do": [
+										[
+											"tag",
+											"=c",
+											"偏光筒を回す",
+											[110, 106],
+											1,
+											{
+												"size": 40
+											}
+										]
+									]
+								},
+								{
+									"if": "n===3",
+									"do": [
+										[
+											"tag",
+											"=c",
+											"地中海　1921年",
+											[105, 105],
+											1,
+											{
+												"size": 38
+											}
+										],
+										[
+											"tag",
+											"=c",
+											"C・V・ラマン",
+											[105, 163],
+											1,
+											{
+												"size": 44
+											}
+										]
+									]
+								}
+							]
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["stage.dispose"], ["water.dispose"], ["sky.dispose"]]
+						}
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,483 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/ancient-greece/look": ["stone"],
+		"./forms": ["band", "box", "joined", "mesh", "plainStuff"],
+		"./sun": ["HOLE", "R"]
+	},
+	"gives": [
+		"LANE",
+		"RIM",
+		"RAISED",
+		"SIDE",
+		"spotAt",
+		"daylightThrough",
+		"abjad",
+		"slabs",
+		"shaft"
+	],
+	"do": [
+		{
+			"note": "石の坂。角は太陽の高さと同じ度で、穴の真下が90度。穴を通った光は、面のある所へそのまま落ちる。"
+		},
+		{
+			"let": {
+				"DEG": "=Math.PI / 180"
+			}
+		},
+		{
+			"note": "坂のなめらかな面のはば（左右それぞれ）、ふちの石の外がわと高さ、溝の岩まで。"
+		},
+		{
+			"let": {
+				"LANE": 0.255,
+				"RIM": 0.52,
+				"RAISED": 0.3,
+				"SIDE": 1.02
+			}
+		},
+		{
+			"note": "坂の上、`a` 度の所。`up` は面から穴のほうへ、`z` は東へ。"
+		},
+		{
+			"let": {
+				"spotAt": "=(a, up = 0, z = 0) => [(R - up) * Math.cos(a * DEG), HOLE - (R - up) * Math.sin(a * DEG), z]"
+			}
+		},
+		{
+			"note": "穴を通った日の光。`alt` は太陽の高さ、`east` は正午からのずれ（坂の上の、東へのメートル）。"
+		},
+		{
+			"def": "daylightThrough",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"uniforms": {
+							"uWay": {
+								"value": "=new T.Vector3(0, -1, 0)"
+							},
+							"uSun": {
+								"value": 0
+							},
+							"uDays": {
+								"value": "=new T.Vector4(0, 0, 0, 0)"
+							},
+							"uSoft": {
+								"value": 0.05
+							}
+						}
+					}
+				},
+				{
+					"note": "日ごとに重ねた光。始まりと今の高さ、その濃さ。"
+				},
+				{
+					"let": {
+						"patch": {
+							"$fn": ["material"],
+							"do": [
+								{
+									"let": {
+										"before": "=material.onBeforeCompile",
+										"key": "=material.customProgramCacheKey()"
+									}
+								},
+								{
+									"set": {
+										"material.onBeforeCompile": {
+											"$fn": ["shader", "renderer"],
+											"do": [
+												["before.call", "=material", "=shader", "=renderer"],
+												["Object.assign", "=shader.uniforms", "=uniforms"],
+												{
+													"set": {
+														"shader.vertexShader": "=shader.vertexShader.replace(\"#include <common>\", \"#include <common>\\nvarying vec3 vAt;\").replace(\"#include <project_vertex>\", \"#include <project_vertex>\\nvAt=(modelMatrix*vec4(transformed,1.)).xyz;\")",
+														"shader.fragmentShader": "=shader.fragmentShader.replace(\"#include <common>\", \"#include <common>\\nvarying vec3 vAt;uniform vec3 uWay;uniform float uSun,uSoft;uniform vec4 uDays;\").replace(\"#include <emissivemap_fragment>\", `#include <emissivemap_fragment>\n{vec3 d=vAt-vec3(0.,${HOLE.toFixed(3)},0.);float far=length(d);\nfloat off=length(cross(d,uWay));float in1=1.-smoothstep(.205-uSoft,.205+uSoft,off);\nin1*=step(0.,dot(d,uWay));\nvec3 gold=vec3(1.,.72,.36);\ntotalEmissiveRadiance+=diffuseColor.rgb*gold*uSun*(in1*4.6+.1*exp(-off*off*1.5));\nif(uDays.z>0.){\n float a=degrees(atan(-d.y,d.x));float deg=${(R * Math.PI / 180).toFixed(4)};\n float m=clamp(a,uDays.y,uDays.x);\n float r=length(vec2((a-m)*deg,d.z));\n float strip=1.-smoothstep(.19,.23,r);\n float k=degrees(asin(clamp((m-50.325)/23.505*${Math.sin(23.505 * DEG).toFixed(5)}/${Math.sin(23.505 * DEG).toFixed(5)},-1.,1.)));\n float day=(90.-k)/180.*31.;\n float edge=0.;\n for(int i=-2;i<=2;i++){float n=floor(day)+float(i);if(n<0.||n>31.)continue;\n  float alt=50.325+23.505*cos(n/31.*3.14159265);if(alt<uDays.y-.02)continue;\n  float q=length(vec2((a-alt)*deg,d.z));edge=max(edge,smoothstep(.17,.2,q)*(1.-smoothstep(.2,.225,q)));}\n totalEmissiveRadiance+=diffuseColor.rgb*gold*uDays.z*(strip*.62+edge*1.7);\n}}`)"
+													}
+												}
+											]
+										},
+										"material.customProgramCacheKey": "=() => `${key}sun-through`"
+									}
+								},
+								{
+									"give": "=material"
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"patch": "=patch",
+						"uniforms": "=uniforms",
+						"set": {
+							"$fn": ["alt", "east = 0", "power = 1", "soft = 0.05"],
+							"do": [
+								{
+									"note": "光の向き。`east` は、その高さの坂の面での、真ん中からのずれ。"
+								},
+								[
+									"uniforms.uWay.value.set(...spotAt(alt, 0, east)).sub(new T.Vector3(0, HOLE, 0)).normalize"
+								],
+								{
+									"set": {
+										"uniforms.uSun.value": "=power",
+										"uniforms.uSoft.value": "=soft"
+									}
+								}
+							],
+							"method": true
+						},
+						"days": {
+							"$fn": ["from", "to", "power"],
+							"do": [["uniforms.uDays.value.set", "=from", "=to", "=power", 0]],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "数の代わりに刻まれた、アラビア文字の数え字。"
+		},
+		{
+			"let": {
+				"units": ["", "ا", "ب", "ج", "د", "ه", "و", "ز", "ح", "ط"],
+				"tens": ["", "ي", "ك", "ل", "م", "ن", "س", "ع", "ف", "ص"],
+				"abjad": "=(n) => tens[Math.floor(n / 10)] + units[n % 10]"
+			}
+		},
+		{
+			"note": "目盛りのついた、二本の大理石のふちと、あいだの坂。角は `a0`〜`a1`。"
+		},
+		{
+			"def": "slabs",
+			"takes": [
+				"through",
+				"[a0, a1]",
+				"{ stairs = true, worn = 0, letters = true } = {  }"
+			],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()"
+					}
+				},
+				{
+					"set": {
+						"root.position.y": "=HOLE"
+					}
+				},
+				{
+					"let": {
+						"marble": "=through.patch(stone(worn ? \"#b9ad98\" : \"#cfc6b4\", worn * 0.6))",
+						"lane": "=through.patch(stone(worn ? \"#a39884\" : \"#c4bba8\", worn * 0.6))",
+						"own": []
+					}
+				},
+				{
+					"note": "石は、一度ごとに継ぎ目がある。"
+				},
+				{
+					"loop": "let a = a0",
+					"while": "a < a1 - 0.01",
+					"then": "a += 1",
+					"do": [
+						{
+							"for": "s",
+							"of": [-1, 1],
+							"do": [
+								{
+									"let": {
+										"[z0, z1]": "=s < 0 ? [-RIM, -LANE] : [LANE, RIM]"
+									}
+								},
+								[
+									"own.push",
+									"=band([R - RAISED, R + 0.16], [z0, z1], [a + 0.006, Math.min(a1, a + 1) - 0.006], 0.34, ((a * 0.37 + s * 0.2) % 1 + 1) % 1)"
+								]
+							]
+						}
+					]
+				},
+				["root.add", "=mesh(joined(own), marble)"],
+				[
+					"root.add",
+					"=mesh(band([R, R + 0.3], [-LANE, LANE], [a0, a1], 0.25, 0.4), lane)"
+				],
+				{
+					"let": {
+						"cut": "=plainStuff(\"#4a4034\")",
+						"lines": []
+					}
+				},
+				{
+					"for": "k",
+					"from": "=Math.ceil(a0 * 6)",
+					"to": "=a1 * 6",
+					"do": [
+						{
+							"let": {
+								"a": "=k / 6",
+								"whole": "=k % 6 === 0",
+								"five": "=k % 30 === 0",
+								"long": "=five ? 0.25 : whole ? 0.19 : k % 3 === 0 ? 0.09 : 0.05"
+							}
+						},
+						{
+							"for": "s",
+							"of": [-1, 1],
+							"do": [
+								[
+									"lines.push",
+									"=box(0.004, whole ? 0.013 : 0.007, long).translate(R - RAISED - 0.001, 0, s * (LANE + long / 2 + 0.004)).rotateZ(-a * DEG)"
+								]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"marks": "=mesh(joined(lines), cut)"
+					}
+				},
+				{
+					"set": {
+						"marks.castShadow": false
+					}
+				},
+				["root.add", "=marks"],
+				{
+					"note": "真ん中の、南北の線。"
+				},
+				{
+					"let": {
+						"middle": "=mesh(band([R - 0.004, R + 0.01], [-0.007, 0.007], [a0, a1], 0.5), through.patch(plainStuff(\"#f1ece0\", 0.8)))"
+					}
+				},
+				{
+					"set": {
+						"middle.castShadow": false
+					}
+				},
+				["root.add", "=middle"],
+				{
+					"if": "stairs",
+					"do": [
+						{
+							"let": {
+								"steps": [],
+								"wide": 0.4
+							}
+						},
+						{
+							"loop": "let a = a0",
+							"while": "a < a1",
+							"then": "a += 0.42",
+							"do": [
+								{
+									"let": {
+										"[x, y]": [
+											"=R * Math.cos(a * DEG)",
+											"=-R * Math.sin(a * DEG)"
+										],
+										"rise": "=Math.max(0.05, 0.3 * Math.cos(a * DEG))"
+									}
+								},
+								{
+									"for": "s",
+									"of": [-1, 1],
+									"do": [
+										[
+											"steps.push",
+											"=box(0.32, 0.34, wide, (a * 0.7 % 1 + 1) % 1).translate(x, y - 0.12 + rise * 0.2, s * (RIM + wide / 2 + 0.03))"
+										]
+									]
+								}
+							]
+						},
+						[
+							"root.add",
+							"=mesh(joined(steps), through.patch(stone(\"#94836a\", 0.4)))"
+						]
+					]
+				},
+				{
+					"if": "letters",
+					"do": [
+						{
+							"for": "a",
+							"from": "=Math.ceil(a0)",
+							"to": "=a1",
+							"do": [
+								{
+									"let": {
+										"canvas": "=document.createElement(\"canvas\")"
+									}
+								},
+								{
+									"set": {
+										"canvas.height": 128,
+										"canvas.width": 128
+									}
+								},
+								{
+									"let": {
+										"c": "=canvas.getContext(\"2d\")"
+									}
+								},
+								{
+									"set": {
+										"c.font": "600 84px \"Geeza Pro\",\"Damascus\",serif",
+										"c.textAlign": "center",
+										"c.textBaseline": "middle",
+										"c.fillStyle": "#4a4034"
+									}
+								},
+								["c.fillText", "=abjad(a)", 64, 66],
+								{
+									"let": {
+										"map": "=new T.CanvasTexture(canvas)"
+									}
+								},
+								{
+									"set": {
+										"map.colorSpace": "=T.SRGBColorSpace"
+									}
+								},
+								{
+									"for": "s",
+									"of": [-1, 1],
+									"do": [
+										{
+											"let": {
+												"it": {
+													"$": [
+														"new T.Mesh",
+														"=new T.PlaneGeometry(0.15, 0.15)",
+														{
+															"$": [
+																"new T.MeshStandardMaterial",
+																{
+																	"map": "=map",
+																	"transparent": true,
+																	"roughness": 1,
+																	"polygonOffset": true,
+																	"polygonOffsetFactor": -2
+																}
+															]
+														}
+													]
+												},
+												"holder": "=new T.Group()"
+											}
+										},
+										{
+											"set": {
+												"holder.rotation.z": "=-a * DEG"
+											}
+										},
+										{
+											"note": "坂の下から、上を見て読む向き。"
+										},
+										[
+											"it.position.set",
+											"=R - RAISED - 0.004",
+											0.09,
+											"=s * (LANE + 0.13)"
+										],
+										[
+											"it.quaternion.setFromRotationMatrix",
+											"=new T.Matrix4().makeBasis(new T.Vector3(0, 0, 1), new T.Vector3(0, 1, 0), new T.Vector3(-1, 0, 0))"
+										],
+										["holder.add", "=it"],
+										["root.add", "=holder"]
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=root"
+				}
+			]
+		},
+		{
+			"note": "穴から坂までの、光のすじ。"
+		},
+		{
+			"def": "shaft",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"uniforms": {
+							"uPower": {
+								"value": 0
+							}
+						},
+						"it": {
+							"$": [
+								"new T.Mesh",
+								"=new T.CylinderGeometry(0.06, 0.2, 1, 28, 1, true).translate(0, -0.5, 0)",
+								{
+									"$": [
+										"new T.ShaderMaterial",
+										{
+											"uniforms": "=uniforms",
+											"transparent": true,
+											"depthWrite": false,
+											"side": "=T.DoubleSide",
+											"blending": "=T.AdditiveBlending",
+											"vertexShader": "varying vec3 n,e;varying float l;void main(){l=-position.y;n=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);e=normalize(-p.xyz);gl_Position=projectionMatrix*p;}",
+											"fragmentShader": "uniform float uPower;varying vec3 n,e;varying float l;void main(){float k=pow(abs(dot(normalize(n),normalize(e))),1.6);gl_FragColor=vec4(vec3(1.,.82,.52)*uPower*k*(.35+.65*l),1.);}"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"it.frustumCulled": false
+					}
+				},
+				{
+					"give": {
+						"mesh": "=it",
+						"set": {
+							"$fn": ["alt", "east", "power", "up = 0"],
+							"do": [
+								{
+									"let": {
+										"from": "=new T.Vector3(0, HOLE, 0)",
+										"to": "=new T.Vector3(...spotAt(alt, up, east))"
+									}
+								},
+								["it.position.copy", "=from"],
+								[
+									"it.quaternion.setFromUnitVectors",
+									"=new T.Vector3(0, -1, 0)",
+									"=to.clone().sub(from).normalize()"
+								],
+								["it.scale.set", 1, "=to.distanceTo(from)", 1],
+								{
+									"set": {
+										"uniforms.uPower.value": "=power",
+										"it.visible": "=power > 0"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

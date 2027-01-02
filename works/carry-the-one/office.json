@@ -1,0 +1,548 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/workbench/kit": [
+			"add",
+			"box",
+			"chance",
+			"over",
+			"picture",
+			"pin",
+			"tag"
+		]
+	},
+	"gives": ["jotted", "drawer", "reels", "bitsPage"],
+	"do": [
+		{
+			"note": "手順の札の引き出し、手書きの言葉、磁気テープ。"
+		},
+		{
+			"note": "左から書かれていく、鉛筆の言葉。`write(0..1)`。紙の上に、寝かせて置く。"
+		},
+		{
+			"def": "jotted",
+			"takes": ["text", "w", "h", "ink = \"#3a3836\""],
+			"do": [
+				{
+					"let": {
+						"wide": 1,
+						"map": {
+							"$": [
+								"picture",
+								"=w",
+								"=h",
+								1024,
+								{
+									"$fn": ["c", "W", "H"],
+									"do": [
+										{
+											"set": {
+												"c.fillStyle": "=ink",
+												"c.textAlign": "left",
+												"c.textBaseline": "middle"
+											}
+										},
+										{
+											"let": {
+												"face": "=(size) => `500 ${size}px \"Bradley Hand\",\"Segoe Print\",\"Hiragino Sans\",cursive`"
+											}
+										},
+										{
+											"set": {
+												"c.font": "=face(H * 0.72)"
+											}
+										},
+										{
+											"let": {
+												"fits": "=Math.min(1, W * 0.96 / c.measureText(text).width)"
+											}
+										},
+										{
+											"set": {
+												"c.font": "=face(H * 0.72 * fits)",
+												"wide": "=Math.min(1, c.measureText(text).width / W + 0.05)"
+											}
+										},
+										["c.fillText", "=text", "=W * 0.02", "=H * 0.54"]
+									]
+								}
+							]
+						},
+						"root": "=new T.Group()",
+						"shape": "=new T.PlaneGeometry(w, h).translate(w / 2, 0, 0).rotateX(-Math.PI / 2)",
+						"face": {
+							"$": [
+								"add",
+								"=root",
+								"=shape",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"map": "=map",
+											"transparent": true,
+											"roughness": 0.95
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"face.castShadow": false
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"write": {
+							"$fn": ["how", "t = 0"],
+							"do": [
+								{
+									"note": "書いた所まで。返すのは、鉛筆の先の、紙の上の位置。"
+								},
+								{
+									"let": {
+										"k": "=Math.max(0.001, how) * wide"
+									}
+								},
+								{
+									"set": {
+										"face.visible": "=how > 0.001",
+										"face.scale.x": "=k",
+										"map.repeat.x": "=k"
+									}
+								},
+								{
+									"give": "=new T.Vector3(w * k, 0, 0.16 * h * Math.sin(t * 17)).add(root.position)"
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "手順の札が並ぶ引き出し。`out` の札が、抜けて前に並ぶ。"
+		},
+		{
+			"def": "drawer",
+			"takes": ["stuff", "taken"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"[w, d]": [4.6, 2.2]
+					}
+				},
+				["add", "=root", "=box(w, 0.08, d, 0.02)", "=stuff.oak", [0, 0.04, 0]],
+				{
+					"for": "z",
+					"of": [-1, 1],
+					"do": [
+						[
+							"add",
+							"=root",
+							"=box(w, 0.62, 0.09, 0.02)",
+							"=stuff.oak",
+							[0, 0.31, "=z * d / 2"]
+						]
+					]
+				},
+				{
+					"for": "x",
+					"of": [-1, 1],
+					"do": [
+						[
+							"add",
+							"=root",
+							"=box(0.09, 0.62, d, 0.02)",
+							"=stuff.oak",
+							["=x * w / 2", 0.31, 0]
+						]
+					]
+				},
+				[
+					"add",
+					"=root",
+					"=box(0.8, 0.12, 0.07, 0.03)",
+					"=stuff.brass",
+					[0, 0.32, "=d / 2 + 0.07"]
+				],
+				{
+					"let": {
+						"spots": 14,
+						"at": "=(i) => new T.Vector3(-w / 2 + 0.42 + i % 7 * 0.625, 0.56, i < 7 ? -0.62 : 0.28)"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=spots",
+					"do": [
+						{
+							"if": "taken.some(([slot]) => slot === i)",
+							"do": ["continue"]
+						},
+						{
+							"for": "k",
+							"from": 0,
+							"below": 3,
+							"do": [
+								{
+									"let": {
+										"card": "=add(root, box(0.54, 0.86, 0.02, 0.01), k ? stuff.paper : stuff.ivory, at(i).add(new T.Vector3(0.01 * k, -0.03 * k, -0.07 * k)).toArray())"
+									}
+								},
+								{
+									"set": {
+										"card.rotation.x": -0.12
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"cards": {
+							"$": [
+								"taken.map",
+								{
+									"$fn": ["[slot, sign, does]", "i"],
+									"do": [
+										{
+											"let": {
+												"card": "=new T.Group()"
+											}
+										},
+										["root.add", "=card"],
+										{
+											"let": {
+												"face": {
+													"$": [
+														"tag",
+														"=`${sign}\\n${does}`",
+														1.2,
+														0.86,
+														{
+															"size": 0.62
+														}
+													]
+												}
+											}
+										},
+										["card.add", "=face"],
+										{
+											"give": {
+												"card": "=card",
+												"from": "=at(slot)",
+												"to": "=new T.Vector3((i - 1) * 1.45, 0.5, d / 2 + 0.85)"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"pose": {
+							"$fn": ["out"],
+							"do": [
+								{
+									"for": "[i, { card, from, to }]",
+									"of": "=cards.entries()",
+									"do": [
+										{
+											"let": {
+												"p": "=out[i] ?? 0",
+												"up": "=over(p, 0, 0.4)",
+												"across": "=over(p, 0.35, 0.65)"
+											}
+										},
+										["card.scale.setScalar", "=0.5 + 0.5 * across"],
+										["card.position.lerpVectors", "=from", "=to", "=across"],
+										{
+											"set": {
+												"card.position.y": "=from.y + 1.1 * up + (to.y - from.y - 1.1) * over(p, 0.6, 0.4)",
+												"card.rotation.x": "=-0.12 - 0.35 * across"
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "磁気テープの機械。二つの巻き枠が回り、間をテープが通る。"
+		},
+		{
+			"def": "reels",
+			"takes": ["stuff"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"shell": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x77807f",
+									"roughness": 0.55,
+									"metalness": 0.2
+								}
+							]
+						}
+					}
+				},
+				[
+					"add",
+					"=root",
+					"=box(3.3, 2.7, 0.7, 0.08)",
+					"=shell",
+					[0, 1.35, -0.4]
+				],
+				[
+					"add",
+					"=root",
+					"=box(3.0, 1.75, 0.04, 0.02)",
+					"=stuff.ink",
+					[0, 1.72, -0.04]
+				],
+				{
+					"let": {
+						"film": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x54402f",
+									"roughness": 0.45
+								}
+							]
+						},
+						"wheels": {
+							"$": [
+								"[-0.78, 0.78].map",
+								{
+									"$fn": ["x"],
+									"do": [
+										{
+											"let": {
+												"wheel": "=new T.Group()"
+											}
+										},
+										["wheel.position.set", "=x", 1.82, 0.08],
+										["root.add", "=wheel"],
+										["add", "=wheel", "=pin(0.5, 0.11, 64)", "=film"],
+										{
+											"let": {
+												"rim": "=new T.Shape()"
+											}
+										},
+										["rim.absarc", 0, 0, 0.66, 0, "=Math.PI * 2"],
+										{
+											"for": "i",
+											"from": 0,
+											"below": 3,
+											"do": [
+												{
+													"let": {
+														"a": "=i * Math.PI * 2 / 3",
+														"hole": "=new T.Path()"
+													}
+												},
+												[
+													"hole.absarc",
+													"=0.36 * Math.cos(a)",
+													"=0.36 * Math.sin(a)",
+													0.19,
+													0,
+													"=Math.PI * 2",
+													true
+												],
+												["rim.holes.push", "=hole"]
+											]
+										},
+										[
+											"add",
+											"=wheel",
+											{
+												"$": [
+													"new T.ExtrudeGeometry",
+													"=rim",
+													{
+														"depth": 0.02,
+														"bevelEnabled": false,
+														"curveSegments": 40
+													}
+												]
+											},
+											"=stuff.steel",
+											[0, 0, 0.065]
+										],
+										[
+											"add",
+											"=wheel",
+											"=pin(0.1, 0.1)",
+											"=stuff.brass",
+											[0, 0, 0.09]
+										],
+										{
+											"give": "=wheel"
+										}
+									]
+								}
+							]
+						},
+						"head": "=add(root, box(0.5, 0.36, 0.24, 0.04), stuff.steel, [0, 0.98, 0.08])"
+					}
+				},
+				{
+					"set": {
+						"head.castShadow": true
+					}
+				},
+				{
+					"for": "side",
+					"of": [-1, 1],
+					"do": [
+						{
+							"let": {
+								"strip": "=new T.CatmullRomCurve3([new T.Vector3(side * 1.27, 1.7, 0.08), new T.Vector3(side * 0.95, 1.05, 0.08), new T.Vector3(side * 0.3, 0.9, 0.08), new T.Vector3(0, 0.88, 0.08)])"
+							}
+						},
+						[
+							"add",
+							"=root",
+							"=new T.TubeGeometry(strip, 40, 0.018, 6)",
+							"=film"
+						]
+					]
+				},
+				{
+					"give": {
+						"root": "=root",
+						"turn": {
+							"$fn": ["a"],
+							"do": [
+								{
+									"for": "wheel",
+									"of": "=wheels",
+									"do": [
+										{
+											"set": {
+												"wheel.rotation.z": "=-a"
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "0と1が、びっしり並んだ帯や紙。"
+		},
+		{
+			"def": "bitsPage",
+			"takes": ["w", "h", "rows", "seed", "look = {  }"],
+			"do": [
+				{
+					"let": {
+						"{ back = \"#e6dcc6\", ink = \"#3a3532\" }": "=look"
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"new T.MeshStandardMaterial",
+							{
+								"roughness": 0.93,
+								"map": {
+									"$": [
+										"picture",
+										"=w",
+										"=h",
+										1700,
+										{
+											"$fn": ["c", "W", "H"],
+											"do": [
+												{
+													"let": {
+														"next": "=chance(seed)"
+													}
+												},
+												{
+													"set": {
+														"c.fillStyle": "=back"
+													}
+												},
+												["c.fillRect", 0, 0, "=W", "=H"],
+												{
+													"set": {
+														"c.fillStyle": "=ink"
+													}
+												},
+												{
+													"let": {
+														"tall": "=H * 0.92 / rows"
+													}
+												},
+												{
+													"set": {
+														"c.font": "=`500 ${tall * 0.74}px \"Courier New\",monospace`",
+														"c.textAlign": "center",
+														"c.textBaseline": "middle"
+													}
+												},
+												{
+													"let": {
+														"step": "=tall * 0.62"
+													}
+												},
+												{
+													"for": "r",
+													"from": 0,
+													"below": "=rows",
+													"do": [
+														{
+															"loop": "let x = W * 0.03 + step",
+															"while": "x < W * 0.97",
+															"then": "x += step",
+															"do": [
+																[
+																	"c.fillText",
+																	"=next() < 0.45 ? \"1\" : \"0\"",
+																	"=x",
+																	"=H * 0.04 + tall * (r + 0.5)"
+																]
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								}
+							}
+						]
+					}
+				}
+			]
+		}
+	]
+}

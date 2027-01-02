@@ -1,0 +1,454 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/things/card": ["card"],
+		"./kit": [
+			"built",
+			"mesh",
+			"painted",
+			"plain",
+			"rod",
+			"sans",
+			"serif",
+			"tones",
+			"turned",
+			"wooden"
+		],
+		"./timing": ["clamp"]
+	},
+	"gives": [
+		"ground",
+		"letters",
+		"sheet",
+		"brush",
+		"shaft",
+		"pencil",
+		"labelled"
+	],
+	"do": [
+		{
+			"note": "字の書かれた紙、札、筆。字は、書いた数だけ見せる。"
+		},
+		{
+			"note": "紙の地。すいた紙の、細かい筋。"
+		},
+		{
+			"def": "ground",
+			"takes": ["c", "w", "h", "tone = tones.paper", "dull = 0.05"],
+			"do": [
+				{
+					"set": {
+						"c.fillStyle": "=tone"
+					}
+				},
+				["c.fillRect", 0, 0, "=w", "=h"],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 260,
+					"do": [
+						{
+							"set": {
+								"c.strokeStyle": "=`rgba(${i % 2 ? \"90,70,40\" : \"255,250,235\"},${dull})`",
+								"c.lineWidth": "=1 + i % 3"
+							}
+						},
+						{
+							"let": {
+								"y": "=i * 97.31 % 1 * h + i * 53.7 % h"
+							}
+						},
+						["c.beginPath"],
+						["c.moveTo", 0, "=y % h"],
+						[
+							"c.bezierCurveTo",
+							"=w * 0.3",
+							"=(y + 6) % h",
+							"=w * 0.6",
+							"=(y - 5) % h",
+							"=w",
+							"=y % h"
+						],
+						["c.stroke"]
+					]
+				}
+			]
+		},
+		{
+			"note": "Column: 縦の行。`x`・`y` は最初の字のまんなかで、紙の左上から 0〜1。"
+		},
+		{
+			"def": "letters",
+			"takes": ["c", "columns", "w", "h", "many = Infinity"],
+			"do": [
+				{
+					"let": {
+						"k": 0
+					}
+				},
+				{
+					"set": {
+						"c.textAlign": "center",
+						"c.textBaseline": "middle"
+					}
+				},
+				{
+					"for": "{ text, x, y, size, colour = tones.ink, gap = 1.1 }",
+					"of": "=columns",
+					"do": [
+						{
+							"set": {
+								"c.font": "=`600 ${size}px ${serif}`",
+								"c.fillStyle": "=colour"
+							}
+						},
+						{
+							"for": "[i, letter]",
+							"of": "=[...text].entries()",
+							"do": [
+								{
+									"let": {
+										"seen": "=clamp(many - k++)"
+									}
+								},
+								{
+									"if": "seen <= 0",
+									"do": ["continue"]
+								},
+								{
+									"let": {
+										"[px, py]": ["=x * w", "=y * h + i * size * gap"]
+									}
+								},
+								["c.save"],
+								["c.beginPath"],
+								[
+									"c.rect",
+									"=px - size * 0.6",
+									"=py - size * 0.6",
+									"=size * 1.2",
+									"=size * 1.2 * seen"
+								],
+								["c.clip"],
+								["c.fillText", "=letter", "=px", "=py"],
+								["c.restore"]
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"note": "机に置く紙。`run` が地と絵を描き、`columns` は書いた数だけ現れる。+z が紙の下。"
+		},
+		{
+			"def": "sheet",
+			"takes": ["[wide, high]", "px", "columns = []", "run = ground"],
+			"do": [
+				{
+					"let": {
+						"[W, H]": ["=px", "=Math.round(px * high / wide)"],
+						"draw": {
+							"$fn": ["c", "many"],
+							"do": [
+								["run", "=c", "=W", "=H"],
+								["letters", "=c", "=columns", "=W", "=H", "=many"]
+							]
+						},
+						"map": "=painted(W, H, (c) => draw(c, 0))",
+						"root": {
+							"$": [
+								"mesh",
+								"=new T.PlaneGeometry(wide, high).rotateX(-Math.PI / 2)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"map": "=map",
+											"roughness": 0.95,
+											"side": "=T.DoubleSide"
+										}
+									]
+								}
+							]
+						},
+						"now": 0,
+						"again": {
+							"$fn": ["many"],
+							"do": [
+								{
+									"set": {
+										"now": "=many"
+									}
+								},
+								["draw", "=map.image.getContext(\"2d\")", "=many"],
+								{
+									"set": {
+										"map.needsUpdate": true
+									}
+								}
+							]
+						},
+						"places": "=columns.flatMap(({ text, x, y, size, gap = 1.1 }) => [...text].map((_, i) => [(x - 0.5) * wide, 0.001, (y - 0.5 + i * size * gap / H) * high]))"
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"map": "=map",
+						"again": "=again",
+						"fresh": "=() => again(now)",
+						"many": "=places.length",
+						"write": {
+							"$fn": ["many"],
+							"do": [
+								{
+									"note": "下の絵が変わったとき、今の字数のまま描き直す。"
+								},
+								{
+									"let": {
+										"next": "=Math.round(clamp(many, 0, places.length) * 5) / 5"
+									}
+								},
+								{
+									"if": "next !== now",
+									"do": [["again", "=next"]]
+								}
+							],
+							"method": true
+						},
+						"spot": "=(i) => places[clamp(Math.floor(i), 0, places.length - 1)]"
+					}
+				}
+			]
+		},
+		{
+			"note": "紙のまんなかから、その字まで。"
+		},
+		{
+			"note": "小筆。毛の先が原点で、軸は +y へ伸びる。"
+		},
+		{
+			"def": "brush",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()"
+					}
+				},
+				[
+					"root.add",
+					{
+						"$": [
+							"mesh",
+							{
+								"$": [
+									"turned",
+									[
+										[0, 0],
+										[0.0026, 0.007],
+										[0.0052, 0.016],
+										[0.0056, 0.027],
+										[0.004, 0.032]
+									],
+									18
+								]
+							},
+							"=plain(\"#29262a\", 0.5)"
+						]
+					},
+					"=mesh(rod(0.0044, 0.19, 14, 0.0048).translate(0, 0.126, 0), wooden(\"#a97f4c\", \"y\"))"
+				],
+				{
+					"give": "=root"
+				}
+			]
+		},
+		{
+			"note": "書く人が持つ軸。先が z = 0.1。"
+		},
+		{
+			"def": "shaft",
+			"takes": ["of"],
+			"do": [
+				{
+					"let": {
+						"it": "=new T.Group()"
+					}
+				},
+				{
+					"set": {
+						"of.rotation.x": "=-Math.PI / 2",
+						"of.position.z": 0.1
+					}
+				},
+				["it.add", "=of"],
+				{
+					"set": {
+						"it.visible": false
+					}
+				},
+				{
+					"give": "=it"
+				}
+			]
+		},
+		{
+			"note": "鉛筆。先が原点で、軸は +y へ伸びる。"
+		},
+		{
+			"def": "pencil",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"six": "=(round, high, top = round) => new T.CylinderGeometry(top, round, high, 6)"
+					}
+				},
+				[
+					"root.add",
+					"=mesh(turned([[0, 0], [0.0009, 0.003], [0.0012, 0.004]], 10), plain(\"#2d2c30\", 0.5))",
+					"=mesh(six(0.0012, 0.013, 0.0037).translate(0, 0.0105, 0), plain(\"#c9a77c\"))",
+					"=mesh(six(0.0037, 0.15).translate(0, 0.092, 0), plain(\"#7a4238\", 0.45))"
+				],
+				{
+					"give": "=root"
+				}
+			]
+		},
+		{
+			"let": {
+				"SIZE": [0.17, 0.082]
+			}
+		},
+		{
+			"note": "言葉を書いた札。まんなかが原点で、おもてが +z。"
+		},
+		{
+			"def": "labelled",
+			"takes": ["text", "[wide, tall] = SIZE"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"it": {
+							"$then": [
+								{
+									"$": [
+										"built",
+										{
+											"$": [
+												"card",
+												{
+													"wide": "=wide",
+													"tall": "=tall",
+													"thick": 0.0024,
+													"stands": "upright",
+													"stuff": "paper"
+												}
+											]
+										}
+									]
+								},
+								".root"
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"it.position.y": "=-tall / 2"
+					}
+				},
+				{
+					"let": {
+						"map": {
+							"$": [
+								"painted",
+								1020,
+								"=Math.round(1020 * tall / wide)",
+								{
+									"$fn": ["c", "w", "h"],
+									"do": [
+										["ground", "=c", "=w", "=h", "#e6dcc4", 0.035],
+										{
+											"set": {
+												"c.strokeStyle": "rgba(60,48,36,.42)",
+												"c.lineWidth": 6
+											}
+										},
+										["c.strokeRect", 26, 26, "=w - 52", "=h - 52"],
+										{
+											"let": {
+												"rows": "=text.split(\"\\n\")",
+												"size": "=rows.length > 1 ? 142 : 168"
+											}
+										},
+										{
+											"set": {
+												"c.font": "=`700 ${size}px ${sans}`"
+											}
+										},
+										{
+											"let": {
+												"most": "=Math.max(...rows.map((row) => c.measureText(row).width))"
+											}
+										},
+										{
+											"set": {
+												"size *": "=Math.min(1, (w - 110) / most)",
+												"c.font": "=`700 ${size}px ${sans}`",
+												"c.fillStyle": "=tones.ink",
+												"c.textAlign": "center",
+												"c.textBaseline": "middle"
+											}
+										},
+										{
+											"for": "[i, row]",
+											"of": "=rows.entries()",
+											"do": [
+												[
+													"c.fillText",
+													"=row",
+													"=w / 2",
+													"=h / 2 + 6 + (i - (rows.length - 1) / 2) * size * 1.22"
+												]
+											]
+										}
+									]
+								}
+							]
+						},
+						"face": {
+							"$": [
+								"mesh",
+								"=new T.PlaneGeometry(wide * 0.985, tall * 0.965).translate(0, 0, 0.0016)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"map": "=map",
+											"roughness": 0.9
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"face.castShadow": false
+					}
+				},
+				["root.add", "=it", "=face"],
+				{
+					"give": "=root"
+				}
+			]
+		}
+	]
+}

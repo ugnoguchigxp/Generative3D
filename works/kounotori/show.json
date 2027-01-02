@@ -1,0 +1,228 @@
+{
+	"format": "film",
+	"needs": {
+		"./studio": ["studio"],
+		"./timing": ["locate", "duration"],
+		"../../film/caption": ["drawCaption", "drawDialogue"],
+		"./station": ["station"],
+		"./flight": ["flight"],
+		"./drop": ["drop"],
+		"./returning": ["returning"],
+		"./cargo": ["cargo"],
+		"./lab": ["lab"],
+		"./seal": ["seal"],
+		"./thermal": ["thermal"],
+		"./lettering": ["lettering"],
+		"./metal": ["ease"],
+		"./title": ["titleOf"]
+	},
+	"gives": ["create"],
+	"do": [
+		{
+			"async": "create",
+			"takes": ["{renderer,width,height}"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement('canvas')"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=width",
+						"canvas.height": "=height"
+					}
+				},
+				{
+					"let": {
+						"c": "=canvas.getContext('2d')",
+						"w": "=await studio(renderer)",
+						"paintstation": "=station(w,c)",
+						"paintflight": "=flight(w,c)",
+						"paintdrop": "=drop(w,c)",
+						"paintreturning": "=returning(w,c)",
+						"paintcargo": "=cargo(w,c)",
+						"paintlab": "=lab(w,c)",
+						"paintseal": "=seal(w,c)",
+						"paintthermal": "=thermal(w,c)",
+						"paintlettering": "=lettering(w,c)",
+						"last": null,
+						"front": "=await titleOf(renderer,w,c)"
+					}
+				},
+				{
+					"def": "draw",
+					"takes": ["{time}"],
+					"do": [
+						{
+							"let": {
+								"a": "=locate(time)",
+								"{n,t,words}": "=a"
+							}
+						},
+						{
+							"set": {
+								"last": "=a"
+							}
+						},
+						{
+							"if": "n===0",
+							"do": [
+								{
+									"give": "=front.draw(t,a.u)"
+								}
+							]
+						},
+						{
+							"run": "=c.save()"
+						},
+						{
+							"run": "=c.scale(width/1920,height/1080)"
+						},
+						{
+							"run": "=w.reset(t)"
+						},
+						{
+							"if": "n===6||n===7||n>=22&&n<=25||n===30||n>=54&&n<=59||n===40",
+							"do": [
+								{
+									"run": "=paintstation(a)"
+								}
+							]
+						},
+						{
+							"if": "n>=12&&n<=19||n>=34&&n<=38",
+							"do": [
+								{
+									"run": "=paintflight(a)"
+								}
+							]
+						},
+						{
+							"if": "n<=3||n===11||n===39||n>=69&&n<=76",
+							"do": [
+								{
+									"run": "=paintdrop(a)"
+								}
+							]
+						},
+						{
+							"if": "n===9||n===10||n===20||n===21||n>=60&&n<=67",
+							"do": [
+								{
+									"run": "=paintreturning(a)"
+								}
+							]
+						},
+						{
+							"if": "n===8||n>=26&&n<=28||n===41||n===42",
+							"do": [
+								{
+									"run": "=paintcargo(a)"
+								}
+							]
+						},
+						{
+							"if": "n===4||n===5||n===29||n===33||n>=77",
+							"do": [
+								{
+									"run": "=paintlab(a)"
+								}
+							]
+						},
+						{
+							"if": "n>=43&&n<=47||n===52||n===53||n===31||n===32",
+							"do": [
+								{
+									"run": "=paintseal(a)"
+								}
+							]
+						},
+						{
+							"if": "n>=48&&n<=51||n===68",
+							"do": [
+								{
+									"run": "=paintthermal(a)"
+								}
+							]
+						},
+						{
+							"run": "=w.paint(c)"
+						},
+						{
+							"if": "n===81&&a.q<35.65",
+							"do": [
+								{
+									"run": "=c.save()"
+								},
+								{
+									"set": {
+										"c.globalAlpha": "=.64*(1-ease(33.25,35.65,a.q))"
+									}
+								},
+								{
+									"run": "=w.reset(t)"
+								},
+								{
+									"run": "=paintstation({...a,n:57,u:1})"
+								},
+								{
+									"run": "=w.view(28,2.37,[7.43,-14.1,0],[-.59,.283,1],-.18)"
+								},
+								{
+									"run": "=w.paint(c)"
+								},
+								{
+									"run": "=c.restore()"
+								}
+							]
+						},
+						{
+							"run": "=paintlettering(a)"
+						},
+						{
+							"if": "words",
+							"do": [
+								{
+									"run": "=(a.credit ? drawCaption : drawDialogue)(c,n===52?words.split(/(?<=。)/)[a.d<4.22?0:1]??'':words)"
+								}
+							]
+						},
+						{
+							"if": "time>duration-2",
+							"do": [
+								{
+									"set": {
+										"c.fillStyle": "='#000'",
+										"c.globalAlpha": "=ease(duration-2,duration,time)"
+									}
+								},
+								{
+									"run": "=c.fillRect(0,0,1920,1080)"
+								}
+							]
+						},
+						{
+							"run": "=c.restore()"
+						}
+					]
+				},
+				{
+					"def": "dispose",
+					"takes": [],
+					"do": [
+						{
+							"run": "=front.dispose()"
+						},
+						{
+							"run": "=w.dispose()"
+						}
+					]
+				},
+				{
+					"give": "={canvas,draw,dispose,inspect:()=>last}"
+				}
+			]
+		}
+	]
+}

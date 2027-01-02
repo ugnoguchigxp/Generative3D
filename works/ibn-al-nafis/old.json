@@ -1,0 +1,596 @@
+{
+	"format": "film",
+	"needs": {
+		"./ink": ["faded", "line", "painted", "rolls"],
+		"./layout": [
+			"branches",
+			"heartLine",
+			"leftRoom",
+			"leftTop",
+			"lungs",
+			"pipes",
+			"RADII",
+			"rightInner",
+			"rightTop",
+			"round",
+			"skinAt"
+		]
+	},
+	"gives": ["parchment", "oldPicture"],
+	"do": [
+		{
+			"note": "黄ばんだ紙に、墨でかいた昔の図。形は、立体の模型と同じ（layout.json）。"
+		},
+		{
+			"let": {
+				"INK": "#4b3523",
+				"K": 2
+			}
+		},
+		{
+			"note": "原稿の紙。しみと、すじと、縁の焼け。"
+		},
+		{
+			"def": "parchment",
+			"takes": ["c", "w", "h", "seed = 7"],
+			"do": [
+				{
+					"set": {
+						"c.fillStyle": "#dcc596"
+					}
+				},
+				["c.fillRect", 0, 0, "=w", "=h"],
+				{
+					"let": {
+						"next": "=rolls(seed * 311 + 5)"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 26,
+					"do": [
+						{
+							"let": {
+								"[x, y, r]": [
+									"=next() * w",
+									"=next() * h",
+									"=(0.05 + 0.2 * next()) * w"
+								],
+								"g": "=c.createRadialGradient(x, y, 0, x, y, r)",
+								"dark": "=next() < 0.55"
+							}
+						},
+						[
+							"g.addColorStop",
+							0,
+							"=dark ? \"rgba(150,108,52,.17)\" : \"rgba(246,228,184,.3)\""
+						],
+						["g.addColorStop", 1, "rgba(200,160,100,0)"],
+						{
+							"set": {
+								"c.fillStyle": "=g"
+							}
+						},
+						["c.fillRect", 0, 0, "=w", "=h"]
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 1500,
+					"do": [
+						{
+							"set": {
+								"c.strokeStyle": "=next() < 0.5 ? \"#8b673318\" : \"#fff0c71c\"",
+								"c.lineWidth": "=1 + 2 * next()"
+							}
+						},
+						{
+							"let": {
+								"[x, y]": ["=next() * w", "=next() * h"]
+							}
+						},
+						["c.beginPath"],
+						["c.moveTo", "=x", "=y"],
+						["c.lineTo", "=x + 70 * next() - 35", "=y + 14 * next() - 7"],
+						["c.stroke"]
+					]
+				},
+				{
+					"let": {
+						"edge": "=c.createRadialGradient(w / 2, h / 2, h * 0.42, w / 2, h / 2, Math.hypot(w, h) * 0.55)"
+					}
+				},
+				["edge.addColorStop", 0, "#7a521f00"],
+				["edge.addColorStop", 1, "#6d481f70"],
+				{
+					"set": {
+						"c.fillStyle": "=edge"
+					}
+				},
+				["c.fillRect", 0, 0, "=w", "=h"]
+			]
+		},
+		{
+			"let": {
+				"to": "=([x, y]) => [960 + 100 * x, 540 - 100 * y]"
+			}
+		},
+		{
+			"note": "手で引いたゆれ。長さで決めるので、点の細かさによらない。"
+		},
+		{
+			"let": {
+				"hand": {
+					"$fn": ["points", "seed", "much = 2.2"],
+					"do": [
+						{
+							"let": {
+								"far": 0
+							}
+						},
+						{
+							"give": {
+								"$": [
+									"points.map",
+									{
+										"$fn": ["p", "i"],
+										"do": [
+											{
+												"let": {
+													"[px, py]": "=to(p)"
+												}
+											},
+											{
+												"if": "i",
+												"do": [
+													{
+														"set": {
+															"far +": "=100 * Math.hypot(p[0] - points[i - 1][0], p[1] - points[i - 1][1])"
+														}
+													}
+												]
+											},
+											{
+												"let": {
+													"s": "=far / 34"
+												}
+											},
+											{
+												"give": [
+													"=px + much * Math.sin(s + seed) + much * 0.5 * Math.sin(s * 2.7 + seed * 3)",
+													"=py + much * Math.cos(s * 0.9 + seed * 2) + much * 0.5 * Math.sin(s * 3.1 + seed)"
+												]
+											}
+										]
+									}
+								]
+							}
+						}
+					]
+				},
+				"loop": "=(points) => [...points, points[0], points[1]]"
+			}
+		},
+		{
+			"def": "wash",
+			"takes": ["c", "points", "colour"],
+			"do": [
+				{
+					"set": {
+						"c.fillStyle": "=colour"
+					}
+				},
+				["c.beginPath"],
+				{
+					"for": "p",
+					"of": "=points",
+					"do": [["c.lineTo", "=...p"]]
+				},
+				["c.closePath"],
+				["c.fill"]
+			]
+		},
+		{
+			"note": "線のあいだの、ななめの影。"
+		},
+		{
+			"def": "hatch",
+			"takes": ["c", "points", "step", "turn", "alpha"],
+			"do": [
+				["c.save"],
+				["c.beginPath"],
+				{
+					"for": "p",
+					"of": "=points",
+					"do": [["c.lineTo", "=...p"]]
+				},
+				["c.closePath"],
+				["c.clip"],
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"loop": "let k = -1400",
+								"while": "k < 3300",
+								"then": "k += step",
+								"do": [
+									[
+										"line",
+										"=c",
+										[
+											["=k", 0],
+											["=k + 1080 * turn", 1080]
+										],
+										"=INK",
+										1.7
+									]
+								]
+							}
+						]
+					}
+				],
+				["c.restore"]
+			]
+		},
+		{
+			"let": {
+				"tube": {
+					"$fn": ["points", "r"],
+					"do": [
+						{
+							"let": {
+								"side": {
+									"$fn": ["s"],
+									"give": {
+										"$": [
+											"points.map",
+											{
+												"$fn": ["[x, y]", "i"],
+												"do": [
+													{
+														"let": {
+															"[a, b]": [
+																"=points[Math.max(0, i - 1)]",
+																"=points[Math.min(points.length - 1, i + 1)]"
+															],
+															"long": "=Math.hypot(b[0] - a[0], b[1] - a[1]) || 1"
+														}
+													},
+													{
+														"give": [
+															"=x - (b[1] - a[1]) / long * r * s",
+															"=y + (b[0] - a[0]) / long * r * s"
+														]
+													}
+												]
+											}
+										]
+									}
+								}
+							}
+						},
+						{
+							"give": ["=side(1)", "=side(-1)"]
+						}
+					]
+				}
+			}
+		},
+		{
+			"def": "drawTube",
+			"takes": ["c", "name", "tint"],
+			"do": [
+				{
+					"let": {
+						"points": "=round(pipes[name].map(([x, y]) => [x, y]), 10, false)",
+						"[a, b]": "=tube(points, RADII[name])"
+					}
+				},
+				["wash", "=c", "=[...a, ...b.toReversed()].map(to)", "#dcc596"],
+				["wash", "=c", "=[...a, ...b.toReversed()].map(to)", "=tint"],
+				["line", "=c", "=hand(a, 3)", "=INK", 4.4],
+				["line", "=c", "=hand(b, 5)", "=INK", 4.4]
+			]
+		},
+		{
+			"def": "heart",
+			"takes": ["c"],
+			"do": [
+				{
+					"let": {
+						"outer": "=hand(heartLine, 1)"
+					}
+				},
+				["wash", "=c", "=outer", "#dcc596"],
+				["wash", "=c", "=outer", "#b9855a45"],
+				["hatch", "=c", "=outer", 13, 0.5, 0.2],
+				{
+					"let": {
+						"right": ["=...rightInner", "=...skinAt(0, 0.13).toReversed()"]
+					}
+				},
+				{
+					"for": "[points, tint]",
+					"of": [
+						["=right", "#8f4a3f"],
+						["=rightTop", "#8f4a3f"],
+						["=leftRoom", "#a9674b"],
+						["=leftTop", "#a9674b"]
+					],
+					"do": [
+						{
+							"let": {
+								"own": "=hand(points, 2, 1.4)"
+							}
+						},
+						["wash", "=c", "=own", "#dcc596"],
+						["wash", "=c", "=own", "=`${tint}5c`"],
+						["hatch", "=c", "=own", 17, -0.4, 0.24],
+						["line", "=c", "=loop(own)", "=INK", 5]
+					]
+				},
+				{
+					"note": "上の部屋から、下の部屋への口。右は、肺へ出る管よりも、ずっと大きい。"
+				},
+				{
+					"for": "[[from, wide, high, low], tint]",
+					"of": [
+						[[1.08, 0.98, 0.04, -0.5], "#8f4a3f"],
+						[[-1.62, 0.56, 0.2, -0.56], "#a9674b"]
+					],
+					"do": [
+						{
+							"let": {
+								"sides": {
+									"$": [
+										"[from, from + wide].map",
+										{
+											"$fn": ["x", "i"],
+											"give": {
+												"$then": [
+													{
+														"$": [
+															"hand",
+															{
+																"$then": [
+																	[-0.3, 0.05, 0.35, 0.65, 1],
+																	[
+																		".map",
+																		"=(u) => [x + (i ? -0.05 : 0.05) * u, high + (low - high) * u]"
+																	]
+																]
+															},
+															"=4 + i",
+															1.2
+														]
+													},
+													[".slice", 1]
+												]
+											}
+										}
+									]
+								},
+								"own": ["=...sides[0]", "=...sides[1].toReversed()"]
+							}
+						},
+						["wash", "=c", "=own", "#dcc596"],
+						["wash", "=c", "=own", "=`${tint}5c`"],
+						{
+							"for": "side",
+							"of": "=sides",
+							"do": [["line", "=c", "=side.slice(0, -1)", "=INK", 5]]
+						}
+					]
+				},
+				["line", "=c", "=loop(outer)", "=INK", 7],
+				[
+					"line",
+					"=c",
+					"=hand(heartLine, 9, 3.4).slice(8, 150)",
+					"=`${INK}66`",
+					2.4
+				]
+			]
+		},
+		{
+			"note": "この話で使わない管と、もう片方の肺は、うすく描く。たどる道が見えるように。"
+		},
+		{
+			"let": {
+				"FAINT": 0.34,
+				"make": {
+					"$fn": ["withLungs", "seed"],
+					"give": {
+						"$": [
+							"painted",
+							"=1920 * K",
+							"=1080 * K",
+							{
+								"$fn": ["c", "w", "h"],
+								"do": [
+									["parchment", "=c", "=w", "=h", "=seed"],
+									["c.scale", "=K", "=K"],
+									{
+										"if": "withLungs",
+										"do": [
+											{
+												"for": "[i, points]",
+												"of": "=lungs.entries()",
+												"do": [
+													[
+														"faded",
+														"=c",
+														"=i ? FAINT : 1",
+														{
+															"$fn": [],
+															"do": [
+																{
+																	"let": {
+																		"own": "=hand(points, i + 4, 2.6)"
+																	}
+																},
+																["wash", "=c", "=own", "#c9966b38"],
+																["hatch", "=c", "=own", 26, 0.7, 0.12],
+																["line", "=c", "=loop(own)", "=INK", 5.4]
+															]
+														}
+													]
+												]
+											},
+											{
+												"for": "[name, tint]",
+												"of": [
+													["out", "#7d3f38"],
+													["back", "#9a6248"]
+												],
+												"do": [
+													{
+														"for": "it",
+														"of": "=branches[name]",
+														"do": [
+															{
+																"note": "枝の先は、かかれていない。"
+															},
+															{
+																"if": "it.step < 4",
+																"do": [
+																	[
+																		"line",
+																		"=c",
+																		"=hand(round(it.points, 3, false), it.step, 1)",
+																		"=tint",
+																		"=Math.max(2, (it.from + it.to) * 58)"
+																	]
+																]
+															}
+														]
+													}
+												]
+											}
+										]
+									},
+									{
+										"for": "[name, tint]",
+										"of": [
+											["body", "#a9674b55"],
+											["fromHigh", "#8f4a3f55"],
+											["fromLow", "#8f4a3f55"]
+										],
+										"do": [
+											[
+												"faded",
+												"=c",
+												"=FAINT",
+												"=() => drawTube(c, name, tint)"
+											]
+										]
+									},
+									{
+										"if": "withLungs",
+										"do": [
+											[
+												"faded",
+												"=c",
+												"=FAINT",
+												"=() => drawTube(c, \"outRight\", \"#8f4a3f4c\")"
+											]
+										]
+									},
+									["heart", "=c"],
+									{
+										"if": "withLungs",
+										"do": [
+											[
+												"faded",
+												"=c",
+												"=FAINT",
+												"=() => drawTube(c, \"backRight\", \"#c08a5f55\")"
+											]
+										]
+									},
+									["drawTube", "=c", "out", "#8f4a3f6e"],
+									{
+										"if": "withLungs",
+										"do": [["drawTube", "=c", "back", "#c08a5f66"]]
+									}
+								]
+							}
+						]
+					}
+				},
+				"made": "=new Map()",
+				"plate": {
+					"$fn": ["withLungs"],
+					"do": [
+						{
+							"let": {
+								"it": "=made.get(withLungs)"
+							}
+						},
+						{
+							"if": "!it",
+							"do": [
+								[
+									"made.set",
+									"=withLungs",
+									"=it = make(withLungs, withLungs ? 7 : 11)"
+								]
+							]
+						},
+						{
+							"give": "=it"
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "昔の図を、画いっぱいに。正面の画と同じ `at` と `near` で寄る。"
+		},
+		{
+			"def": "oldPicture",
+			"takes": [
+				"c",
+				"at = [0, 0]",
+				"near = 1",
+				"withLungs = true",
+				"alpha = 1"
+			],
+			"do": [
+				{
+					"let": {
+						"own": "=plate(withLungs)"
+					}
+				},
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							["c.save"],
+							{
+								"set": {
+									"c.fillStyle": "#cdb27f"
+								}
+							},
+							["c.fillRect", 0, 0, 1920, 1080],
+							["c.translate", 960, 540],
+							["c.scale", "=near", "=near"],
+							["c.translate", "=-960 - 100 * at[0]", "=-540 + 100 * at[1]"],
+							["c.drawImage", "=own", 0, 0, 1920, 1080],
+							["c.restore"]
+						]
+					}
+				]
+			]
+		}
+	]
+}

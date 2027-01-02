@@ -1,0 +1,218 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../../film/glassware": ["glassware"],
+		"../../../src/algorithms/vector": ["smooth"],
+		"./bench": ["bench", "shadow"]
+	},
+	"do": [
+		{
+			"note": "The same measure in three pieces of glass, then an empty vial on a pale bench."
+		}
+	],
+	"film": {
+		"duration": 16,
+		"fps": 24,
+		"size": [1920, 1080],
+		"seed": 1,
+		"create": {
+			"$fn": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"scene": "=new T.Scene()",
+						"camera": "=new T.PerspectiveCamera(23, width / height, 0.006, 6)",
+						"ground": "=bench()"
+					}
+				},
+				["scene.add", "=ground"],
+				{
+					"let": {
+						"cup": "=glassware(\"beaker\")",
+						"amber": {
+							"$": [
+								"glassware",
+								"bottle",
+								{
+									"glass": "amber"
+								}
+							]
+						},
+						"flask": "=glassware(\"flask\")",
+						"small": "=glassware(\"vial\")",
+						"vessels": ["=cup", "=amber", "=flask", "=small"]
+					}
+				},
+				["cup.root.position.set", -0.123, 0, 0.009],
+				["amber.root.position.set", -0.043, 0, -0.015],
+				["flask.root.position.set", 0.053, 0, 0.003],
+				["small.root.position.set", 0.135, 0, 0.022],
+				{
+					"let": {
+						"shadows": {
+							"$": [
+								"vessels.map",
+								{
+									"$fn": ["v"],
+									"do": [
+										{
+											"let": {
+												"mesh": "=shadow(v.radius)"
+											}
+										},
+										["mesh.position.copy", "=v.root.position"],
+										{
+											"set": {
+												"mesh.position.y": 0.00006
+											}
+										},
+										["scene.add", "=mesh", "=v.root"],
+										{
+											"give": "=mesh"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["{ time: t }"],
+							"do": [
+								{
+									"let": {
+										"compare": "=t >= 12",
+										"k": "=compare ? 0.4 : t < 2 ? 0.6 : t < 6 ? smooth(2, 6, t) : t < 8 ? 1 : t < 10 ? 0.5 : 0",
+										"day": "=t >= 6 && !compare ? 1 : 0"
+									}
+								},
+								{
+									"set": {
+										"ground.material.uniforms.day.value": "=day",
+										"scene.background": "=new T.Color(day ? 0x77736b : 0x19282e)"
+									}
+								},
+								{
+									"let": {
+										"blue": {
+											"color": "=0x308eab",
+											"opacity": 0.71
+										}
+									}
+								},
+								["cup.set", "=250 * k", "=blue"],
+								["amber.set", "=250 * k", "=compare ? blue : undefined"],
+								[
+									"flask.set",
+									"=250 * k",
+									{
+										"$if": "compare",
+										"then": "=blue",
+										"else": {
+											"color": "=0xd97845",
+											"opacity": 0.74
+										}
+									}
+								],
+								{
+									"set": {
+										"small.root.visible": "=shadows[3].visible = !compare"
+									}
+								},
+								[
+									"small.set",
+									"=50 * k",
+									{
+										"color": "=0x9290b0",
+										"opacity": 0.76,
+										"cloudiness": 0.73
+									}
+								],
+								{
+									"if": "compare",
+									"do": [
+										["camera.position.set", -0.033, 0.062, 0.47],
+										["camera.lookAt", -0.033, 0.064, 0]
+									],
+									"else": [
+										{
+											"if": "t < 6",
+											"do": [
+												[
+													"camera.position.set",
+													"=-0.034 + 0.011 * t",
+													0.148,
+													0.551
+												],
+												["camera.lookAt", 0, 0.064, 0]
+											],
+											"else": [
+												{
+													"if": "t < 8",
+													"do": [
+														[
+															"camera.position.set",
+															"=-0.055 + 0.05 * (t - 6)",
+															0.32,
+															0.47
+														],
+														["camera.lookAt", 0, 0.052, 0]
+													],
+													"else": [
+														{
+															"if": "t < 10",
+															"do": [
+																[
+																	"camera.position.set",
+																	"=-0.175 + 0.04 * (t - 8)",
+																	0.138,
+																	0.3
+																],
+																["camera.lookAt", -0.12, 0.051, 0.009]
+															],
+															"else": [
+																[
+																	"camera.position.set",
+																	"=0.125 + 0.019 * (t - 10)",
+																	0.042,
+																	0.124
+																],
+																["camera.lookAt", 0.135, 0.008, 0.022]
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								},
+								["renderer.render", "=scene", "=camera"]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "v",
+									"of": "=vessels",
+									"do": [["v.dispose"]]
+								},
+								{
+									"for": "it",
+									"of": ["=ground", "=...shadows"],
+									"do": [["it.material.dispose"], ["it.geometry.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

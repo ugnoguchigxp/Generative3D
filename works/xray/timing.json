@@ -1,0 +1,454 @@
+{
+	"format": "film",
+	"needs": {
+		"./script": ["scenes"],
+		"./takes": ["takes"]
+	},
+	"gives": [
+		"fps",
+		"beats",
+		"duration",
+		"chapters",
+		"ease",
+		"at",
+		"transmission",
+		"densityGuide",
+		"weightCount",
+		"graspLead",
+		"raiseLead",
+		"counted",
+		"releaseCatch",
+		"wordsAt",
+		"polarity"
+	],
+	"do": [
+		{
+			"let": {
+				"fps": 24
+			}
+		},
+		{
+			"note": "Extra breathing room (in frames) on key reveals and pauses."
+		},
+		{
+			"let": {
+				"tail": {
+					"1-5": 18,
+					"2-3": 16,
+					"2-4": 14,
+					"2-5": 18,
+					"3-2": 8,
+					"3-4": 18,
+					"4-2": 8,
+					"4-4": 16,
+					"4-5": 20,
+					"5-5": 16,
+					"6-2": 8,
+					"6-4": 22,
+					"7-3": 20,
+					"8-4": 18,
+					"9-3": 8,
+					"9-5": 18,
+					"10-3": 20,
+					"11-4": 18,
+					"12-3": 24
+				}
+			}
+		},
+		{
+			"def": "sequence",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"list": [],
+						"frame": 0,
+						"cursor": 0,
+						"nextScene": 0
+					}
+				},
+				{
+					"for": "[i, scene]",
+					"of": "=scenes.entries()",
+					"do": [
+						{
+							"for": "[j, [seconds, view, text, voice]]",
+							"of": "=scene.lines.entries()",
+							"do": [
+								{
+									"let": {
+										"id": "=i + 1 + \"-\" + (j + 1)",
+										"prev": "=list.at(-1)",
+										"start": "=frame / fps",
+										"shot": "=prev?.view === view ? prev.shot : start",
+										"speech": "=undefined"
+									}
+								},
+								{
+									"if": "text",
+									"do": [
+										{
+											"let": {
+												"take": "=takes[cursor++]"
+											}
+										},
+										{
+											"if": "take?.id !== id",
+											"do": [
+												{
+													"fail": "=new Error(\"録音と台本の行が違います \" + id)"
+												}
+											]
+										},
+										{
+											"let": {
+												"lead": "=frame === 0 ? 16 : j === 0 ? 8 : voice && !prev?.voice ? 6 : 3",
+												"begin": "=Math.max(frame + lead, nextScene)",
+												"stop": "=begin + Math.ceil(take.seconds * fps)"
+											}
+										},
+										{
+											"set": {
+												"speech": {
+													"start": "=begin / fps",
+													"take": "=take"
+												}
+											}
+										},
+										{
+											"let": {
+												"gap": "=tail[id] ?? (j === scene.lines.length - 1 ? 16 : 10)"
+											}
+										},
+										{
+											"set": {
+												"frame": "=Math.max(stop + gap, frame + Math.ceil(1.75 * fps))"
+											}
+										},
+										{
+											"if": "j === scene.lines.length - 1",
+											"do": [
+												{
+													"set": {
+														"nextScene": "=stop + fps"
+													}
+												}
+											]
+										}
+									],
+									"else": [
+										{
+											"set": {
+												"frame +": "=Math.round(seconds * fps)"
+											}
+										}
+									]
+								},
+								[
+									"list.push",
+									{
+										"id": "=id",
+										"scene": "=i + 1",
+										"start": "=start",
+										"end": "=frame / fps",
+										"shot": "=shot",
+										"view": "=view",
+										"text": "=text",
+										"voice": "=voice ?? \"\"",
+										"speech": "=speech"
+									}
+								]
+							]
+						}
+					]
+				},
+				{
+					"if": "cursor !== takes.length",
+					"do": [
+						{
+							"fail": "=new Error(\"余分な録音があります\")"
+						}
+					]
+				},
+				{
+					"note": "End on an exact eighth of a second (multiple of 3 frames at 24 fps)."
+				},
+				{
+					"let": {
+						"rounded": "=Math.ceil(frame / 3) * 3"
+					}
+				},
+				{
+					"set": {
+						"list.at(-1).end": "=rounded / fps"
+					}
+				},
+				{
+					"give": "=list"
+				}
+			]
+		},
+		{
+			"let": {
+				"beats": "=sequence()",
+				"duration": "=beats.at(-1).end",
+				"chapters": {
+					"$": [
+						"scenes.map",
+						{
+							"$fn": ["{ name }", "i"],
+							"do": [
+								{
+									"let": {
+										"parts": "=beats.filter((b) => b.scene === i + 1)"
+									}
+								},
+								{
+									"give": {
+										"name": "=name",
+										"scene": "=i + 1",
+										"start": "=parts[0].start",
+										"end": "=parts.at(-1).end",
+										"parts": "=parts"
+									}
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"def": "ease",
+			"takes": ["x"],
+			"do": [
+				{
+					"let": {
+						"t": "=Math.max(0, Math.min(1, x))"
+					}
+				},
+				{
+					"give": "=t * t * (3 - 2 * t)"
+				}
+			]
+		},
+		{
+			"def": "at",
+			"takes": ["time"],
+			"do": [
+				{
+					"let": {
+						"clamped": "=Math.max(0, Math.min(duration - 1 / fps, time))",
+						"beat": "=beats.find((b) => clamped < b.end) ?? beats.at(-1)",
+						"local": "=clamped - beat.shot",
+						"progress": "=beat.end > beat.start ? (clamped - beat.start) / (beat.end - beat.start) : 1",
+						"name": "=chapters[beat.scene - 1].name"
+					}
+				},
+				{
+					"give": {
+						"...": "=beat",
+						"time": "=clamped",
+						"local": "=local",
+						"progress": "=progress",
+						"name": "=name"
+					}
+				}
+			]
+		},
+		{
+			"note": "説明用の相対透過率（0: ほぼ完全に止める, 1: ほぼ素通り）。論文第2節の観察傾向を模型化した値。"
+		},
+		{
+			"let": {
+				"transmission": {
+					"blackPaper": 0.96,
+					"cards": 0.91,
+					"wood": 0.85,
+					"book1000": 0.82,
+					"foil1": 0.92,
+					"foilStack": 0.56,
+					"flesh": 0.78,
+					"alu15mm": 0.42,
+					"bone": 0.24,
+					"lead1_5mm": 0.04
+				}
+			}
+		},
+		{
+			"note": "説明用の相対密度（g/cm³ の目安）。"
+		},
+		{
+			"let": {
+				"densityGuide": {
+					"paper": 0.7,
+					"wood": 0.6,
+					"alu": 2.7,
+					"lead": 11.3
+				}
+			}
+		},
+		{
+			"note": "木箱に入った金属分銅の数（論文第14節の観察例を当てっこに構成）。"
+		},
+		{
+			"let": {
+				"weightCount": 5
+			}
+		},
+		{
+			"note": "Seconds within the paper submission / hospital lines."
+		},
+		{
+			"let": {
+				"graspLead": 9.05,
+				"raiseLead": 2.18
+			}
+		},
+		{
+			"note": "「いち」から「ご」までの声の出だし。行頭からの秒数で、録音の切り出しと前の間を含む。"
+		},
+		{
+			"let": {
+				"calls": [0.18, 1.2, 1.95, 2.71, 3.4],
+				"counted": "=(local) => calls.filter((t) => local >= t).length",
+				"releaseCatch": 5.63
+			}
+		},
+		{
+			"def": "wordsAt",
+			"takes": ["{ view, text, local }"],
+			"do": [
+				{
+					"if": "view === \"publish\" || view === \"modelCompare\"",
+					"do": [
+						{
+							"let": {
+								"date": "=view === \"publish\"",
+								"pause": "=text.indexOf(date ? \"1901\" : \"また、\")"
+							}
+						},
+						{
+							"give": "=local < (date ? 6.63 : 6.9) ? text.slice(0, pause) : text.slice(pause)"
+						}
+					]
+				},
+				{
+					"if": "view === \"shield\"",
+					"do": [
+						{
+							"let": {
+								"pause": "=text.indexOf(\"撮影室\")"
+							}
+						},
+						{
+							"give": "=local < 4.94 ? text.slice(0, pause) : text.slice(pause)"
+						}
+					]
+				},
+				{
+					"if": "view === \"leadAgain\"",
+					"do": [
+						{
+							"let": {
+								"pause": "=text.indexOf(\"鉛や、\") + 3"
+							}
+						},
+						{
+							"give": "=local < 2.75 ? text.slice(0, pause) : text.slice(pause)"
+						}
+					]
+				},
+				{
+					"if": "view === \"boxOpen\"",
+					"do": [
+						{
+							"if": "local < 4.52",
+							"do": [
+								{
+									"let": {
+										"words": "=text.slice(0, text.indexOf(\"。\")).split(\"、\")",
+										"n": "=counted(local)"
+									}
+								},
+								{
+									"give": "=words.slice(0, n).join(\"、\") + (n === weightCount ? \"。\" : \"\")"
+								}
+							]
+						},
+						{
+							"if": "local < releaseCatch",
+							"do": [
+								{
+									"give": "=text.slice(text.indexOf(\"。\") + 1, text.indexOf(\"！\") + 1)"
+								}
+							]
+						},
+						{
+							"give": "=text.slice(text.indexOf(\"！\") + 1)"
+						}
+					]
+				},
+				{
+					"if": "view === \"magnetTest\"",
+					"do": [
+						{
+							"let": {
+								"pause": "=text.indexOf(\"。\") + 1"
+							}
+						},
+						{
+							"give": "=local < 5.32 ? text.slice(0, pause) : text.slice(pause)"
+						}
+					]
+				},
+				{
+					"give": "=text"
+				}
+			]
+		},
+		{
+			"note": "蛍光板（positive glow: 透過が多い所が明るい）と写真乾板（negative: 透過が多い所が暗い）。"
+		},
+		{
+			"def": "polarity",
+			"takes": ["mode"],
+			"do": [
+				{
+					"if": "mode === \"screen\"",
+					"do": [
+						{
+							"give": {
+								"background": "#9fd6a8",
+								"flesh": "#6e9e77",
+								"bone": "#1a2b20",
+								"ring": "#0e1712"
+							}
+						}
+					]
+				},
+				{
+					"if": "mode === \"plate\"",
+					"do": [
+						{
+							"give": {
+								"background": "#11161d",
+								"flesh": "#485461",
+								"bone": "#e3e8ee",
+								"ring": "#ffffff"
+							}
+						}
+					]
+				},
+				{
+					"give": {
+						"background": "#e7e1d2",
+						"flesh": "#9f998c",
+						"bone": "#26282c",
+						"ring": "#111214"
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,399 @@
+{
+	"format": "film",
+	"needs": {
+		"./ink": [
+			"board",
+			"faded",
+			"GOLD",
+			"line",
+			"shape",
+			"spot",
+			"sunny",
+			"tag"
+		],
+		"./timing": ["mix"]
+	},
+	"gives": ["wallCut", "chisel"],
+	"do": [
+		{
+			"note": "祈りの部屋の厚い壁を、横から切った図。穴は、外へ向かって、ななめに広い。"
+		},
+		{
+			"let": {
+				"[OUT, IN, MID, HALF]": [640, 1160, 560, 24]
+			}
+		},
+		{
+			"note": "夏と冬の、祈りの時の光の傾き。"
+		},
+		{
+			"let": {
+				"[STEEP, SHALLOW]": [0.776, 0.337],
+				"deep": "=IN - OUT"
+			}
+		},
+		{
+			"note": "くりぬいた形の、上と下のふち。"
+		},
+		{
+			"let": {
+				"lips": {
+					"$fn": ["carve", "x"],
+					"do": [
+						{
+							"let": {
+								"d": "=IN - x"
+							}
+						},
+						{
+							"give": [
+								"=MID - HALF - d * STEEP * carve",
+								"=MID + HALF - d * SHALLOW * carve"
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "外から来た一本の光が、どこで止まるか。"
+		},
+		{
+			"def": "run",
+			"takes": ["y0", "slope", "carve"],
+			"do": [
+				{
+					"loop": "let x = OUT",
+					"while": "x < IN",
+					"then": "x += 4",
+					"do": [
+						{
+							"let": {
+								"y": "=y0 + slope * (x - OUT)",
+								"[top, low]": "=lips(carve, x)"
+							}
+						},
+						{
+							"if": "y < top || y > low",
+							"do": [
+								{
+									"give": {
+										"end": ["=x", "=y"],
+										"through": false
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": {
+						"end": ["=IN", "=y0 + slope * deep"],
+						"through": true
+					}
+				}
+			]
+		},
+		{
+			"def": "wallCut",
+			"takes": ["c", "{ carve, slope, light, name = 1 }"],
+			"do": [
+				["board", "=c"],
+				{
+					"set": {
+						"c.fillStyle": "#101a2c"
+					}
+				},
+				["c.fillRect", "=IN", 0, "=1920 - IN", 905],
+				{
+					"set": {
+						"c.fillStyle": "#8f7a5c"
+					}
+				},
+				["c.fillRect", 0, 905, 1920, 175],
+				{
+					"set": {
+						"c.fillStyle": "#b5a380"
+					}
+				},
+				["c.fillRect", "=OUT", 0, "=deep", 905],
+				{
+					"set": {
+						"c.strokeStyle": "#8f7a5c66",
+						"c.lineWidth": 3
+					}
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": 13,
+					"do": [
+						["c.beginPath"],
+						["c.moveTo", "=OUT", "=j * 72"],
+						["c.lineTo", "=IN", "=j * 72"],
+						{
+							"for": "i",
+							"from": 0,
+							"below": 4,
+							"do": [
+								{
+									"let": {
+										"x": "=OUT + (i + j % 2 / 2) * deep / 3.5"
+									}
+								},
+								["c.moveTo", "=x", "=j * 72"],
+								["c.lineTo", "=x", "=j * 72 + 72"]
+							]
+						},
+						["c.stroke"]
+					]
+				},
+				{
+					"let": {
+						"[a, b]": ["=lips(carve, OUT)", "=lips(carve, IN)"]
+					}
+				},
+				[
+					"shape",
+					"=c",
+					[
+						["=OUT - 2", "=a[0]"],
+						["=IN + 2", "=b[0]"],
+						["=IN + 2", "=b[1]"],
+						["=OUT - 2", "=a[1]"]
+					],
+					"#1a2740"
+				],
+				[
+					"line",
+					"=c",
+					[
+						["=OUT", "=a[0]"],
+						["=IN", "=b[0]"]
+					],
+					"#e9dab4",
+					6
+				],
+				[
+					"line",
+					"=c",
+					[
+						["=OUT", "=a[1]"],
+						["=IN", "=b[1]"]
+					],
+					"#e9dab4",
+					6
+				],
+				[
+					"line",
+					"=c",
+					[
+						["=OUT", 0],
+						["=OUT", "=a[0]"]
+					],
+					"#e9dab4",
+					6
+				],
+				[
+					"line",
+					"=c",
+					[
+						["=OUT", "=a[1]"],
+						["=OUT", 905]
+					],
+					"#e9dab4",
+					6
+				],
+				[
+					"line",
+					"=c",
+					[
+						["=IN", 0],
+						["=IN", "=b[0]"]
+					],
+					"#e9dab4",
+					6
+				],
+				[
+					"line",
+					"=c",
+					[
+						["=IN", "=b[1]"],
+						["=IN", 905]
+					],
+					"#e9dab4",
+					6
+				],
+				{
+					"if": "light > 0",
+					"do": [
+						[
+							"faded",
+							"=c",
+							"=light",
+							{
+								"$fn": [],
+								"do": [
+									{
+										"let": {
+											"from": ["=OUT - 330", "=MID - (deep + 330) * slope"]
+										}
+									},
+									[
+										"sunny",
+										"=c",
+										["=Math.max(90, from[0])", "=Math.max(80, from[1])"],
+										40
+									],
+									{
+										"let": {
+											"hit": false
+										}
+									},
+									{
+										"for": "k",
+										"from": 0,
+										"to": 10,
+										"do": [
+											{
+												"let": {
+													"y0": "=mix(a[0] + 8, a[1] - 8, k / 10)",
+													"{ end, through }": "=run(y0, slope, carve)"
+												}
+											},
+											[
+												"line",
+												"=c",
+												[["=OUT - 210", "=y0 - 210 * slope"], "=end"],
+												"=`${GOLD}${through ? \"ff\" : \"70\"}`",
+												"=through ? 9 : 5"
+											],
+											{
+												"if": "through",
+												"do": [
+													{
+														"set": {
+															"hit": true
+														}
+													}
+												]
+											}
+										]
+									},
+									{
+										"let": {
+											"y0": "=MID - deep * slope",
+											"own": "=run(y0, slope, carve)"
+										}
+									},
+									{
+										"if": "own.through || hit",
+										"do": [
+											{
+												"let": {
+													"x": "=IN + (905 - MID) / slope"
+												}
+											},
+											[
+												"line",
+												"=c",
+												[
+													["=OUT - 210", "=y0 - 210 * slope"],
+													[
+														"=Math.min(x, 2300)",
+														"=Math.min(905, MID + slope * (2300 - IN))"
+													]
+												],
+												"=GOLD",
+												13
+											],
+											{
+												"if": "x < 1900",
+												"do": [
+													["c.save"],
+													["c.translate", "=x", 905],
+													["c.scale", 1.9, 0.55],
+													["spot", "=c", [0, 0], 26],
+													["c.restore"]
+												]
+											}
+										]
+									}
+								]
+							}
+						]
+					]
+				},
+				[
+					"faded",
+					"=c",
+					"=name",
+					{
+						"$fn": [],
+						"do": [
+							["tag", "=c", "外", ["=OUT - 150", 840], 54],
+							["tag", "=c", "へやの中", ["=IN + 200", 840], 54],
+							["tag", "=c", "厚い壁", ["=(OUT + IN) / 2", 840], 54]
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "くりぬく道具と、落ちるかけら。"
+		},
+		{
+			"def": "chisel",
+			"takes": ["c", "carve", "t"],
+			"do": [
+				{
+					"let": {
+						"[top, low]": "=lips(carve, OUT + 40)",
+						"y": "=mix(top, low, 0.5 + 0.5 * Math.sin(t * 2.6))",
+						"tap": "=Math.max(0, Math.sin(t * 13)) * 12"
+					}
+				},
+				["c.save"],
+				["c.translate", "=OUT + 50 - tap", "=y"],
+				["c.rotate", 0.45],
+				{
+					"set": {
+						"c.fillStyle": "#77736c"
+					}
+				},
+				["c.fillRect", -150, -9, 150, 18],
+				{
+					"set": {
+						"c.fillStyle": "#7b5636"
+					}
+				},
+				["c.fillRect", -260, -16, 116, 32],
+				["c.restore"],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 9,
+					"do": [
+						{
+							"let": {
+								"u": "=(t * 0.9 + i * 0.37) % 1"
+							}
+						},
+						{
+							"set": {
+								"c.fillStyle": "#d2bd92"
+							}
+						},
+						[
+							"c.fillRect",
+							"=OUT - 8 - 90 * u - i * 5",
+							"=y + 20 + 520 * u * u",
+							13,
+							10
+						]
+					]
+				}
+			]
+		}
+	]
+}

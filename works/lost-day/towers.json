@@ -1,0 +1,842 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./models": ["brass", "iron", "red", "white"],
+		"./timing": ["turn"]
+	},
+	"gives": ["tower", "lantern"],
+	"do": [
+		{
+			"let": {
+				"radial": "=(a, r, y) => [Math.sin(a) * r, y, Math.cos(a) * r]",
+				"slate": "=0x344655",
+				"limestone": "=0xdccba7",
+				"bronze": "=0x90653f",
+				"copper": "=0x497e76"
+			}
+		},
+		{
+			"def": "masonry",
+			"takes": ["k", "colour"],
+			"do": [
+				{
+					"let": {
+						"map": {
+							"$": [
+								"k.paper",
+								1024,
+								512,
+								{
+									"$fn": ["c"],
+									"do": [
+										{
+											"set": {
+												"c.fillStyle": "#bfb8a9"
+											}
+										},
+										["c.fillRect", 0, 0, 1024, 512],
+										{
+											"for": "j",
+											"from": 0,
+											"below": 12,
+											"do": [
+												{
+													"for": "i",
+													"from": -1,
+													"below": 16,
+													"do": [
+														{
+															"let": {
+																"n": "=(i * 83 + j * 57 + 104) % 31",
+																"shade": "=217 + n",
+																"x": "=i * 64 + j % 2 * 32",
+																"y": "=512 * j / 12"
+															}
+														},
+														{
+															"set": {
+																"c.fillStyle": "=\"rgb(\" + shade + \",\" + shade + \",\" + (shade - 3) + \")\""
+															}
+														},
+														[
+															"c.fillRect",
+															"=x + 1",
+															"=y + 1",
+															62,
+															"=512 / 12 - 2"
+														],
+														{
+															"set": {
+																"c.fillStyle": "#fff8e134"
+															}
+														},
+														["c.fillRect", "=x + 1", "=y + 1", 61, 2],
+														{
+															"set": {
+																"c.fillStyle": "#67483520"
+															}
+														},
+														["c.fillRect", "=x + 1", "=y + 40", 62, 2]
+													]
+												}
+											]
+										},
+										{
+											"for": "i",
+											"from": 0,
+											"below": 8400,
+											"do": [
+												{
+													"set": {
+														"c.fillStyle": "=i % 2 ? \"#846c4821\" : \"#fbf8ea93\""
+													}
+												},
+												[
+													"c.fillRect",
+													"=i * 13.37 % 1024",
+													"=i * i * 31.81 % 512",
+													2,
+													2
+												]
+											]
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"map.wrapS": "=T.RepeatWrapping",
+						"map.repeat.x": 2
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"new T.MeshStandardMaterial",
+							{
+								"color": "=colour",
+								"map": "=map",
+								"roughness": 0.95
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "The tower origin is the gallery floor. A continuous taper carries both the"
+		},
+		{
+			"note": "lower ends of the braces and the shadow line below the gallery."
+		},
+		{
+			"def": "tower",
+			"takes": ["k", "g", "old"],
+			"do": [
+				{
+					"let": {
+						"{ post, box, shape, rod, node }": "=k",
+						"height": "=old ? 12.62 : 15.6",
+						"foot": "=old ? 3.18 : 2.89",
+						"neck": "=old ? 2.13 : 1.91",
+						"radius": "=(y) => neck - y * (foot - neck) / height",
+						"chalk": "=masonry(k, white)",
+						"stripe": "=masonry(k, old ? red : 0x405e73)",
+						"tiers": "=old ? 6 : 5",
+						"step": "=height / tiers"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=tiers",
+					"do": [
+						{
+							"let": {
+								"y": "=-height + i * step",
+								"ring": "=new T.CylinderGeometry(radius(y + step), radius(y), step, 64, 1, true)"
+							}
+						},
+						[
+							"shape",
+							"=g",
+							"=ring",
+							"=(old ? i === 2 || i === 4 : i === 1 || i === 3) ? stripe : chalk",
+							[0, "=y + step / 2", 0]
+						],
+						[
+							"post",
+							"=g",
+							"=old ? 0xa38570 : 0x817e72",
+							[0, "=y + 0.014", 0],
+							"=radius(y) + 0.035",
+							0.044
+						]
+					]
+				},
+				[
+					"post",
+					"=g",
+					"=slate",
+					[0, "=-height - 0.36", 0],
+					"=foot + 0.29",
+					1.58
+				],
+				[
+					"post",
+					"=g",
+					"=limestone",
+					[0, "=-height + 0.44", 0],
+					"=foot + 0.19",
+					0.2
+				],
+				[
+					"post",
+					"=g",
+					"=slate",
+					[0, "=-height + 0.6", 0],
+					"=foot + 0.08",
+					0.13
+				],
+				{
+					"note": "Stone lintels, recessed sash and a separate sill on the illuminated side."
+				},
+				{
+					"let": {
+						"pane": {
+							"$": [
+								"new T.MeshBasicMaterial",
+								{
+									"color": "=old ? 0xf2bb6c : 0x83a5ae"
+								}
+							]
+						}
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=tiers - 1",
+					"do": [
+						{
+							"let": {
+								"y": "=-height + step * (i + 1.5)"
+							}
+						},
+						{
+							"if": "y > -1.85",
+							"do": ["continue"]
+						},
+						{
+							"for": "a",
+							"of": [0, "=-Math.PI / 2", "=Math.PI / 2", "=Math.PI"],
+							"do": [
+								{
+									"let": {
+										"sash": "=node(g, radial(a, radius(y), y))"
+									}
+								},
+								{
+									"set": {
+										"sash.rotation.order": "YXZ",
+										"sash.rotation.y": "=a",
+										"sash.rotation.x": "=-Math.atan((foot - neck) / height)"
+									}
+								},
+								[
+									"box",
+									"=sash",
+									"=limestone",
+									[0, 0.03, 0.005],
+									[0.88, 1.24, 0.21]
+								],
+								["box", "=sash", "=iron", [0, 0, 0.108], [0.71, 1.075, 0.1]],
+								["box", "=sash", "=pane", [0, 0, 0.156], [0.545, 0.895, 0.022]],
+								["box", "=sash", "=slate", [0, 0, 0.176], [0.043, 0.94, 0.038]],
+								[
+									"box",
+									"=sash",
+									"=slate",
+									[0, 0.09, 0.176],
+									[0.59, 0.054, 0.041]
+								],
+								[
+									"box",
+									"=sash",
+									"=limestone",
+									[0, -0.59, 0.11],
+									[1.015, 0.135, 0.34]
+								],
+								[
+									"box",
+									"=sash",
+									"=limestone",
+									[0, 0.646, 0.07],
+									[0.985, 0.105, 0.256]
+								],
+								[
+									"box",
+									"=sash",
+									"=bronze",
+									[0, 0.61, 0.206],
+									[0.159, 0.186, 0.041]
+								],
+								["k.batch", "=sash"]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"wide": "=old ? 4.52 : 2.71"
+					}
+				},
+				{
+					"for": "[y, r, h, m]",
+					"of": [
+						[-1.96, "=radius(-1.96) + 0.11", 0.178, "=slate"],
+						[-1.82, "=radius(-1.82) + 0.16", 0.105, "=limestone"],
+						[-0.59, "=neck + 0.25", 0.47, "=slate"],
+						[-0.41, "=wide - 0.22", 0.2, "=slate"],
+						[-0.228, "=wide", 0.25, "=iron"],
+						[-0.119, "=wide + 0.02", 0.066, "=brass"],
+						[-0.06, "=wide - 0.038", 0.115, "=bronze"]
+					],
+					"do": [["post", "=g", "=m", [0, "=y", 0], "=r", "=h"]]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 16,
+					"do": [
+						{
+							"let": {
+								"a": "=(i + 0.5) * turn / 16",
+								"brace": "=node(g)"
+							}
+						},
+						{
+							"set": {
+								"brace.rotation.y": "=a"
+							}
+						},
+						{
+							"let": {
+								"outer": "=wide - 0.28"
+							}
+						},
+						[
+							"rod",
+							"=brace",
+							"=slate",
+							[0, -1.93, "=radius(-1.93)"],
+							[0, -0.4, "=outer"],
+							0.108
+						],
+						[
+							"box",
+							"=brace",
+							"=iron",
+							[0, -1.24, "=neck + 0.115"],
+							[0.187, 1.55, 0.24]
+						],
+						[
+							"box",
+							"=brace",
+							"=iron",
+							[0, -0.49, "=(outer + neck) / 2"],
+							[0.195, 0.21, "=outer - neck + 0.28"]
+						],
+						{
+							"if": "old",
+							"do": [
+								[
+									"rod",
+									"=brace",
+									"=iron",
+									[0, -0.52, "=neck + 0.93"],
+									[0, -1.21, "=neck + 1.19"],
+									0.047
+								]
+							]
+						},
+						{
+							"for": "s",
+							"of": [-1, 1],
+							"do": [
+								[
+									"post",
+									"=g",
+									"=bronze",
+									"=radial(a + s * 0.044, wide - 0.015, -0.24)",
+									0.039,
+									0.066
+								]
+							]
+						}
+					]
+				},
+				{
+					"if": "!old",
+					"do": [
+						["post", "=g", "=slate", [0, 0.29, 0], 1.615, 0.58],
+						["post", "=g", "=0x789ba5", [0, 1.54, 0], 1.48, 1.95],
+						{
+							"for": "i",
+							"from": 0,
+							"below": 16,
+							"do": [
+								{
+									"let": {
+										"a": "=i * turn / 16"
+									}
+								},
+								["post", "=g", "=iron", "=radial(a, 1.49, 1.52)", 0.055, 1.98],
+								["post", "=g", "=iron", "=radial(a, 2.53, 0.49)", 0.043, 1.03],
+								{
+									"for": "h",
+									"of": [0.52, 1],
+									"do": [
+										[
+											"rod",
+											"=g",
+											"=iron",
+											"=radial(a, 2.53, h)",
+											"=radial(a + turn / 16, 2.53, h)",
+											0.038
+										]
+									]
+								}
+							]
+						},
+						{
+							"for": "h",
+							"of": [0.55, 1.56, 2.48],
+							"do": [["post", "=g", "=bronze", [0, "=h", 0], 1.55, 0.067]]
+						},
+						["cap", "=k", "=g", 1.49, 2.56, "=slate"]
+					]
+				},
+				["k.batch", "=g"]
+			]
+		},
+		{
+			"def": "cap",
+			"takes": ["k", "g", "r", "h", "finish"],
+			"do": [
+				{
+					"let": {
+						"y": "=h + 0.07"
+					}
+				},
+				["k.post", "=g", "=iron", [0, "=h", 0], "=r * 1.24", 0.14],
+				["k.post", "=g", "=brass", [0, "=h - 0.065", 0], "=r * 1.245", 0.032],
+				{
+					"let": {
+						"crown": [
+							[1.27, 0],
+							[1.26, 0.065],
+							[1.05, 0.125],
+							[0.86, 0.31],
+							[0.65, 0.51],
+							[0.37, 0.664],
+							[0.19, 0.71]
+						],
+						"points": "=crown.map(([x, v]) => new T.Vector2(x * r, v * r))"
+					}
+				},
+				[
+					"k.shape",
+					"=g",
+					"=new T.LatheGeometry(points, 48)",
+					"=finish",
+					[0, "=y", 0]
+				],
+				{
+					"for": "j",
+					"from": 0,
+					"below": 12,
+					"do": [
+						{
+							"let": {
+								"a": "=j * turn / 12"
+							}
+						},
+						{
+							"for": "i",
+							"from": 1,
+							"below": "=crown.length",
+							"do": [
+								{
+									"let": {
+										"[x, v]": "=crown[i]",
+										"[px, py]": "=crown[i - 1]"
+									}
+								},
+								[
+									"k.rod",
+									"=g",
+									"=0x315550",
+									"=radial(a, r * px, y + r * py)",
+									"=radial(a, r * x, y + r * v)",
+									"=0.019 * r"
+								]
+							]
+						}
+					]
+				},
+				[
+					"k.post",
+					"=g",
+					"=iron",
+					[0, "=y + r * 0.758", 0],
+					"=r * 0.205",
+					"=r * 0.176"
+				],
+				["k.post", "=g", "=brass", [0, "=y + r * 0.84", 0], "=r * 0.24", 0.066],
+				[
+					"k.shape",
+					"=g",
+					"=new T.SphereGeometry(0.124, 14, 10)",
+					"=brass",
+					[0, "=y + r * 0.942", 0]
+				],
+				["k.post", "=g", "=iron", [0, "=y + r * 1.25", 0], 0.024, "=r * 0.66"],
+				[
+					"k.shape",
+					"=g",
+					"=new T.SphereGeometry(0.067, 12, 8)",
+					"=brass",
+					[0, "=y + r * 1.59", 0]
+				]
+			]
+		},
+		{
+			"note": "A rotating bull's-eye with stepped annular prisms and a brass carrier."
+		},
+		{
+			"note": "The front of the optic, the projected light and its footprint all face -X."
+		},
+		{
+			"def": "lantern",
+			"takes": ["k", "lamp", "lens"],
+			"do": [
+				{
+					"let": {
+						"{ post, shape, box, node, rod }": "=k",
+						"metal": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0xb28a50",
+									"roughness": 0.36,
+									"metalness": 0.31
+								}
+							]
+						},
+						"glass": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x93c8cb",
+									"roughness": 0.17,
+									"opacity": 0.145,
+									"transparent": true,
+									"depthWrite": false,
+									"side": "=T.DoubleSide"
+								}
+							]
+						}
+					}
+				},
+				["post", "=lamp", "=iron", [0, 0.362, 0], 1.134, 0.724],
+				{
+					"for": "[h, r, mat]",
+					"of": [
+						[0.044, 1.2, "=iron"],
+						[0.11, 1.18, "=metal"],
+						[0.176, 1.163, "=bronze"],
+						[0.572, 1.162, "=bronze"],
+						[0.645, 1.18, "=metal"],
+						[0.737, 1.195, "=iron"],
+						[0.797, 1.108, "=metal"],
+						[2.37, 1.097, "=metal"],
+						[2.425, 1.133, "=iron"]
+					],
+					"do": [["post", "=lamp", "=mat", [0, "=h", 0], "=r", 0.062]]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 12,
+					"do": [
+						{
+							"let": {
+								"a": "=turn * i / 12",
+								"panel": "=node(lamp)"
+							}
+						},
+						{
+							"set": {
+								"panel.rotation.y": "=a"
+							}
+						},
+						["post", "=panel", "=iron", [0, 1.55, 1.032], 0.031, 1.62],
+						{
+							"for": "h",
+							"of": [0.85, 2.325],
+							"do": [
+								["post", "=panel", "=metal", [0, "=h", 1.032], 0.052, 0.11]
+							]
+						},
+						[
+							"box",
+							"=panel",
+							"=0x496365",
+							[0, 0.37, 1.119],
+							[0.414, 0.318, 0.047]
+						],
+						[
+							"box",
+							"=panel",
+							"=0x1e343b",
+							[0, 0.37, 1.147],
+							[0.367, 0.268, 0.023]
+						],
+						{
+							"for": "j",
+							"from": 0,
+							"below": 4,
+							"do": [
+								{
+									"set": {
+										"box(panel, bronze, [0, 0.287 + 0.056 * j, 1.166], [0.275, 0.022, 0.025]).rotation.x": 0.28
+									}
+								}
+							]
+						},
+						{
+							"for": "d",
+							"of": [-1, 1],
+							"do": [
+								{
+									"for": "h",
+									"of": [0.27, 0.48],
+									"do": [
+										[
+											"rod",
+											"=panel",
+											"=metal",
+											["=0.161 * d", "=h", 1.155],
+											["=0.161 * d", "=h", 1.185],
+											0.014
+										]
+									]
+								}
+							]
+						},
+						["k.batch", "=panel"]
+					]
+				},
+				[
+					"shape",
+					"=lamp",
+					"=new T.CylinderGeometry(1.028, 1.028, 1.53, 12, 1, true)",
+					"=glass",
+					[0, 1.575, 0]
+				],
+				["cap", "=k", "=lamp", 1.037, 2.508, "=copper"],
+				["post", "=lens", "=iron", [0, 0.917, 0], 0.385, 0.204],
+				["post", "=lens", "=metal", [0, 1.018, 0], 0.423, 0.071],
+				["post", "=lens", "=metal", [0, 2.175, 0], 0.312, 0.133],
+				["post", "=lens", "=iron", [0, 2.312, 0], 0.18, 0.19],
+				{
+					"let": {
+						"light": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x60848b",
+									"emissive": "=0xffd17f",
+									"metalness": 0.25,
+									"roughness": 0.19
+								}
+							]
+						},
+						"core": "=new T.MeshBasicMaterial()"
+					}
+				},
+				[
+					"shape",
+					"=lens",
+					"=new T.SphereGeometry(1, 28, 16)",
+					"=core",
+					[0, 1.565, 0],
+					[0.29, 0.506, 0.29]
+				],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 9,
+					"do": [
+						{
+							"let": {
+								"y": "=1.11 + i * 0.115",
+								"radius": "=0.402 + 0.071 * Math.sin(i * Math.PI / 8)"
+							}
+						},
+						[
+							"shape",
+							"=lens",
+							"=new T.CylinderGeometry(radius - 0.063, radius, 0.103, 36, 1, true)",
+							"=light",
+							[0, "=y", 0]
+						],
+						[
+							"post",
+							"=lens",
+							"=metal",
+							[0, "=y - 0.049", 0],
+							"=radius + 0.003",
+							0.013
+						]
+					]
+				},
+				{
+					"for": "d",
+					"of": [-1, 1],
+					"do": [
+						[
+							"rod",
+							"=lens",
+							"=bronze",
+							[0.08, 1.015, "=d * 0.371"],
+							[-0.52, 1.094, "=d * 0.376"],
+							0.033
+						],
+						[
+							"rod",
+							"=lens",
+							"=bronze",
+							[0.08, 2.114, "=d * 0.31"],
+							[-0.52, 2.055, "=d * 0.374"],
+							0.033
+						],
+						["post", "=lens", "=metal", [0, 1.58, "=d * 0.451"], 0.024, 1.09]
+					]
+				},
+				{
+					"let": {
+						"optic": "=node(lens, [-0.53, 1.583, 0])"
+					}
+				},
+				{
+					"set": {
+						"optic.rotation.z": "=Math.PI / 2"
+					}
+				},
+				["post", "=optic", "=bronze", [0, 0, 0], 0.65, 0.145],
+				["post", "=optic", "=metal", [0, 0.075, 0], 0.626, 0.034],
+				[
+					"shape",
+					"=optic",
+					"=new T.SphereGeometry(1, 44, 16)",
+					"=core",
+					[0, 0.09, 0],
+					[0.19, 0.089, 0.19]
+				],
+				{
+					"let": {
+						"profile": []
+					}
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": 6,
+					"do": [
+						{
+							"let": {
+								"inner": "=0.18 + j * 0.069"
+							}
+						},
+						[
+							"profile.push",
+							"=new T.Vector2(inner, 0.11)",
+							"=new T.Vector2(inner + 0.024, 0.16 - j * 0.006)"
+						]
+					]
+				},
+				["profile.push", "=new T.Vector2(0.594, 0.11)"],
+				[
+					"shape",
+					"=optic",
+					"=new T.LatheGeometry(profile.reverse(), 56)",
+					"=light",
+					[0, 0, 0]
+				],
+				{
+					"let": {
+						"ring": "=new T.TorusGeometry(1, 0.018, 6, 56)"
+					}
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"to": 6,
+					"do": [
+						{
+							"let": {
+								"r": "=0.18 + j * 0.069"
+							}
+						},
+						{
+							"set": {
+								"shape(optic, ring, bronze, [0, 0.115, 0], [r, r, 1]).rotation.x": "=Math.PI / 2"
+							}
+						}
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 16,
+					"do": [
+						[
+							"post",
+							"=optic",
+							"=iron",
+							"=radial(i * turn / 16, 0.607, 0.098)",
+							0.012,
+							0.02
+						]
+					]
+				},
+				["k.batch", "=lamp"],
+				["k.batch", "=lens"],
+				["k.batch", "=optic"],
+				{
+					"give": {
+						"$fn": ["power"],
+						"do": [
+							[
+								"core.color.setHex(0xb6c7b9).lerp",
+								"=new T.Color(0xfff7cc)",
+								"=power"
+							],
+							{
+								"set": {
+									"light.emissiveIntensity": "=power * 0.92"
+								}
+							}
+						]
+					}
+				}
+			]
+		}
+	]
+}

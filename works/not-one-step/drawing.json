@@ -1,0 +1,586 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/strata/kit": ["sans"],
+		"./timing": ["clamp", "mix"]
+	},
+	"gives": ["wanted", "MARK", "heights", "answer"],
+	"do": [
+		{
+			"note": "手帳の絵。鉛筆の線を順に引く。どこまで引けたかと、その時の芯の先が決まる。1360×920。"
+		},
+		{
+			"note": "Stroke\nfill: 線のあとに塗る、囲みの中の色。\ntext: 線のかわりに、左から出す字。\nhead: 線のあとに付ける、矢の頭。"
+		},
+		{
+			"let": {
+				"INK": "#4a4642",
+				"long": "=(line) => line.slice(1).reduce((n, [x, y], i) => n + Math.hypot(x - line[i][0], y - line[i][1]), 0)"
+			}
+		},
+		{
+			"note": "線の、`gone` まで進んだ所。"
+		},
+		{
+			"def": "along",
+			"takes": ["line", "gone"],
+			"do": [
+				{
+					"let": {
+						"left": "=gone"
+					}
+				},
+				{
+					"for": "i",
+					"from": 1,
+					"below": "=line.length",
+					"do": [
+						{
+							"let": {
+								"[a, b]": ["=line[i - 1]", "=line[i]"],
+								"d": "=Math.hypot(b[0] - a[0], b[1] - a[1])"
+							}
+						},
+						{
+							"if": "left <= d",
+							"do": [
+								{
+									"let": {
+										"k": "=d ? left / d : 1"
+									}
+								},
+								{
+									"give": {
+										"at": ["=mix(a[0], b[0], k)", "=mix(a[1], b[1], k)"],
+										"next": "=i"
+									}
+								}
+							]
+						},
+						{
+							"set": {
+								"left -": "=d"
+							}
+						}
+					]
+				},
+				{
+					"give": {
+						"at": "=line.at(-1)",
+						"next": "=line.length"
+					}
+				}
+			]
+		},
+		{
+			"def": "drawing",
+			"takes": ["name", "strokes"],
+			"do": [
+				{
+					"let": {
+						"parts": {
+							"$": [
+								"strokes.map",
+								{
+									"$fn": ["it"],
+									"do": [
+										{
+											"note": "字は、書く手がゆれるぶん、長めに数える。"
+										},
+										{
+											"let": {
+												"own": "=it.text ? it.text.length * (it.size ?? 60) * 1.8 : long(it.line)"
+											}
+										},
+										{
+											"give": {
+												"it": "=it",
+												"own": "=Math.max(130, own) + 110"
+											}
+										}
+									]
+								}
+							]
+						},
+						"total": "=parts.reduce((n, { own }) => n + own, 0)",
+						"until": {
+							"$fn": ["u"],
+							"do": [
+								{
+									"let": {
+										"left": "=clamp(u) * total"
+									}
+								},
+								{
+									"give": {
+										"$": [
+											"parts.map",
+											{
+												"$fn": ["{ it, own }"],
+												"do": [
+													{
+														"let": {
+															"k": "=clamp(left / (own - 110))",
+															"lift": "=left > own - 110 && left < own ? (left - own + 110) / 110 : 0",
+															"here": "=left > 0 && left <= own"
+														}
+													},
+													{
+														"set": {
+															"left -": "=own"
+														}
+													},
+													{
+														"give": {
+															"it": "=it",
+															"k": "=k",
+															"lift": "=lift",
+															"here": "=here"
+														}
+													}
+												]
+											}
+										]
+									}
+								}
+							]
+						},
+						"textTip": {
+							"$fn": ["it", "k"],
+							"do": [
+								{
+									"let": {
+										"size": "=it.size ?? 60",
+										"n": "=k * it.text.length",
+										"[x, y]": "=it.line[0]"
+									}
+								},
+								{
+									"give": [
+										"=x + n * size + 0.1 * size * Math.sin(n * 25)",
+										"=y + 0.32 * size * Math.sin(n * 17)"
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"name": "=name",
+						"draw": {
+							"$fn": ["c", "u"],
+							"do": [
+								{
+									"for": "{ it, k }",
+									"of": "=until(u)",
+									"do": [
+										{
+											"if": "k <= 0",
+											"do": ["continue"]
+										},
+										["c.save"],
+										{
+											"set": {
+												"c.lineJoin": "round",
+												"c.lineCap": "round"
+											}
+										},
+										{
+											"if": "it.text",
+											"do": [
+												{
+													"let": {
+														"size": "=it.size ?? 60",
+														"[x, y]": "=it.line[0]"
+													}
+												},
+												["c.beginPath"],
+												[
+													"c.rect",
+													"=x - 6",
+													"=y - size",
+													"=k * it.text.length * size + 8",
+													"=size * 2"
+												],
+												["c.clip"],
+												{
+													"set": {
+														"c.font": "=`600 ${size}px \"Klee One\",\"Klee\",${sans}`",
+														"c.textBaseline": "middle",
+														"c.fillStyle": "=it.tone ?? INK"
+													}
+												},
+												["c.fillText", "=it.text", "=x", "=y"],
+												["c.restore"],
+												"continue"
+											]
+										},
+										{
+											"let": {
+												"{ at, next }": "=along(it.line, k * long(it.line))"
+											}
+										},
+										{
+											"if": "it.fill && k >= 1",
+											"do": [
+												{
+													"set": {
+														"c.fillStyle": "=it.fill"
+													}
+												},
+												["c.beginPath"],
+												{
+													"for": "p",
+													"of": "=it.line",
+													"do": [["c.lineTo", "=...p"]]
+												},
+												["c.fill"]
+											]
+										},
+										{
+											"set": {
+												"c.strokeStyle": "=it.tone ?? INK",
+												"c.lineWidth": "=it.wide ?? 7"
+											}
+										},
+										{
+											"if": "it.dash",
+											"do": [["c.setLineDash", ["=...it.dash"]]]
+										},
+										["c.beginPath"],
+										{
+											"for": "p",
+											"of": "=it.line.slice(0, next)",
+											"do": [["c.lineTo", "=...p"]]
+										},
+										["c.lineTo", "=...at"],
+										["c.stroke"],
+										{
+											"if": "it.head && k >= 1",
+											"do": [
+												{
+													"let": {
+														"[a, b]": ["=it.line.at(-2)", "=it.line.at(-1)"],
+														"way": "=Math.atan2(b[1] - a[1], b[0] - a[0])"
+													}
+												},
+												["c.setLineDash", []],
+												["c.beginPath"],
+												{
+													"for": "s",
+													"of": [-1, 1],
+													"do": [
+														["c.moveTo", "=...b"],
+														[
+															"c.lineTo",
+															"=b[0] - it.head * Math.cos(way + s * 0.55)",
+															"=b[1] - it.head * Math.sin(way + s * 0.55)"
+														]
+													]
+												},
+												["c.stroke"]
+											]
+										},
+										["c.restore"]
+									]
+								}
+							],
+							"method": true
+						},
+						"tip": {
+							"$fn": ["u"],
+							"do": [
+								{
+									"note": "芯の先と、紙から上がった高さ。"
+								},
+								{
+									"let": {
+										"all": "=until(u)",
+										"i": "=Math.max(0, all.findIndex(({ here }) => here))",
+										"{ it, k, lift }": "=all[u >= 1 ? all.length - 1 : i]",
+										"end": "=it.text ? textTip(it, k) : along(it.line, k * long(it.line)).at"
+									}
+								},
+								{
+									"if": "!lift || u >= 1",
+									"do": [
+										{
+											"give": ["=...end", "=u >= 1 ? 0.012 : 0"]
+										}
+									]
+								},
+								{
+									"let": {
+										"after": "=all[i + 1]",
+										"to": "=after ? after.it.line[0] : end"
+									}
+								},
+								{
+									"give": [
+										"=mix(end[0], to[0], lift)",
+										"=mix(end[1], to[1], lift)",
+										"=0.008 * Math.sin(Math.PI * lift)"
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"round": {
+					"$fn": ["x", "y", "a", "b", "from = -2.2", "turns = 1"],
+					"give": {
+						"$": [
+							"Array.from",
+							{
+								"length": 41
+							},
+							{
+								"$fn": ["_", "i"],
+								"do": [
+									{
+										"let": {
+											"t": "=from + i / 40 * 6.2832 * turns"
+										}
+									},
+									{
+										"give": ["=x + a * Math.cos(t)", "=y + b * Math.sin(t)"]
+									}
+								]
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "うずまきの貝。"
+		},
+		{
+			"let": {
+				"spiral": {
+					"$fn": ["x", "y", "r"],
+					"give": {
+						"$": [
+							"Array.from",
+							{
+								"length": 100
+							},
+							{
+								"$fn": ["_", "i"],
+								"do": [
+									{
+										"let": {
+											"t": "=0.5 + i / 99 * 15.6",
+											"d": "=r * Math.exp(-0.17 * t)"
+										}
+									},
+									{
+										"give": [
+											"=x + d * Math.cos(t)",
+											"=y + 0.86 * d * Math.sin(t)"
+										]
+									}
+								]
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "本を読んで、さがす物を二つ描いた絵。"
+		},
+		{
+			"let": {
+				"wanted": {
+					"$": [
+						"drawing",
+						"wanted",
+						[
+							{
+								"line": "=spiral(390, 430, 285)",
+								"wide": 10,
+								"fill": "rgba(176,150,104,.18)"
+							},
+							{
+								"line": [
+									[641, 545],
+									[700, 640],
+									[620, 720],
+									[470, 716],
+									[330, 650]
+								],
+								"wide": 10
+							},
+							{
+								"line": "=round(990, 470, 190, 238)",
+								"wide": 10,
+								"fill": "rgba(140,140,132,.2)"
+							},
+							{
+								"line": {
+									"$": [
+										"Array.from",
+										{
+											"length": 12
+										},
+										"=(_, i) => [1056 + 66 * Math.sin(i * 0.17), 620 - 26 * i * 0.55]"
+									]
+								},
+								"wide": 6
+							}
+						]
+					]
+				},
+				"SEA": 640
+			}
+		},
+		{
+			"note": "左の山。貝の印は、海の線の、ずっと上。"
+		},
+		{
+			"let": {
+				"mountain": [
+					[60, 300],
+					[150, 170],
+					[235, 118],
+					[330, 178],
+					[388, 300],
+					[420, 470],
+					[492, 560],
+					[640, 596],
+					[900, 606],
+					[1010, 628],
+					[1100, 706],
+					[1300, 760]
+				],
+				"MARK": [372, 262],
+				"sea": {
+					"line": [
+						[1300, "=SEA"],
+						[1030, "=SEA"]
+					],
+					"tone": "#4f86a3",
+					"wide": 12
+				},
+				"line": {
+					"line": [
+						[1010, "=SEA"],
+						[330, "=SEA"]
+					],
+					"tone": "#4f86a3",
+					"wide": 8,
+					"dash": [30, 20]
+				},
+				"mark": {
+					"line": "=round(MARK[0], MARK[1], 30, 30)",
+					"tone": "#a2533c",
+					"wide": 11,
+					"fill": "#fbf8ee"
+				}
+			}
+		},
+		{
+			"note": "海の高さと、貝の高さ。"
+		},
+		{
+			"let": {
+				"heights": {
+					"$": [
+						"drawing",
+						"heights",
+						[
+							{
+								"line": "=mountain",
+								"wide": 9
+							},
+							"=sea",
+							{
+								"line": [[1130, 560]],
+								"text": "海",
+								"size": 92,
+								"tone": "#4f86a3"
+							},
+							"=line",
+							"=mark",
+							{
+								"line": [[430, 236]],
+								"text": "貝",
+								"size": 92,
+								"tone": "#a2533c"
+							}
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "沈括の続き。黄土色の矢印は右へ、白い矢印は上へ。"
+		},
+		{
+			"let": {
+				"answer": {
+					"$": [
+						"drawing",
+						"answer",
+						[
+							{
+								"line": "=mountain",
+								"wide": 9
+							},
+							"=sea",
+							{
+								"line": [
+									[540, 520],
+									[960, 545]
+								],
+								"tone": "#b98a3e",
+								"wide": 26,
+								"head": 72
+							},
+							{
+								"line": [[600, 440]],
+								"text": "川の泥",
+								"size": 84,
+								"tone": "#96692a"
+							},
+							{
+								"line": [
+									[70, 390],
+									[180, 268],
+									[270, 236],
+									[352, 300],
+									[404, 440]
+								],
+								"tone": "#7d8486",
+								"wide": 20
+							},
+							"=mark",
+							{
+								"line": [
+									[250, 560],
+									[250, 330]
+								],
+								"tone": "#6d7f8c",
+								"wide": 26,
+								"head": 72
+							},
+							{
+								"line": [[96, 700]],
+								"text": "横から押された大地",
+								"size": 66,
+								"tone": "#56656f"
+							}
+						]
+					]
+				}
+			}
+		}
+	]
+}

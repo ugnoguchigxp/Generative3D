@@ -1,0 +1,75 @@
+{
+	"format": "film",
+	"gives": ["apart", "strip"],
+	"do": [
+		{
+			"note": "画を左右に分ける時と、画の中に別の画を重ねる時の、もう一枚の紙。"
+		},
+		{
+			"let": {
+				"sheet": "=undefined"
+			}
+		},
+		{
+			"note": "別の紙に、一枚を撮る。すぐに使いおわること。"
+		},
+		{
+			"def": "apart",
+			"takes": ["run"],
+			"do": [
+				{
+					"if": "!sheet",
+					"do": [
+						{
+							"let": {
+								"canvas": "=document.createElement(\"canvas\")"
+							}
+						},
+						{
+							"set": {
+								"canvas.width": 1920,
+								"canvas.height": 1080,
+								"sheet": "=canvas.getContext(\"2d\")"
+							}
+						}
+					]
+				},
+				["sheet.setTransform", 1, 0, 0, 1, 0, 0],
+				{
+					"set": {
+						"sheet.globalAlpha": 1,
+						"sheet.globalCompositeOperation": "source-over"
+					}
+				},
+				["run", "=sheet"],
+				{
+					"give": "=sheet.canvas"
+				}
+			]
+		},
+		{
+			"note": "`from` から `to` までの幅だけに、画のまん中を出す。"
+		},
+		{
+			"def": "strip",
+			"takes": ["{ c }", "from", "to", "run"],
+			"do": [
+				{
+					"if": "to - from < 1",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				["c.save"],
+				["c.beginPath"],
+				["c.rect", "=from", 0, "=to - from", 1080],
+				["c.clip"],
+				["c.translate", "=(from + to) / 2 - 960", 0],
+				["run"],
+				["c.restore"]
+			]
+		}
+	]
+}

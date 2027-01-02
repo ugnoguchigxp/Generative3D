@@ -1,0 +1,1020 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/workbench/kit": [
+			"add",
+			"box",
+			"lamp",
+			"over",
+			"pin",
+			"route",
+			"tag"
+		]
+	},
+	"gives": ["circuit", "steps", "shelf", "rings", "bits", "counted"],
+	"do": [
+		{
+			"note": "しくみを見せる模型。どれも正面が +Z で、渡した値だけで形が決まる。"
+		},
+		{
+			"let": {
+				"wire": "=(path, r, stuff) => new T.Mesh(new T.TubeGeometry(path, 160, r, 10), stuff)"
+			}
+		},
+		{
+			"note": "電池から出て電池へもどる一本の線に、スイッチが二つと、明かりが一つ。"
+		},
+		{
+			"def": "circuit",
+			"takes": ["stuff"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()"
+					}
+				},
+				[
+					"add",
+					"=root",
+					"=box(6.2, 2.9, 0.12, 0.05)",
+					"=stuff.walnut",
+					[0, 0, -0.08]
+				],
+				{
+					"let": {
+						"live": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x9b6f45",
+									"emissive": "=0xffb45a",
+									"emissiveIntensity": 0,
+									"roughness": 0.4,
+									"metalness": 0.5
+								}
+							]
+						},
+						"[top, low, z]": [0.62, -0.98, 0.07],
+						"[a, b]": [-1.35, 0.75],
+						"gap": 0.42,
+						"parts": [
+							[
+								[-2.35, -0.62],
+								[-2.35, "=top"],
+								["=a - gap", "=top"]
+							],
+							[
+								["=a + gap", "=top"],
+								["=b - gap", "=top"]
+							],
+							[
+								["=b + gap", "=top"],
+								[2.35, "=top"],
+								[2.35, 0.1]
+							],
+							[
+								[2.35, -0.38],
+								[2.35, "=low"],
+								[-2.35, "=low"],
+								[-2.35, -0.86]
+							]
+						]
+					}
+				},
+				{
+					"for": "part",
+					"of": "=parts",
+					"do": [
+						{
+							"let": {
+								"line": "=wire(route(part, z), 0.035, live)"
+							}
+						},
+						{
+							"set": {
+								"line.castShadow": true
+							}
+						},
+						["root.add", "=line"]
+					]
+				},
+				{
+					"let": {
+						"cell": "=add(root, box(0.42, 0.5, 0.3, 0.05), stuff.oldBrass, [-2.35, -0.55, 0.12])"
+					}
+				},
+				[
+					"add",
+					"=cell",
+					"=pin(0.09, 0.08).rotateX(Math.PI / 2)",
+					"=stuff.steel",
+					[0, 0.28, 0]
+				],
+				{
+					"let": {
+						"levers": {
+							"$": [
+								"[a, b].map",
+								{
+									"$fn": ["x"],
+									"do": [
+										{
+											"for": "side",
+											"of": [-1, 1],
+											"do": [
+												[
+													"add",
+													"=root",
+													"=pin(0.1, 0.16)",
+													"=stuff.brass",
+													["=x + side * gap", "=top", 0.08]
+												]
+											]
+										},
+										{
+											"let": {
+												"lever": "=new T.Group()"
+											}
+										},
+										["lever.position.set", "=x - gap", "=top", 0.17],
+										["root.add", "=lever"],
+										[
+											"add",
+											"=lever",
+											"=box(2 * gap + 0.1, 0.075, 0.05, 0.015)",
+											"=stuff.steel",
+											["=gap", 0, 0]
+										],
+										[
+											"add",
+											"=lever",
+											"=pin(0.085, 0.14)",
+											"=stuff.red",
+											["=2 * gap + 0.02", 0, 0.05]
+										],
+										{
+											"give": "=lever"
+										}
+									]
+								}
+							]
+						},
+						"bulb": "=lamp(0.24)"
+					}
+				},
+				["bulb.mesh.position.set", 2.35, -0.12, 0.24],
+				["root.add", "=bulb.mesh"],
+				[
+					"add",
+					"=root",
+					"=pin(0.17, 0.12)",
+					"=stuff.brass",
+					[2.35, -0.12, 0.04]
+				],
+				{
+					"for": "[text, x, y, w]",
+					"of": [
+						["いま、9", "=a", 0.04, 1.2],
+						["1を足す", "=b", 0.04, 1.2],
+						["となりへ送る", 1.42, -0.52, 1.42]
+					],
+					"do": [
+						{
+							"let": {
+								"card": "=tag(text, w, 0.4)"
+							}
+						},
+						["card.position.set", "=x", "=y", 0.03],
+						["root.add", "=card"]
+					]
+				},
+				{
+					"let": {
+						"loop": {
+							"$": [
+								"route",
+								[
+									[-2.35, -0.3],
+									[-2.35, "=top"],
+									[2.35, "=top"],
+									[2.35, "=low"],
+									[-2.35, "=low"],
+									[-2.35, -0.8]
+								],
+								"=z + 0.03"
+							]
+						},
+						"sparks": {
+							"$": [
+								"Array.from",
+								{
+									"length": 9
+								},
+								{
+									"$fn": [],
+									"do": [
+										{
+											"let": {
+												"spark": "=lamp(0.055)"
+											}
+										},
+										["spark.set", 1],
+										["root.add", "=spark.mesh"],
+										{
+											"give": "=spark.mesh"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"pose": {
+							"$fn": ["nine", "one", "t"],
+							"do": [
+								{
+									"note": "`nine` と `one` は、スイッチの入り具合。両方が入ったときだけ、電気が流れる。"
+								},
+								{
+									"for": "[i, on]",
+									"of": "=[nine, one].entries()",
+									"do": [
+										{
+											"set": {
+												"levers[i].rotation.z": "=0.62 * (1 - on)"
+											}
+										}
+									]
+								},
+								{
+									"let": {
+										"flows": "=nine > 0.99 && one > 0.99"
+									}
+								},
+								{
+									"set": {
+										"live.emissiveIntensity": "=flows ? 0.75 : 0"
+									}
+								},
+								["bulb.set", "=flows ? 1 : 0"],
+								{
+									"for": "[i, spark]",
+									"of": "=sparks.entries()",
+									"do": [
+										{
+											"set": {
+												"spark.visible": "=flows"
+											}
+										},
+										{
+											"if": "flows",
+											"do": [
+												[
+													"spark.position.copy",
+													"=loop.getPointAt((i / sparks.length + t * 0.24) % 1)"
+												]
+											]
+										}
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "手順の模型。光が二枚の札を回り、「着いた」の道がつながっていれば「おしまい」へ出る。"
+		},
+		{
+			"def": "steps",
+			"takes": ["stuff"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()"
+					}
+				},
+				[
+					"add",
+					"=root",
+					"=box(6.6, 3.1, 0.12, 0.05)",
+					"=stuff.walnut",
+					[0, 0, -0.1]
+				],
+				{
+					"let": {
+						"cards": {
+							"$": [
+								"[[\"次の場所を計算\", -1.75, 0.72, 2.1], [\"地面に着いた？\", 1.55, 0.72, 2.1], [\"おしまい\", 1.55, -0.98, 1.5]].map",
+								{
+									"$fn": ["[text, x, y, w]"],
+									"do": [
+										{
+											"let": {
+												"card": "=tag(text, w, 0.62)"
+											}
+										},
+										["card.position.set", "=x", "=y", 0.03],
+										["root.add", "=card"],
+										{
+											"let": {
+												"light": "=lamp(0.085)"
+											}
+										},
+										[
+											"light.mesh.position.set",
+											"=x - w / 2 + 0.02",
+											"=y + 0.31",
+											0.09
+										],
+										["root.add", "=light.mesh"],
+										{
+											"give": "=light"
+										}
+									]
+								}
+							]
+						},
+						"groove": {
+							"$fn": ["points"],
+							"do": [
+								{
+									"let": {
+										"path": "=route(points, 0, 0.2)",
+										"line": "=wire(path, 0.032, stuff.brass)"
+									}
+								},
+								{
+									"set": {
+										"line.receiveShadow": true
+									}
+								},
+								["root.add", "=line"],
+								{
+									"give": "=path"
+								}
+							]
+						},
+						"onward": "=groove([[-0.7, 0.72], [0.5, 0.72]])",
+						"again": "=groove([[0.9, 0.41], [0.9, -0.3], [-1.75, -0.3], [-1.75, 0.41]])",
+						"out": "=groove([[1.9, 0.41], [1.9, 0.02]])",
+						"rest": "=groove([[1.9, -0.32], [1.9, -0.67]])"
+					}
+				},
+				{
+					"for": "[text, x, y]",
+					"of": [
+						["まだ", -0.42, -0.56],
+						["着いた", 2.55, -0.14]
+					],
+					"do": [
+						{
+							"let": {
+								"card": "=tag(text, 0.86, 0.36)"
+							}
+						},
+						["card.position.set", "=x", "=y", 0.03],
+						["root.add", "=card"]
+					]
+				},
+				{
+					"let": {
+						"plug": "=new T.Group()"
+					}
+				},
+				["plug.position.set", 1.9, 0.02, 0],
+				[
+					"add",
+					"=plug",
+					"=box(0.08, 0.36, 0.07, 0.02)",
+					"=stuff.steel",
+					[0, -0.17, 0.02]
+				],
+				["add", "=plug", "=pin(0.06, 0.12)", "=stuff.red", [0, 0, 0.03]],
+				["root.add", "=plug"],
+				{
+					"let": {
+						"heads": [
+							[-0.02, 0.72, "=-Math.PI / 2"],
+							[-1.75, 0.1, 0],
+							[1.9, -0.6, "=Math.PI"]
+						]
+					}
+				},
+				{
+					"for": "[x, y, turn]",
+					"of": "=heads",
+					"do": [
+						{
+							"set": {
+								"add(root, new T.ConeGeometry(0.09, 0.19, 20), stuff.brass, [x, y, 0.02]).rotation.z": "=turn"
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"runner": "=lamp(0.1)"
+					}
+				},
+				["runner.set", 1],
+				["root.add", "=runner.mesh"],
+				{
+					"give": {
+						"root": "=root",
+						"pose": {
+							"$fn": ["lap", "linked", "leaves = 0"],
+							"do": [
+								{
+									"note": "`lap` は何周目か（端数が周の中の位置）。`linked` は「着いた」の道のつながり具合。\n`leaves` は、着いてから「おしまい」へ進んだ割合。"
+								},
+								{
+									"set": {
+										"plug.rotation.z": "=1.1 * (1 - linked)"
+									}
+								},
+								{
+									"let": {
+										"p": "=(lap % 1 + 1) % 1",
+										"[calculates, moves, asks]": [0.24, 0.42, 0.62],
+										"path": "=leaves > 0 ? undefined : p < calculates ? undefined : p < moves ? onward : p < asks ? undefined : again"
+									}
+								},
+								{
+									"note": "着いた回も、「地面に着いた？」の札を通る。"
+								},
+								{
+									"let": {
+										"judged": "=leaves >= 0.25 && leaves < 0.5"
+									}
+								},
+								{
+									"set": {
+										"runner.mesh.visible": "=! !path || leaves > 0 && leaves < 1 && !judged"
+									}
+								},
+								{
+									"if": "path",
+									"do": [
+										[
+											"runner.mesh.position.copy(path.getPointAt(path === onward ? (p - calculates) / (moves - calculates) : (p - asks) / (1 - asks))).setZ",
+											0.06
+										]
+									],
+									"else": [
+										{
+											"if": "leaves > 0",
+											"do": [
+												[
+													"runner.mesh.position.copy(leaves < 0.25 ? onward.getPointAt(leaves * 4) : leaves < 0.75 ? out.getPointAt(Math.max(0, leaves * 4 - 2)) : rest.getPointAt(leaves * 4 - 3)).setZ",
+													0.08
+												]
+											]
+										}
+									]
+								},
+								["cards[0].set", "=!leaves && p < calculates ? 1 : 0"],
+								[
+									"cards[1].set",
+									"=judged || !leaves && p >= moves && p < asks ? 1 : 0"
+								],
+								["cards[2].set", "=leaves >= 1 ? 1 : 0"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "見た目の同じ区切りが四つの棚。指示も数も、同じ札で入る。右はしは答え。"
+		},
+		{
+			"def": "shelf",
+			"takes": ["stuff"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"w": 1.18,
+						"middle": 1.5
+					}
+				},
+				[
+					"add",
+					"=root",
+					"=box(4 * w + 0.16, 0.1, 0.7, 0.02)",
+					"=stuff.oak",
+					[0, -0.66, 0]
+				],
+				[
+					"add",
+					"=root",
+					"=box(4 * w + 0.16, 0.1, 0.7, 0.02)",
+					"=stuff.oak",
+					[0, 0.66, 0]
+				],
+				[
+					"add",
+					"=root",
+					"=box(4 * w + 0.1, 1.3, 0.06, 0.01)",
+					"=stuff.walnut",
+					[0, 0, -0.31]
+				],
+				{
+					"for": "i",
+					"from": 0,
+					"to": 4,
+					"do": [
+						[
+							"add",
+							"=root",
+							"=box(0.08, 1.24, 0.68, 0.015)",
+							"=stuff.oak",
+							["=(i - 2) * w", 0, 0]
+						]
+					]
+				},
+				{
+					"let": {
+						"slots": {
+							"$": [
+								"Array.from",
+								{
+									"length": 4
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"slot": "=new T.Group()"
+											}
+										},
+										{
+											"set": {
+												"slot.position.x": "=(i - middle) * w"
+											}
+										},
+										["root.add", "=slot"],
+										{
+											"let": {
+												"light": "=lamp(0.06)"
+											}
+										},
+										["light.mesh.position.set", 0, 0.66, 0.36],
+										["slot.add", "=light.mesh"],
+										{
+											"let": {
+												"cards": "=new Map()"
+											}
+										},
+										{
+											"for": "n",
+											"of": [1, 2, 6, 7, 8],
+											"do": [
+												{
+													"let": {
+														"card": {
+															"$": [
+																"tag",
+																"=String(n)",
+																0.76,
+																0.92,
+																{
+																	"size": 0.72
+																}
+															]
+														}
+													}
+												},
+												["slot.add", "=card"],
+												["cards.set", "=n", "=card"]
+											]
+										},
+										{
+											"give": {
+												"light": "=light",
+												"cards": "=cards"
+											}
+										}
+									]
+								}
+							]
+						},
+						"asked": {
+							"$": [
+								"[\"何をする？\", \"どの数で？\", \"どの数で？\", \"答え\"].map",
+								{
+									"$fn": ["text", "i"],
+									"do": [
+										{
+											"let": {
+												"card": "=tag(text, 1.06, 0.3)"
+											}
+										},
+										["card.position.set", "=(i - middle) * w", -0.94, 0.36],
+										["root.add", "=card"],
+										{
+											"give": "=card"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "入っている札と、その入り具合。1で奥に収まり、0ではまだ手前にも無い。"
+				},
+				{
+					"give": {
+						"root": "=root",
+						"pose": {
+							"$fn": ["now"],
+							"do": [
+								{
+									"for": "[i, { light, cards }]",
+									"of": "=slots.entries()",
+									"do": [
+										{
+											"let": {
+												"{ cards: held = [], light: on = 0, told = false }": {
+													"$??": [
+														"=now[i]",
+														{
+															"cards": []
+														}
+													]
+												}
+											}
+										},
+										["light.set", "=on"],
+										{
+											"set": {
+												"asked[i].visible": "=told"
+											}
+										},
+										{
+											"for": "[n, card]",
+											"of": "=cards",
+											"do": [
+												{
+													"let": {
+														"how": "=held.find(([it]) => it === n)?.[1] ?? 0"
+													}
+												},
+												{
+													"set": {
+														"card.visible": "=how > 0.001"
+													}
+												},
+												[
+													"card.position.set",
+													0,
+													"=-0.12 + 0.5 * (1 - how)",
+													"=0.04 + 1.5 * (1 - how)"
+												],
+												{
+													"set": {
+														"card.rotation.x": "=-0.35 * (1 - how)"
+													}
+												}
+											]
+										}
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "0から9まで、十個の明かりの輪。けたの数だけ並び、右が一の位。"
+		},
+		{
+			"def": "rings",
+			"takes": ["stuff", "count = 4"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"apart": 1.72
+					}
+				},
+				[
+					"add",
+					"=root",
+					"=box(count * apart + 0.3, 2.1, 0.12, 0.05)",
+					"=stuff.ink",
+					[0, 0, -0.1]
+				],
+				{
+					"let": {
+						"all": {
+							"$": [
+								"Array.from",
+								{
+									"length": "=count"
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"x": "=((count - 1) / 2 - i) * apart"
+											}
+										},
+										{
+											"give": {
+												"$": [
+													"Array.from",
+													{
+														"length": 10
+													},
+													{
+														"$fn": ["_", "n"],
+														"do": [
+															{
+																"let": {
+																	"a": "=Math.PI / 2 - n * Math.PI / 5",
+																	"light": "=lamp(0.095, 0xff9d4d, 0x4b4038)"
+																}
+															},
+															[
+																"light.mesh.position.set",
+																"=x + 0.52 * Math.cos(a)",
+																"=0.52 * Math.sin(a)",
+																0.03
+															],
+															["root.add", "=light.mesh"],
+															[
+																"add",
+																"=root",
+																"=pin(0.115, 0.05, 28)",
+																"=stuff.oldBrass",
+																[
+																	"=x + 0.52 * Math.cos(a)",
+																	"=0.52 * Math.sin(a)",
+																	-0.03
+																]
+															],
+															{
+																"let": {
+																	"digit": {
+																		"$": [
+																			"tag",
+																			"=String(n)",
+																			0.17,
+																			0.2,
+																			{
+																				"ink": "#d8cbb0",
+																				"back": "#2b2a2e",
+																				"size": 0.86
+																			}
+																		]
+																	}
+																}
+															},
+															[
+																"digit.position.set",
+																"=x + 0.77 * Math.cos(a)",
+																"=0.77 * Math.sin(a)",
+																-0.045
+															],
+															["root.add", "=digit"],
+															{
+																"give": "=light"
+															}
+														]
+													}
+												]
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"pose": {
+							"$fn": ["digits"],
+							"do": [
+								{
+									"note": "各けたの数。端数のあいだは、前の明かりが消えて次の明かりがつく。"
+								},
+								{
+									"for": "[i, lights]",
+									"of": "=all.entries()",
+									"do": [
+										{
+											"for": "[n, light]",
+											"of": "=lights.entries()",
+											"do": [
+												{
+													"let": {
+														"away": "=Math.abs((digits[i] - n + 15) % 10 - 5)"
+													}
+												},
+												["light.set", "=Math.max(0, 1 - away * 1.6)"]
+											]
+										}
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "0と1だけの窓。右はしが一つ分で、左へ行くごとに倍になる。"
+		},
+		{
+			"def": "bits",
+			"takes": ["stuff", "count"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"apart": 0.84
+					}
+				},
+				[
+					"add",
+					"=root",
+					"=box(count * apart + 0.24, 1.42, 0.1, 0.04)",
+					"=stuff.walnut",
+					[0, 0, -0.36]
+				],
+				{
+					"let": {
+						"flaps": {
+							"$": [
+								"Array.from",
+								{
+									"length": "=count"
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"x": "=((count - 1) / 2 - i) * apart",
+												"flap": "=new T.Group()"
+											}
+										},
+										["flap.position.set", "=x", 0.1, 0],
+										["root.add", "=flap"],
+										{
+											"for": "[text, turn, back]",
+											"of": [
+												["0", 0, "#6f675d"],
+												["1", "=Math.PI", "#e6d2a0"]
+											],
+											"do": [
+												{
+													"let": {
+														"face": {
+															"$": [
+																"tag",
+																"=text",
+																0.62,
+																0.84,
+																{
+																	"size": 0.8,
+																	"back": "=back",
+																	"ink": "=text === \"0\" ? \"#d8cbb0\" : \"#2f2a28\""
+																}
+															]
+														},
+														"side": "=new T.Group()"
+													}
+												},
+												{
+													"set": {
+														"face.position.z": 0.05
+													}
+												},
+												["side.add", "=face"],
+												{
+													"set": {
+														"side.rotation.x": "=turn"
+													}
+												},
+												["flap.add", "=side"]
+											]
+										},
+										{
+											"for": "side",
+											"of": [-1, 1],
+											"do": [
+												[
+													"add",
+													"=root",
+													"=box(0.07, 1.06, 0.3, 0.015)",
+													"=stuff.brass",
+													["=x + side * 0.37", 0.1, -0.12]
+												]
+											]
+										},
+										{
+											"let": {
+												"worth": {
+													"$": [
+														"tag",
+														"=`${2 ** i}つ分`",
+														0.66,
+														0.24,
+														{
+															"size": 0.62
+														}
+													]
+												}
+											}
+										},
+										["worth.position.set", "=x", -0.62, 0.06],
+										["root.add", "=worth"],
+										{
+											"give": {
+												"flap": "=flap",
+												"worth": "=worth"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"pose": {
+							"$fn": ["now", "named = 0"],
+							"do": [
+								{
+									"note": "右はしから順の、0と1。端数のあいだは札が回っている。"
+								},
+								{
+									"for": "[i, { flap, worth }]",
+									"of": "=flaps.entries()",
+									"do": [
+										{
+											"set": {
+												"flap.rotation.x": "=Math.PI * (now[i] ?? 0)",
+												"worth.visible": "=i < named"
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "0と1の窓で1を足す。右はしから、1が続くかぎり0に倒れ、最初の0が1になる。"
+		},
+		{
+			"let": {
+				"counted": {
+					"$fn": ["value", "count", "t", "apart = 0.7"],
+					"do": [
+						{
+							"let": {
+								"now": {
+									"$": [
+										"Array.from",
+										{
+											"length": "=count"
+										},
+										"=(_, i) => value >> i & 1"
+									]
+								},
+								"stop": "=now.indexOf(0)"
+							}
+						},
+						{
+							"give": "=now.map((bit, i) => i > stop ? bit : bit + (1 - 2 * bit) * over(t, i * apart, 0.22))"
+						}
+					]
+				}
+			}
+		}
+	]
+}

@@ -1,0 +1,300 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/solar/disc": ["discOf"],
+		"./ink": ["disc", "faded", "NIGHT", "PALE", "ring", "shine"],
+		"./kit": ["painted"],
+		"./timing": ["clamp", "mix"]
+	},
+	"gives": ["prepareScope", "jupiter", "OUT", "OTHERS", "scope", "dark"],
+	"do": [
+		{
+			"note": "望遠鏡の円い視野。木星の半径を1として、当時の望遠鏡に見えるさかさまの向きで描く。"
+		},
+		{
+			"let": {
+				"views": "=new WeakMap()"
+			}
+		},
+		{
+			"note": "模型を軌道に置く前に、地球から望遠鏡で見たほぼ正面光の像を撮る。"
+		},
+		{
+			"def": "prepareScope",
+			"takes": ["c", "renderer", "planet", "io", "others"],
+			"do": [
+				{
+					"let": {
+						"disc": {
+							"$fn": ["model", "n = 64"],
+							"do": [
+								["model.sun.set", -0.12, 0.06, 1],
+								{
+									"give": "=discOf(renderer, model, n)"
+								}
+							]
+						}
+					}
+				},
+				[
+					"views.set",
+					"=c",
+					{
+						"planet": "=disc(planet, 720)",
+						"io": "=disc(io)",
+						"others": "=others.map((body) => disc(body))"
+					}
+				]
+			]
+		},
+		{
+			"def": "jupiter",
+			"takes": ["c", "[x, y]", "r"],
+			"do": [
+				["shine", "=c", ["=x", "=y"], "=r * 1.7", "#cbb591", 0.24],
+				["c.save"],
+				["c.translate", "=x", "=y"],
+				["c.rotate", -0.05],
+				[
+					"c.drawImage",
+					"=views.get(c).planet",
+					"=-r",
+					"=-r",
+					"=2 * r",
+					"=2 * r"
+				],
+				["c.restore"]
+			]
+		},
+		{
+			"note": "輪の中心。イオが影から出る所は、木星の中心から半径の1.94倍。"
+		},
+		{
+			"let": {
+				"OUT": 1.94,
+				"OTHERS": [5, 12.7, 15.3]
+			}
+		},
+		{
+			"note": "Seen\nnear: 0は三つの月まで入る広さ、1は木星のすぐ横。\nothers: ほかの三つの、それぞれの明るさ。\nio: 輪の中の光、0から1。小さいうちは灰色の点。\nleft: 影が左へのびる側から見る。"
+		},
+		{
+			"let": {
+				"sky": "=undefined"
+			}
+		},
+		{
+			"def": "scope",
+			"takes": ["c", "now"],
+			"do": [
+				{
+					"let": {
+						"{ at = [860, 455], r = 420, near, alpha = 1 }": "=now",
+						"side": "=now.left ? -1 : 1",
+						"u": "=r / 420",
+						"moons": "=views.get(c)",
+						"jup": "=Math.exp(mix(Math.log(22), Math.log(200), near)) * u",
+						"spin": [
+							"=at[0] + side * mix(0, -266, near) * u",
+							"=at[1] + mix(0, 30, near) * u"
+						],
+						"spot": ["=spin[0] + side * OUT * jup", "=spin[1] - 0.09 * jup"]
+					}
+				},
+				{
+					"if": "!sky",
+					"do": [
+						{
+							"set": {
+								"sky": {
+									"$then": [
+										{
+											"$": [
+												"painted",
+												1000,
+												1000,
+												{
+													"$fn": ["g"],
+													"do": [
+														{
+															"set": {
+																"g.fillStyle": "=NIGHT"
+															}
+														},
+														["g.fillRect", 0, 0, 1000, 1000],
+														{
+															"let": {
+																"seed": 5,
+																"next": "=() => (seed = seed * 16807 % 2147483647) / 2147483647"
+															}
+														},
+														{
+															"for": "i",
+															"from": 0,
+															"below": 46,
+															"do": [
+																[
+																	"disc",
+																	"=g",
+																	["=next() * 1000", "=next() * 1000"],
+																	"=0.8 + 1.1 * next()",
+																	"=`rgba(200,208,225,${0.12 + 0.3 * next()})`"
+																]
+															]
+														}
+													]
+												}
+											]
+										},
+										".image"
+									]
+								}
+							}
+						}
+					]
+				},
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							["c.save"],
+							["c.beginPath"],
+							["c.arc", "=...at", "=r", 0, "=2 * Math.PI"],
+							["c.clip"],
+							[
+								"c.drawImage",
+								"=sky",
+								"=at[0] - r",
+								"=at[1] - r",
+								"=2 * r",
+								"=2 * r"
+							],
+							[
+								"faded",
+								"=c",
+								"=now.jupiter ?? 1",
+								"=() => jupiter(c, spin, jup)"
+							],
+							{
+								"for": "[i, far]",
+								"of": "=OTHERS.entries()",
+								"do": [
+									[
+										"faded",
+										"=c",
+										"=now.others?.[i] ?? 1",
+										{
+											"$fn": [],
+											"do": [
+												{
+													"let": {
+														"p": [
+															"=spin[0] + side * far * jup",
+															"=spin[1] - far * jup * 0.035"
+														]
+													}
+												},
+												["shine", "=c", "=p", "=20 * u", "#d9dce6", 0.7],
+												[
+													"c.drawImage",
+													"=moons.others[i]",
+													"=p[0] - 5 * u",
+													"=p[1] - 5 * u",
+													"=10 * u",
+													"=10 * u"
+												]
+											]
+										}
+									]
+								]
+							},
+							{
+								"let": {
+									"io": "=clamp(now.io ?? 0)"
+								}
+							},
+							{
+								"if": "io > 0",
+								"do": [
+									[
+										"shine",
+										"=c",
+										"=spot",
+										"=mix(10, 58, io) * u",
+										"#efd9a4",
+										"=io * io * 0.9"
+									],
+									{
+										"let": {
+											"radius": "=mix(3.4, 9.5, io) * u"
+										}
+									},
+									[
+										"faded",
+										"=c",
+										"=mix(0.26, 1, io)",
+										"=() => c.drawImage(moons.io, spot[0] - radius, spot[1] - radius, radius * 2, radius * 2)"
+									]
+								]
+							},
+							[
+								"faded",
+								"=c",
+								"=now.ring ?? 0",
+								"=() => ring(c, spot, mix(16, 54, near) * u, PALE, mix(2.5, 5, near) * u)"
+							],
+							{
+								"let": {
+									"glass": "=c.createRadialGradient(...at, r * 0.72, ...at, r)"
+								}
+							},
+							["glass.addColorStop", 0, "#0000"],
+							["glass.addColorStop", 1, "#04060ce0"],
+							{
+								"set": {
+									"c.fillStyle": "=glass"
+								}
+							},
+							["c.fillRect", "=at[0] - r", "=at[1] - r", "=2 * r", "=2 * r"],
+							["c.restore"],
+							["ring", "=c", "=at", "=r + 7 * u", "#5d4930", "=15 * u"],
+							["ring", "=c", "=at", "=r + 1", "#231b15", "=5 * u"]
+						]
+					}
+				],
+				{
+					"give": {
+						"ring": "=spot",
+						"jupiter": "=spin",
+						"jup": "=jup"
+					}
+				}
+			]
+		},
+		{
+			"note": "視野のまわりの、筒の内側の暗がり。"
+		},
+		{
+			"def": "dark",
+			"takes": ["c"],
+			"do": [
+				{
+					"let": {
+						"g": "=c.createRadialGradient(900, 500, 200, 960, 540, 1150)"
+					}
+				},
+				["g.addColorStop", 0, "#1b202c"],
+				["g.addColorStop", 1, "#090b11"],
+				{
+					"set": {
+						"c.fillStyle": "=g"
+					}
+				},
+				["c.fillRect", 0, 0, 1920, 1080]
+			]
+		}
+	]
+}

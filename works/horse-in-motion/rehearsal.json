@@ -1,0 +1,185 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/gallop": ["beats", "seconds", "stride"]
+	},
+	"gives": ["chest", "wires", "shutters", "photoAt", "travelled", "taps"],
+	"do": [
+		{
+			"note": "Timing of the riding rehearsal. Split speed changes before evaluating hoof impacts and dust."
+		},
+		{
+			"let": {
+				"duration": 60,
+				"rate": "=11 / seconds",
+				"passes": [
+					{
+						"from": 0,
+						"to": 12,
+						"first": 2,
+						"rate": "=rate"
+					},
+					{
+						"from": 12,
+						"to": 16,
+						"first": "=2 + 12 * rate",
+						"rate": 5.5
+					},
+					{
+						"from": 16,
+						"to": 20,
+						"first": "=2 + 12 * rate + 22",
+						"rate": 3.8
+					},
+					{
+						"from": 20,
+						"to": 28,
+						"first": 0,
+						"rate": 0
+					},
+					{
+						"from": 28,
+						"to": 30.5,
+						"first": "=-2.5 * rate - 6.25",
+						"rate": "=rate"
+					},
+					{
+						"from": 30.5,
+						"to": 34,
+						"first": -6.25,
+						"rate": 3.1
+					},
+					{
+						"from": 34,
+						"to": 36,
+						"first": -1,
+						"rate": 1.5
+					},
+					{
+						"from": 36,
+						"to": 40,
+						"first": 2,
+						"rate": 0
+					},
+					{
+						"from": 40,
+						"to": 46,
+						"first": 2,
+						"rate": 1.5
+					},
+					{
+						"from": 46,
+						"to": "=duration",
+						"first": 11,
+						"rate": "=rate"
+					}
+				]
+			}
+		},
+		{
+			"note": "The chest precedes the model origin, triggering the successive shutters on the wire."
+		},
+		{
+			"let": {
+				"chest": 0.84,
+				"wires": {
+					"$": [
+						"Array.from",
+						{
+							"length": 11
+						},
+						"=(_, k) => (k - 5) * stride / 11"
+					]
+				},
+				"shutters": {
+					"$": [
+						"wires.map",
+						{
+							"$fn": ["wire"],
+							"do": [
+								{
+									"let": {
+										"shot": "=passes.find((p) => p.from === 30.5)"
+									}
+								},
+								{
+									"give": "=shot.from + ((wire - chest) * 11 / stride - shot.first) / shot.rate"
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"def": "photoAt",
+			"takes": ["t"],
+			"do": [
+				{
+					"let": {
+						"part": "=passes.findLast((p) => t >= p.from)"
+					}
+				},
+				{
+					"give": "=part.first + (t - part.from) * part.rate"
+				}
+			]
+		},
+		{
+			"let": {
+				"travelled": "=(t) => photoAt(t) * stride / 11",
+				"taps": {
+					"$then": [
+						{
+							"$": [
+								"passes.flatMap",
+								{
+									"$fn": ["{ from, to, first, rate }"],
+									"do": [
+										{
+											"if": "!rate",
+											"do": [
+												{
+													"give": []
+												}
+											]
+										},
+										{
+											"let": {
+												"out": []
+											}
+										},
+										{
+											"for": "{ foot, down }",
+											"of": "=beats",
+											"do": [
+												{
+													"loop": "let u = down + Math.ceil((first - down) / 11) * 11",
+													"while": "u < first + (to - from) * rate",
+													"then": "u += 11",
+													"do": [
+														[
+															"out.push",
+															{
+																"at": "=from + (u - first) / rate",
+																"foot": "=foot"
+															}
+														]
+													]
+												}
+											]
+										},
+										{
+											"give": "=out"
+										}
+									]
+								}
+							]
+						},
+						[".sort", "=(a, b) => a.at - b.at"]
+					]
+				}
+			}
+		}
+	]
+}

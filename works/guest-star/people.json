@@ -1,0 +1,401 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/cast": ["cast"],
+		"../../film/reach": ["reach"],
+		"../../film/song/caps": ["scholarCap"],
+		"../../src/play/speech": ["speechAt"],
+		"../../src/play/ways": ["stepAt", "walked"],
+		"./cast.json": ["default as roles"],
+		"./timing": ["beats", "clamp", "ease"]
+	},
+	"gives": ["headcloth", "company"],
+	"do": [
+		{
+			"note": "出る人たち。秒と指示だけから、姿勢、目線、顔、手の届く所が決まる。"
+		},
+		{
+			"note": "観測者と楊惟徳の髷を包む幅巾。題の絵にも同じものを使う。"
+		},
+		{
+			"let": {
+				"headcloth": "=() => scholarCap(0.094)",
+				"names": {
+					"yang": "楊惟徳",
+					"hubble": "ハッブル",
+					"oort": "オールト",
+					"friend": "ダイフェンダク"
+				}
+			}
+		},
+		{
+			"note": "Act: 秒は、どれも、そのカットの始まりから。\nfrom: その前に見ていた所と、目を移し始める秒。\nslow: 目を移すのにかける秒。\nspeaks: この人の声の行のあいだ、口が動く。\nsits: すわる所の、足もとからの高さ。0なら床にすわる。\ntilt: 体を足もとから前へ倒す角。\nreaches: 手のひらを運ぶ所。姿勢が決まった後の関節の場所を読める。\nwrites: 字を書く手。共有の「書く」動きで、筆を持つ。"
+		},
+		{
+			"async": "company",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"hire": "=await cast()",
+						"people": "=new Map()",
+						"seen": "=new Set()",
+						"holder": "=new T.Group()",
+						"ways": "=new Map()",
+						"person": {
+							"$fn": ["role"],
+							"do": [
+								{
+									"let": {
+										"it": "=people.get(role)"
+									}
+								},
+								{
+									"if": "it",
+									"do": [
+										{
+											"give": "=it"
+										}
+									]
+								},
+								{
+									"set": {
+										"it": "=hire(roles[role])"
+									}
+								},
+								{
+									"if": "role === \"watcher\" || role === \"yang\"",
+									"do": [
+										[
+											"it.actor.object.getObjectByName(\"head\").add",
+											"=headcloth()"
+										]
+									]
+								},
+								[
+									"it.actor.object.traverse",
+									{
+										"$fn": ["o"],
+										"do": [
+											{
+												"if": "!(o instanceof T.Mesh)",
+												"do": [
+													{
+														"give": "=undefined"
+													}
+												]
+											},
+											{
+												"set": {
+													"o.receiveShadow": true,
+													"o.castShadow": true,
+													"o.frustumCulled": false
+												}
+											}
+										]
+									}
+								],
+								["people.set", "=role", "=it"],
+								["holder.add", "=it.actor.object"],
+								{
+									"give": "=it"
+								}
+							]
+						},
+						"get": {
+							"$fn": ["role", "name"],
+							"do": [
+								{
+									"let": {
+										"it": "=person(role).actor.object.getObjectByName(name)"
+									}
+								},
+								{
+									"if": "!it",
+									"do": [
+										{
+											"fail": "=new Error(`関節がありません ${name}`)"
+										}
+									]
+								},
+								{
+									"give": "=it"
+								}
+							]
+						},
+						"bone": "=(role, name) => get(role, name).getWorldPosition(new T.Vector3())"
+					}
+				},
+				{
+					"give": {
+						"holder": "=holder",
+						"person": "=person",
+						"bone": "=bone",
+						"clear": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "role",
+									"of": "=seen",
+									"do": [
+										{
+											"set": {
+												"people.get(role).actor.object.visible": false
+											}
+										}
+									]
+								},
+								["seen.clear"]
+							],
+							"method": true
+						},
+						"pose": {
+							"$fn": ["role", "act", "s", "time"],
+							"do": [
+								{
+									"note": "`s` はそのカットの始まりからの秒、`time` は通しの秒。頭の場所を返す。"
+								},
+								{
+									"let": {
+										"it": "=person(role)",
+										"{ object }": "=it.actor",
+										"{ look, from = look, turn = 0.4, slow = 0.55 }": "=act",
+										"{ feel = \"calm\", before = feel, react = 0.4, walk, gesture }": "=act",
+										"way": "=undefined"
+									}
+								},
+								{
+									"if": "walk",
+									"do": [
+										{
+											"let": {
+												"{ line, at, pace = 1 }": "=walk",
+												"key": {
+													"$": [
+														"JSON.stringify",
+														["=role", "=line", "=at", "=pace", "=act.yaw"]
+													]
+												}
+											}
+										},
+										{
+											"set": {
+												"way": "=ways.get(key)"
+											}
+										},
+										{
+											"if": "!way",
+											"do": [
+												{
+													"let": {
+														"[a, b]": ["=line[0]", "=line[1]"]
+													}
+												},
+												{
+													"set": {
+														"way": {
+															"$": [
+																"walked",
+																["=...line"],
+																"=at",
+																"=Math.atan2(b[0] - a[0], b[1] - a[1])",
+																"=walk.end ?? act.yaw",
+																{
+																	"speed": "=1.2 * pace",
+																	"quickening": "=1.5 * pace",
+																	"turning": 2.4
+																}
+															]
+														}
+													}
+												},
+												["ways.set", "=key", "=way"]
+											]
+										}
+									]
+								},
+								{
+									"let": {
+										"step": "=way && stepAt(way, s)",
+										"said": "=act.speaks && beats.find((b) => (b.who === names[role] || b.who === \"メイオールとオールト\" && (role === \"mayall\" || role === \"oort\")) && b.from <= time && time < b.to)",
+										"since": "=gesture ? s - gesture.at : -1",
+										"long": "=gesture?.long ?? 2.6",
+										"at": "=step?.at ?? act.at",
+										"floor": "=(spot) => typeof act.ground === \"function\" ? act.ground(spot) : act.ground ?? 0",
+										"ground": "=floor(at)",
+										"now": {
+											"at": "=at",
+											"yaw": "=step?.yaw ?? act.yaw",
+											"looks": {
+												"at": "look",
+												"before": "from",
+												"how": "=ease(s, turn, turn + slow)"
+											},
+											"feels": {
+												"mood": "=feel",
+												"before": "=before",
+												"how": "=ease(s, react, react + 0.55)",
+												"since": "=Math.max(0, s - react)",
+												"was": 5
+											},
+											"...": {
+												"$&&": [
+													"=way && step && s > way[0].when && s < way.at(-1).when",
+													{
+														"walk": {
+															"way": "=way",
+															"gone": "=step.gone",
+															"pace": "=step.pace",
+															"mood": "=feel"
+														}
+													}
+												]
+											},
+											"...1": {
+												"$&&": [
+													"=said",
+													{
+														"says": "=speechAt(time - said.from, said.to - said.from, said.levels, said.shapes)"
+													}
+												]
+											},
+											"...2": {
+												"$&&": [
+													"=gesture && since >= 0 && since < long",
+													{
+														"gesture": {
+															"how": "=gesture.how",
+															"since": "=since",
+															"long": "=long",
+															"...": {
+																"$&&": [
+																	"=gesture.to",
+																	{
+																		"to": "goal"
+																	}
+																]
+															}
+														}
+													}
+												]
+											},
+											"...3": {
+												"$&&": [
+													"=act.nod !== undefined && s >= act.nod && s < act.nod + 0.9",
+													{
+														"nods": "=(s - act.nod) / 0.9"
+													}
+												]
+											},
+											"...4": {
+												"$&&": [
+													"=act.sits !== undefined",
+													{
+														"sits": {
+															"on": "seat",
+															"kind": "=act.sits ? \"chair\" : \"floor\"",
+															"high": "=act.sits",
+															"back": 0.1,
+															"how": 1,
+															"draws": 0,
+															"drawn": 0
+														}
+													}
+												]
+											},
+											"...5": "=act.writes?.with.now(act.writes.page)"
+										}
+									}
+								},
+								["object.position.set", 0, 0, 0],
+								["object.rotation.set", 0, 0, 0],
+								[
+									"it.pose",
+									"=now",
+									"=act.still ? 0 : way ? s : time",
+									{
+										"look": "=new T.Vector3(...look)",
+										"from": "=new T.Vector3(...from)",
+										"goal": "=new T.Vector3(...gesture?.to ?? look)",
+										"seat": "=new T.Vector3(at[0], ground + (act.sits ?? 0), at[1])",
+										"...": "=act.writes?.with.seen(act.writes.page)"
+									},
+									{
+										"groundAt": "=(x, z) => typeof act.ground === \"function\" ? act.ground([x, z]) : ground",
+										"...": {
+											"$&&": [
+												"=act.still",
+												{
+													"still": true
+												}
+											]
+										},
+										"...1": "=act.writes?.with.around"
+									}
+								],
+								{
+									"set": {
+										"object.visible": true
+									}
+								},
+								["seen.add", "=role"],
+								["object.updateMatrixWorld", true],
+								["act.writes?.with.held", "=it.actor"],
+								{
+									"if": "act.tilt",
+									"do": [
+										{
+											"let": {
+												"axis": "=new T.Vector3(Math.cos(now.yaw), 0, -Math.sin(now.yaw))"
+											}
+										},
+										[
+											"object.applyMatrix4",
+											"=new T.Matrix4().makeTranslation(at[0], ground, at[1]).multiply(new T.Matrix4().makeRotationAxis(axis, act.tilt)).multiply(new T.Matrix4().makeTranslation(-at[0], -ground, -at[1]))"
+										],
+										["object.updateMatrixWorld", true]
+									]
+								},
+								{
+									"if": "act.reaches",
+									"do": [
+										{
+											"for": "how",
+											"of": "=act.reaches((name) => bone(role, name))",
+											"do": [
+												[
+													"reach",
+													"=object",
+													{
+														"...": "=how",
+														"power": "=clamp(how.power ?? 1)"
+													}
+												]
+											]
+										}
+									]
+								},
+								{
+									"give": ["=...it.actor.head().at"]
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "it",
+									"of": "=people.values()",
+									"do": [["it.actor.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

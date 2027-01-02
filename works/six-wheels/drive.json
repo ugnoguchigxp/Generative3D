@@ -1,0 +1,229 @@
+{
+	"format": "film",
+	"needs": {
+		"./places": ["hubs", "LANE", "over"],
+		"./timing": ["clamp"]
+	},
+	"gives": ["keyed", "rolledOver", "meets", "legs"],
+	"do": [
+		{
+			"note": "探査車の走り方。石をのぼる車輪の道のり、足回りの線、力の矢の通る所。"
+		},
+		{
+			"note": "秒と値の並びの間を、なめらかに。`even` なら、同じ速さで。"
+		},
+		{
+			"def": "keyed",
+			"takes": ["t", "keys", "even = false"],
+			"do": [
+				{
+					"if": "t <= keys[0][0]",
+					"do": [
+						{
+							"give": "=keys[0][1]"
+						}
+					]
+				},
+				{
+					"for": "i",
+					"from": 1,
+					"below": "=keys.length",
+					"do": [
+						{
+							"let": {
+								"[[t0, a], [t1, b]]": ["=keys[i - 1]", "=keys[i]"]
+							}
+						},
+						{
+							"if": "t > t1",
+							"do": ["continue"]
+						},
+						{
+							"let": {
+								"u": "=clamp((t - t0) / (t1 - t0 || 1))"
+							}
+						},
+						{
+							"give": "=a + (b - a) * (even ? u : u * u * (3 - 2 * u))"
+						}
+					]
+				},
+				{
+					"give": "=keys.at(-1)[1]"
+				}
+			]
+		},
+		{
+			"note": "右の道を走る車輪の軸が、通った長さ。石をのぼると、平らな道より長くなる。"
+		},
+		{
+			"let": {
+				"known": "=undefined"
+			}
+		},
+		{
+			"def": "lengths",
+			"takes": ["at"],
+			"do": [
+				{
+					"if": "known",
+					"do": [
+						{
+							"give": "=known"
+						}
+					]
+				},
+				{
+					"let": {
+						"[first, step, many]": [-9, 0.02, 1100],
+						"way": "=new Float32Array(many + 1)",
+						"ground": {
+							"$fn": ["z"],
+							"do": [
+								{
+									"let": {
+										"high": "=-Infinity"
+									}
+								},
+								{
+									"for": "by",
+									"of": [-0.17, -0.085, 0, 0.085, 0.17],
+									"do": [
+										{
+											"set": {
+												"high": "=Math.max(high, at.spiky.groundAt(LANE + by, z))"
+											}
+										}
+									]
+								},
+								{
+									"give": "=high"
+								}
+							]
+						},
+						"before": "=over(ground, first)"
+					}
+				},
+				{
+					"for": "i",
+					"from": 1,
+					"to": "=many",
+					"do": [
+						{
+							"let": {
+								"now": "=over(ground, first + i * step)"
+							}
+						},
+						{
+							"set": {
+								"way[i]": "=way[i - 1] + Math.hypot(step, now - before)",
+								"before": "=now"
+							}
+						}
+					]
+				},
+				{
+					"give": {
+						"$set": "known",
+						"by": "=",
+						"is": {
+							"first": "=first",
+							"step": "=step",
+							"way": "=way"
+						}
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"wayTo": {
+					"$fn": ["at", "z"],
+					"do": [
+						{
+							"let": {
+								"{ first, step, way }": "=lengths(at)",
+								"i": "=clamp((z - first) / step, 0, way.length - 1.001)",
+								"k": "=Math.floor(i)"
+							}
+						},
+						{
+							"give": "=way[k] + (way[k + 1] - way[k]) * (i - k) + first"
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "とがった石の原を、車体の中心が z にいる時に、それぞれの車輪が転がった長さ。"
+		},
+		{
+			"def": "rolledOver",
+			"takes": ["at", "z"],
+			"do": [
+				{
+					"give": {
+						"right-front": "=wayTo(at, z + hubs.front[0]) - hubs.front[0]",
+						"right-middle": "=wayTo(at, z + hubs.middle[0]) - hubs.middle[0]",
+						"right-rear": "=wayTo(at, z + hubs.rear[0]) - hubs.rear[0]",
+						"left-front": "=z",
+						"left-middle": "=z",
+						"left-rear": "=z"
+					}
+				}
+			]
+		},
+		{
+			"note": "はじめの石に、前、まんなか、後ろの車輪が触れる時と、越え終わる時の、車体の位置。"
+		},
+		{
+			"let": {
+				"meets": {
+					"front": {
+						"touch": "=-hubs.front[0] - 0.33",
+						"top": "=-hubs.front[0]",
+						"down": "=-hubs.front[0] + 0.36"
+					},
+					"middle": {
+						"touch": "=-hubs.middle[0] - 0.33",
+						"top": "=-hubs.middle[0]",
+						"down": "=-hubs.middle[0] + 0.36"
+					},
+					"rear": {
+						"touch": "=-hubs.rear[0] - 0.33",
+						"top": "=-hubs.rear[0]",
+						"down": "=-hubs.rear[0] + 0.36"
+					}
+				}
+			}
+		},
+		{
+			"note": "右側の足回りの、継ぎ目と軸。`z` は車体の位置、`x` はカメラに近い側の面。"
+		},
+		{
+			"note": "車体の中心と、前後のはし。"
+		},
+		{
+			"def": "legs",
+			"takes": ["{ right }", "z", "x = -1.02"],
+			"do": [
+				{
+					"let": {
+						"at": "=([dz, y]) => [x, y, z + dz]"
+					}
+				},
+				{
+					"give": {
+						"body": "=at([0.12, right.pivot])",
+						"joint": "=at(right.joint)",
+						"front": "=at(right.hubs.front)",
+						"middle": "=at(right.hubs.middle)",
+						"rear": "=at(right.hubs.rear)",
+						"nose": "=at([1.0, right.pivot - 0.1 - 0.88 * Math.sin(right.rocker / 2)])",
+						"tail": "=at([-1.0, right.pivot - 0.1 + 1.12 * Math.sin(right.rocker / 2)])"
+					}
+				}
+			]
+		}
+	]
+}

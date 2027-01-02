@@ -1,0 +1,185 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"three/examples/jsm/utils/BufferGeometryUtils.js": ["mergeGeometries"],
+		"../../film/ancient-greece/look": ["mesh", "seeded"]
+	},
+	"gives": ["box", "rod", "ball", "joined", "mesh", "plainStuff", "sheet"],
+	"do": [
+		{
+			"note": "棒と箱と玉、紙を貼った面。"
+		},
+		{
+			"let": {
+				"box": "=(w, h, d, seed = 0.4) => seeded(plain(new T.BoxGeometry(w, h, d)), seed)"
+			}
+		},
+		{
+			"note": "uv を捨てて、メートルの uv を付け直せるようにする。"
+		},
+		{
+			"def": "plain",
+			"takes": ["it"],
+			"do": [
+				{
+					"let": {
+						"flat": "=it.index ? it.toNonIndexed() : it"
+					}
+				},
+				{
+					"if": "flat !== it",
+					"do": [["it.dispose"]]
+				},
+				["flat.deleteAttribute", "uv"],
+				{
+					"give": "=flat"
+				}
+			]
+		},
+		{
+			"let": {
+				"rod": "=(r, long, sides = 14, top = r, seed = 0.4) => seeded(plain(new T.CylinderGeometry(top, r, long, sides)), seed)",
+				"ball": "=(r, sides = 20, seed = 0.4) => seeded(plain(new T.SphereGeometry(r, sides, Math.ceil(sides * 0.7))), seed)"
+			}
+		},
+		{
+			"def": "joined",
+			"takes": ["parts"],
+			"do": [
+				{
+					"let": {
+						"shared": "=(name) => /^(position|normal|uv|aSeed)$/.test(name) && parts.every((it) => it.hasAttribute(name))",
+						"flat": {
+							"$": [
+								"parts.map",
+								{
+									"$fn": ["it"],
+									"do": [
+										{
+											"for": "name",
+											"of": "=Object.keys(it.attributes)",
+											"do": [
+												{
+													"if": "!shared(name)",
+													"do": [["it.deleteAttribute", "=name"]]
+												}
+											]
+										},
+										{
+											"give": "=it.index ? it.toNonIndexed() : it"
+										}
+									]
+								}
+							]
+						},
+						"one": "=mergeGeometries(flat)"
+					}
+				},
+				{
+					"if": "!one",
+					"do": [
+						{
+							"fail": "=new Error(\"形をまとめられません\")"
+						}
+					]
+				},
+				{
+					"for": "it",
+					"of": "=new Set([...parts, ...flat])",
+					"do": [["it.dispose"]]
+				},
+				{
+					"give": "=one"
+				}
+			]
+		},
+		{
+			"let": {
+				"plainStuff": {
+					"$fn": ["color", "roughness = 0.9", "metalness = 0"],
+					"give": {
+						"$": [
+							"new T.MeshStandardMaterial",
+							{
+								"color": "=color",
+								"roughness": "=roughness",
+								"metalness": "=metalness"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "紙や札に描いた絵を、面に貼る。裏は、何も書いていない紙。"
+		},
+		{
+			"def": "sheet",
+			"takes": ["canvas", "wide", "high", "lit = 0.22"],
+			"do": [
+				{
+					"let": {
+						"map": "=new T.CanvasTexture(canvas)"
+					}
+				},
+				{
+					"set": {
+						"map.colorSpace": "=T.SRGBColorSpace",
+						"map.anisotropy": 8
+					}
+				},
+				{
+					"let": {
+						"shape": "=new T.PlaneGeometry(wide, high)",
+						"it": {
+							"$": [
+								"new T.Mesh",
+								"=shape",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"map": "=map",
+											"roughness": 0.95,
+											"emissive": "#ffffff",
+											"emissiveMap": "=map",
+											"emissiveIntensity": "=lit"
+										}
+									]
+								}
+							]
+						},
+						"back": {
+							"$": [
+								"new T.Mesh",
+								"=shape",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": "#d8c8a6",
+											"roughness": 1,
+											"side": "=T.BackSide",
+											"emissive": "#d8c8a6",
+											"emissiveIntensity": "=lit"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"it.receiveShadow": "=back.receiveShadow = back.castShadow = true"
+					}
+				},
+				["it.add", "=back"],
+				{
+					"give": "=it"
+				}
+			]
+		}
+	]
+}

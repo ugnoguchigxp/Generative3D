@@ -1,0 +1,115 @@
+{
+	"format": "film",
+	"needs": {
+		"./timing": ["cue", "beats", "duration"],
+		"./score": ["made", "files"]
+	},
+	"gives": ["beats", "duration", "sounds", "made"],
+	"do": [
+		{ "let": { "sounds": "=[]" } },
+		{
+			"def": "bed",
+			"takes": ["key", "to", "name", "peak", "rate=1"],
+			"do": [
+				{ "let": { "at": "=cue(key).from" } },
+				{
+					"run": "=sounds.push({file:files[name],at,long:cue(to).to-at,loops:true,peak,rate,fades:[.8,1.1]})"
+				}
+			]
+		},
+		{
+			"def": "hit",
+			"takes": ["key", "phase", "name", "peak=.13", "rate=1"],
+			"do": [
+				{ "let": { "s": "=cue(key)" } },
+				{
+					"let": {
+						"cut": "=key===508?.64:name==='jet-on-wheel'&&[402,404].includes(key)?1.93:undefined"
+					}
+				},
+				{
+					"run": "=sounds.push({file:files[name],at:s.from+(s.to-s.from)*phase,peak,rate,long:cut,fades:cut?[.017,.12]:undefined})"
+				}
+			]
+		},
+		{
+			"def": "tune",
+			"takes": ["a", "b", "name"],
+			"do": [
+				{
+					"let": {
+						"at": "=cue(a).from",
+						"long": "=Math.min(cue(b).to-at,made.find(m=>m.of===name).seconds-.1)"
+					}
+				},
+				{
+					"run": "=sounds.push({file:files[name],at,long,music:true,fades:[.7,2]})"
+				}
+			]
+		},
+		{ "run": "=tune(101,104,'one-drop-spreads')" },
+		{ "run": "=tune(202,205,'first-line')" },
+		{ "run": "=tune(301,303,'more-and-more')" },
+		{ "run": "=tune(401,403,'more-and-more')" },
+		{ "run": "=tune(505,508,'first-line')" },
+		{ "run": "=tune(602,605,'more-and-more')" },
+		{ "run": "=tune(702,704,'one-drop-spreads')" },
+		{ "run": "=tune(706,801,'first-line')" },
+		{ "run": "=tune(805,807,'way-home')" },
+		{ "run": "=tune(901,903,'one-drop-spreads')" },
+		{ "run": "=tune(1004,1006,'first-line')" },
+		{ "run": "=tune(1104,1105,'way-home')" },
+		{ "run": "=bed(101,104,'stream',.055)" },
+		{ "run": "=bed(103,103,'pipe-falls',.16)" },
+		{ "run": "=bed(201,205,'wind',.032)" },
+		{ "run": "=bed(301,303,'lapping',.058)" },
+		{ "run": "=bed(401,408,'stream',.055)" },
+		{ "run": "=bed(407,408,'pipe-falls',.119,1.15)" },
+		{ "run": "=bed(501,508,'wind',.024)" },
+		{ "run": "=bed(601,702,'wind',.041)" },
+		{ "run": "=bed(703,704,'hearth',.05)" },
+		{ "run": "=bed(705,802,'wind',.032)" },
+		{ "run": "=bed(803,805,'pipe-falls',.077,.83)" },
+		{ "run": "=bed(805,902,'stream',.06)" },
+		{ "run": "=bed(903,905,'lapping',.038)" },
+		{ "run": "=bed(905,906,'stream',.072)" },
+		{ "run": "=bed(1001,1010,'wind',.03)" },
+		{ "run": "=bed(1101,1101,'rain',.079)" },
+		{ "run": "=bed(1102,1102,'pipe-falls',.16)" },
+		{ "run": "=bed(1103,1106,'stream',.057)" },
+		{
+			"run": "=sounds.push({file:files['pipe-falls'],at:cue(1103).from,long:2.68,peak:.126,fades:[.065,1.82]})"
+		},
+		{ "run": "=hit(1101,.048,'cave-falls-in',.044,.91)" },
+		{
+			"for": "series",
+			"of": "=[['jet-on-wheel',103.05,402.17,402.72,404.72,406.8,508.48,808.47,1102.18],['birdsong',104.68,201.25,801.14,901.4,902.2,1105.19],['card-in-box',202.43,403.14,409.76,502.2,601.18,906.05],['brush-writes',204.19,501.12,506.32,1004.13],['drips',301.28,303.39,805.4,905.21,1002.64,1010.62,1103.5],['rope-tightens',304.8],['mallet',402.14,605.67,702.36,1010.94,1101.75],['crumbles',404.7,405.62,705.94,1006.15],['chisel-struck',505.54],['grains-pour',703.29,704.52,1009.1],['hands-dig',903.52,1001.34],['rubs-out',1003.25]]",
+			"do": [
+				{
+					"for": "n",
+					"of": "=series.slice(1)",
+					"do": [{ "run": "=hit(Math.floor(n),n%1,series[0])" }]
+				}
+			]
+		},
+		{
+			"for": "k",
+			"of": "=[603,701,704,707,1007,1008]",
+			"do": [
+				{
+					"let": { "s": "=cue(k)", "step": "=k===1007?.64:k===1008?.47:1.27" }
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=Math.floor((s.to-s.from)*(k===1008?.65:k===704?.23:.92)/step)",
+					"do": [
+						{
+							"run": "=sounds.push({file:k===701?files['chisel-struck']:files.mallet,at:s.from+.15+i*step,peak:.122,rate:(k>=1007?.84:1)+i%3*.048,pan:k>=1007?.16:-.08})"
+						}
+					]
+				}
+			]
+		}
+	]
+}

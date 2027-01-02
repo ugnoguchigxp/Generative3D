@@ -1,0 +1,498 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/ease": ["clamp", "mix"],
+		"../../film/strata/kit": ["rolls", "serif"],
+		"./pen": ["BLUE", "FAINT", "GOLD", "INK", "little", "paper", "traced"],
+		"./written": ["written"]
+	},
+	"gives": ["MILLS", "sheets", "slopePlan"],
+	"do": [
+		{ "note": "湖（右）から町（左）までの、土地の切り口。" },
+		{
+			"let": {
+				"GROUND": [
+					[1990, 470],
+					[1700, 470],
+					[1610, 420],
+					[1500, 300],
+					[1380, 210],
+					[1240, 180],
+					[1090, 240],
+					[960, 370],
+					[880, 500],
+					[640, 512],
+					[600, 560],
+					[560, 900],
+					[500, 930],
+					[70, 940]
+				],
+				"WATER": [
+					[1960, 505],
+					[1640, 508],
+					[880, 536],
+					[634, 540],
+					[586, 610],
+					[548, 938],
+					[480, 966],
+					[90, 972]
+				]
+			}
+		},
+		{ "note": "水車の町の図面。水の道にそって、輪と工場が六組。" },
+		{
+			"let": {
+				"MILLS": "=Array.from({ length: 6 }, (_, i) => [300 + (i % 3) * 620 + (i > 2 ? 170 : 0), i > 2 ? 940 : 470])"
+			}
+		},
+		{
+			"def": "wheel",
+			"takes": ["c", "x", "y", "r"],
+			"do": [
+				["c.beginPath"],
+				["c.arc", "=x", "=y", "=r", 0, 6.2832],
+				["c.moveTo", "=x + r * 0.8", "=y"],
+				["c.arc", "=x", "=y", "=r * 0.8", 0, 6.2832],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 12,
+					"do": [
+						{ "let": { "a": "=(i * Math.PI) / 6" } },
+						["c.moveTo", "=x", "=y"],
+						[
+							"c.lineTo",
+							"=x + Math.cos(a) * r * 1.14",
+							"=y + Math.sin(a) * r * 1.14"
+						]
+					]
+				},
+				["c.stroke"]
+			]
+		},
+		{ "note": "家のならぶ所。電気の線が、ここへのびる。" },
+		{
+			"let": {
+				"seat": "=Array.from({ length: 15 }, (_, i) => [230 + (i % 5) * 300 + (Math.floor(i / 5) % 2) * 130, 470 + Math.floor(i / 5) * 300 + 30 * Math.sin(i * 2.3)])",
+				"PLANT": [1790, 640]
+			}
+		},
+		{
+			"let": {
+				"sheets": {
+					"...": "=written",
+					"section": {
+						"$fn": ["c", "{ u = 0, wash = 0 }"],
+						"do": [
+							["paper", "=c", "#eae1ca", 3],
+							[
+								"traced",
+								"=c",
+								"=GROUND",
+								1,
+								{ "tone": "=INK", "wide": 5, "shake": 9 }
+							],
+							{
+								"for": "i",
+								"from": 0,
+								"below": 24,
+								"do": [
+									{ "let": { "x": "=930 + i * 30" } },
+									{
+										"let": {
+											"top": "=i < 11 ? mix(470, 190, i / 11) : mix(190, 440, (i - 11) / 13)"
+										}
+									},
+									[
+										"traced",
+										"=c",
+										"=[[x, top + 30], [x - 26, top + 74]]",
+										1,
+										{ "tone": "=FAINT", "wide": 3 }
+									]
+								]
+							},
+							{
+								"for": "i",
+								"from": 0,
+								"below": 6,
+								"do": [
+									["little", "=c", "=130 + i * 66", "=936 - 2 * (i % 2)", 0.86]
+								]
+							},
+							[
+								"traced",
+								"=c",
+								"=[[880, 500], [880, 552], [1640, 524], [1640, 470]]",
+								1,
+								{ "tone": "=FAINT", "wide": 3, "dash": [14, 12] }
+							],
+							[
+								"traced",
+								"=c",
+								"=[[1720, 505], [1980, 505], [1980, 640], [1720, 640]]",
+								1,
+								{ "tone": "=FAINT", "wide": 3 }
+							],
+							{
+								"for": "i",
+								"from": 0,
+								"below": 7,
+								"do": [
+									[
+										"traced",
+										"=c",
+										"=[[1740 + (i % 2) * 40, 530 + i * 15], [1840 + (i % 3) * 40, 530 + i * 15]]",
+										1,
+										{ "tone": "rgba(63,119,150,.4)", "wide": 3 }
+									]
+								]
+							},
+							{
+								"set": {
+									"c.fillStyle": "=INK",
+									"c.font": "=`500 46px ${serif}`",
+									"c.textAlign": "center"
+								}
+							},
+							["c.fillText", "琵琶湖", 1850, 440],
+							["c.fillText", "京都", 300, 1040],
+							{
+								"if": "wash > 0",
+								"do": [
+									[
+										"traced",
+										"=c",
+										"=WATER",
+										"=wash",
+										{ "tone": "rgba(80,140,170,.34)", "wide": 26 }
+									]
+								]
+							},
+							{
+								"give": {
+									"$": [
+										"traced",
+										"=c",
+										"=WATER",
+										"=u",
+										{ "tone": "#29435a", "wide": 6, "shake": 13 }
+									]
+								}
+							}
+						]
+					},
+					"mills": {
+						"$fn": ["c", "{ gone = 0 }"],
+						"do": [
+							["paper", "=c", "#eadfc6", 11],
+							[
+								"traced",
+								"=c",
+								"=[[1990, 250], [120, 330], [90, 760], [1960, 700], [1980, 1190], [140, 1250]]",
+								1,
+								{ "tone": "rgba(63,119,150,.55)", "wide": 15 }
+							],
+							{
+								"for": "[i, [x, y]]",
+								"of": "=MILLS.entries()",
+								"do": [
+									{ "let": { "off": "=clamp(gone - i)" } },
+									{
+										"set": {
+											"c.globalAlpha": "=1 - 0.93 * off",
+											"c.strokeStyle": "=INK",
+											"c.lineWidth": 5
+										}
+									},
+									["wheel", "=c", "=x", "=y - 60", 92],
+									[
+										"traced",
+										"=c",
+										"=[[x + 120, y + 60], [x + 120, y - 60], [x + 210, y - 110], [x + 300, y - 60], [x + 300, y + 60], [x + 120, y + 60]]",
+										1,
+										{ "wide": 4 }
+									],
+									[
+										"traced",
+										"=c",
+										"=[[x + 60, y + 2], [x + 120, y + 2]]",
+										1,
+										{ "wide": 6 }
+									],
+									{ "set": { "c.globalAlpha": 1 } },
+									{
+										"if": "off > 0",
+										"do": [
+											{ "let": { "rnd": "=rolls(40 + i)" } },
+											{
+												"for": "k",
+												"from": 0,
+												"below": "=Math.floor(off * 60)",
+												"do": [
+													{
+														"let": {
+															"q": "=x + 90 + (rnd() - 0.5) * 420",
+															"r": "=y - 30 + (rnd() - 0.5) * 230"
+														}
+													},
+													[
+														"traced",
+														"=c",
+														"=[[q - 40, r + 14], [q + 40, r - 14]]",
+														1,
+														{
+															"tone": "=`rgba(246,239,222,${0.1 + 0.16 * rnd()})`",
+															"wide": "=16 + 14 * rnd()"
+														}
+													]
+												]
+											}
+										]
+									}
+								]
+							}
+						]
+					},
+					"power": {
+						"$fn": ["c", "{ u = 0, glow = 0, boat = -1 }"],
+						"do": [
+							["paper", "=c", "#efe8d6", 21],
+							{ "if": "u <= 0 && boat < 0", "do": [{ "give": "=undefined" }] },
+							[
+								"traced",
+								"=c",
+								"=[[1980, 210], [1800, 210], [1790, 560]]",
+								"=u * 6",
+								{ "tone": "=BLUE", "wide": 16 }
+							],
+							{ "let": { "v": "=clamp((u - 0.16) / 0.84)" } },
+							{
+								"if": "v > 0",
+								"do": [
+									{ "set": { "c.strokeStyle": "=INK", "c.lineWidth": 6 } },
+									[
+										"c.strokeRect",
+										"=PLANT[0] - 80",
+										"=PLANT[1] - 60",
+										160,
+										120
+									],
+									{
+										"for": "[i, [x, y]]",
+										"of": "=seat.entries()",
+										"do": [
+											{
+												"let": {
+													"far": "=clamp((1790 - x) / 1700)",
+													"way": "=[[PLANT[0] - 80, PLANT[1]], [x + 150, mix(PLANT[1], y, 0.55)], [x + 40, y - 40]]"
+												}
+											},
+											{
+												"let": {
+													"g": "=clamp(v * 1.9 - 0.75 * far - 0.02 * i)"
+												}
+											},
+											[
+												"traced",
+												"=c",
+												"=way",
+												"=g",
+												{ "tone": "=INK", "wide": 5, "shake": 6 }
+											],
+											{
+												"if": "glow > 0",
+												"do": [
+													[
+														"traced",
+														"=c",
+														"=way",
+														"=clamp(glow * 1.8 - 0.8 * far)",
+														{
+															"tone": "rgba(208,150,38,.85)",
+															"wide": 9,
+															"shake": 6
+														}
+													]
+												]
+											},
+											[
+												"little",
+												"=c",
+												"=x",
+												"=y",
+												1,
+												"=glow * 1.8 - 0.8 * far >= 1 ? GOLD : INK"
+											]
+										]
+									}
+								]
+							},
+							{
+								"if": "boat >= 0",
+								"do": [
+									[
+										"traced",
+										"=c",
+										"=[[1990, 1300], [90, 1318]]",
+										"=clamp(boat * 1.6)",
+										{ "tone": "rgba(63,119,150,.6)", "wide": 20 }
+									],
+									{
+										"for": "k",
+										"from": 0,
+										"below": 3,
+										"do": [
+											{
+												"let": {
+													"x": "=2140 - (boat * 1.5 - 0.3 * k) * 1500"
+												}
+											},
+											{
+												"if": "x < 2100 && x > 60",
+												"do": [
+													{
+														"set": {
+															"c.strokeStyle": "=INK",
+															"c.fillStyle": "=k === 1 ? '#a98b56' : '#d7c69b'",
+															"c.lineWidth": 5
+														}
+													},
+													["c.beginPath"],
+													["c.moveTo", "=x - 110", 1262],
+													["c.quadraticCurveTo", "=x", 1322, "=x + 110", 1262],
+													["c.closePath"],
+													["c.stroke"],
+													{
+														"for": "q",
+														"from": 0,
+														"below": 5,
+														"do": [
+															["c.beginPath"],
+															[
+																"c.ellipse",
+																"=x - 64 + q * 32",
+																1240,
+																19,
+																15,
+																0,
+																0,
+																6.2832
+															],
+															["c.fill"],
+															["c.stroke"]
+														]
+													}
+												]
+											}
+										]
+									}
+								]
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "京都の坂の図面。画いっぱいに描く。アスペンの坑道の画と、ロープと車の場所をそろえる。`line` は画の上の、ロープの両はし。"
+		},
+		{
+			"def": "slopePlan",
+			"takes": ["c", "[[ax, ay], [bx, by]]", "[qx, qy]"],
+			"do": [
+				["c.save"],
+				["c.scale", "=1920 / 2048", "=1080 / 1408"],
+				["paper", "=c", "#e8dfc8", 71],
+				["c.restore"],
+				["c.save"],
+				{ "set": { "c.lineCap": "round", "c.lineJoin": "round" } },
+				{
+					"let": {
+						"slope": "=(by - ay) / (bx - ax)",
+						"a": "=Math.atan2(by - ay, bx - ax)"
+					}
+				},
+				{ "let": { "under": "=(x, d) => ay + (x - ax) * slope + d" } },
+				[
+					"traced",
+					"=c",
+					"=[[0, under(ax - 160, 118)], [ax - 160, under(ax - 160, 118)], [bx + 40, under(bx + 40, 118)], [1920, under(bx + 40, 118)]]",
+					1,
+					{ "wide": 6, "shake": 3 }
+				],
+				[
+					"traced",
+					"=c",
+					"=[[0, under(ax - 160, 84)], [ax - 130, under(ax - 160, 84)]]",
+					1,
+					{ "tone": "=BLUE", "wide": 13 }
+				],
+				[
+					"traced",
+					"=c",
+					"=[[bx + 60, under(bx + 40, 84)], [1920, under(bx + 40, 84)]]",
+					1,
+					{ "tone": "=BLUE", "wide": 13 }
+				],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 40,
+					"do": [
+						{ "let": { "x": "=ax - 150 + i * (bx - ax + 190) / 40" } },
+						[
+							"traced",
+							"=c",
+							"=[[x, under(x, 128)], [x - 20, under(x, 158)]]",
+							1,
+							{ "tone": "=FAINT", "wide": 3 }
+						]
+					]
+				},
+				["traced", "=c", "=[[ax, ay], [bx, by]]", 1, { "wide": 7 }],
+				["c.translate", "=qx", "=qy"],
+				["c.rotate", "=a"],
+				{
+					"set": {
+						"c.strokeStyle": "=INK",
+						"c.lineWidth": 5,
+						"c.fillStyle": "rgba(120,96,60,.16)"
+					}
+				},
+				["c.beginPath"],
+				["c.rect", -150, 6, 300, 54],
+				["c.fill"],
+				["c.stroke"],
+				{
+					"for": "x",
+					"of": [-104, -56, 56, 104],
+					"do": [
+						["c.beginPath"],
+						["c.arc", "=x", 76, 22, 0, 6.2832],
+						["c.stroke"]
+					]
+				},
+				["c.beginPath"],
+				["c.moveTo", -190, -46],
+				["c.quadraticCurveTo", 0, 34, 190, -46],
+				["c.lineTo", 150, 4],
+				["c.lineTo", -150, 4],
+				["c.closePath"],
+				["c.fill"],
+				["c.stroke"],
+				["c.restore"],
+				{ "set": { "c.strokeStyle": "=INK", "c.lineWidth": 6 } },
+				["wheel", "=c", "=bx + 84", "=by + 6", 84],
+				{
+					"set": {
+						"c.fillStyle": "=INK",
+						"c.font": "=`500 40px ${serif}`",
+						"c.textAlign": "center"
+					}
+				},
+				["c.fillText", "京都の坂の図面", 420, 190]
+			]
+		}
+	]
+}

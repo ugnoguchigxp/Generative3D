@@ -1,0 +1,1058 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/dna": ["baseColors as colors", "drawDna"],
+		"../../src/algorithms/dna": ["dna", "genome", "mate"],
+		"./stage": ["gold", "ink", "mint", "smooth", "white"]
+	},
+	"gives": ["mate", "problem", "helix", "strand", "molecules"],
+	"do": [
+		{
+			"let": {
+				"letters": ["A", "T", "G", "C"],
+				"problem": ["A", "G", "T", "C"],
+				"row": ["=...problem", "A", "G", "G", "T", "A", "C", "T"],
+				"page": {
+					"$": [
+						"genome",
+						{
+							"count": "=5 * row.length"
+						},
+						1869
+					]
+				}
+			}
+		},
+		["page.splice", "=2 * row.length", "=row.length", "=...row"],
+		{
+			"let": {
+				"pi": "=Math.PI"
+			}
+		},
+		{
+			"def": "helix",
+			"takes": ["s", "x", "y", "span", "r", "angle", "twist = 1", "n = 24"],
+			"do": [
+				{
+					"note": "Keep the puzzle's letters and the stage's top-left origin."
+				},
+				{
+					"let": {
+						"sequence": "=row.join(\"\").repeat(Math.ceil(n / row.length)).slice(0, n)"
+					}
+				},
+				[
+					"strand",
+					"=s",
+					"=x",
+					"=y",
+					"=sequence",
+					"=span",
+					"=r",
+					"=angle",
+					"=twist"
+				]
+			]
+		},
+		{
+			"def": "strand",
+			"takes": [
+				"s",
+				"x",
+				"y",
+				"sequence",
+				"span",
+				"r",
+				"angle = 0",
+				"twist = 0"
+			],
+			"do": [
+				{
+					"let": {
+						"model": {
+							"$": [
+								"dna",
+								{
+									"sequence": "=sequence",
+									"span": "=span",
+									"radius": "=r"
+								},
+								0
+							]
+						},
+						"screen": "=([u, v, z]) => [x + u, y - v, z]"
+					}
+				},
+				[
+					"drawDna",
+					"=model",
+					{
+						"angle": "=angle",
+						"twist": "=twist"
+					},
+					{
+						"ball": "=(p, radius, color) => s.ball(...screen(p), radius, color)",
+						"rod": "=(a, b, radius, color) => s.rod(screen(a), screen(b), radius, color)"
+					}
+				]
+			]
+		},
+		{
+			"def": "tile",
+			"takes": ["s", "x", "y", "a", "r = 64"],
+			"do": [
+				[
+					"s.put",
+					"tile",
+					"=colors[a]",
+					"=x",
+					"=y",
+					15,
+					"=r",
+					"=r",
+					"=r * 0.32"
+				],
+				["s.label", "=a", "=x", "=y + 4", "=r * 1.19", "=ink"]
+			]
+		},
+		{
+			"def": "ladder",
+			"takes": ["s", "f"],
+			"do": [
+				{
+					"let": {
+						"{ view: v, p }": "=f",
+						"count": "=[\"rail\", \"at\", \"gc\", \"match\"].includes(v) ? 6 : 4",
+						"gap": "=count === 4 ? 322 : 234",
+						"reveal": "=v === \"quiz\" ? 0 : v === \"answer\" ? 1 : v === \"more\" ? 1 + Math.floor(smooth(0.05, 0.87, p) * 3) : v === \"check\" ? Math.ceil(smooth(0.13, 0.65, p) * 4) : count",
+						"doing": "=v === \"unzip\" || v === \"copy\" || v === \"twins\"",
+						"part": "=v === \"unzip\" ? smooth(0.09, 0.88, p) : doing ? 1 : 0",
+						"offset": "=part * 190",
+						"d": "=doing ? 44 : 65",
+						"delta": "=doing ? 54 : 85",
+						"bar": "=delta + d + 35"
+					}
+				},
+				{
+					"for": "way",
+					"of": [-1, 1],
+					"do": [
+						{
+							"let": {
+								"y": "=505 + way * (bar + offset)",
+								"rail": {
+									"$fn": ["cy", "color"],
+									"do": [
+										[
+											"s.rod",
+											["=960 - gap * (count - 1) / 2 - 95", "=cy", 0],
+											["=960 + gap * (count - 1) / 2 + 95", "=cy", 0],
+											12,
+											"=color"
+										]
+									]
+								}
+							}
+						},
+						["rail", "=y", "#dcbd86"],
+						{
+							"let": {
+								"added": "=(i) => v === \"twins\" ? 1 : v === \"copy\" ? smooth(i * 0.18, 0.42 + i * 0.18, p) : 0"
+							}
+						},
+						{
+							"if": "doing && added(0) > 0",
+							"do": [
+								{
+									"let": {
+										"start": "=960 - gap * 1.5 - 90",
+										"cy": "=505 + way * (offset - bar)"
+									}
+								},
+								[
+									"s.rod",
+									["=start", "=cy", 0],
+									[
+										"=start + (gap * 3 + 180) * (v === \"twins\" ? 1 : smooth(0.1, 0.99, p))",
+										"=cy",
+										0
+									],
+									10,
+									"#88d4bf"
+								]
+							]
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=count",
+							"do": [
+								{
+									"let": {
+										"x": "=960 + gap * (i - (count - 1) / 2)",
+										"a": "=row[i]",
+										"base": "=way < 0 ? a : mate[a]",
+										"cy": "=505 + way * (delta + offset)"
+									}
+								},
+								["s.ball", "=x", "=y", 0, 20, "#e9cd90"],
+								{
+									"if": "v === \"rail\"",
+									"do": ["continue"]
+								},
+								{
+									"if": "v === \"at\" && (a === \"G\" || a === \"C\")",
+									"do": ["continue"]
+								},
+								["s.rod", ["=x", "=y", 0], ["=x", "=cy", 0], 9, "#dcbd86"],
+								{
+									"if": "way < 0 || i < reveal",
+									"do": [["tile", "=s", "=x", "=cy", "=base", "=d"]],
+									"else": [
+										[
+											"s.put",
+											"tile",
+											"#426273",
+											"=x",
+											"=cy",
+											20,
+											"=d",
+											"=d",
+											18
+										],
+										["s.label", "？", "=x", "=cy + 2", 64, "=gold"]
+									]
+								},
+								{
+									"if": "!doing && i < reveal",
+									"do": [
+										["s.rod", ["=x", "=cy", 0], ["=x", 505, 0], 5, "=white"]
+									]
+								},
+								{
+									"let": {
+										"q": "=added(i)"
+									}
+								},
+								{
+									"if": "q > 0",
+									"do": [
+										{
+											"let": {
+												"ty": "=cy - way * delta * 2",
+												"z": "=(1 - q) * 110"
+											}
+										},
+										[
+											"s.rod",
+											["=x + z", "=ty", 0],
+											["=x + z", "=ty - way * (bar - delta)", 0],
+											"=8 * q",
+											"=mint"
+										],
+										{
+											"if": "q > 0.02",
+											"do": [
+												[
+													"s.rod",
+													["=x", "=cy", 0],
+													["=x + z", "=ty", 0],
+													"=5 * q",
+													"=white"
+												],
+												["tile", "=s", "=x + z", "=ty", "=mate[base]", "=d * q"]
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"if": "doing",
+					"do": [
+						{
+							"for": "way",
+							"of": [-1, 1],
+							"do": [
+								[
+									"s.label",
+									"もと",
+									220,
+									"=505 + way * (offset + bar)",
+									40,
+									"=gold"
+								],
+								{
+									"if": "v !== \"unzip\"",
+									"do": [
+										[
+											"s.label",
+											"新しい",
+											220,
+											"=505 + way * (offset - bar)",
+											40,
+											"=mint"
+										]
+									]
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "molecules",
+			"takes": ["s", "f"],
+			"do": [
+				{
+					"let": {
+						"{ view: v, p, time: t }": "=f",
+						"{ heading, label, ball, put, rod, oval, arrow }": "=s",
+						"wobble": "=Math.sin(t * 0.88)"
+					}
+				},
+				{
+					"choose": "v",
+					"cases": [
+						{
+							"is": "order",
+							"do": [
+								{
+									"do": [
+										[
+											"heading",
+											"文字の順番が、情報になる",
+											"DNAの文字の並びの例"
+										],
+										{
+											"let": {
+												"focus": "=smooth(0.28, 0.73, p)"
+											}
+										},
+										{
+											"for": "[i, a]",
+											"of": "=page.entries()",
+											"do": [
+												{
+													"let": {
+														"column": "=i % row.length",
+														"line": "=Math.floor(i / row.length) - 2",
+														"x": "=960 + (column - 5) * (line ? 103 : 103 + 40 * focus)",
+														"y": "=536 + line * (110 + 22 * focus)"
+													}
+												},
+												{
+													"if": "line",
+													"do": [
+														[
+															"s.label",
+															"=a",
+															"=x",
+															"=y",
+															"=55 - 12 * focus",
+															"=colors[a]"
+														]
+													],
+													"else": [
+														{
+															"let": {
+																"lift": "=smooth(0.1, 0.2, p - column * 0.038)"
+															}
+														},
+														{
+															"if": "lift > 0",
+															"do": [
+																[
+																	"tile",
+																	"=s",
+																	"=x",
+																	"=y",
+																	"=a",
+																	"=38 + (8 + 13 * focus) * lift"
+																]
+															],
+															"else": [
+																["label", "=a", "=x", "=y", 55, "=colors[a]"]
+															]
+														}
+													]
+												}
+											]
+										},
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"is": "bases",
+							"do": []
+						},
+						{
+							"is": "letters",
+							"do": []
+						},
+						{
+							"is": "other",
+							"do": [
+								{
+									"do": [
+										[
+											"heading",
+											"=v === \"bases\" ? \"四種類の部品\" : v === \"other\" ? \"どんな形で並ぶ？\" : \"塩基（えんき）\"",
+											"=v === \"letters\" || v === \"bases\" ? \"文字と色は、模型の目じるし\" : \"\""
+										],
+										{
+											"let": {
+												"many": "=v === \"other\"",
+												"n": "=many ? 11 : 4"
+											}
+										},
+										{
+											"for": "i",
+											"from": 0,
+											"below": "=n",
+											"do": [
+												{
+													"let": {
+														"x": "=960 + (i - (n - 1) / 2) * (many ? 145 : 365)",
+														"a": "=many ? row[i] : letters[i]",
+														"y": "=526 + Math.sin(t + i * 0.75) * (many ? 52 : 20)"
+													}
+												},
+												{
+													"if": "i",
+													"do": [
+														[
+															"rod",
+															[
+																"=x - (many ? 145 : 365)",
+																"=526 + Math.sin(t + (i - 1) * 0.75) * (many ? 52 : 20)",
+																-28
+															],
+															["=x", "=y", -28],
+															12,
+															"#d8bd81"
+														]
+													]
+												},
+												{
+													"if": "v === \"bases\"",
+													"do": [["ball", "=x", "=y", 0, 99, "=colors[a]"]],
+													"else": [
+														["tile", "=s", "=x", "=y", "=a", "=many ? 54 : 107"]
+													]
+												},
+												{
+													"if": "v === \"letters\"",
+													"do": [
+														[
+															"label",
+															"=[\"エー\", \"ティー\", \"ジー\", \"シー\"][i]",
+															"=x",
+															736,
+															44
+														]
+													]
+												}
+											]
+										},
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"is": "pocket",
+							"do": [
+								{
+									"do": [
+										["heading", "丸いのに、しわのひみつ？"],
+										["s.pea", 1051, 521, 182, 0, "=t * 0.21"],
+										{
+											"let": {
+												"q": "=smooth(0.15, 0.75, p)"
+											}
+										},
+										{
+											"if": "q > 0",
+											"do": [
+												[
+													"helix",
+													"=s",
+													1527,
+													521,
+													"=398 * q",
+													"=86 * q",
+													"=t * 0.38",
+													1,
+													16
+												],
+												["label", "？", 1527, 309, 87, "=gold"]
+											]
+										},
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"is": "lettersPea",
+							"do": [
+								{
+									"do": [
+										[
+											"heading",
+											"豆の中にも、この文字？",
+											"ソラの予想　　並び方に注目"
+										],
+										{
+											"for": "side",
+											"of": [-1, 1],
+											"do": [
+												{
+													"let": {
+														"y": "=528 + side * 151"
+													}
+												},
+												[
+													"s.pea",
+													863,
+													"=y",
+													94,
+													"=side < 0 ? 0 : 1",
+													"=t * 0.12"
+												],
+												{
+													"for": "j",
+													"from": 0,
+													"below": 6,
+													"do": [
+														{
+															"let": {
+																"id": {
+																	"$%": [
+																		{
+																			"$if": "side < 0",
+																			"then": "=j",
+																			"else": {
+																				"$then": [[0, 1, 4, 2, 3, 5], "[j]"]
+																			}
+																		},
+																		6
+																	]
+																},
+																"a": "=row[id]",
+																"delta": "=side > 0 && id !== j ? Math.sin(smooth(0.22, 0.72, p) * Math.PI) * 33 : 0"
+															}
+														},
+														[
+															"tile",
+															"=s",
+															"=1076 + j * 121",
+															"=y - delta",
+															"=a",
+															48
+														]
+													]
+												}
+											]
+										},
+										["label", "説明のための例", 1297, 830, 37, "=mint"],
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"is": "promise",
+							"do": []
+						},
+						{
+							"is": "same",
+							"do": [
+								{
+									"do": [
+										{
+											"let": {
+												"know": "=v === \"same\""
+											}
+										},
+										[
+											"heading",
+											"=know ? \"どちらにも、同じ並び\" : \"しわのひみつは、どっちに？\""
+										],
+										{
+											"let": {
+												"left": "=know ? 1231 : 1431"
+											}
+										},
+										{
+											"if": "!know",
+											"do": [
+												["s.pea", 861, 522, 122, 0, "=t * 0.25"],
+												{
+													"for": "d",
+													"of": [-1, 1],
+													"do": [
+														[
+															"s.arrow",
+															978,
+															"=522 + d * 87",
+															1090,
+															"=522 + d * 147"
+														]
+													]
+												}
+											]
+										},
+										{
+											"for": "side",
+											"of": [-1, 1],
+											"do": [
+												{
+													"let": {
+														"y": "=520 + side * 168"
+													}
+												},
+												[
+													"oval",
+													"=left",
+													"=y",
+													"=345 + 4 * Math.sin(f.local)",
+													148,
+													"#587f83"
+												],
+												["oval", "=left", "=y", 322, 128, "#193b47"],
+												{
+													"if": "know",
+													"do": [
+														[
+															"helix",
+															"=s",
+															"=left",
+															"=y",
+															503,
+															88,
+															"=0.53 * t",
+															1,
+															15
+														]
+													],
+													"else": [["label", "？", "=left", "=y", 96, "=gold"]]
+												}
+											]
+										},
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"is": "word",
+							"do": []
+						},
+						{
+							"is": "example",
+							"do": [
+								{
+									"do": [
+										{
+											"let": {
+												"q": "=v === \"word\" ? 0 : smooth(0.42, 0.71, p)"
+											}
+										},
+										["heading", "同じ文字を、入れかえる"],
+										{
+											"for": "side",
+											"of": [-1, 1],
+											"do": [
+												{
+													"let": {
+														"x": "=960 + side * 162 * Math.cos(q * pi)",
+														"y": "=329 + side * 126 * Math.sin(q * pi)"
+													}
+												},
+												[
+													"put",
+													"tile",
+													"=side === -1 ? \"#f5cb87\" : mint",
+													"=x",
+													"=y",
+													10,
+													112,
+													103,
+													27
+												],
+												[
+													"label",
+													"=side === -1 ? \"い\" : \"か\"",
+													"=x",
+													"=y",
+													136,
+													"=ink"
+												]
+											]
+										},
+										{
+											"if": "q < 0.48",
+											"do": [
+												["ball", 960, 576, 0, 91, "#eddcc4", 128, 80],
+												{
+													"for": "side",
+													"of": [-1, 1],
+													"do": [
+														{
+															"set": {
+																"ball(960 + side * 65, 538, -28, 85, \"#edd0b2\", 56, 25).rotation.z": "=-side * 0.64"
+															}
+														},
+														["ball", "=960 + side * 38", 612, 82, 17, "=ink"]
+													]
+												},
+												{
+													"for": "i",
+													"from": 0,
+													"below": 10,
+													"do": [
+														{
+															"let": {
+																"x": "=960 + (i - 4.5) * 13",
+																"end": [
+																	"=960 + (i - 4.5) * 39 + 11 * Math.sin(i + t * 4)",
+																	"=776 - 31 * Math.cos(i * 2)",
+																	0
+																]
+															}
+														},
+														["rod", ["=x", 642, 0], "=end", 9, "#ecd7c0"],
+														["ball", "=...end", 9, "#ecd7c0"]
+													]
+												}
+											],
+											"else": [
+												{
+													"for": "i",
+													"from": -6,
+													"to": 6,
+													"do": [
+														{
+															"let": {
+																"a": "=i * 0.17",
+																"x": "=960 + Math.sin(a) * 134",
+																"y": "=789 - Math.cos(a) * 134"
+															}
+														},
+														{
+															"set": {
+																"ball(x, y, -Math.abs(i) * 2, 49, i % 2 ? \"#d08975\" : \"#e7a88c\", 138, 32).rotation.z": "=-a"
+															}
+														}
+													]
+												},
+												["ball", 960, 783, 25, 64, "#f6d699", 26]
+											]
+										},
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"is": "equal",
+							"do": []
+						},
+						{
+							"is": "sort",
+							"do": []
+						},
+						{
+							"is": "pairs",
+							"do": []
+						},
+						{
+							"is": "shoes",
+							"do": [
+								{
+									"do": [
+										[
+											"heading",
+											"=v === \"equal\" ? \"シャルガフたちの手がかり\" : v === \"shoes\" ? \"一組ずつなら、数が合う\" : \"種類ごとに数える\"",
+											"二本分を合わせて数えた、小さな例"
+										],
+										{
+											"for": "[i, a]",
+											"of": "=letters.entries()",
+											"do": [
+												{
+													"let": {
+														"y": "=320 + i * 144",
+														"n": "=i < 2 ? 6 : 4"
+													}
+												},
+												["tile", "=s", 358, "=y", "=a", 50],
+												{
+													"let": {
+														"progress": "=v === \"equal\" ? 0 : v === \"sort\" ? smooth(0.12 + i * 0.13, 0.31 + i * 0.13, p) : 1"
+													}
+												},
+												{
+													"for": "j",
+													"from": 0,
+													"below": "=n",
+													"do": [
+														{
+															"let": {
+																"x": "=592 + j * 139"
+															}
+														},
+														[
+															"ball",
+															"=x + (1 - progress) * (120 * Math.cos(i + j * 2 + t) + 150)",
+															"=y + (1 - progress) * 79 * Math.sin(j * i + t)",
+															0,
+															42,
+															"=colors[a]"
+														]
+													]
+												},
+												{
+													"if": "progress > 0.95",
+													"do": [
+														[
+															"label",
+															"=String(n)",
+															1420,
+															"=y",
+															68,
+															"=colors[a]"
+														]
+													]
+												},
+												{
+													"if": "i % 2 === 0 && v !== \"sort\" && v !== \"equal\"",
+													"do": [
+														["s.line", 1510, "=y", 1560, "=y"],
+														["s.line", 1560, "=y", 1560, "=y + 144"],
+														["s.line", 1510, "=y + 144", 1560, "=y + 144"],
+														["label", "同じ", 1682, "=y + 72", 50, "=gold"]
+													]
+												}
+											]
+										},
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"is": "model",
+							"do": []
+						},
+						{
+							"is": "twist",
+							"do": []
+						},
+						{
+							"is": "helix",
+							"do": []
+						},
+						{
+							"is": "back",
+							"do": [
+								{
+									"do": [
+										{
+											"let": {
+												"q": "=v === \"twist\" ? smooth(0.02, 0.95, p) : 1"
+											}
+										},
+										[
+											"heading",
+											"=v === \"back\" ? \"しわは、どこに？\" : v === \"model\" ? \"ワトソンとクリックの模型\" : v === \"twist\" ? \"はしごをねじると……\" : \"DNAの二重らせん\"",
+											"=v === \"model\" ? \"1953年　写真や測った数を手がかりに\" : \"\""
+										],
+										[
+											"helix",
+											"=s",
+											960,
+											530,
+											"=1630 + 43 * wobble",
+											206,
+											"=v === \"twist\" ? q * 0.64 : v === \"helix\" ? 0.64 + f.local * 0.22 : t * 0.44",
+											"=q",
+											26
+										],
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"is": "rail",
+							"do": []
+						},
+						{
+							"is": "at",
+							"do": []
+						},
+						{
+							"is": "gc",
+							"do": []
+						},
+						{
+							"is": "match",
+							"do": []
+						},
+						{
+							"is": "quiz",
+							"do": []
+						},
+						{
+							"is": "answer",
+							"do": []
+						},
+						{
+							"is": "more",
+							"do": []
+						},
+						{
+							"is": "check",
+							"do": []
+						},
+						{
+							"is": "trick",
+							"do": []
+						},
+						{
+							"is": "unzip",
+							"do": []
+						},
+						{
+							"is": "copy",
+							"do": []
+						},
+						{
+							"is": "twins",
+							"do": [
+								{
+									"do": [
+										{
+											"let": {
+												"titles": {
+													"rail": "二本のくさり",
+													"at": "A と T",
+													"gc": "A と T　　 G と C",
+													"match": "同じ数になるわけ",
+													"quiz": "A の相手は？",
+													"answer": "G の相手は？",
+													"more": "のこりの二つは？",
+													"check": "答え合わせ",
+													"trick": "片方から、もう片方が分かる",
+													"unzip": "二本のくさりが開く",
+													"copy": "一本ずつを、お手本に",
+													"twins": "同じ並びが、二組"
+												}
+											}
+										},
+										["heading", "=titles[v]"],
+										["ladder", "=s", "=f"],
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"is": "need",
+							"do": [
+								{
+									"do": [
+										["heading", "細胞が分かれる前に"],
+										{
+											"for": "dir",
+											"of": [-1, 1],
+											"do": [
+												{
+													"let": {
+														"a": "=smooth(0.14, 0.87, p)",
+														"x": "=960 + dir * 407 * a"
+													}
+												},
+												["oval", "=x", 514, 390, 293, "#649c9655"],
+												["oval", "=x", 514, 364, 270, "#164957"],
+												["helix", "=s", "=x", 514, 514, 96, "=t * 0.62", 1, 15]
+											]
+										},
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"is": "notRails",
+							"do": []
+						},
+						{
+							"is": "two",
+							"do": []
+						},
+						{
+							"is": "whole",
+							"do": [
+								{
+									"do": [
+										[
+											"heading",
+											"=v === \"two\" ? \"同じ仕事の遺伝子を、一つずつ\" : v === \"notRails\" ? \"はしごを半分ずつ？\" : \"はしごを、まるごと一つずつ\""
+										],
+										{
+											"for": "dir",
+											"of": [-1, 1],
+											"do": [
+												{
+													"let": {
+														"x": "=960 + dir * 440"
+													}
+												},
+												["helix", "=s", "=x", 483, 681, 138, "=t * 0.5", 1, 18],
+												[
+													"label",
+													"=dir < 0 ? \"花粉から\" : \"卵から\"",
+													"=x",
+													786,
+													54,
+													"=dir < 0 ? gold : mint"
+												],
+												{
+													"if": "v === \"whole\"",
+													"do": [
+														["oval", "=x", 482, 99, 197, "#ffce7166"],
+														["arrow", "=x", 225, "=x", 299]
+													]
+												}
+											]
+										},
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"do": [
+								{
+									"give": false
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": true
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,133 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/caption": ["drawCaption", "drawDialogue"],
+		"../../film/poster": ["poster"],
+		"./cast.json": ["default as roles"],
+		"./edit": ["captions", "credit", "cueAt", "duration"],
+		"./exhibits": ["createExhibits"],
+		"./script": ["announced", "fps"]
+	},
+	"do": [
+		{
+			"let": {
+				"size": [1920, 1080]
+			}
+		}
+	],
+	"film": {
+		"fps": "=fps",
+		"size": "=size",
+		"duration": "=duration",
+		"seed": 1950,
+		"create": {
+			"$async": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=width",
+						"canvas.height": "=height"
+					}
+				},
+				{
+					"let": {
+						"c": {
+							"$": [
+								"canvas.getContext",
+								"2d",
+								{
+									"alpha": false
+								}
+							]
+						},
+						"front": {
+							"$await": {
+								"$": [
+									"poster",
+									"=renderer",
+									{
+										"...": "=announced",
+										"who": "=roles.turing",
+										"feels": "calm"
+									}
+								]
+							}
+						},
+						"exhibits": "=await createExhibits(renderer, roles)",
+						"frame": "=cueAt(0)"
+					}
+				},
+				{
+					"give": {
+						"canvas": "=canvas",
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								[
+									"c.setTransform",
+									"=width / size[0]",
+									0,
+									0,
+									"=height / size[1]",
+									0,
+									0
+								],
+								{
+									"set": {
+										"frame": "=cueAt(time)"
+									}
+								},
+								["exhibits.draw", "=c", "=frame"],
+								{
+									"if": "time < 5",
+									"do": [["front.over", "=c", "=time", "=time / 5"]],
+									"else": [
+										{
+											"if": "time >= duration - 10",
+											"do": [["drawCaption", "=c", "=credit"]],
+											"else": [
+												{
+													"if": "frame.line",
+													"do": [
+														[
+															"drawDialogue",
+															"=c",
+															"=captions(frame.line).find((part) => time < part.to).text",
+															{
+																"speaker": "=frame.line.who === \"語り\" ? undefined : frame.line.who"
+															}
+														]
+													]
+												}
+											]
+										}
+									]
+								}
+							],
+							"method": true
+						},
+						"inspect": {
+							"$fn": [],
+							"give": {
+								"scene": "=frame.scene + 1",
+								"cue": "=frame.line?.id",
+								"beat": "=frame.index"
+							}
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["exhibits.dispose"], ["front.dispose"]],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

@@ -1,0 +1,644 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./kit": ["ball", "bar", "box", "letGo", "made", "painted", "rod"]
+	},
+	"gives": ["ROLL", "EVERY", "MOUTH", "corridor", "arrival"],
+	"do": [
+		{
+			"note": "比べるための模型。三秒に一つ玉を出す機械と、動く受け皿。単位はメートル。"
+		},
+		{
+			"note": "玉の速さと、出る間。"
+		},
+		{
+			"let": {
+				"ROLL": 2,
+				"EVERY": 3,
+				"R": 0.2
+			}
+		},
+		{
+			"note": "玉が出る所。"
+		},
+		{
+			"let": {
+				"MOUTH": 0.55
+			}
+		},
+		{
+			"note": "Lane\ntray: 受け皿の手前の縁。\nclick: ばねの針、0から1。\ngone: 壁と床が消えて、星空になる。\ncaught: 受けた玉の数。"
+		},
+		{
+			"def": "corridor",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"scene": "=new T.Scene()",
+						"camera": "=new T.PerspectiveCamera(20, 16 / 9, 0.1, 120)",
+						"sun": "=new T.DirectionalLight(\"#fff0d8\", 2.5)"
+					}
+				},
+				["sun.position.set", -4, 9, 8],
+				{
+					"set": {
+						"sun.castShadow": true
+					}
+				},
+				["sun.shadow.mapSize.set", 4096, 2048],
+				[
+					"Object.assign",
+					"=sun.shadow.camera",
+					{
+						"left": -14,
+						"right": 20,
+						"top": 9,
+						"bottom": -9,
+						"far": 40
+					}
+				],
+				{
+					"set": {
+						"sun.shadow.normalBias": 0.03
+					}
+				},
+				{
+					"let": {
+						"soft": "=new T.HemisphereLight(\"#cfd3d6\", \"#8c7a69\", 1.7)",
+						"room": "=new T.Group()",
+						"boards": {
+							"$": [
+								"painted",
+								2048,
+								512,
+								{
+									"$fn": ["c"],
+									"do": [
+										{
+											"let": {
+												"seed": 9,
+												"next": "=() => (seed = seed * 16807 % 2147483647) / 2147483647"
+											}
+										},
+										{
+											"for": "i",
+											"from": 0,
+											"below": 8,
+											"do": [
+												{
+													"for": "k",
+													"from": -1,
+													"below": 5,
+													"do": [
+														{
+															"let": {
+																"tone": "=0.86 + 0.2 * next()"
+															}
+														},
+														{
+															"set": {
+																"c.fillStyle": "=`rgb(${166 * tone},${130 * tone},${98 * tone})`"
+															}
+														},
+														{
+															"let": {
+																"x": "=k * 512 + i % 2 * 256"
+															}
+														},
+														["c.fillRect", "=x", "=i * 64", 512, 64],
+														{
+															"set": {
+																"c.strokeStyle": "#5f463480",
+																"c.lineWidth": 2
+															}
+														},
+														["c.strokeRect", "=x", "=i * 64", 512, 64]
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"boards.wrapS": "=boards.wrapT = T.RepeatWrapping"
+					}
+				},
+				["boards.repeat.set", 9, 5],
+				{
+					"let": {
+						"floor": {
+							"$": [
+								"new T.Mesh",
+								"=new T.PlaneGeometry(48, 16)",
+								{
+									"$": [
+										"new T.MeshLambertMaterial",
+										{
+											"map": "=boards"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"floor.rotation.x": "=-Math.PI / 2"
+					}
+				},
+				["floor.position.set", 10, 0, 5.6],
+				{
+					"set": {
+						"floor.receiveShadow": true
+					}
+				},
+				{
+					"let": {
+						"flat": {
+							"$fn": ["wide", "high", "at", "colour", "deep = 0.05"],
+							"do": [
+								{
+									"let": {
+										"it": {
+											"$": [
+												"new T.Mesh",
+												"=box(wide, high, deep)",
+												{
+													"$": [
+														"new T.MeshLambertMaterial",
+														{
+															"color": "=colour"
+														}
+													]
+												}
+											]
+										}
+									}
+								},
+								["it.position.set", "=...at"],
+								{
+									"set": {
+										"it.receiveShadow": true,
+										"it.castShadow": "=deep > 0.05"
+									}
+								},
+								["room.add", "=it"],
+								{
+									"give": "=it"
+								}
+							]
+						}
+					}
+				},
+				["flat", 48, 7, [10, 3.5, -2.2], "#a3ada3"],
+				{
+					"let": {
+						"end": "=flat(9, 7, [-1.7, 3.5, 2.3], \"#c3ccc0\")"
+					}
+				},
+				{
+					"set": {
+						"end.rotation.y": "=Math.PI / 2"
+					}
+				},
+				["flat", 48, 0.95, [10, 0.475, -2.15], "#c5bda9"],
+				["flat", 48, 0.09, [10, 0.98, -2.1], "#8a7058", 0.12],
+				["flat", 48, 0.17, [10, 0.085, -2.09], "#8a7058", 0.12],
+				{
+					"for": "i",
+					"from": -2,
+					"below": 9,
+					"do": [
+						{
+							"let": {
+								"x": "=i * 3.6 + 1.1"
+							}
+						},
+						["flat", 1.75, 1.75, ["=x", 2.2, -2.12], "#ddd4bf", 0.12],
+						["flat", 1.5, 1.5, ["=x", 2.2, -2.06], "#a9c0cb", 0.05],
+						["flat", 1.5, 0.45, ["=x", 1.68, -2.05], "#94a183", 0.05],
+						["flat", 0.06, 1.5, ["=x", 2.2, -2], "#ddd4bf", 0.05],
+						["flat", 1.5, 0.06, ["=x", 2.2, -2], "#ddd4bf", 0.05]
+					]
+				},
+				{
+					"note": "一メートルごとの床の印。"
+				},
+				{
+					"for": "x",
+					"from": 1,
+					"below": 24,
+					"do": [["flat", 0.028, 0.012, ["=x", 0.004, 0.86], "#6f5644", 0.26]]
+				},
+				["room.add", "=floor"],
+				{
+					"let": {
+						"machine": {
+							"$": [
+								"made",
+								[
+									{
+										"shape": "=box(1.05, 0.12, 0.9)",
+										"colour": "#5d4636",
+										"at": [-0.2, 0.06, 0]
+									},
+									{
+										"shape": "=box(0.78, 0.95, 0.7)",
+										"colour": "#85624a",
+										"at": [-0.3, 0.58, 0]
+									},
+									{
+										"shape": "=box(0.88, 0.09, 0.8)",
+										"colour": "#5d4636",
+										"at": [-0.3, 1.09, 0]
+									},
+									{
+										"shape": "=box(0.14, 0.42, 0.42)",
+										"colour": "#33271f",
+										"at": [0.06, 0.36, 0]
+									},
+									"=...[-0.27, 0.27].map((z) => bar([0.05, 0.2, z], [0.6, 0.05, z], 0.03, \"#5d4636\"))",
+									{
+										"shape": "=ball(0.09, 20)",
+										"colour": "#a7634e",
+										"at": [-0.3, 1.2, 0]
+									}
+								],
+								{
+									"metal": [
+										{
+											"shape": "=rod(0.27, 0.04, 40)",
+											"colour": "#d6c69e",
+											"at": [-0.3, 0.64, 0.36],
+											"turn": ["=Math.PI / 2", 0, 0]
+										},
+										{
+											"shape": "=rod(0.03, 0.12, 16)",
+											"colour": "#8b6b3c",
+											"at": [-0.3, 0.64, 0.4],
+											"turn": ["=Math.PI / 2", 0, 0]
+										}
+									]
+								}
+							]
+						},
+						"hand": {
+							"$": [
+								"made",
+								[
+									{
+										"shape": "=box(0.032, 0.22, 0.016)",
+										"colour": "#3b2f28",
+										"at": [0, 0.09, 0]
+									}
+								]
+							]
+						}
+					}
+				},
+				["hand.object.position.set", -0.3, 0.64, 0.4],
+				["machine.object.add", "=hand.object"],
+				{
+					"let": {
+						"tray": {
+							"$": [
+								"made",
+								[
+									{
+										"shape": "=box(0.62, 0.08, 0.86)",
+										"colour": "#7a5a45",
+										"at": [0.35, 0.09, 0]
+									},
+									{
+										"shape": "=box(0.09, 0.56, 0.86)",
+										"colour": "#8f6a50",
+										"at": [0.68, 0.34, 0]
+									},
+									{
+										"$...": {
+											"$": [
+												"[-0.42, 0.42].map",
+												{
+													"$fn": ["z"],
+													"give": {
+														"shape": "=box(0.66, 0.2, 0.06)",
+														"colour": "#8f6a50",
+														"at": [0.36, 0.2, "=z"]
+													}
+												}
+											]
+										}
+									},
+									{
+										"$...": {
+											"$": [
+												"[-0.3, 0.3].flatMap",
+												{
+													"$fn": ["z"],
+													"give": {
+														"$": [
+															"[0.12, 0.6].map",
+															{
+																"$fn": ["x"],
+																"give": {
+																	"shape": "=rod(0.08, 0.05, 20)",
+																	"colour": "#4a382d",
+																	"at": ["=x", 0.08, "=z * 1.6"],
+																	"turn": ["=Math.PI / 2", 0, 0]
+																}
+															}
+														]
+													}
+												}
+											]
+										}
+									},
+									"=bar([0.68, 0.55, 0], [1.25, 1.15, 0], 0.035, \"#6a4d3b\")",
+									"=bar([1.25, 1.15, -0.26], [1.25, 1.15, 0.26], 0.04, \"#6a4d3b\")"
+								]
+							]
+						},
+						"globes": {
+							"$": [
+								"Array.from",
+								{
+									"length": 9
+								},
+								{
+									"$fn": [],
+									"do": [
+										{
+											"let": {
+												"it": {
+													"$": [
+														"made",
+														[
+															{
+																"shape": "=ball(R, 32)",
+																"colour": "#d3ac57"
+															},
+															{
+																"shape": "=new T.TorusGeometry(R * 1.002, 0.012, 8, 40)",
+																"colour": "#8d6a35"
+															},
+															{
+																"shape": "=new T.TorusGeometry(R * 1.002, 0.012, 8, 40)",
+																"colour": "#8d6a35",
+																"turn": [0, "=Math.PI / 2", 0]
+															}
+														]
+													]
+												}
+											}
+										},
+										["scene.add", "=it.object"],
+										{
+											"give": "=it"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				[
+					"scene.add",
+					"=sun",
+					"=sun.target",
+					"=soft",
+					"=room",
+					"=machine.object",
+					"=tray.object"
+				],
+				{
+					"let": {
+						"spot": "=new T.Vector3()",
+						"at": {
+							"$fn": ["x", "y", "z = 0"],
+							"do": [
+								["spot.set(x, y, z).project", "=camera"],
+								{
+									"give": ["=960 * (1 + spot.x)", "=540 * (1 - spot.y)"]
+								}
+							]
+						},
+						"skies": ["=new T.Color(\"#8f9a96\")", "=new T.Color(\"#171e2d\")"],
+						"back": "=new T.Color()"
+					}
+				},
+				{
+					"give": {
+						"at": "=at",
+						"draw": {
+							"$fn": ["c", "now", "strip"],
+							"do": [
+								{
+									"note": "`strip` は、画面の一部だけを横長の帯で写す。元の画の上端、写す先の上端、高さ。"
+								},
+								["camera.position.set", "=...now.eye"],
+								["camera.up.set", 0, 1, 0],
+								{
+									"set": {
+										"camera.fov": "=now.fov"
+									}
+								},
+								["camera.lookAt", "=...now.to"],
+								["camera.updateProjectionMatrix"],
+								["camera.updateMatrixWorld", true],
+								{
+									"let": {
+										"gone": "=now.gone ?? 0"
+									}
+								},
+								{
+									"set": {
+										"scene.background": "=back.copy(skies[0]).lerp(skies[1], gone)",
+										"room.visible": "=gone < 1"
+									}
+								},
+								[
+									"room.traverse",
+									{
+										"$fn": ["it"],
+										"do": [
+											{
+												"if": "!(it instanceof T.Mesh)",
+												"do": [
+													{
+														"give": "=undefined"
+													}
+												]
+											},
+											{
+												"let": {
+													"material": "=it.material"
+												}
+											},
+											{
+												"set": {
+													"material.transparent": "=gone > 0",
+													"material.opacity": "=1 - gone"
+												}
+											}
+										]
+									}
+								],
+								{
+									"set": {
+										"machine.object.visible": "=tray.object.visible = gone < 0.5",
+										"hand.object.rotation.z": "=-2 * Math.PI * (now.click ?? 0)",
+										"tray.object.position.x": "=now.tray"
+									}
+								},
+								{
+									"for": "[i, it]",
+									"of": "=globes.entries()",
+									"do": [
+										{
+											"let": {
+												"one": "=now.balls[i]"
+											}
+										},
+										{
+											"set": {
+												"it.object.visible": "=! !one"
+											}
+										},
+										{
+											"if": "!one",
+											"do": ["continue"]
+										},
+										["it.object.position.set", "=one.x", "=R", 0],
+										{
+											"set": {
+												"it.object.rotation.z": "=-one.x / R"
+											}
+										}
+									]
+								},
+								["renderer.setRenderTarget", null],
+								{
+									"set": {
+										"renderer.toneMapping": "=T.NoToneMapping",
+										"renderer.outputColorSpace": "=T.SRGBColorSpace",
+										"renderer.shadowMap.enabled": true,
+										"renderer.shadowMap.needsUpdate": true,
+										"renderer.autoClear": true
+									}
+								},
+								[
+									"renderer.setViewport",
+									0,
+									0,
+									"=renderer.domElement.width",
+									"=renderer.domElement.height"
+								],
+								["renderer.render", "=scene", "=camera"],
+								{
+									"let": {
+										"from": "=renderer.domElement"
+									}
+								},
+								{
+									"if": "!strip",
+									"do": [
+										["c.drawImage", "=from", 0, 0, 1920, 1080],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"let": {
+										"[top, to, high]": "=strip",
+										"k": "=from.height / 1080"
+									}
+								},
+								[
+									"c.drawImage",
+									"=from",
+									0,
+									"=top * k",
+									"=from.width",
+									"=high * k",
+									0,
+									"=to",
+									1920,
+									"=high"
+								]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "it",
+									"of": ["=machine", "=hand", "=tray", "=...globes"],
+									"do": [["it.dispose"]]
+								},
+								["letGo", "=room"],
+								["boards.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "機械から受け皿の手前まで、玉が着く秒。`tray(秒)` は動く受け皿。"
+		},
+		{
+			"def": "arrival",
+			"takes": ["from", "tray"],
+			"do": [
+				{
+					"let": {
+						"[a, b]": ["=from", "=from + 30"]
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 40,
+					"do": [
+						{
+							"let": {
+								"m": "=(a + b) / 2"
+							}
+						},
+						{
+							"if": "MOUTH + ROLL * (m - from) + R < tray(m) + 0.12",
+							"do": [
+								{
+									"set": {
+										"a": "=m"
+									}
+								}
+							],
+							"else": [
+								{
+									"set": {
+										"b": "=m"
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=b"
+				}
+			]
+		}
+	]
+}

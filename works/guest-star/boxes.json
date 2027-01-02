@@ -1,0 +1,357 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/things/chest": ["chest"],
+		"../../src/things/kit/box": ["labelOf"],
+		"./kit": [
+			"built",
+			"box",
+			"mesh",
+			"mix3",
+			"painted",
+			"sans",
+			"tones",
+			"wooden"
+		],
+		"./paper": ["ground", "labelled"],
+		"./set": ["airs", "setOf"],
+		"./timing": ["clamp", "ease", "mix"]
+	},
+	"gives": ["words", "BOX", "boxes"],
+	"do": [
+		{
+			"note": "言葉を分ける机。左に青い箱「見たこと」、右に黄色い箱「考えたこと」。手前が +z。"
+		},
+		{
+			"let": {
+				"words": {
+					"summer": "1054年の夏",
+					"day": "昼に見えた",
+					"gone": "見えなくなった",
+					"sage": "賢い人がいる、\nしるし",
+					"moved": "ふちが\n動いた長さ",
+					"middle": "まんなかまでの\n長さ",
+					"steady": "ずっと、\n同じ速さ",
+					"became": "お客の星が、\nかに星雲になった",
+					"born": "あらわれたのは、\n1054年の夏",
+					"faster": "だんだん、\n速くなった",
+					"heart": "芯が、\n残っている",
+					"pulse": "一秒に三十回の、\n電波",
+					"wind": "芯からの風が、\n押した",
+					"place": "天関の、南東"
+				},
+				"[WIDE, DEEP, HIGH]": [0.27, 0.16, 0.17],
+				"WALL": 0.008,
+				"label": "=labelOf(WIDE, DEEP, HIGH, WALL)"
+			}
+		},
+		{
+			"note": "箱のまんなか。"
+		},
+		{
+			"let": {
+				"BOX": {
+					"blue": [-0.235, 0, -0.04],
+					"yellow": [0.235, 0, -0.04]
+				}
+			}
+		},
+		{
+			"def": "sign",
+			"takes": ["text"],
+			"do": [
+				{
+					"let": {
+						"map": {
+							"$": [
+								"painted",
+								760,
+								220,
+								{
+									"$fn": ["c", "w", "h"],
+									"do": [
+										["ground", "=c", "=w", "=h", "#ece3cf", 0.03],
+										{
+											"set": {
+												"c.font": "=`600 116px ${sans}`",
+												"c.textAlign": "center",
+												"c.textBaseline": "middle",
+												"c.fillStyle": "=tones.ink"
+											}
+										},
+										["c.fillText", "=text", "=w / 2", "=h / 2 + 6", "=w - 40"]
+									]
+								}
+							]
+						},
+						"it": {
+							"$": [
+								"mesh",
+								"=new T.PlaneGeometry(label.x * 2, label.y * 2)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"map": "=map",
+											"roughness": 0.92
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"it.castShadow": false
+					}
+				},
+				{
+					"give": "=it"
+				}
+			]
+		},
+		{
+			"note": "Pose: 札の姿。`hold` は、机の上に立てたとき 0。"
+		},
+		{
+			"def": "boxes",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"place": "=setOf(airs.desk)",
+						"{ scene }": "=place"
+					}
+				},
+				[
+					"scene.add",
+					"=mesh(box(3.4, 0.05, 1.7).translate(0, -0.025, 0), wooden(\"#5a4334\"))"
+				],
+				{
+					"let": {
+						"make": {
+							"$fn": ["side", "text"],
+							"do": [
+								{
+									"let": {
+										"stain": "=side === \"blue\" ? \"#557598\" : \"#c6a052\"",
+										"grain": "=wooden(stain)",
+										"it": {
+											"$": [
+												"built",
+												{
+													"$": [
+														"chest",
+														{
+															"kind": "sorting",
+															"thick": "=WALL",
+															"wide": "=WIDE",
+															"deep": "=DEEP",
+															"high": "=HIGH",
+															"stuff": "=side === \"blue\" ? \"paint-blue\" : \"sign-yellow\""
+														}
+													]
+												},
+												{
+													"case": "=grain",
+													"base": "=grain",
+													"lid": "=grain",
+													"ends": "=wooden(stain, \"z\")",
+													"inside-lid": "=wooden(\"#bd9365\")",
+													"rim": "=wooden(\"#deb887\")"
+												}
+											]
+										},
+										"front": "=sign(text)"
+									}
+								},
+								["front.position.set", 0, "=label.at", "=label.z"],
+								["it.root.add", "=front"],
+								["it.root.position.set", "=...BOX[side]"],
+								["scene.add", "=it.root"],
+								{
+									"give": {
+										"root": "=it.root",
+										"lid": "=it.joints.get(\"lid\")"
+									}
+								}
+							]
+						},
+						"both": {
+							"blue": "=make(\"blue\", \"見たこと\")",
+							"yellow": "=make(\"yellow\", \"考えたこと\")"
+						},
+						"cards": "=new Map()",
+						"get": {
+							"$fn": ["word"],
+							"do": [
+								{
+									"let": {
+										"it": "=cards.get(word)"
+									}
+								},
+								{
+									"if": "!it",
+									"do": [
+										{
+											"set": {
+												"it": "=labelled(words[word])"
+											}
+										},
+										["cards.set", "=word", "=it"],
+										["scene.add", "=it"]
+									]
+								},
+								{
+									"give": "=it"
+								}
+							]
+						},
+						"show": {
+							"$fn": ["word", "{ at, lean = 0, roll = 0, yaw = 0, size = 1 }"],
+							"do": [
+								{
+									"let": {
+										"it": "=get(word)"
+									}
+								},
+								{
+									"set": {
+										"it.visible": true
+									}
+								},
+								["it.position.set", "=...at"],
+								["it.rotation.set", "=-lean", "=yaw", "=roll"],
+								["it.scale.setScalar", "=size"]
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"...": "=place",
+						"both": "=both",
+						"show": "=show",
+						"clear": {
+							"$fn": ["{ lids = 1, seen = true } = {  }"],
+							"do": [
+								{
+									"note": "机を片づけ、ふたを開けて、始める。"
+								},
+								{
+									"for": "it",
+									"of": "=cards.values()",
+									"do": [
+										{
+											"set": {
+												"it.visible": false
+											}
+										}
+									]
+								},
+								{
+									"for": "it",
+									"of": "=Object.values(both)",
+									"do": [
+										{
+											"set": {
+												"it.root.visible": "=seen",
+												"it.lid.rotation.x": "=-1.86 * lids"
+											}
+										}
+									]
+								},
+								[
+									"place.air",
+									{
+										"...": "=airs.desk",
+										"power": 3.3,
+										"soft": 1.5
+									}
+								],
+								["place.focus", [0, 0.08, 0], 0.7]
+							],
+							"method": true
+						},
+						"into": {
+							"$fn": ["word", "side", "from", "u"],
+							"do": [
+								{
+									"note": "札が箱へ入る。0 で `from`、0.55 で箱の上、1 で底に着く。"
+								},
+								{
+									"let": {
+										"above": [
+											"=BOX[side][0]",
+											"=HIGH + 0.085",
+											"=BOX[side][2]"
+										],
+										"end": ["=BOX[side][0]", "=WALL + 0.041", "=BOX[side][2]"],
+										"[rise, fall]": [
+											"=ease(u, 0, 0.55)",
+											"=clamp((u - 0.62) / 0.38)"
+										],
+										"at": "=mix3(from.at, above, rise)",
+										"arc": [
+											"=at[0]",
+											"=at[1] + 0.05 * Math.sin(Math.PI * rise)",
+											"=at[2]"
+										]
+									}
+								},
+								[
+									"show",
+									"=word",
+									{
+										"at": "=fall > 0 ? mix3(above, end, fall * fall) : arc",
+										"lean": "=mix(from.lean ?? 0, 0, rise)",
+										"roll": "=mix(from.roll ?? 0, 0, rise)",
+										"yaw": "=mix(from.yaw ?? 0, 0, rise)",
+										"size": "=from.size ?? 1"
+									}
+								]
+							],
+							"method": true
+						},
+						"stuck": {
+							"$fn": ["word", "from", "u"],
+							"do": [
+								{
+									"note": "青い箱の口に、ななめに引っかかった札。"
+								},
+								{
+									"let": {
+										"above": ["=BOX.blue[0]", "=HIGH + 0.085", "=BOX.blue[2]"],
+										"end": [
+											"=BOX.blue[0] + 0.03",
+											"=HIGH - 0.002",
+											"=BOX.blue[2] + 0.012"
+										],
+										"[rise, fall]": [
+											"=ease(u, 0, 0.55)",
+											"=clamp((u - 0.62) / 0.24)"
+										],
+										"at": "=mix3(from.at, above, rise)"
+									}
+								},
+								[
+									"show",
+									"=word",
+									{
+										"at": "=fall > 0 ? mix3(above, end, fall * fall) : [at[0], at[1] + 0.05 * Math.sin(Math.PI * rise), at[2]]",
+										"lean": "=mix(from.lean ?? 0, 0, rise) * (1 - fall) + 0.1 * fall",
+										"roll": "=mix(from.roll ?? 0, 0, rise) * (1 - fall) - 0.62 * fall",
+										"yaw": "=0.12 * fall"
+									}
+								]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

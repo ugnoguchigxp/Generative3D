@@ -1,0 +1,401 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/ease": ["clamp", "mix"],
+		"../../film/jointed": ["jointed"],
+		"../../film/mine/index": ["gallery"],
+		"../../film/rope": ["rope"],
+		"../../film/strata/kit": [
+			"ball",
+			"box",
+			"joined",
+			"mesh",
+			"plain",
+			"rod",
+			"rolls",
+			"rough",
+			"soft",
+			"wooden",
+			"woven"
+		],
+		"../../film/strata/set": ["halo", "setOf"],
+		"../../src/things/cablewinch": ["cablewinch"],
+		"../../src/things/minelamp": ["minelamp"],
+		"./cast.json": ["default as roles"],
+		"./crew": ["company", "handy", "play"],
+		"./paints": ["rockface"],
+		"three": ["* as T"]
+	},
+	"gives": ["pit", "adit"],
+	"do": [
+		{
+			"let": {
+				"dark": {
+					"low": "#15130f",
+					"high": "#0b0a09",
+					"from": [0.3, 0.9, 0.4],
+					"sun": "#ffd9a8",
+					"power": 0.16,
+					"above": "#6d7484",
+					"below": "#4a3a2c",
+					"soft": 0.34
+				}
+			}
+		},
+		{ "note": "くずれた土の、上のすきま。つながった所。" },
+		{ "let": { "HOLE": [0.12, 1.66, 7.2] } },
+		{
+			"def": "lamplit",
+			"takes": ["scene", "many", "colour", "far = 7"],
+			"do": [
+				{
+					"let": {
+						"all": "=Array.from({ length: many }, () => ({ light: new T.PointLight(colour, 0, far, 1.5), glow: halo(colour, 0.5) }))"
+					}
+				},
+				{
+					"for": "it",
+					"of": "=all",
+					"do": [["scene.add", "=it.light", "=it.glow"]]
+				},
+				{
+					"give": {
+						"$fn": ["spots"],
+						"do": [
+							{
+								"for": "[i, { light, glow }]",
+								"of": "=all.entries()",
+								"do": [
+									{
+										"let": {
+											"[x, y, z, much = 1, size = 0.5]": "=spots[i] ?? [0, -50, 0, 0]"
+										}
+									},
+									["light.position.set", "=x", "=y", "=z"],
+									["glow.position.set", "=x", "=y", "=z"],
+									["glow.scale.setScalar", "=size * 1.6"],
+									{
+										"set": {
+											"light.intensity": "=4.6 * much",
+											"glow.material.opacity": "=0.5 * much",
+											"glow.visible": "=much > 0"
+										}
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "手で掘るトンネル。z=0 が掘っている所で、外は +z。くずれた土は z=7 のあたり。"
+		},
+		{
+			"async": "pit",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"place": "=setOf(dark)",
+						"scene": "=place.scene",
+						"[crew, make]": { "$await": "=Promise.all([company(), handy()])" }
+					}
+				},
+				{
+					"let": {
+						"digging": "=gallery({ reach: 20 }, 1888)",
+						"earth": "=rockface('#74604b')"
+					}
+				},
+				["digging.at", 0],
+				["scene.add", "=digging.g", "=crew.holder"],
+				{
+					"def": "mound",
+					"takes": ["open"],
+					"do": [
+						{
+							"let": {
+								"h": "=(x, z) => Math.max(-0.05, 2.62 * soft(4.2, 6.5, z) * soft(10.2, 7.8, z) * (0.86 + 0.3 * rough(x * 1.6 + 3, z * 1.4)) + 0.16 * (rough(x * 5, z * 5) - 0.5) - (open ? 1.05 * Math.exp(-(((x - HOLE[0]) / 0.42) ** 4)) * soft(4.6, 6.2, z) * soft(9.4, 8.2, z) : 0))",
+								"rnd": "=rolls(47)",
+								"root": "=new T.Group()"
+							}
+						},
+						[
+							"root.add",
+							"=mesh(woven(54, 96, (u, v, x = mix(-1.55, 1.55, u), z = mix(4, 10.4, v)) => [x, h(x, z), z]), earth)"
+						],
+						[
+							"root.add",
+							"=mesh(joined(Array.from({ length: 90 }, () => [mix(-1.35, 1.35, rnd()), mix(4.3, 10.3, rnd()), 0.05 + 0.17 * rnd() ** 2]).filter(([x, z]) => !open || Math.abs(x - HOLE[0]) > 0.5 || z < 5.6 || z > 9).map(([x, z, r]) => new T.DodecahedronGeometry(r, 0).toNonIndexed().rotateX(rnd() * 6).rotateY(rnd() * 6).translate(x, Math.min(2.1, h(x, z)) + r * 0.2, z))), plain('#6f6153', 0.95, { flatShading: true }))"
+						],
+						[
+							"root.add",
+							"=mesh(joined([[-1.12, 9.3, 0.25], [1.08, 9.1, -0.2], [-0.95, 8.7, -0.35], [1.2, 9.6, 0.1], [0.92, 8.5, 0.4]].map(([x, z, a]) => box(0.16, 0.16, 1.1 + 0.5 * rnd()).rotateX(0.82).rotateY(a).translate(x, h(x, z) + 0.05, z))), wooden('#64503c', 'z'))"
+						],
+						{ "set": { "root.visible": false } },
+						["scene.add", "=root"],
+						{ "give": "=root" }
+					]
+				},
+				{ "let": { "[shutIn, broken]": "=[mound(false), mound(true)]" } },
+				{
+					"note": "のみと金づち。手の中の道具は、こぶしの筒にそわせる（手の長さは 1m が 10）。"
+				},
+				{
+					"let": {
+						"iron": "=plain('#6f6c68', 0.45, { metalness: 0.5 })",
+						"haft": "=wooden('#8b6b48', 'x')"
+					}
+				},
+				{
+					"let": {
+						"chisel": "=make.hand('fist', roles.miner, { side: 'left', from: [-0.7, -0.5, 0.7] })",
+						"hammer": "=make.hand('fist', roles.miner, { from: [0.35, -0.55, 1] })"
+					}
+				},
+				[
+					"chisel.root.add",
+					"=mesh(rod(0.085, 2.6, 10, 0.12).rotateZ(Math.PI / 2).translate(-0.3, 0.86, -0.32), iron)"
+				],
+				[
+					"hammer.root.add",
+					"=mesh(rod(0.12, 3.3, 10).rotateZ(Math.PI / 2).translate(-0.9, 0.86, -0.32), haft)",
+					"=mesh(box(0.42, 0.42, 1).rotateX(Math.PI / 2).translate(-2.5, 0.86, -0.32), iron)"
+				],
+				[
+					"chisel.root.rotation.set",
+					"=-Math.PI / 2",
+					0,
+					"=-Math.PI / 2",
+					"YXZ"
+				],
+				{ "let": { "tools": "=[chisel, hammer]" } },
+				{
+					"for": "it",
+					"of": "=tools",
+					"do": [
+						["it.root.scale.setScalar", 0.1],
+						["scene.add", "=it.root"]
+					]
+				},
+				{ "note": "しずく。" },
+				{
+					"let": {
+						"drip": "=mesh(ball(0.012, 8).scale(0.7, 1.6, 0.7), plain('#a9bcc4', 0.1))",
+						"lit": "=lamplit(scene, 5, '#ffb765')",
+						"holders": "=Array.from({ length: 3 }, (_, i) => jointed(minelamp({}, i), { along: 1 }).object)"
+					}
+				},
+				["scene.add", "=drip", "=...holders"],
+				{
+					"give": {
+						"...": "=place",
+						"crew": "=crew",
+						"exposure": 1.15,
+						"set": {
+							"$fn": [
+								"t",
+								"{ people, s = t, fallen = 0, lamps = [], strike, drop, stands = [] }"
+							],
+							"do": [
+								["place.air", "=dark", "=t"],
+								["play", "=crew", "=people", "=s", "=t"],
+								{
+									"set": {
+										"shutIn.visible": "=fallen === 1",
+										"broken.visible": "=fallen === 2"
+									}
+								},
+								["lit", "=lamps"],
+								{
+									"for": "[i, it]",
+									"of": "=holders.entries()",
+									"do": [
+										{ "set": { "it.visible": "=!!stands[i]" } },
+										{
+											"if": "stands[i]",
+											"do": [["it.position.set", "=...stands[i]"]]
+										}
+									]
+								},
+								{
+									"for": "it",
+									"of": "=tools",
+									"do": [{ "set": { "it.root.visible": false } }]
+								},
+								{
+									"note": "`strike` は、打つ手の振り。0で当たり、1で一番うしろ。"
+								},
+								{
+									"if": "strike !== undefined",
+									"do": [
+										{ "let": { "jolt": "=0.008 * Math.exp(-strike * 30)" } },
+										{
+											"set": {
+												"chisel.root.visible": true,
+												"hammer.root.visible": true
+											}
+										},
+										["chisel.settle"],
+										["chisel.root.position.set", -0.086, 1.232, "=0.47 - jolt"],
+										[
+											"hammer.root.rotation.set",
+											"=-Math.PI / 2",
+											"=1.15 * strike",
+											0,
+											"YXZ"
+										],
+										["hammer.settle"],
+										[
+											"hammer.root.position.set",
+											"=0.25 - 0.02 * strike",
+											"=1.232 + 0.05 * strike",
+											"=0.72 + 0.1 * strike"
+										]
+									]
+								},
+								{ "set": { "drip.visible": "=drop !== undefined" } },
+								{
+									"if": "drop !== undefined",
+									"do": [
+										["drip.position.set", 0.36, "=2.2 - 4.9 * drop * drop", 1.1]
+									]
+								},
+								["place.focus", [0, 1, 5], 8]
+							]
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["digging.dispose"], ["make.dispose"], ["crew.dispose"]]
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "アスペンの坑道。奥へ上る長い坂で、上に大きな輪。`climb` は、石の車が坂をのぼった割合。"
+		},
+		{ "let": { "SLANT": 0.27 } },
+		{
+			"async": "adit",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"place": "=setOf(dark)",
+						"scene": "=place.scene",
+						"crew": { "$await": "=company()" },
+						"incline": "=new T.Group()",
+						"shaft": "=gallery({ through: true, reach: 24 }, 1887)"
+					}
+				},
+				["shaft.at", 0],
+				{ "set": { "incline.rotation.x": "=-SLANT" } },
+				["incline.add", "=shaft.g"],
+				["scene.add", "=incline", "=crew.holder"],
+				{
+					"let": {
+						"winch": "=jointed(cablewinch({}, 3), { along: 1, rust: 0.2 })",
+						"car": "=new T.Group()",
+						"rnd": "=rolls(12)",
+						"steel": "=plain('#5e5a55', 0.5, { metalness: 0.45 })",
+						"wheels": []
+					}
+				},
+				["winch.object.scale.setScalar", 0.42],
+				["winch.object.position.set", 0, 0.02, 12.4],
+				["incline.add", "=winch.object"],
+				[
+					"car.add",
+					"=mesh(joined([box(1.06, 0.07, 1.6).translate(0, 0.36, 0), box(0.06, 0.62, 1.6).translate(-0.53, 0.67, 0), box(0.06, 0.62, 1.6).translate(0.53, 0.67, 0), box(1.06, 0.62, 0.06).translate(0, 0.67, 0.8), box(1.06, 0.62, 0.06).translate(0, 0.67, -0.8)]), wooden('#77614a', 'z'))",
+					"=mesh(joined([-0.79, 0, 0.79].flatMap((z) => [box(1.18, 0.66, 0.05).translate(0, 0.67, z).scale(1, 1, 1)]).slice(0, 0).concat([box(1.14, 0.05, 1.68).translate(0, 0.97, 0), box(0.1, 0.1, 0.3).translate(0, 0.4, 0.95)])), steel)"
+				],
+				[
+					"car.add",
+					"=mesh(joined(Array.from({ length: 70 }, () => new T.IcosahedronGeometry(0.08 + 0.09 * rnd(), 0).toNonIndexed().scale(1, 0.62 + 0.3 * rnd(), 0.8 + 0.3 * rnd()).rotateX(rnd() * 6).rotateY(rnd() * 6).translate(0.8 * (rnd() - 0.5), 0.95 + 0.16 * rnd(), 1.3 * (rnd() - 0.5)))), plain('#8b8a88', 0.8, { flatShading: true }))"
+				],
+				{
+					"for": "z",
+					"of": [-0.5, 0.5],
+					"do": [
+						{
+							"let": {
+								"it": "=mesh(joined([-0.44, 0.44].flatMap((x) => [rod(0.17, 0.06, 20).rotateZ(Math.PI / 2).translate(x, 0, 0), box(0.07, 0.3, 0.05).translate(x, 0, 0)]).concat([rod(0.03, 0.9, 8).rotateZ(Math.PI / 2)])), steel)"
+							}
+						},
+						["it.position.set", 0, 0.24, "=z"],
+						["wheels.push", "=it"],
+						["car.add", "=it"]
+					]
+				},
+				["incline.add", "=car"],
+				{
+					"let": {
+						"cable": "=rope({ round: 0.021, colour: '#8c7a5c' })",
+						"BULBS": "=Array.from({ length: 9 }, (_, i) => [i % 2 ? 0.86 : -0.86, 1.98, -7.4 + i * 2.6])",
+						"bulbs": "=BULBS.map(([x, y, z]) => new T.Mesh(ball(0.05, 12).scale(1, 1.3, 1).translate(x, y, z), new T.MeshBasicMaterial({ color: '#3a3128' })))"
+					}
+				},
+				[
+					"incline.add",
+					"=...bulbs",
+					"=cable.object",
+					"=mesh(joined([-0.86, 0.86].map((x) => rod(0.012, 26, 6).rotateX(Math.PI / 2).translate(x, 2.07, 2))), plain('#2b2722'))"
+				],
+				{ "let": { "lit": "=lamplit(incline, 9, '#ffcf8d', 5.4)" } },
+				{
+					"give": {
+						"...": "=place",
+						"exposure": 1.1,
+						"up": "=(x, y, z) => [x, y * Math.cos(SLANT) + z * Math.sin(SLANT), z * Math.cos(SLANT) - y * Math.sin(SLANT)]",
+						"car": "=(climb) => mix(-6.5, 9, climb)",
+						"set": {
+							"$fn": ["t", "{ on = 9, climb = 0, people, s = t }"],
+							"do": [
+								["place.air", "=dark", "=t"],
+								["play", "=crew", "=people", "=s", "=t"],
+								{
+									"let": {
+										"z": "=mix(-6.5, 9, climb)",
+										"run": "=climb * 15.5"
+									}
+								},
+								["car.position.set", 0, -0.02, "=z"],
+								{
+									"for": "it",
+									"of": "=wheels",
+									"do": [{ "set": { "it.rotation.x": "=run / 0.17" } }]
+								},
+								{ "let": { "turn": "=run / 0.62" } },
+								["winch.turn", "drum", "=turn"],
+								["winch.turn", "motor", "=turn * 19.43"],
+								[
+									"cable.lay",
+									"=[[0, 0.42, z + 1.05], [0, 0.4, z + 2], [0, 0.4, mix(z + 2, 11, 0.5)], [0, 0.5, 11], [0, 0.62, 11.6]]",
+									"=-run"
+								],
+								{
+									"for": "[i, it]",
+									"of": "=bulbs.entries()",
+									"do": [
+										["it.material.color.set", "=on > i ? '#ffe9bd' : '#3a3128'"]
+									]
+								},
+								[
+									"lit",
+									"=BULBS.map(([x, y, z], i) => [x * 0.94, y - 0.02, z, clamp(on - i) * 0.72, 0.85])"
+								],
+								["place.focus", [0, 1, 0], 9]
+							]
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["shaft.dispose"], ["crew.dispose"]]
+						}
+					}
+				}
+			]
+		}
+	]
+}

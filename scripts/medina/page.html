@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="ja">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>中東の旧市街</title>
+		<style>
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				color: #292f2c;
+				background: #d9d2c2;
+				font:
+					14px/1.55 system-ui,
+					"Hiragino Sans",
+					sans-serif;
+				--ink: #3d4a4f;
+				--paper: #fffaf0f5;
+				--rust: #8f5330;
+			}
+			canvas {
+				display: block;
+				width: 100%;
+				height: 100dvh;
+				touch-action: none;
+				cursor: grab;
+			}
+			canvas:active {
+				cursor: grabbing;
+			}
+			fieldset {
+				margin: 0;
+				border: 0;
+				padding: 0;
+			}
+			aside,
+			nav {
+				position: absolute;
+				background: var(--paper);
+				border: 1px solid #ffffff91;
+				border-radius: 10px;
+				box-shadow: 0 4px 18px #30261b21;
+			}
+			aside {
+				top: 18px;
+				left: 18px;
+				width: 260px;
+				padding: 16px 18px;
+				max-height: calc(100dvh - 126px);
+				overflow: auto;
+			}
+			h1 {
+				font:
+					600 20px/1.5 "Hiragino Mincho ProN",
+					serif;
+				margin: 0;
+				color: var(--ink);
+			}
+			p {
+				margin: 0;
+			}
+			small,
+			output {
+				color: var(--rust);
+				font-weight: 600;
+				font-variant-numeric: tabular-nums;
+			}
+			small {
+				font-size: 11px;
+				letter-spacing: 0.1em;
+			}
+			summary {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				cursor: pointer;
+				list-style: none;
+			}
+			summary:after {
+				content: "＋";
+				font-size: 18px;
+			}
+			details[open] summary:after {
+				content: "−";
+			}
+			label,
+			.line {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 8px;
+				margin-top: 9px;
+			}
+			hr {
+				border: 0;
+				border-top: 1px solid #d8d0c0;
+				margin: 14px 0;
+			}
+			button,
+			input,
+			select {
+				font: inherit;
+				color: inherit;
+				accent-color: var(--ink);
+			}
+			select,
+			input[type="number"] {
+				width: 109px;
+				background: #fffdf7;
+				border: 1px solid #cac5b6;
+				padding: 4px 7px;
+				border-radius: 5px;
+			}
+			input[type="range"] {
+				width: 100%;
+				display: block;
+				margin: 7px 0 12px;
+				cursor: pointer;
+			}
+			button {
+				padding: 7px 10px;
+				background: transparent;
+				border: 0;
+				cursor: pointer;
+				border-radius: 6px;
+				white-space: nowrap;
+			}
+			button:hover {
+				background: #e4decd;
+			}
+			button[aria-pressed="true"],
+			#next {
+				background: var(--ink);
+				color: #fffbf2;
+			}
+			#next {
+				padding: 5px 10px;
+			}
+			.line > label {
+				margin: 0;
+			}
+			#seed {
+				width: 82px;
+			}
+			#style {
+				width: 156px;
+			}
+			#reset {
+				color: var(--rust);
+				padding-left: 0;
+			}
+			nav {
+				display: flex;
+				width: max-content;
+				bottom: 39px;
+				left: 50%;
+				transform: translateX(-50%);
+				padding: 4px;
+				max-width: calc(100% - 24px);
+				overflow: auto;
+			}
+			nav button:last-child:not([aria-pressed="true"]) {
+				color: var(--rust);
+				font-weight: 600;
+			}
+			#help {
+				position: absolute;
+				bottom: 7px;
+				color: white;
+				text-align: center;
+				width: 100%;
+				font-size: 13px;
+				text-shadow:
+					0 1px 4px #151309,
+					0 0 10px #271c0c;
+				pointer-events: none;
+			}
+			#status {
+				font-size: 12px;
+				color: #5b6259;
+				margin-top: 7px;
+			}
+			#quiet {
+				position: absolute;
+				right: 18px;
+				top: 18px;
+				background: var(--paper);
+				border: 1px solid #ffffff91;
+			}
+			#enter,
+			#auto,
+			#search {
+				background: var(--ink);
+				color: var(--paper);
+			}
+			#enter {
+				width: 100%;
+				margin-top: 10px;
+			}
+			#journey button {
+				padding: 6px 8px;
+			}
+			#journey {
+				font-size: 13px;
+			}
+			#journey select {
+				width: 122px;
+			}
+			#address {
+				overflow-wrap: anywhere;
+				font-variant-numeric: tabular-nums;
+				font-size: 12px;
+			}
+			#map {
+				width: 100%;
+				height: 135px;
+				border-radius: 6px;
+				margin: 9px 0 0;
+				background: #ddd1b9;
+			}
+			#journey .line {
+				gap: 3px;
+			}
+			#journey strong {
+				font-size: 13px;
+			}
+			[hidden],
+			body.roaming :is(#sizing, #style-row, nav, #enter, #reset) {
+				display: none !important;
+			}
+			body.roaming aside {
+				max-height: calc(100dvh - 74px);
+			}
+			body.roaming #help {
+				font-size: 12px;
+			}
+			body.roaming #status {
+				font-size: 12px;
+			}
+			#walk-seed {
+				width: 122px;
+			}
+			@media (max-height: 740px) {
+				#map {
+					height: 88px;
+				}
+				body.roaming .line,
+				body.roaming label {
+					margin-top: 4px;
+				}
+			}
+			body.bare :is(aside, nav, #help) {
+				display: none;
+			}
+			body.bare #quiet {
+				opacity: 0;
+			}
+			body.bare #quiet:hover,
+			body.bare #quiet:focus-visible {
+				opacity: 1;
+			}
+			@media (hover: none) {
+				body.bare #quiet {
+					opacity: 0.65;
+				}
+			}
+			@media (max-width: 755px) {
+				nav {
+					flex-wrap: wrap;
+					justify-content: center;
+				}
+				nav button {
+					padding: 6px 8px;
+				}
+			}
+			@media (max-width: 650px) {
+				aside {
+					left: 10px;
+					top: 10px;
+					padding: 10px 14px;
+					width: 240px;
+				}
+				h1 {
+					font-size: 18px;
+				}
+				#quiet {
+					right: 10px;
+					top: 10px;
+				}
+				nav {
+					bottom: 36px;
+				}
+				#help {
+					font-size: 11px;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<canvas aria-label="町の3D表示"></canvas>
+		<aside>
+			<details open>
+				<summary>
+					<div>
+						<small>実在の町をもとにした架空の町</small>
+						<h1>中東の旧市街</h1>
+					</div>
+				</summary>
+				<fieldset disabled>
+					<hr />
+					<label id="style-row"
+						>様式<select id="style">
+							<option value="yazd">ヤズド（イラン）</option>
+							<option value="jeddah">ジッダ（紅海）</option>
+							<option value="sanaa">サナア（イエメン）</option>
+						</select></label
+					>
+					<label
+						>時刻<select id="time">
+							<option value="day">昼</option>
+							<option value="dusk">夕方</option>
+							<option value="night">夜</option>
+						</select></label
+					>
+					<div class="line">
+						<label>種<input type="number" id="seed" step="1" /></label
+						><button id="next">次の町へ</button>
+					</div>
+					<button id="enter">この町の様式で連続散歩へ</button>
+					<div id="journey" hidden>
+						<label>地域・年代<select id="region"></select></label>
+						<svg
+							id="map"
+							viewBox="-45 -29 90 58"
+							role="img"
+							aria-label="北が上。現在地と周囲の路地"
+						></svg>
+						<p id="address"></p>
+						<label
+							>散歩の種<input id="walk-seed" type="number" step="1" value="39"
+						/></label>
+						<div class="line">
+							<button id="auto">自動散歩</button
+							><select aria-label="進む方角" id="heading">
+								<option value="east">東へ</option>
+								<option value="north">北へ</option>
+								<option value="west">西へ</option>
+								<option value="south">南へ</option>
+							</select>
+						</div>
+						<hr />
+						<strong>撮影場所を探す</strong>
+						<label>場所<select id="setting"></select></label>
+						<label
+							>条件<select id="condition">
+								<option value="pair">二人で手渡す</option>
+								<option value="water">池のある庭</option>
+								<option value="through">門が二つ</option>
+								<option value="walk">24 m 歩ける</option>
+								<option value="seat">座って話す</option>
+								<option value="four">四人で立つ</option>
+							</select></label
+						>
+						<label
+							>範囲<select id="scope">
+								<option value="city">この町全体</option>
+								<option value="near">道のり300 m内</option>
+								<option value="worlds">別の町</option>
+							</select></label
+						>
+						<div class="line">
+							<button id="here">現在地を舞台に</button
+							><button id="search">次の候補</button>
+						</div>
+						<label id="shot-row" hidden>画角<select id="shot"></select></label>
+						<label id="door-row" hidden
+							>書斎の扉<input
+								type="range"
+								id="door"
+								min="0"
+								max="1"
+								step="0.01"
+								value="1"
+						/></label>
+						<div class="line">
+							<button id="resume">ここから歩く</button
+							><button id="leave">元の町へ</button>
+						</div>
+					</div>
+					<div id="sizing">
+						<hr />
+						<label>町の幅<output id="wide-is"></output></label
+						><input
+							aria-label="町の幅"
+							type="range"
+							id="wide"
+							data-unit=" m"
+							step="5"
+						/>
+						<label>町の奥行き<output id="deep-is"></output></label
+						><input
+							aria-label="町の奥行き"
+							type="range"
+							id="deep"
+							data-unit=" m"
+							step="5"
+						/>
+						<label>市場通りの幅<output id="street-is"></output></label
+						><input
+							aria-label="市場通りの幅"
+							type="range"
+							id="street"
+							data-unit=" m"
+							step="0.5"
+						/>
+						<label>路地の幅<output id="lane-is"></output></label
+						><input
+							aria-label="路地の幅"
+							type="range"
+							id="lane"
+							data-unit=" m"
+							step="0.1"
+						/>
+						<label>道の曲がり<output id="crooked-is"></output></label
+						><input
+							aria-label="道の曲がり"
+							type="range"
+							id="crooked"
+							data-unit="%"
+							step="0.05"
+						/>
+						<label>低い家<output id="low-is"></output></label
+						><input
+							aria-label="低い家"
+							type="range"
+							id="low"
+							data-unit=" 階"
+							step="1"
+						/>
+						<label>高い家<output id="high-is"></output></label
+						><input
+							aria-label="高い家"
+							type="range"
+							id="high"
+							data-unit=" 階"
+							step="1"
+						/>
+						<label>風の塔・屋上の部屋<output id="crowns-is"></output></label
+						><input
+							aria-label="風の塔・屋上の部屋"
+							type="range"
+							id="crowns"
+							data-unit="%"
+							step="0.05"
+						/>
+						<label>路地をまたぐアーチ<output id="spans-is"></output></label
+						><input
+							aria-label="路地をまたぐアーチ"
+							type="range"
+							id="spans"
+							data-unit="%"
+							step="0.05"
+						/>
+						<label>市場の日よけ<output id="shade-is"></output></label
+						><input
+							aria-label="市場の日よけ"
+							type="range"
+							id="shade"
+							data-unit="%"
+							step="0.05"
+						/>
+						<label>庭と木<output id="green-is"></output></label
+						><input
+							aria-label="庭と木"
+							type="range"
+							id="green"
+							data-unit="%"
+							step="0.05"
+						/>
+					</div>
+					<div class="line">
+						<button id="reset">初期化</button><button id="load">読込</button
+						><button id="save">町を保存 ↓</button>
+					</div>
+				</fieldset>
+			</details>
+			<p id="status" role="status">町を建てています</p>
+		</aside>
+		<input type="file" accept="application/json,.json" id="file" hidden />
+		<button id="quiet">画面のみ</button>
+		<nav aria-label="視点"></nav>
+		<p id="help">
+			ドラッグで見回す　・　矢印キーか WASD で歩く　・　ホイールで進む　・　H
+			で表示切替
+		</p>
+		<script id="worker" type="text/plain">
+			/*worker*/
+		</script>
+		<script id="settings" type="application/json">
+			/*settings*/
+		</script>
+		<script type="module">
+			/*code*/
+		</script>
+	</body>
+</html>

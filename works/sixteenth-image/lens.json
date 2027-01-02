@@ -1,0 +1,380 @@
+{
+	"format": "film",
+	"needs": {
+		"./ink": ["gold", "ice", "white", "faint", "rng", "sat", "smooth", "blend"],
+		"./plates": ["print", "fieldCredit"]
+	},
+	"gives": ["lens", "returns"],
+	"do": [
+		{
+			"def": "map",
+			"takes": ["p", "im", "webb", "n"],
+			"do": [
+				{
+					"let": {
+						"img": "=webb?im.field2:im.field1",
+						"spots": [
+							[125, 365],
+							[188, 426],
+							[131, 70]
+						]
+					}
+				},
+				{
+					"run": "=p.c.drawImage(img,0,0,1515,1463,367,35,844,815)"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 3,
+					"do": [
+						{
+							"if": "i<n",
+							"do": [
+								{
+									"let": {
+										"[x,y]": "=spots[i]",
+										"cy": "=179+261*i"
+									}
+								},
+								{
+									"run": "=p.frame(367+x*1.74,35+y*1.74,62,62,gold)"
+								},
+								{
+									"run": "=print(p,im,webb,i+1,1412,cy,242,279)"
+								},
+								{
+									"run": "=p.text('JD '+(i+1),1605,cy,32,gold)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"run": "=p.label(webb?'ウェッブ':'ハッブル','MACS0647-JD')"
+				},
+				{
+					"run": "=p.source(fieldCredit)"
+				}
+			]
+		},
+		{
+			"def": "lens",
+			"takes": ["p", "at", "im", "stage"],
+			"do": [
+				{
+					"let": {
+						"{c,box,dot,shine,line,text,label,source,star,frame,fit}": "=p",
+						"{t,scene:s,q,local,b,left,ch}": "=at"
+					}
+				},
+				{
+					"if": "q<4||q>=6&&q<7",
+					"do": [
+						{
+							"run": "=map(p,im,false,q<1.45?1:q<1.7?2:3)"
+						},
+						{
+							"if": "q>=3&&q<4",
+							"do": [
+								{
+									"run": "=frame(825,492,312,232,ice)"
+								},
+								{
+									"run": "=text('銀河団',240,496,43,ice)"
+								}
+							]
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "q<6",
+					"do": [
+						{
+							"run": "=stage.telescope('hst',192,480,13.5)"
+						},
+						{
+							"run": "=label('重力レンズ','光の道を逆にたどる　／　説明図')"
+						},
+						{
+							"run": "=shine(904,472,357,'#c1865b',0.23)"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 88,
+							"do": [
+								{
+									"let": {
+										"x": "=899+337*(rng(i)-0.5)",
+										"y": "=491+415*(rng(12+i)-0.5)",
+										"r": "=6+43*rng(i+875)**4"
+									}
+								},
+								{
+									"run": "=c.save()"
+								},
+								{
+									"run": "=c.translate(x,y)"
+								},
+								{
+									"run": "=c.rotate(i*3.84)"
+								},
+								{
+									"run": "=c.scale(1.35,0.54)"
+								},
+								{
+									"run": "=shine(0,0,r*1.6,'#e5b285',0.57)"
+								},
+								{
+									"run": "=shine(0,0,r*0.55,'#f7e9bf',0.87)"
+								},
+								{
+									"run": "=c.restore()"
+								}
+							]
+						},
+						{
+							"run": "=text('銀河団',893,831,33)"
+						},
+						{
+							"run": "=text('ハッブル',226,632,34)"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 3,
+							"do": [
+								{
+									"let": {
+										"height": "=[-262,251,-86][i]",
+										"col": "=[ice,gold,'#e5abb2'][i]",
+										"len": "=i===2?0.55*smooth(4.61,4.73,q)+0.45*smooth(4.89,4.998,q):smooth(4.08+i*0.26,4.47+i*0.23,q)",
+										"y": "=u=>482+height*(1-Math.abs(2*u-1)**1.2)"
+									}
+								},
+								{
+									"run": "=c.beginPath()"
+								},
+								{
+									"for": "j",
+									"from": 0,
+									"below": 201,
+									"do": [
+										{
+											"let": {
+												"u": "=len*j/200"
+											}
+										},
+										{
+											"run": "=c.lineTo(274+1395*u,y(u))"
+										}
+									]
+								},
+								{
+									"set": {
+										"c.strokeStyle": "=col",
+										"c.lineWidth": 4
+									}
+								},
+								{
+									"run": "=c.stroke()"
+								},
+								{
+									"run": "=star(274+1395*len,y(len),5,col)"
+								}
+							]
+						},
+						{
+							"if": "q>=5",
+							"do": [
+								{
+									"run": "=shine(1669,482,60,'#e9b98b',0.61)"
+								},
+								{
+									"run": "=text('一つの銀河',1669,619,37,gold)"
+								}
+							]
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "q<9",
+					"do": [
+						{
+							"set": {
+								"c.imageSmoothingEnabled": false
+							}
+						},
+						{
+							"run": "=print(p,im,false,1,960,471,748,395-251*smooth(7.18,7.58,q)-94*smooth(7.68,7.92,q))"
+						},
+						{
+							"run": "=label('ハッブル　拡大','JD 1')"
+						},
+						{
+							"run": "=source(fieldCredit)"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"run": "=print(p,im,false,1,960,374,460)"
+				},
+				{
+					"run": "=text('形は？　　　　　いつの光？　　　　　何がある？',960,724,50,white,'center',500,true)"
+				},
+				{
+					"run": "=source(fieldCredit)"
+				}
+			]
+		},
+		{
+			"def": "returns",
+			"takes": ["p", "at", "im", "stage"],
+			"do": [
+				{
+					"let": {
+						"{c,box,dot,shine,line,text,label,source,star,frame,fit}": "=p",
+						"{t,scene:s,q,local,b,left,ch}": "=at"
+					}
+				},
+				{
+					"if": "q<2",
+					"do": [
+						{
+							"run": "=label('2022年','十年前と同じ空へ')"
+						},
+						{
+							"run": "=fit(im.coe,551,439,454,454)"
+						},
+						{
+							"run": "=text('ダン・コー',551,743,44)"
+						},
+						{
+							"run": "=print(p,im,false,1,1311,434,499)"
+						},
+						{
+							"run": "=text('MACS0647-JD',1311,743,36,ice)"
+						},
+						{
+							"run": "=source('STScI   /   '+fieldCredit)"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "q<5",
+					"do": [
+						{
+							"let": {
+								"newer": "=q>=3&&(q<4.3||q>4.59)"
+							}
+						},
+						{
+							"run": "=print(p,im,newer,1,960,461,772,251)"
+						},
+						{
+							"run": "=label(newer?'2022年　ウェッブ':'2012年　ハッブル','JD 1　同じ範囲')"
+						},
+						{
+							"run": "=source(fieldCredit)"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "q<5.44",
+					"do": [
+						{
+							"run": "=map(p,im,true,3)"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "q<6",
+					"do": [
+						{
+							"run": "=label('ウェッブ　拡大')"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 3,
+							"do": [
+								{
+									"run": "=print(p,im,true,i+1,406+554*i,452,492,232)"
+								},
+								{
+									"run": "=text('JD '+(i+1),406+554*i,771,39,gold)"
+								}
+							]
+						},
+						{
+							"run": "=source(fieldCredit)"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "q>6.53",
+					"do": [
+						{
+							"run": "=label('2022年　観測チームの問い','一つの銀河？　合体中の二つの銀河？')"
+						},
+						{
+							"run": "=fit(im.coe,424,479,395,395)"
+						},
+						{
+							"run": "=print(p,im,true,1,960,476,542,183)"
+						},
+						{
+							"run": "=c.drawImage(im.investigator,144,55,544,505,1284,282,426,395)"
+						},
+						{
+							"run": "=text('ダン・コー',424,748,35)"
+						},
+						{
+							"run": "=text('タイガー・シャオ',1497,748,35)"
+						},
+						{
+							"run": "=source('STScI, SAPPHIRES   /   '+fieldCredit)"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"run": "=label('一つの銀河？　合体中の二つの銀河？','ウェッブ　JD 1')"
+				},
+				{
+					"run": "=print(p,im,true,1,960,462,586,183)"
+				},
+				{
+					"run": "=text('星の集まりが二つ',960,817,37,gold)"
+				},
+				{
+					"run": "=source(fieldCredit)"
+				}
+			]
+		}
+	]
+}

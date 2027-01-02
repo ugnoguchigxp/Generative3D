@@ -1,0 +1,276 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./paint": ["sheet", "dice", "tau"],
+		"./capsule": ["mesh"]
+	},
+	"gives": ["outback"],
+	"do": [
+		{
+			"def": "soil",
+			"takes": ["r"],
+			"do": [
+				{
+					"note": "粒、礫、砂の斑を別の縮尺で重ねる。"
+				},
+				{
+					"let": {
+						"c": "=sheet(1024,1024)",
+						"grain": "=c.createImageData(1024,1024)",
+						"pixels": "=grain.data"
+					}
+				},
+				{
+					"loop": "let i=0",
+					"while": "i<pixels.length",
+					"then": "i+=4",
+					"do": [
+						{
+							"let": {
+								"v": "=(r()-0.5)*43+85*r()**16-65*r()**7"
+							}
+						},
+						{
+							"set": {
+								"pixels[i]": "=171+v",
+								"pixels[i+1]": "=91+v*0.86",
+								"pixels[i+2]": "=58+v*0.66",
+								"pixels[i+3]": 255
+							}
+						}
+					]
+				},
+				["c.putImageData", "=grain", 0, 0],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 32000,
+					"do": [
+						{
+							"let": {
+								"x": "=r()*1024",
+								"y": "=r()*1024",
+								"s": "=i<1700?3+57*r()**3:0.6+3.3*r()**6"
+							}
+						},
+						["c.beginPath"],
+						[
+							"c.ellipse",
+							"=x",
+							"=y",
+							"=s",
+							"=s*(0.35+r()*0.55)",
+							"=r()*3",
+							0,
+							"=tau"
+						],
+						{
+							"set": {
+								"c.fillStyle": "=i<1700?(i%2?'#72271313':'#edbd8118'):(i%3?'#662e2380':'#fdd59899')"
+							}
+						},
+						["c.fill"]
+					]
+				},
+				{
+					"let": {
+						"map": "=new T.CanvasTexture(c.canvas)"
+					}
+				},
+				{
+					"set": {
+						"map.colorSpace": "=T.SRGBColorSpace",
+						"map.wrapS": "=T.RepeatWrapping",
+						"map.wrapT": "=T.RepeatWrapping",
+						"map.anisotropy": 8
+					}
+				},
+				["map.repeat.set", 72, 72],
+				{
+					"give": "=map"
+				}
+			]
+		},
+		{
+			"def": "outback",
+			"takes": ["scene"],
+			"do": [
+				{
+					"let": {
+						"r": "=dice(6142010)",
+						"map": "=soil(r)",
+						"ground": "=mesh(scene,new T.PlaneGeometry(576,576),new T.MeshStandardMaterial({map,roughness:1}))",
+						"stone": "=new T.InstancedMesh(new T.DodecahedronGeometry(),new T.MeshStandardMaterial({roughness:1,flatShading:true}),4000)",
+						"pose": "=new T.Object3D()",
+						"color": "=new T.Color()"
+					}
+				},
+				{
+					"set": {
+						"ground.rotation.x": "=-Math.PI/2",
+						"ground.castShadow": false,
+						"stone.castShadow": true,
+						"stone.receiveShadow": true
+					}
+				},
+				["scene.add", "=stone"],
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=stone.count",
+					"do": [
+						{
+							"let": {
+								"s": "=0.009+0.048*r()**6",
+								"x": "=r()*26-8",
+								"z": "=r()*17-10"
+							}
+						},
+						["pose.position.set", "=x", 0, "=z"],
+						["pose.rotation.set", "=r()*0.55", "=r()*tau", 0],
+						["pose.scale.set", "=s", "=s*0.54", "=s*(0.55+r())"],
+						["pose.updateMatrix"],
+						["stone.setMatrixAt", "=i", "=pose.matrix"],
+						[
+							"stone.setColorAt",
+							"=i",
+							"=color.set([0x90492e,0x98513b,0x64392c,0xd9a274,0xb9744b,0x663834,0xc88253][i%7])"
+						]
+					]
+				},
+				{
+					"note": "灰緑色の低木。着地点を空け、近くの一株と奥の茂みは横からの写真に合わせる。"
+				},
+				{
+					"let": {
+						"shrubs": [
+							[-2.28, 0.12, 0.89],
+							[-3.1, -4.4, 1.4],
+							[1.29, -3.46, 0.74],
+							[0, -6.71, 0.76],
+							[4.4, -7.07, 1.06],
+							[8, 3.2, 0.9],
+							[10.65, -7.9, 1.5],
+							[15.3, -2.32, 0.83]
+						],
+						"sprigs": "=new T.InstancedMesh(new T.CylinderGeometry(0.22,1,1,4),new T.MeshStandardMaterial({roughness:1}),118000)",
+						"up": "=new T.Vector3(0,1,0)",
+						"count": 0
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 890,
+					"do": [
+						{
+							"let": {
+								"span": "=i<60?46:192",
+								"x": "=(r()-0.5)*span+4",
+								"z": "=(r()-0.5)*span"
+							}
+						},
+						{
+							"if": "x<-5.3 || x>16.8 || z<-9.4 || z>4.7",
+							"do": [["shrubs.push", ["=x", "=z", "=0.37+r()*1.04"]]]
+						}
+					]
+				},
+				{
+					"def": "twig",
+					"takes": ["root", "dir", "width", "hue"],
+					"do": [
+						["pose.position.copy", "=root"],
+						["pose.position.addScaledVector", "=dir", 0.5],
+						["pose.scale.set", "=width", "=dir.length()", "=width"],
+						[
+							"pose.quaternion.setFromUnitVectors",
+							"=up",
+							"=dir.clone().normalize()"
+						],
+						["pose.updateMatrix"],
+						["sprigs.setMatrixAt", "=count", "=pose.matrix"],
+						[
+							"sprigs.setColorAt",
+							"=count",
+							"=color.set(hue).multiplyScalar(0.67+r()*0.51)"
+						],
+						{
+							"set": {
+								"count +": 1
+							}
+						}
+					]
+				},
+				{
+					"for": "[x,z,size]",
+					"of": "=shrubs",
+					"do": [
+						{
+							"let": {
+								"near": "=Math.abs(x-5)<13 && Math.abs(z)<10",
+								"root": "=new T.Vector3(x,-0.03,z)",
+								"n": "=near?64:13"
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=n",
+							"do": [
+								{
+									"let": {
+										"a": "=r()*tau",
+										"w": "=Math.sqrt(r())",
+										"h": "=(1.2-0.82*w)*(0.61+0.35*r())",
+										"dir": "=new T.Vector3(Math.sin(a)*w,h,Math.cos(a)*w).multiplyScalar(size)",
+										"tip": "=root.clone().add(dir)",
+										"green": "=r()>0.2"
+									}
+								},
+								[
+									"twig",
+									"=root",
+									"=dir",
+									"=size*(near?0.015:0.055)",
+									"=0x603f31"
+								],
+								{
+									"for": "j",
+									"from": 0,
+									"below": "=near?27:5",
+									"do": [
+										{
+											"let": {
+												"b": "=r()*tau",
+												"f": "=0.03+r()*0.18",
+												"leaf": "=new T.Vector3(Math.cos(b)*f,r()*0.29,Math.sin(b)*f).multiplyScalar(size)",
+												"start": "=tip.clone().addScaledVector(dir,-r()*0.4)"
+											}
+										},
+										[
+											"twig",
+											"=start",
+											"=leaf",
+											"=size*(near?0.009+r()*0.03:0.098)",
+											"=green?[0x8b8d79,0xb4af89,0x777663,0x988868,0x929886][j%5]:0x72523b"
+										]
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"set": {
+						"sprigs.count": "=count",
+						"sprigs.castShadow": true,
+						"sprigs.receiveShadow": true
+					}
+				},
+				["scene.add", "=sprigs"]
+			]
+		}
+	]
+}

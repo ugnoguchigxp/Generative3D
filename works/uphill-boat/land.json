@@ -1,0 +1,306 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/ease": ["mix"],
+		"../../film/strata/kit": [
+			"box",
+			"joined",
+			"mesh",
+			"noise",
+			"rough",
+			"soft",
+			"woven"
+		],
+		"./paints": ["ashlar", "grass", "gravel", "woods"],
+		"three": ["* as T"]
+	},
+	"gives": ["HIGH", "rail", "tilt", "lie", "land"],
+	"do": [
+		{
+			"note": "坂の土地。x は坂に沿い、右（+x）が湖の側、左が町。見る人は南（+z）にいる。y = 0 が、ふもとの水面。"
+		},
+		{
+			"note": "本物は長さ582m、勾配は15分の1。画の中で坂と分かるように、高さ36mを保って、長さを縮め、勾配を10分の1にした。"
+		},
+		{
+			"let": {
+				"GRADE": 0.1,
+				"LOW": 0,
+				"HIGH": 36,
+				"HEAD": 374,
+				"NORTH": -6,
+				"SOUTH": 6
+			}
+		},
+		{
+			"let": {
+				"rail": "=(x) => (x < 300 ? x * GRADE : 37.4 - Math.sqrt(((x - HEAD) * GRADE) ** 2 + 0.04))",
+				"tilt": "=(x) => Math.atan((rail(x + 3.1) - rail(x - 3.1)) / 6.2)"
+			}
+		},
+		{
+			"note": "水の無い所の、地面の高さ。線路の両わきは線路と同じ高さで、北は山へ上がり、南はゆるく下がる。"
+		},
+		{
+			"let": {
+				"base": "=(x) => (x < 14 ? mix(1.15, 1.4, soft(-30, 14, x)) : x > 356 ? mix(rail(356), 37.1, soft(356, 368, x)) : Math.max(1.4, rail(x)))"
+			}
+		},
+		{
+			"def": "lie",
+			"takes": ["x", "z"],
+			"do": [
+				{ "let": { "flat": "=base(x)" } },
+				{
+					"if": "z < 0",
+					"do": [
+						{
+							"let": {
+								"d": "=Math.max(0, -z - 17)",
+								"town": "=soft(-46, -110, x)"
+							}
+						},
+						{
+							"let": {
+								"hill": "=(d * 0.62 + 2 * (rough(x * 0.03, z * 0.05) - 0.4) * Math.min(1, d / 8)) * (1 - soft(60, 190, d) * 0.55)"
+							}
+						},
+						{
+							"give": "=flat + hill * (1 - town * 0.94) + (rough(x * 0.2, z * 0.2) - 0.5) * 0.3 * Math.min(1, d)"
+						}
+					]
+				},
+				{ "let": { "d": "=Math.max(0, z - 15)" } },
+				{
+					"give": "=flat - Math.min(flat * 0.82, d * 0.16) * soft(0, 30, d) + (rough(x * 0.09, z * 0.11) - 0.5) * 1.1 * Math.min(1, d / 6)"
+				}
+			]
+		},
+		{
+			"def": "land",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"white": "=new T.Color('#ffffff')",
+						"path": "=new T.Color('#c9b893')"
+					}
+				},
+				{
+					"let": {
+						"steps": "=(from, to, by) => Array.from({ length: Math.round((to - from) / by) + 1 }, (_, i) => from + i * by)"
+					}
+				},
+				{
+					"note": "二つの船だまりの岸。x の境では、同じ所に二つの点を置いて、角を立てる。岸から少し離れた行は、どの x でも同じ z にして、地面に段を作らない。"
+				},
+				{
+					"let": {
+						"shore": "=(x, side) => (x < 2 || x > 392 ? (side < 0 ? -10 : 13) : side < 0 ? NORTH : SOUTH)",
+						"rows": "=(x, side, v, a = 4 / 52, inner = side < 0 ? -11 : 14) => (v <= a ? mix(shore(x, side), inner, v / a) : mix(inner, side < 0 ? -240 : 170, ((v - a) / (1 - a)) ** 1.9))",
+						"xs": "=[...steps(-330, -90, 12), ...steps(-80, -4, 4), 1.99, 2.01, ...steps(8, 388, 5), 391.99, 392.01, ...steps(400, 560, 10)]"
+					}
+				},
+				{
+					"for": "side",
+					"of": [-1, 1],
+					"do": [
+						{
+							"let": {
+								"sheet": {
+									"$": [
+										"woven",
+										"=xs.length - 1",
+										52,
+										{
+											"$fn": ["u", "v"],
+											"do": [
+												{
+													"let": {
+														"x": "=xs[Math.round(u * (xs.length - 1))]"
+													}
+												},
+												{
+													"let": {
+														"z": "=rows(x, side, v)"
+													}
+												},
+												{ "give": "=[x, lie(x, z), z]" }
+											]
+										},
+										"=(u, v, [x, , z]) => white.clone().lerp(path, soft(5, 1, Math.abs(z - (side < 0 ? -7.5 : 10)) + 3 * rough(x * 0.2, z * 0.4)) * 0.9)"
+									]
+								}
+							}
+						},
+						["root.add", "=mesh(sheet, grass(0.4))"]
+					]
+				},
+				{ "note": "線路の床。水の中まで続く。" },
+				{
+					"let": {
+						"deep": "=steps(-36, 420, 3)",
+						"BED": [
+							[-6.7, 1],
+							[-5.7, 0],
+							[-2, 0],
+							[0, 0],
+							[2, 0],
+							[5.7, 0],
+							[6.7, 1]
+						],
+						"bed": "=(x, bank) => (bank && x > 17 && x < 376 ? base(x) + 0.03 : rail(x) - 0.2)"
+					}
+				},
+				[
+					"root.add",
+					"=mesh(woven(deep.length - 1, 6, (u, v) => [deep[Math.round(u * (deep.length - 1))], bed(deep[Math.round(u * (deep.length - 1))], BED[Math.round(v * 6)][1]), BED[Math.round(v * 6)][0]]), gravel())"
+				],
+				{ "note": "水の底と、石の岸。" },
+				{
+					"let": {
+						"floor": "=(from, to, y) => mesh(woven(1, 1, (u, v) => [mix(from, to, u), y, mix(-10, 13, v)]), gravel('#5d5a49'))",
+						"wall": "=(x, y, z, w, h, d) => box(w, h, d).translate(x, y, z)"
+					}
+				},
+				["root.add", "=floor(-330, 2, -3.4)", "=floor(392, 560, 32.9)"],
+				{
+					"let": {
+						"stones": "=joined([wall(-164, -0.9, -10.3, 332, 5, 0.6), wall(-164, -0.9, 13.3, 332, 5, 0.6), wall(2.3, -1, -8.2, 0.6, 5, 4.2), wall(2.3, -1, 9.8, 0.6, 5, 7.2), wall(10, 0.2, -6.25, 15, 2.7, 0.5), wall(10, 0.2, 6.25, 15, 2.7, 0.5), wall(476, 35, -10.3, 168, 4.6, 0.6), wall(476, 35, 13.3, 168, 4.6, 0.6), wall(391.7, 35, -8.2, 0.6, 4.6, 4.2), wall(391.7, 35, 9.8, 0.6, 4.6, 7.2), wall(384, 35.6, -6.25, 17, 3.4, 0.5), wall(384, 35.6, 6.25, 17, 3.4, 0.5)])"
+					}
+				},
+				["root.add", "=mesh(stones, ashlar('#8f887c', 1.1))"],
+				{
+					"note": "北の山の、こんもりした林。木の頭の形を、面のでこぼこで作る。"
+				},
+				[
+					"root.add",
+					"=canopy({ x: [-60, 574], z: [-31, -176], size: 6.4, high: 8.5, step: 1.75 })"
+				],
+				[
+					"root.add",
+					"=canopy({ x: [-330, -60], z: [-170, -300], size: 9, high: 9, step: 3 })"
+				],
+				[
+					"root.add",
+					"=canopy({ x: [-120, 760], z: [-168, -300], size: 11, high: 12, step: 4 })"
+				],
+				[
+					"root.add",
+					"=canopy({ x: [566, 1000], z: [-168, 330], size: 13, high: 13, step: 5 })"
+				],
+				{
+					"note": "森の下の地面。坂の上の水の先で、土地と森の間から空が見えないように。"
+				},
+				[
+					"root.add",
+					"=mesh(woven(44, 63, (u, v, x = mix(560, 1000, u), z = mix(-300, 330, v)) => [x, ridge(x, z) - 0.4 - 1.6 * soft(568, 560, x), z], () => new T.Color('#4c5b36')), woods('#ffffff'))"
+				],
+				{ "give": "=root" }
+			]
+		},
+		{
+			"let": {
+				"greens": "=['#3f5230', '#4d5e35', '#5a673b', '#36482f', '#66693f'].map((it) => new T.Color(it))"
+			}
+		},
+		{ "note": "一番近い木の頭。高さ（0から1）と、その木の色の番号。" },
+		{
+			"def": "crown",
+			"takes": ["x", "z", "size"],
+			"do": [
+				{
+					"let": { "[p, q]": "=[Math.floor(x / size), Math.floor(z / size)]" }
+				},
+				{ "let": { "high": 0, "which": 0 } },
+				{
+					"for": "i",
+					"from": "=p - 1",
+					"to": "=p + 1",
+					"do": [
+						{
+							"for": "j",
+							"from": "=q - 1",
+							"to": "=q + 1",
+							"do": [
+								{
+									"let": {
+										"a": "=noise(i * 3 + 1, j * 5 + 2)",
+										"b": "=noise(i * 7 + 3, j * 2 + 9)"
+									}
+								},
+								{
+									"let": {
+										"d": "=Math.hypot(x - (i + 0.15 + 0.7 * a) * size, z - (j + 0.15 + 0.7 * b) * size) / size"
+									}
+								},
+								{
+									"let": {
+										"h": "=(0.72 + 0.28 * noise(i * 5, j * 3)) * Math.sqrt(Math.max(0, 1 - (d / 0.86) ** 2))"
+									}
+								},
+								{
+									"if": "h > high",
+									"do": [
+										{
+											"set": {
+												"high": "=h",
+												"which": "=Math.floor(a * 4.99)"
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{ "give": "=[high, which]" }
+			]
+		},
+		{ "note": "山の高さ。坂の北と、湖の側（右の奥）に続く。" },
+		{
+			"let": {
+				"ridge": "=(x, z) => lie(Math.min(x, 556), z) + 95 * soft(-150, -290, z) * (0.35 + 0.9 * rough(x * 0.0075, 4)) * soft(-330, 60, x) + 80 * soft(560, 760, x) * (0.4 + 0.8 * rough(z * 0.009, x * 0.004))"
+			}
+		},
+		{
+			"def": "canopy",
+			"takes": ["{ x: [x0, x1], z: [z0, z1], size, high, step }"],
+			"do": [
+				{
+					"let": {
+						"across": "=Math.round(Math.abs(x1 - x0) / step)",
+						"along": "=Math.round(Math.abs(z1 - z0) / step)"
+					}
+				},
+				{ "let": { "trees": "=new Map()" } },
+				{
+					"let": {
+						"at": {
+							"$fn": ["u", "v"],
+							"do": [
+								{ "let": { "x": "=mix(x0, x1, u)", "z": "=mix(z0, z1, v)" } },
+								{ "let": { "[h, which]": "=crown(x, z, size)" } },
+								["trees.set", "=`${u} ${v}`", "=[h, which]"],
+								{
+									"give": "=[x, ridge(x, z) + (h * 1.25 - 0.32) * high * Math.min(1, 0.25 + v * 9), z]"
+								}
+							]
+						},
+						"tone": {
+							"$fn": ["u", "v"],
+							"do": [
+								{ "let": { "[h, which]": "=trees.get(`${u} ${v}`)" } },
+								{
+									"give": "=greens[which].clone().multiplyScalar(0.3 + 1.25 * h)"
+								}
+							]
+						}
+					}
+				},
+				{ "give": "=mesh(woven(across, along, at, tone), woods('#ffffff'))" }
+			]
+		}
+	]
+}

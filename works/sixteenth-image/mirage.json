@@ -1,0 +1,281 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/parts/buildings/build": ["building"],
+		"../../src/parts/buildings/plans": ["planTown"],
+		"../../src/parts/buildings/town": ["layBlocks"],
+		"../../src/parts/buildings/writer": ["createWriter"],
+		"../../src/parts/buildings/three": ["createSceneBuildings"],
+		"../../src/parts/paths/street": ["streetPath"],
+		"../../src/parts/sun-shadows": ["createSunShadows"],
+		"../../src/parts/trees/grove": ["grove"],
+		"../../src/algorithms/random": ["randomOf"],
+		"../../src/stages/open-light": ["createOpenLight"],
+		"../../src/parts/climate/atmosphere": ["atmosphere"],
+		"../../src/parts/rockets/three": ["disposeRocket"],
+		"../../src/things/lamppost": ["lamppost"],
+		"../../film/counting/kit": ["built"]
+	},
+	"gives": ["avenue", "air"],
+	"do": [
+		{
+			"note": "真夏の舗装を望遠で撮り、路面から遠い建物に届く範囲だけを揺らす。同じ画角を使うので、街区は一度だけ描く。"
+		},
+		{
+			"takes": ["renderer", "h"],
+			"do": [
+				{
+					"let": {
+						"scene": "=new T.Scene()",
+						"camera": "=new T.PerspectiveCamera(13,16/9,0.14,1100)",
+						"key": "=new T.DirectionalLight(0xffefc8,2.6)",
+						"weather": "={cloud:0.19,thick:0.45,sun:0.95,visibility:0.36,wet:0,rain:0,snow:0,fog:0.13,cover:0,waves:0,tower:0.11,wind:2}",
+						"light": "=atmosphere({elevation:64,turn:0.47,month:0.7,season:1.47,lit:0,weather})",
+						"open": "=createOpenLight(renderer,{clear:1,grass:0.12})",
+						"uniforms": "=open.shared",
+						"shadow": "={size:1536,half:159,away:310,far:640,soft:0.23,lift:0.14,bias:0.08}",
+						"sun": "=createSunShadows(renderer,uniforms,shadow)",
+						"maker": "=createSceneBuildings({uniforms,shadow})",
+						"lamp": "=new T.Vector3(...light.sun)",
+						"r": "=randomOf(616)",
+						"stands": "=[]",
+						"towns": "=[]",
+						"points": "=[0,390].map(s=>({s,x:s,y:0,z:0,heading:0}))",
+						"street": "=streetPath(points,{width:15.5,paving:'asphalt'},lamp,{value:null})",
+						"canvas": "=document.createElement('canvas')",
+						"c": "=canvas.getContext('2d')",
+						"lightPost": "=built(lamppost({high:5,kind:'modern'}))"
+					}
+				},
+				{
+					"run": "=open.set(light,0)"
+				},
+				{
+					"run": "=key.position.copy(lamp).multiplyScalar(120)"
+				},
+				{
+					"run": "=scene.add(street,...open.sky.meshes,key,new T.HemisphereLight(0xebf3ff,0xc0b192,1.37))"
+				},
+				{
+					"set": {
+						"scene.fog": "=new T.Fog(0xe0dfdb,34,302)",
+						"canvas.width": 1920,
+						"canvas.height": 1080
+					}
+				},
+				{
+					"for": "side",
+					"of": [-1, 1],
+					"do": [
+						{
+							"let": {
+								"lots": "=layBlocks({from:3,to:343,front:[12,13],back:60,district:side===1?'office':'dense',urban:()=>0.68,random:r})",
+								"plans": "=planTown(lots,{near:lot=>lot.x0<78})",
+								"out": "=side===1?createWriter().turned({at:[346,0,0],yaw:Math.PI}):createWriter()"
+							}
+						},
+						{
+							"for": "plan",
+							"of": "=plans",
+							"do": [
+								{
+									"if": "plan",
+									"do": [
+										{
+											"run": "=building(out,plan,r)"
+										}
+									]
+								}
+							]
+						},
+						{
+							"let": {
+								"built": "=maker.build(out.values)"
+							}
+						},
+						{
+							"run": "=towns.push(built.group)"
+						},
+						{
+							"run": "=scene.add(built.group)"
+						},
+						{
+							"run": "=sun.casters.add(built.casters)"
+						},
+						{
+							"run": "=h.block(scene,195,-0.146,side*17,390,0.52,18.5,'#b9ad9a')"
+						},
+						{
+							"run": "=h.block(scene,195,0.045,side*7.76,390,0.26,0.21,'#ccc6b8')"
+						},
+						{
+							"for": "offset",
+							"of": [0.104, 7.18],
+							"do": [
+								{
+									"run": "=h.block(scene,193,0.004,side*offset,385,0.007,0.118,offset<1?'#d2a762':'#e3ddc6')"
+								}
+							]
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 41,
+							"do": [
+								{
+									"run": "=h.block(scene,3.6+8.6*i,0.004,side*3.71,4,0.008,0.117,'#ede8d7')"
+								}
+							]
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 14,
+							"do": [
+								{
+									"let": {
+										"x": "=16+20*i",
+										"z": "=side*8.5",
+										"post": "=lightPost.clone()"
+									}
+								},
+								{
+									"run": "=stands.push({x:x+7,y:0.1,z:side*9.6,high:6+3.1*r(),turn:r()*6.28})"
+								},
+								{
+									"run": "=post.scale.setScalar(1.32)"
+								},
+								{
+									"run": "=post.position.set(x,0.114,z)"
+								},
+								{
+									"run": "=scene.add(post)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"run": "=scene.add(grove('keyaki',stands,{light:true,dress:'leaf'}))"
+				},
+				{
+					"run": "=camera.position.set(0,0.74,-1.81)"
+				},
+				{
+					"run": "=camera.lookAt(129,2.45,-1.78)"
+				},
+				{
+					"run": "=camera.updateMatrixWorld()"
+				},
+				{
+					"let": {
+						"ray": "=open.unproject.copy(camera.projectionMatrixInverse).premultiply(new T.Matrix4().extractRotation(camera.matrixWorld))"
+					}
+				},
+				{
+					"if": "sun.aim(light,new T.Vector3(152,0,0),new T.Vector3())",
+					"do": [
+						{
+							"run": "=sun.draw()"
+						}
+					]
+				},
+				{
+					"run": "=open.sky.render({light,ray,eye:camera.position.toArray(),seed:19,clock:18,still:true})"
+				},
+				{
+					"run": "=renderer.render(scene,camera)"
+				},
+				{
+					"run": "=c.drawImage(renderer.domElement,0,0,1920,1080)"
+				},
+				{
+					"run": "=scene.remove(...towns,...open.sky.meshes)"
+				},
+				{
+					"run": "=scene.traverse(o=>o.isInstancedMesh&&o.dispose())"
+				},
+				{
+					"run": "=scene.traverse(o=>o.material?.map?.dispose())"
+				},
+				{
+					"run": "=disposeRocket(scene)"
+				},
+				{
+					"run": "=maker.dispose()"
+				},
+				{
+					"run": "=sun.dispose()"
+				},
+				{
+					"run": "=open.dispose()"
+				},
+				{
+					"give": "=canvas"
+				}
+			],
+			"def": "avenue"
+		},
+		{
+			"def": "air",
+			"takes": ["p", "road", "t", "alpha"],
+			"do": [
+				{
+					"let": {
+						"{c,shine,label}": "=p",
+						"layer": "=road.canvas",
+						"ctx": "=road.ctx",
+						"phase": "=t*7.2"
+					}
+				},
+				{
+					"run": "=ctx.drawImage(road.image,0,0)"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 166,
+					"do": [
+						{
+							"let": {
+								"y": "=319+3*i",
+								"k": "=Math.exp(-(((y-596)/84)**2))",
+								"dx": "=k*(6*Math.cos(phase+0.175*i)+2.5*Math.sin(phase*1.43+0.68*i))",
+								"dy": "=k*(1.6*Math.cos(0.33*i-phase)+2.1*Math.sin(0.16*i+phase))"
+							}
+						},
+						{
+							"run": "=ctx.drawImage(road.image,18+dx,y+dy,1884,3.45,18,y,1884,3.45)"
+						}
+					]
+				},
+				{
+					"run": "=c.save()"
+				},
+				{
+					"set": {
+						"c.globalAlpha": "=alpha"
+					}
+				},
+				{
+					"run": "=c.drawImage(layer,25,14,1870,1052,0,0,1920,1080)"
+				},
+				{
+					"run": "=shine(960,603,764,'#fff2cd',0.18*alpha)"
+				},
+				{
+					"run": "=c.restore()"
+				},
+				{
+					"if": "alpha>=0.5",
+					"do": [
+						{
+							"run": "=label('夏の道路','路面の近くに見える陽炎　／　模型で再現')"
+						}
+					]
+				}
+			]
+		}
+	]
+}

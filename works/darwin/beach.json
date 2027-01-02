@@ -1,0 +1,280 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["Mesh", "Vector3"],
+		"../../src/algorithms/archipelago": ["archipelago", "lagoon", "twins"],
+		"../../src/algorithms/field": ["heightAt"],
+		"../../src/algorithms/vector": ["smooth"],
+		"../../src/parts/post": ["calm"],
+		"../../src/parts/waters/kinds": ["reefWater"],
+		"../../src/parts/waters/open": ["createOpenWater"],
+		"../../src/stages/archipelago/groves": ["groves"],
+		"../../src/stages/archipelago/land": ["shoreMeshes"],
+		"../../src/stages/archipelago/plan": ["islandPlans"],
+		"../../src/stages/open": ["openStage"]
+	},
+	"gives": ["TIDE", "createBeach"],
+	"do": [
+		{
+			"note": "The beaches of this work: the islands that the theatre and the flight share (../../src/algorithms/archipelago), with\ntheir sand, sea and thickets, seen from nearer the water. No coconut palms grew on the Galápagos when he was there,\nso on that beach none stand."
+		},
+		{
+			"note": "So far below the sand that one stands on is the sea."
+		},
+		{
+			"let": {
+				"TIDE": -1.15,
+				"SEED": 7
+			}
+		},
+		{
+			"note": "Metres from the middle of the stage to where all is told, and how far round that the sand is level."
+		},
+		{
+			"let": {
+				"HERE": -31,
+				"beaches": {
+					"volcano": {
+						"kind": "=twins",
+						"name": "twin-islands",
+						"off": ["=-63 + 151", 21],
+						"palms": false
+					},
+					"palms": {
+						"kind": "=lagoon",
+						"name": "lagoon-island",
+						"off": [42, "=-28 - 14"],
+						"palms": true
+					}
+				}
+			}
+		},
+		{
+			"note": "Across the water stands the other island, a volcano."
+		},
+		{
+			"note": "Another shore, on the other side of the world."
+		},
+		{
+			"def": "shoreOf",
+			"takes": ["which"],
+			"do": [
+				{
+					"let": {
+						"{ kind, off, palms }": "=beaches[which]",
+						"group": "=archipelago(kind, SEED)",
+						"s": "=group.stages[0]",
+						"east": "=which === \"volcano\"",
+						"[ox, oz]": ["=s.x + off[0]", "=s.z + off[1]"],
+						"local": "=(x, z) => east ? [z - oz, ox - x] : [x - ox, z - oz]",
+						"{ bed }": "=group",
+						"height": "=bed.height.slice()",
+						"n": "=bed.cells",
+						"at": "=(i) => ((i + 0.5) / n - 0.5) * bed.metres"
+					}
+				},
+				{
+					"for": "k",
+					"from": 0,
+					"below": "=height.length",
+					"do": [
+						{
+							"let": {
+								"[x, z]": "=local(at(k % n), at(Math.floor(k / n)))",
+								"much": "=(1 - smooth(26, 60, Math.abs(x))) * smooth(HERE - 14, HERE - 5, z) * (1 - smooth(HERE + 22, HERE + 52, z))"
+							}
+						},
+						{
+							"set": {
+								"height[k]": "=height[k] + (-TIDE - height[k]) * much"
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"own": {
+							"...": "=bed",
+							"height": "=height"
+						}
+					}
+				},
+				{
+					"give": {
+						"group": {
+							"...": "=group",
+							"bed": "=own",
+							"palms": "=palms ? group.palms : []"
+						},
+						"seed": "=SEED",
+						"local": "=local",
+						"groundAt": "=(x, z) => heightAt(own, ox + (east ? -z : x), oz + (east ? x : z)) + TIDE",
+						"turn": "=east ? -Math.PI / 2 : 0",
+						"level": "=TIDE"
+					}
+				}
+			]
+		},
+		{
+			"note": "What grows behind that dry shore, and on the island over the water, is as dull as what stands on it: ./shot.json."
+		},
+		{
+			"def": "dusty",
+			"takes": ["material", "before", "leaf"],
+			"do": [
+				{
+					"let": {
+						"{ length }": "=material.fragmentShader.split(before)"
+					}
+				},
+				{
+					"if": "length !== 2",
+					"do": [
+						{
+							"fail": "=new Error(`草木の色を塗る所が見つかりません: ${before}`)"
+						}
+					]
+				},
+				{
+					"set": {
+						"material.fragmentShader": "=material.fragmentShader.replace(before, `${leaf}=mix(vec3(dot(${leaf},vec3(.3,.59,.11))),${leaf},.45)*vec3(1.08,.97,.84);\n  ${before}`)"
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"createBeach": {
+					"$fn": ["which"],
+					"give": {
+						"$fn": ["renderer", "asked"],
+						"give": {
+							"$": [
+								"openStage",
+								"=renderer",
+								"=asked",
+								{
+									"cast": true,
+									"lines": true,
+									"shaded": true
+								},
+								{
+									"own": {
+										"sunset": 12,
+										"moon": 0.48,
+										"night": {
+											"sky": 2,
+											"moon": 2
+										},
+										"least": [0.83, 0.94]
+									},
+									"finish": "=calm",
+									"middle": "=new Vector3(0, 0, HERE)",
+									"clear": 6.5,
+									"far": 9700,
+									"grass": 0,
+									"surroundings": {
+										"name": "=beaches[which].name",
+										"beyond": 1.25,
+										"floor": [0.64, 0.57, 0.42]
+									},
+									"shots": "=Object.values(islandPlans[beaches[which].name].shots)",
+									"sorts": [],
+									"land": {
+										"$fn": ["{ scene, shared, sky }"],
+										"do": [
+											{
+												"let": {
+													"shore": "=shoreOf(which)",
+													"{ land, face }": "=shoreMeshes(shore, shared)",
+													"trees": "=groves(shore, shared)"
+												}
+											},
+											{
+												"if": "which === \"volcano\"",
+												"do": [
+													{
+														"note": "(All that grows has one material.)"
+													},
+													[
+														"dusty",
+														"=trees.meshes[0].material",
+														"vec3 lit=litWith(",
+														"colour"
+													],
+													[
+														"dusty",
+														"=land.material",
+														"float cover=smoothstep(",
+														"leaf"
+													]
+												]
+											},
+											{
+												"let": {
+													"sea": "=createOpenWater(renderer, shared, sky.picture, false, reefWater)",
+													"water": "=new Mesh(face, sea.materials.sea)"
+												}
+											},
+											["scene.add", "=land", "=water", "=...trees.meshes"],
+											{
+												"give": {
+													"groundAt": "=shore.groundAt",
+													"waterAt": "=() => shore.level",
+													"casts": ["=trees.shadow"],
+													"trees": {
+														"$fn": [],
+														"give": {
+															"list": [],
+															"sorts": [],
+															"sheds": false
+														}
+													},
+													"water": {
+														"$fn": ["{ eye, day, second }"],
+														"do": [
+															[
+																"sea.update",
+																[0, 0],
+																"=eye",
+																"=second",
+																"=day",
+																{
+																	"sea": "=Math.abs(eye[1] - shore.level)",
+																	"river": "=Infinity"
+																}
+															]
+														],
+														"method": true
+													},
+													"dispose": {
+														"$fn": [],
+														"do": [
+															[
+																"scene.remove",
+																"=land",
+																"=water",
+																"=...trees.meshes"
+															],
+															["land.geometry.dispose"],
+															["land.material.dispose"],
+															["face.dispose"],
+															["sea.dispose"],
+															["trees.dispose"]
+														],
+														"method": true
+													}
+												}
+											}
+										],
+										"method": true
+									}
+								}
+							]
+						}
+					}
+				}
+			}
+		}
+	]
+}

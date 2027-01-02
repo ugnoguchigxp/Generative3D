@@ -1,0 +1,913 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./claw": ["claws", "train"],
+		"./company": ["room as chamber", "stands", "table"],
+		"../../film/workbench/hand": ["reach"],
+		"./cast.json": ["default as roles"],
+		"./hands": ["etienne"],
+		"./ink": ["slip"],
+		"../../film/workbench/kit": ["add", "over", "plate"],
+		"./old-desk": ["candle", "counters", "dialBox", "figures", "page"],
+		"./cues": ["line"]
+	},
+	"gives": ["held", "nines", "fallingClaw"],
+	"do": [
+		{
+			"note": "2 落ちる爪。"
+		},
+		{
+			"note": "上に開く、真鍮のふた。"
+		},
+		{
+			"def": "lid",
+			"takes": ["w", "stuff"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()"
+					}
+				},
+				["root.position.set", 0, 0.93, 0.33],
+				{
+					"let": {
+						"face": "=new T.Shape([new T.Vector2(-w / 2, -1.8), new T.Vector2(w / 2, -1.8), new T.Vector2(w / 2, 0), new T.Vector2(-w / 2, 0)])"
+					}
+				},
+				["add", "=root", "=plate(face, 0.05, 0.015)", "=stuff.brass"],
+				{
+					"give": "=root"
+				}
+			]
+		},
+		{
+			"note": "止めて見せる間（`stop` 秒から `long` 秒）と、そのあとのゆっくりした動き。"
+		},
+		{
+			"let": {
+				"held": "=(t, stop, long, slow) => t < stop ? t : t < stop + long ? stop : stop + (t - stop - long) * slow"
+			}
+		},
+		{
+			"note": "999に1を足す回し方。`machine` は模型の時刻。"
+		},
+		{
+			"let": {
+				"nines": "=train([9, 9, 9, 0], [0.4], 0.7)"
+			}
+		},
+		{
+			"def": "fallingClaw",
+			"takes": ["s", "people"],
+			"do": [
+				{
+					"let": {
+						"room": {
+							"$": [
+								"s.desk",
+								{
+									"warm": 0.75,
+									"top": "walnut",
+									"at": 0,
+									"reach": 5.5,
+									"back": "=0x241d18"
+								}
+							]
+						},
+						"{ scene }": "=room",
+						"light": "=candle(s.stuff)",
+						"board": "=counters(s.stuff)",
+						"papers": {
+							"$": [
+								"[1, 2, 3].map",
+								{
+									"$fn": ["seed"],
+									"give": {
+										"$": [
+											"page",
+											1.9,
+											2.6,
+											{
+												"$": [
+													"figures",
+													1.9,
+													2.6,
+													{
+														"seed": "=seed"
+													}
+												]
+											},
+											"=s.stuff"
+										]
+									}
+								}
+							]
+						},
+						"closed": {
+							"$": [
+								"dialBox",
+								"=s.stuff",
+								{
+									"dials": 6
+								}
+							]
+						},
+						"tries": [
+							{
+								"$": [
+									"dialBox",
+									"=s.stuff",
+									{
+										"dials": 3,
+										"wood": true
+									}
+								]
+							},
+							{
+								"$": [
+									"dialBox",
+									"=s.stuff",
+									{
+										"dials": 5,
+										"high": 0.34
+									}
+								]
+							},
+							{
+								"$": [
+									"dialBox",
+									"=s.stuff",
+									{
+										"dials": 2,
+										"wood": true,
+										"high": 0.8
+									}
+								]
+							},
+							{
+								"$": [
+									"dialBox",
+									"=s.stuff",
+									{
+										"dials": 4,
+										"round": true,
+										"high": 0.6
+									}
+								]
+							},
+							{
+								"$": [
+									"dialBox",
+									"=s.stuff",
+									{
+										"dials": 6,
+										"wood": true,
+										"high": 0.42
+									}
+								]
+							},
+							{
+								"$": [
+									"dialBox",
+									"=s.stuff",
+									{
+										"dials": 3,
+										"high": 0.7
+									}
+								]
+							}
+						],
+						"pair": "=claws(s.stuff, 2)",
+						"four": "=claws(s.stuff, 4)",
+						"door": "=lid(3.2, s.stuff)"
+					}
+				},
+				["pair.root.add", "=door"],
+				{
+					"let": {
+						"paper": "=slip(s.stuff)",
+						"father": "=s.hands.hand(\"rest\", etienne)",
+						"finger": "=s.hands.hand(\"point\", roles.pascal)"
+					}
+				},
+				[
+					"scene.add",
+					"=light.root",
+					"=board.root",
+					"=...papers",
+					"=closed",
+					"=...tries",
+					"=pair.root",
+					"=four.root",
+					"=paper.root",
+					"=father.root",
+					"=finger.root"
+				],
+				{
+					"for": "m",
+					"of": ["=pair", "=four"],
+					"do": [
+						{
+							"set": {
+								"m.root.position.y": 0.99
+							}
+						}
+					]
+				},
+				["board.root.position.set", 1.15, 0, 0.5],
+				{
+					"for": "[i, it]",
+					"of": "=papers.entries()",
+					"do": [
+						[
+							"it.position.set",
+							"=-1.35 - 0.16 * i",
+							"=0.013 * (2 - i)",
+							"=0.4 - 0.12 * i"
+						],
+						{
+							"set": {
+								"it.rotation.y": "=0.06 - 0.09 * i"
+							}
+						}
+					]
+				},
+				{
+					"for": "[i, it]",
+					"of": "=tries.entries()",
+					"do": [
+						[
+							"it.position.set",
+							"=-5.4 + 2.35 * i - (i > 2 ? 0.3 : 0)",
+							0,
+							"=i % 2 ? -1.3 : 0.5"
+						],
+						{
+							"set": {
+								"it.rotation.y": "=0.18 - 0.09 * i"
+							}
+						}
+					]
+				},
+				["father.root.rotation.set", -1.25, 0.1, 0.42, "YXZ"],
+				["finger.root.rotation.set", -0.5, 0.25, 0.95, "YXZ"],
+				{
+					"note": "作っている人。夜の部屋で。"
+				},
+				{
+					"let": {
+						"study": {
+							"$": [
+								"chamber",
+								{
+									"wall": "=0x82755f",
+									"low": "=0x5a4b3c",
+									"floor": "=0x4d3b2d",
+									"window": [-1.25, 1.85, 0],
+									"day": "=0xa9b4b8"
+								}
+							]
+						}
+					}
+				},
+				["study.night", 0.75],
+				{
+					"set": {
+						"study.scene.environment": "=scene.environment",
+						"study.scene.environmentIntensity": 0.4
+					}
+				},
+				{
+					"let": {
+						"place": "=table(1.9, 0.78, 0.8, 0x6d4d37)"
+					}
+				},
+				["place.position.set", 0.1, 0, 0.62],
+				{
+					"let": {
+						"flame": "=candle(s.stuff, 0.07)"
+					}
+				},
+				["flame.root.scale.setScalar", 0.19],
+				["flame.root.position.set", 0.72, 0.8, 0.5],
+				{
+					"let": {
+						"wooden": {
+							"$": [
+								"dialBox",
+								"=s.stuff",
+								{
+									"dials": 3,
+									"wood": true
+								}
+							]
+						}
+					}
+				},
+				["wooden.scale.setScalar", 0.14],
+				["wooden.position.set", -0.02, 0.8, 0.62],
+				{
+					"let": {
+						"finished": {
+							"$": [
+								"dialBox",
+								"=s.stuff",
+								{
+									"dials": 6
+								}
+							]
+						}
+					}
+				},
+				["finished.scale.setScalar", 0.13],
+				["finished.position.set", 0, 0.8, 0.6],
+				{
+					"let": {
+						"drafts": {
+							"$": [
+								"[0, 1].map",
+								{
+									"$fn": ["i"],
+									"do": [
+										{
+											"let": {
+												"it": {
+													"$": [
+														"page",
+														1.9,
+														2.6,
+														{
+															"$": [
+																"figures",
+																1.9,
+																2.6,
+																{
+																	"seed": "=1 + i"
+																}
+															]
+														},
+														"=s.stuff"
+													]
+												}
+											}
+										},
+										["it.scale.setScalar", 0.13],
+										[
+											"it.position.set",
+											"=-0.52 - 0.12 * i",
+											"=0.802 + 0.003 * i",
+											"=0.66 - 0.05 * i"
+										],
+										{
+											"set": {
+												"it.rotation.y": "=0.3 - 0.4 * i"
+											}
+										},
+										{
+											"give": "=it"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				[
+					"study.scene.add",
+					"=place",
+					"=flame.root",
+					"=wooden",
+					"=finished",
+					"=...drafts"
+				],
+				{
+					"let": {
+						"pascal": "=people.of(\"pascal\")"
+					}
+				},
+				{
+					"note": "試作を見ている所と、できた機械を見せる所。"
+				},
+				{
+					"let": {
+						"maker": {
+							"$fn": ["time", "since", "done"],
+							"do": [
+								["study.scene.add", "=pascal.actor.object"],
+								["flame.burn", "=time"],
+								{
+									"set": {
+										"wooden.visible": "=!done",
+										"finished.visible": "=done"
+									}
+								},
+								[
+									"pascal.pose",
+									{
+										"$": [
+											"stands",
+											{
+												"at": [0.06, 0.02],
+												"yaw": "=done ? -0.25 : 0.2",
+												"sees": "=done ? [\"out\", over(since, 0.9, 0.9), \"box\"] : [\"box\", 1]",
+												"mood": "=done ? [\"glad\", 0.35 * over(since, 0.9, 1)] : [\"calm\", 1]",
+												"more": {
+													"$if": "done",
+													"then": {
+														"gesture": {
+															"how": "point",
+															"to": "box",
+															"since": "=Math.max(0, since - 0.5)",
+															"long": 5
+														}
+													},
+													"else": {
+														"gesture": {
+															"how": "think",
+															"since": "=since + 0.6",
+															"long": 7
+														}
+													}
+												}
+											}
+										]
+									},
+									"=time",
+									{
+										"box": "=new T.Vector3(0, 0.9, 0.62)",
+										"out": "=new T.Vector3(-0.9, 1.45, 2.2)"
+									}
+								],
+								{
+									"let": {
+										"p": "=over(since, 0, 8)"
+									}
+								},
+								[
+									"s.plain",
+									"=() => done ? s.shoot(study.scene, [-0.66 + 0.12 * p, 1.42, 2.05 - 0.14 * p], [0.04, 1.2, 0.1], 43) : s.shoot(study.scene, [1.05 - 0.2 * p, 1.62, 1.95 - 0.15 * p], [-0.02, 1.18, 0.2], 42)"
+								]
+							]
+						},
+						"counts": "=line(\"2-4\")",
+						"lifts": "=line(\"2-7\")",
+						"said": "=counts.speech.take.seconds"
+					}
+				},
+				{
+					"note": "三つ、続けて二つ。そのあと9まで送り、もう一つで0。"
+				},
+				{
+					"let": {
+						"turns": {
+							"$then": [
+								[0.34, 0.41, 0.48, 0.6, 0.67],
+								[".map", "=(k) => counts.spoken + said * k"]
+							]
+						},
+						"nineAt": "=counts.stop - 0.5",
+						"more": "=[0, 0.35, 0.7, 1.05].map((d) => nineAt + d)",
+						"over9": "=counts.stop + 1.9",
+						"loose": "=train([0, 0], [...turns, ...more, over9], 0.5, false)",
+						"rises": {
+							"$then": [
+								[
+									0,
+									1.5,
+									2.9,
+									"=lifts.speech.take.seconds * 0.66",
+									"=lifts.speech.take.seconds * 0.8"
+								],
+								[".map", "=(d) => lifts.spoken - 0.2 + d"]
+							]
+						},
+						"falls": "=lifts.stop + 0.9",
+						"small": "=train([4, 0], [...rises, falls], 0.55)"
+					}
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["{ id, time, since, said: spoken, after, beat }"],
+							"do": [
+								["light.burn", "=time"],
+								{
+									"let": {
+										"part": "=spoken / beat.speech.take.seconds",
+										"shown": "=id === \"2-2\" && part < 0.66 || id === \"2-10\" && part > 0.36"
+									}
+								},
+								{
+									"if": "shown",
+									"do": [
+										{
+											"let": {
+												"late": "=id === \"2-10\""
+											}
+										},
+										[
+											"maker",
+											"=time",
+											"=late ? spoken - 0.36 * beat.speech.take.seconds : since",
+											"=late"
+										],
+										{
+											"if": "!late",
+											"do": [
+												["s.place", "=since", 0.3, 3.4, "ブレーズ・パスカル"]
+											]
+										},
+										["s.dark", "=over(time, line(\"2-10\").end - 0.6, 0.6)"],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"let": {
+										"machine": "=![\"2-1\", \"2-2\", \"2-3\"].includes(id) && !(id === \"2-6\" && since < 4.4)",
+										"box4": "=id === \"2-9\" || id === \"2-10\"",
+										"desk": "=id === \"2-1\""
+									}
+								},
+								{
+									"set": {
+										"board.root.visible": "=father.root.visible = desk"
+									}
+								},
+								{
+									"for": "it",
+									"of": "=papers",
+									"do": [
+										{
+											"set": {
+												"it.visible": "=desk || id === \"2-2\""
+											}
+										}
+									]
+								},
+								{
+									"set": {
+										"closed.visible": "=id === \"2-2\" || id === \"2-3\""
+									}
+								},
+								{
+									"for": "it",
+									"of": "=tries",
+									"do": [
+										{
+											"set": {
+												"it.visible": "=id === \"2-6\" && !machine"
+											}
+										}
+									]
+								},
+								{
+									"set": {
+										"pair.root.visible": "=machine && !box4",
+										"four.root.visible": "=box4",
+										"paper.root.visible": "=box4",
+										"finger.root.visible": false,
+										"door.visible": false
+									}
+								},
+								[
+									"light.root.position.set",
+									"=machine ? -4.4 : -3.1",
+									0,
+									"=machine ? -1.6 : -0.9"
+								],
+								{
+									"if": "desk",
+									"do": [
+										{
+											"note": "数え玉を、線から線へ、何度も。"
+										},
+										{
+											"let": {
+												"beat": "=time * 0.8 % 1",
+												"move": "=over(beat, 0.25, 0.4)",
+												"coin": "=board.coins[14]"
+											}
+										},
+										[
+											"coin.position.set",
+											"=0.35 + 0.42 * move",
+											"=0.105 + 0.16 * Math.sin(Math.PI * move)",
+											"=-0.25 - 0.32 * move"
+										],
+										[
+											"reach",
+											"=father",
+											[
+												"=1.15 + coin.position.x + 0.02",
+												"=coin.position.y + 0.05",
+												"=0.5 + coin.position.z + 0.02"
+											]
+										],
+										{
+											"let": {
+												"p": "=over(since, 0, 11)"
+											}
+										},
+										[
+											"s.shoot",
+											"=scene",
+											["=0.4 - 0.7 * p", "=3.6 - 0.3 * p", "=5.0 - 0.4 * p"],
+											[-0.25, 0.1, 0.15],
+											34
+										],
+										[
+											"s.place",
+											"=since",
+											0.4,
+											5,
+											"およそ380年前　フランス　ルーアン"
+										]
+									],
+									"else": [
+										{
+											"if": "id === \"2-2\" || id === \"2-3\"",
+											"do": [
+												{
+													"let": {
+														"late": "=id === \"2-3\""
+													}
+												},
+												[
+													"closed.position.set",
+													"=late ? 0 : 0.8",
+													0,
+													"=late ? 0.2 : 0.4"
+												],
+												{
+													"set": {
+														"closed.rotation.y": "=late ? 0 : -0.24"
+													}
+												},
+												{
+													"let": {
+														"p": "=over(since, 0, 7)"
+													}
+												},
+												{
+													"if": "late",
+													"do": [
+														{
+															"for": "it",
+															"of": "=papers",
+															"do": [
+																{
+																	"set": {
+																		"it.visible": false
+																	}
+																}
+															]
+														}
+													]
+												},
+												[
+													"s.shoot",
+													"=scene",
+													"=late ? [0.6 - 0.5 * p, 2.7, 4.8 - 0.9 * p] : [-1.1 + 0.6 * p, 2.3, 4.7]",
+													["=late ? 0 : 0.3", 0.3, 0.2],
+													32
+												],
+												{
+													"if": "!late",
+													"do": [
+														[
+															"s.place",
+															"=spoken - 0.66 * beat.speech.take.seconds",
+															0.1,
+															5,
+															"パスカルの計算機"
+														]
+													]
+												}
+											],
+											"else": [
+												{
+													"if": "id === \"2-6\" && !machine",
+													"do": [
+														{
+															"let": {
+																"p": "=since / 4.4"
+															}
+														},
+														[
+															"s.shoot",
+															"=scene",
+															["=-2.6 + 4.6 * p", 2.6, 6.4],
+															["=-1.9 + 4.2 * p", 0.35, -0.3],
+															32
+														],
+														["s.note", "=since", 0.2, 3.8, "試作の形は想像"]
+													],
+													"else": [
+														{
+															"if": "!box4",
+															"do": [
+																{
+																	"let": {
+																		"opens": "=id === \"2-4\" ? over(since, 0, 1.1) : 1"
+																	}
+																},
+																{
+																	"set": {
+																		"door.visible": "=opens < 1",
+																		"door.rotation.x": "=-1.9 * opens"
+																	}
+																},
+																{
+																	"let": {
+																		"first": "=id === \"2-4\" || id === \"2-5\""
+																	}
+																},
+																{
+																	"if": "first",
+																	"do": [["pair.pose", "=loose", "=time"]],
+																	"else": [
+																		[
+																			"pair.pose",
+																			"=id === \"2-6\" ? train([4, 0], []) : small",
+																			"=time"
+																		]
+																	]
+																},
+																{
+																	"note": "爪を外した歯車で始めて、あとから爪を見せる。"
+																},
+																["pair.show", "=!first"],
+																{
+																	"let": {
+																		"near": "=id === \"2-7\" || id === \"2-8\"",
+																		"p": "=over(since, 0, 5)"
+																	}
+																},
+																{
+																	"if": "near",
+																	"do": [
+																		[
+																			"s.shoot",
+																			"=scene",
+																			[
+																				-0.1,
+																				1.35,
+																				"=4.5 - 0.4 * (id === \"2-8\" ? 1 : p)"
+																			],
+																			[0, 1.05, 0],
+																			30
+																		]
+																	],
+																	"else": [
+																		[
+																			"s.shoot",
+																			"=scene",
+																			[
+																				"=0.55 - 0.3 * p",
+																				1.5,
+																				"=5.6 - 0.4 * p"
+																			],
+																			[0, 1, 0],
+																			30
+																		]
+																	]
+																},
+																{
+																	"note": "指が、歯車のピンを押して回す。"
+																},
+																{
+																	"for": "[from, to, steps]",
+																	"of": [
+																		["=turns[0]", "=turns[2] + 0.5", 3],
+																		["=turns[3]", "=turns[4] + 0.5", 2]
+																	],
+																	"do": [
+																		{
+																			"if": "!first || time < from - 0.35 || time > to + 0.3",
+																			"do": ["continue"]
+																		},
+																		{
+																			"let": {
+																				"gone": "=(loose.shown(0, time) - (steps === 3 ? 0 : 3)) * (Math.PI / 5)",
+																				"a": "=0.55 - Math.min(steps * (Math.PI / 5), Math.max(0, gone))",
+																				"off": "=1 - over(time, from - 0.35, 0.3) + over(time, to, 0.3)"
+																			}
+																		},
+																		{
+																			"set": {
+																				"finger.root.visible": true
+																			}
+																		},
+																		[
+																			"reach",
+																			"=finger",
+																			[
+																				"=0.75 + 0.36 * Math.cos(a) + 0.7 * off",
+																				"=0.99 + 0.36 * Math.sin(a) - 0.4 * off",
+																				"=0.2 + 0.7 * off"
+																			]
+																		]
+																	]
+																},
+																{
+																	"if": "id === \"2-4\"",
+																	"do": [
+																		[
+																			"s.note",
+																			"=since",
+																			1,
+																			8,
+																			"残っている機械をもとにした、しくみの模型。10でくり上がる形"
+																		]
+																	]
+																}
+															],
+															"else": [
+																{
+																	"let": {
+																		"lies": "=id === \"2-9\" ? over(since, 0.2, 1) : 1"
+																	}
+																},
+																[
+																	"paper.root.position.set",
+																	"=-1.25 - 3.6 * (1 - lies)",
+																	0.26,
+																	1.2
+																],
+																{
+																	"set": {
+																		"paper.root.rotation.x": 0.62,
+																		"paper.root.rotation.y": 0.08
+																	}
+																},
+																{
+																	"let": {
+																		"t": "=id === \"2-9\" ? after - 0.5 : 60"
+																	}
+																},
+																{
+																	"note": "最初の爪が外れた所で止まる。三秒待ってから、一つずつ落ちる。"
+																},
+																{
+																	"let": {
+																		"first": "=nines.drops[0][0] + 0.02",
+																		"second": "=nines.drops[1][0] + 0.02",
+																		"third": "=nines.drops[2][0] + 0.02",
+																		"m": "=held(t, first, 3, 1)"
+																	}
+																},
+																{
+																	"set": {
+																		"m": "=held(m, second, 0.75, 1)"
+																	}
+																},
+																{
+																	"set": {
+																		"m": "=held(m, third, 0.75, 1)"
+																	}
+																},
+																[
+																	"four.pose",
+																	"=nines",
+																	"=id === \"2-9\" && spoken < 0 ? 0 : m"
+																],
+																{
+																	"let": {
+																		"p": "=over(t, 0.5, 6)",
+																		"push": "=id === \"2-9\" ? over(after, 0, 1.2) : 1 - over(since, 0, 3) * 0.6"
+																	}
+																},
+																[
+																	"s.shoot",
+																	"=scene",
+																	[
+																		"=0.5 + 0.3 * p",
+																		"=2.1 - 0.45 * push",
+																		"=9.2 - 1.7 * push"
+																	],
+																	[0, "=0.82 + 0.05 * push", 0],
+																	30
+																]
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								},
+								["s.dark", "=1 - over(time, line(\"2-1\").start, 0.9)"],
+								["s.dark", "=over(time, line(\"2-10\").end - 0.6, 0.6)"]
+							],
+							"method": true
+						},
+						"dispose": "=() => study.dispose()"
+					}
+				}
+			]
+		}
+	]
+}

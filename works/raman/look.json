@@ -1,0 +1,154 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/workshop": ["lens", "workshop"],
+		"../../film/strata/kit": ["tag"],
+		"../../film/ease": ["ease"]
+	},
+	"gives": ["look", "ink", "ease", "tag"],
+	"do": [
+		{
+			"def": "look",
+			"takes": ["renderer", "c"],
+			"do": [
+				{
+					"let": {
+						"camera": "=new T.PerspectiveCamera(46,16/9,.025,9600)",
+						"kit": "=workshop()"
+					}
+				},
+				{
+					"give": {
+						"camera": "=camera",
+						"kit": "=kit",
+						"aim": "=(eye,to,angle) => lens(camera,eye,to,angle)",
+						"render": {
+							"$fn": ["scene"],
+							"do": [
+								["renderer.setRenderTarget", null],
+								["renderer.render", "=scene", "=camera"],
+								["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080]
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "説明図の線と色は全場で共用する。文字は比較する物と量にだけ添える。"
+		},
+		{
+			"def": "ink",
+			"takes": ["c"],
+			"do": [
+				{
+					"give": {
+						"bg": {
+							"$fn": ["top = '#162734'", "bottom = '#101721'"],
+							"do": [
+								{
+									"let": {
+										"g": "=c.createLinearGradient(0,0,0,1080)"
+									}
+								},
+								["g.addColorStop", 0, "=top"],
+								["g.addColorStop", 1, "=bottom"],
+								{
+									"set": {
+										"c.fillStyle": "=g"
+									}
+								},
+								["c.fillRect", 0, 0, 1920, 1080]
+							]
+						},
+						"box": {
+							"$fn": ["colour", "x", "y", "w", "h"],
+							"do": [
+								{
+									"set": {
+										"c.fillStyle": "=colour"
+									}
+								},
+								["c.fillRect", "=x", "=y", "=w", "=h"]
+							]
+						},
+						"line": {
+							"$fn": ["colour", "x", "y", "u", "v", "width = 4"],
+							"do": [
+								{
+									"set": {
+										"c.strokeStyle": "=colour",
+										"c.lineWidth": "=width",
+										"c.lineCap": "round"
+									}
+								},
+								["c.beginPath"],
+								["c.moveTo", "=x", "=y"],
+								["c.lineTo", "=u", "=v"],
+								["c.stroke"]
+							]
+						},
+						"circle": {
+							"$fn": ["colour", "x", "y", "r"],
+							"do": [
+								{
+									"set": {
+										"c.fillStyle": "=colour"
+									}
+								},
+								["c.beginPath"],
+								["c.arc", "=x", "=y", "=r", 0, "=Math.PI * 2"],
+								["c.fill"]
+							]
+						},
+						"text": {
+							"$fn": [
+								"s",
+								"x",
+								"y",
+								"size = 34",
+								"colour = '#e6e8e1'",
+								"align = 'left'"
+							],
+							"do": [
+								["c.save"],
+								{
+									"set": {
+										"c.font": "=`500 ${size}px \"Hiragino Kaku Gothic ProN\", sans-serif`",
+										"c.textAlign": "=align",
+										"c.textBaseline": "middle",
+										"c.fillStyle": "=colour"
+									}
+								},
+								["c.fillText", "=s", "=x", "=y"],
+								["c.restore"]
+							]
+						},
+						"beam": {
+							"$fn": ["colour", "x", "y", "u", "v", "strength = 1"],
+							"do": [
+								["c.save"],
+								{
+									"set": {
+										"c.globalAlpha": "=strength",
+										"c.shadowColor": "=colour",
+										"c.shadowBlur": 23,
+										"c.strokeStyle": "=colour",
+										"c.lineWidth": 8,
+										"c.lineCap": "round"
+									}
+								},
+								["c.beginPath"],
+								["c.moveTo", "=x", "=y"],
+								["c.lineTo", "=u", "=v"],
+								["c.stroke"],
+								["c.restore"]
+							]
+						}
+					}
+				}
+			]
+		}
+	]
+}

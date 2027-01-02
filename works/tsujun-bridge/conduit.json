@@ -1,0 +1,120 @@
+{
+	"format": "film",
+	"needs": { "three": ["* as T"], "../../film/strata/kit": ["skinned"] },
+	"gives": ["pipeStone", "groove", "bedrock"],
+	"do": [
+		{
+			"note": "管の軸を左右とし、中央に一辺三十センチの水穴を通す。端面の縦横に二本ずつ、半円の溝を掘る。相手の石は同じ形を反転して置く。"
+		},
+		{ "let": { "groove": "=[-.339,-.24,.24,.339]" } },
+		{
+			"def": "bedrock",
+			"takes": ["colour"],
+			"do": [
+				{
+					"give": "=skinned({color:colour,bump:.00115,side:T.DoubleSide,paint:'float f=n3(p*18.)*.3+n3(p*71.)*.45+n3(p*333.)*.25;float a=n3(p*5.);float d=smoothstep(.57,.8,n3(p*132.));b=f-.32*d;c*=.32+.86*f+.45*a-.3*d;c+=vec3(.125)*smoothstep(.75,.92,f);'})"
+				}
+			]
+		},
+		{
+			"def": "pipeStone",
+			"takes": [],
+			"do": [
+				{ "let": { "edge": "=[-.45,-.445,-.15,.15,.445,.45]" } },
+				{
+					"for": "z",
+					"of": "=groove",
+					"do": [
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=11",
+							"do": [
+								{ "run": "=edge.push(z+.022*Math.sin(Math.PI*(i/10-.5)))" }
+							]
+						}
+					]
+				},
+				{ "run": "=edge.sort((x,y)=>x-y)" },
+				{
+					"let": {
+						"carve": "=x=>Math.max(...groove.map(q=>Math.sqrt(Math.max(0,.022**2-(x-q)**2))))",
+						"rim": "=x=>Math.abs(x)>.449?.003:0",
+						"out": "=[]"
+					}
+				},
+				{
+					"let": {
+						"point": "=(y,z)=>[Math.max(carve(y),carve(z),rim(y),rim(z)),y,z]"
+					}
+				},
+				{
+					"def": "panel",
+					"takes": ["a", "b", "c", "d"],
+					"do": [{ "run": "=out.push(...a,...b,...d,...d,...b,...c)" }]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=edge.length-1",
+					"do": [
+						{ "let": { "y": "=edge[i]", "h": "=edge[i+1]" } },
+						{
+							"for": "j",
+							"from": 0,
+							"below": "=edge.length-1",
+							"do": [
+								{ "let": { "z": "=edge[j]", "w": "=edge[j+1]" } },
+								{
+									"if": "Math.abs((y+h)*.5)<.15&&Math.abs((z+w)*.5)<.15",
+									"do": ["continue"]
+								},
+								{ "run": "=panel(point(y,z),point(h,z),point(h,w),point(y,w))" }
+							]
+						},
+						{
+							"for": "z",
+							"of": "=[-.45,.45,-.15,.15]",
+							"do": [
+								{
+									"if": "Math.abs(z)>.16||Math.abs((y+h)*.5)<.15",
+									"do": [
+										{
+											"run": "=panel(point(y,z),[.889,y,z],[.889,h,z],point(h,z))"
+										},
+										{
+											"run": "=panel(point(z,y),[.889,z,y],[.889,z,h],point(z,h))"
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"shape": "=new T.Shape([[-.45,-.45],[.45,-.45],[.45,.45],[-.45,.45]].map(v=>new T.Vector2(...v)))"
+					}
+				},
+				{
+					"run": "=shape.holes.push(new T.Path([[-.15,-.15],[-.15,.15],[.15,.15],[.15,-.15]].map(v=>new T.Vector2(...v))))"
+				},
+				{
+					"let": {
+						"data": "=new T.ShapeGeometry(shape)",
+						"cap": "=data.toNonIndexed().rotateY(Math.PI/2).translate(.889,0,0)"
+					}
+				},
+				{ "run": "=out.push(...cap.attributes.position.array)" },
+				{ "run": "=cap.dispose()" },
+				{ "run": "=data.dispose()" },
+				{ "let": { "geo": "=new T.BufferGeometry()" } },
+				{
+					"run": "=geo.setAttribute('position',new T.Float32BufferAttribute(out,3))"
+				},
+				{ "run": "=geo.computeVertexNormals()" },
+				{ "give": "=geo.translate(0,.45,0)" }
+			]
+		}
+	]
+}

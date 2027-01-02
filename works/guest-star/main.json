@@ -1,0 +1,204 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/caption": ["drawCaption", "drawDialogue"],
+		"../../film/poster": ["poster"],
+		"./cast.json": ["default as cast"],
+		"./cuts": ["cuts", "rehearsed"],
+		"./kit": ["faded"],
+		"./people": ["company", "headcloth"],
+		"./places": ["placesOf"],
+		"./script": ["announced", "credit"],
+		"./set": ["lens"],
+		"./timing": [
+			"beatAt",
+			"clamp",
+			"duration",
+			"ease",
+			"fps",
+			"POSTER",
+			"REST"
+		],
+		"./title": ["title"]
+	},
+	"do": [],
+	"film": {
+		"size": [1920, 1080],
+		"fps": "=fps",
+		"duration": "=duration",
+		"seed": 1054,
+		"create": {
+			"$async": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"sheet": {
+							"$fn": [],
+							"do": [
+								{
+									"let": {
+										"canvas": "=document.createElement(\"canvas\")"
+									}
+								},
+								{
+									"set": {
+										"canvas.width": "=width",
+										"canvas.height": "=height"
+									}
+								},
+								{
+									"give": {
+										"canvas": "=canvas",
+										"c": "=canvas.getContext(\"2d\")"
+									}
+								}
+							]
+						},
+						"{ canvas, c }": "=sheet()",
+						"before": "=sheet()",
+						"people": "=await company()",
+						"at": "=await placesOf(renderer)",
+						"kit": {
+							"c": "=c",
+							"lens": "=lens(renderer, width / height)",
+							"people": "=people",
+							"at": "=at"
+						},
+						"cover": {
+							"$await": {
+								"$": [
+									"poster",
+									"=renderer",
+									{
+										"...": "=announced",
+										"who": "=cast.watcher",
+										"wears": "=headcloth()",
+										"feels": "calm"
+									}
+								]
+							}
+						},
+						"begin": "=() => c.setTransform(width / 1920, 0, 0, height / 1080, 0, 0)"
+					}
+				},
+				{
+					"note": "場所と人は、初めて描く時に支度が要る。上映中に止まらないよう、先に一度ずつ描く。"
+				},
+				["begin"],
+				{
+					"for": "{ cut, second }",
+					"of": "=rehearsed",
+					"do": [["people.clear"], ["await cut.draw", "=kit", "=second"]]
+				},
+				{
+					"give": {
+						"canvas": "=canvas",
+						"draw": {
+							"$async": ["{ time }"],
+							"do": [
+								["begin"],
+								{
+									"if": "time < POSTER",
+									"do": [
+										["people.clear"],
+										["title", "=kit", "=time / POSTER"],
+										["cover.over", "=c", "=time", "=time / POSTER"],
+										["begin"],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"let": {
+										"i": "=Math.max(0, cuts.findLastIndex((it) => it.at <= time + 1e-6))",
+										"cut": "=cuts[i]",
+										"u": "=cut.fade ? clamp((time - cut.at) / cut.fade) : 1"
+									}
+								},
+								{
+									"if": "u < 1 && i",
+									"do": [
+										["people.clear"],
+										["await cuts[i - 1].draw", "=kit", "=time"],
+										["before.c.drawImage", "=canvas", 0, 0],
+										["begin"]
+									]
+								},
+								["people.clear"],
+								["await cut.draw", "=kit", "=time"],
+								{
+									"if": "u < 1 && i",
+									"do": [
+										["c.resetTransform"],
+										[
+											"faded",
+											"=c",
+											"=1 - u * u * (3 - 2 * u)",
+											"=() => c.drawImage(before.canvas, 0, 0)"
+										],
+										["begin"]
+									]
+								},
+								{
+									"let": {
+										"line": "=beatAt(time)"
+									}
+								},
+								{
+									"if": "line",
+									"do": [
+										[
+											"drawDialogue",
+											"=c",
+											"=line.text",
+											{
+												"$if": "line.who",
+												"then": {
+													"speaker": "=line.who"
+												},
+												"else": {}
+											}
+										]
+									]
+								},
+								{
+									"let": {
+										"end": "=duration - REST"
+									}
+								},
+								{
+									"if": "time > end + 1.6 && time < duration - 2.1",
+									"do": [["drawCaption", "=c", "=credit"]]
+								},
+								{
+									"let": {
+										"dark": "=ease(time, duration - 2, duration - 0.1)"
+									}
+								},
+								{
+									"if": "dark > 0",
+									"do": [
+										{
+											"set": {
+												"c.fillStyle": "=`rgba(0,0,0,${dark})`"
+											}
+										},
+										["c.fillRect", 0, 0, 1920, 1080]
+									]
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["cover.dispose"], ["at.dispose"], ["people.dispose"]],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

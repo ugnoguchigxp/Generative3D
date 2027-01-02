@@ -1,0 +1,241 @@
+{
+	"format": "film",
+	"needs": {
+		"./ink": ["cream", "cool", "gold"],
+		"./timing": ["ease", "marks"]
+	},
+	"gives": ["eyepiece", "pages"],
+	"do": [
+		{
+			"note": "同じ一本の黄線をロッキャーとクルックス、それぞれの接眼部から見る。"
+		},
+		{
+			"def": "eyepiece",
+			"takes": ["p", "u", "solar = false"],
+			"do": [
+				{
+					"let": {
+						"{ c, disk, stroke, text }": "=p",
+						"focus": "=ease((u - 0.06) / marks.focus)",
+						"x": 960,
+						"y": 447
+					}
+				},
+				["c.save"],
+				["c.translate", "=x", "=y"],
+				["c.scale", 0.95, 0.95],
+				{
+					"let": {
+						"brass": "=c.createLinearGradient(-270, -280, 260, 310)"
+					}
+				},
+				{
+					"for": "[k, color]",
+					"of": [
+						[0, "#714129"],
+						[0.17, "#e5ba7b"],
+						[0.28, "#fff2c8"],
+						[0.47, "#995c31"],
+						[0.68, "#71492f"],
+						[0.85, "#ddaa68"],
+						[1, "#493022"]
+					],
+					"do": [["brass.addColorStop", "=k", "=color"]]
+				},
+				["disk", 0, 0, 413, "#091521"],
+				["disk", 0, 0, 404, "=brass"],
+				["disk", 0, 0, 386, "#192b35"],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 120,
+					"do": [
+						{
+							"let": {
+								"angle": "=i * Math.PI / 60 - (1 - focus) * 0.19",
+								"dx": "=Math.cos(angle)",
+								"dy": "=Math.sin(angle)",
+								"r": "=i % 5 ? 376 : 362"
+							}
+						},
+						[
+							"stroke",
+							"=dx * r",
+							"=dy * r",
+							"=dx * 382",
+							"=dy * 382",
+							"=i % 5 ? \"#9a8565\" : \"#f9d190\"",
+							"=i % 5 ? 2 : 4"
+						]
+					]
+				},
+				["disk", 0, 0, 355, "=brass"],
+				{
+					"let": {
+						"lens": "=c.createRadialGradient(-50, -40, 12, 0, 0, 350)"
+					}
+				},
+				["lens.addColorStop", 0, "#16232a"],
+				["lens.addColorStop", 0.72, "#070f16"],
+				["lens.addColorStop", 1, "#030609"],
+				["disk", 0, 0, 347, "=lens"],
+				{
+					"note": "細いスリットに焦点が合うまでは光を左右に散らす。"
+				},
+				{
+					"let": {
+						"radius": "=52 - 45 * focus",
+						"at": "=(solar ? 195 : 62) * (1 - focus)",
+						"light": "=c.createLinearGradient(at - 3 * radius, 0, at + 3 * radius, 0)"
+					}
+				},
+				["light.addColorStop", 0, "#ffc34a00"],
+				["light.addColorStop", 0.4, "#ffbf4855"],
+				[
+					"light.addColorStop",
+					0.5,
+					"=focus > 0.92 ? \"#fffef1\" : \"#fff3af\""
+				],
+				["light.addColorStop", 0.6, "#ffbf4855"],
+				["light.addColorStop", 1, "#ffc34a00"],
+				{
+					"set": {
+						"c.fillStyle": "=light"
+					}
+				},
+				["c.fillRect", "=at - 3 * radius", -245, "=6 * radius", 490],
+				{
+					"set": {
+						"c.globalAlpha": "=focus",
+						"c.shadowBlur": 26,
+						"c.shadowColor": "#f8ba3b",
+						"c.fillStyle": "#ffdc58"
+					}
+				},
+				["c.fillRect", "=at - 6", -245, 12, 490],
+				{
+					"set": {
+						"c.fillStyle": "#fff8c6"
+					}
+				},
+				["c.fillRect", "=at - 2", -245, 4, 490],
+				["c.restore"],
+				[
+					"text",
+					"=solar ? \"1868 年 10 月\" : \"1895 年\"",
+					300,
+					394,
+					"=solar ? 48 : 56",
+					"=gold",
+					true
+				],
+				["stroke", 146, 449, 454, 449, "#b29160", 2],
+				["text", "イギリス", 300, 506, 40, "=cream", true],
+				{
+					"if": "solar",
+					"do": [
+						["text", "天文学者", 1610, 335, 36, "=cool"],
+						["text", "ノーマン・", 1610, 421, 44, "=cream", true],
+						["text", "ロッキャー", 1610, 486, 52, "=cream", true]
+					],
+					"else": [
+						["text", "分光器の視野", 1610, 419, 46, "=cream", true],
+						["text", "黄色の部分", 1610, 496, 36, "=cool"]
+					]
+				}
+			]
+		},
+		{
+			"note": "回想の出版年を添える。見開きは、探す気体と探す場所を左右に置くための図。"
+		},
+		{
+			"def": "pages",
+			"takes": ["p", "u"],
+			"do": [
+				{
+					"let": {
+						"{ c, text, stroke }": "=p"
+					}
+				},
+				["c.save"],
+				{
+					"set": {
+						"c.shadowColor": "#020b14b5",
+						"c.shadowBlur": 34,
+						"c.shadowOffsetY": 13,
+						"c.fillStyle": "#573931"
+					}
+				},
+				["c.beginPath"],
+				["c.roundRect", 154, 98, 1612, 696, 18],
+				["c.fill"],
+				["c.restore"],
+				{
+					"for": "sign",
+					"of": [-1, 1],
+					"do": [
+						{
+							"let": {
+								"paper": "=c.createLinearGradient(960, 0, 960 + sign * 770, 0)"
+							}
+						},
+						["paper.addColorStop", 0, "#ae9270"],
+						["paper.addColorStop", 0.085, "#ded2b6"],
+						["paper.addColorStop", 0.4, "#fbefd2"],
+						["paper.addColorStop", 1, "#e1cdb1"],
+						{
+							"set": {
+								"c.fillStyle": "=paper"
+							}
+						},
+						["c.beginPath"],
+						["c.moveTo", 960, 146],
+						[
+							"c.quadraticCurveTo",
+							"=960 + sign * 118",
+							90,
+							"=960 + sign * 765",
+							124
+						],
+						["c.lineTo", "=960 + sign * 765", 754],
+						["c.quadraticCurveTo", "=960 + sign * 230", 717, 960, 771],
+						["c.fill"]
+					]
+				},
+				{
+					"let": {
+						"ink": "#443939",
+						"label": {
+							"$fn": ["x", "s"],
+							"do": [
+								["c.save"],
+								{
+									"set": {
+										"c.font": "600 47px \"Hiragino Mincho ProN\",\"Yu Mincho\",serif",
+										"c.textAlign": "center",
+										"c.fillStyle": "=ink"
+									}
+								},
+								["c.fillText", "=s", "=x", 221],
+								["c.restore"],
+								["stroke", "=x - 285", 247, "=x + 285", 247, "#875f45", 2]
+							]
+						}
+					}
+				},
+				["label", 575, "アルゴン"],
+				["label", 1345, "鉱物の中にも？"],
+				{
+					"let": {
+						"progress": "=ease((u - 0.08) / 0.43)"
+					}
+				},
+				["c.save"],
+				["c.setLineDash", [8, 12]],
+				["stroke", 737, 477, "=737 + 306 * progress", 477, "#9a5c37", 5],
+				["c.restore"],
+				["text", "1901 年に発表", 960, 52, 34, "=cream", true]
+			]
+		}
+	]
+}

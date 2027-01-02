@@ -1,0 +1,278 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./metal": ["V", "pi", "ease"]
+	},
+	"gives": ["canopy"],
+	"do": [
+		{
+			"def": "canopy",
+			"takes": ["root", "w"],
+			"do": [
+				{
+					"let": {
+						"{group,mesh,rim,bar}": "=w",
+						"dome": "=group(root)",
+						"lines": [],
+						"load": "={value:0}",
+						"phase": "={value:0}",
+						"cloth": {
+							"$": [
+								"new T.ShaderMaterial",
+								{
+									"side": "=T.DoubleSide",
+									"uniforms": "={load,phase}",
+									"vertexShader": "uniform float load,phase;\nvarying vec2 tex;\nvarying vec3 v;\nvoid main(){\n tex=uv;\n float y=uv.y;\n float a=uv.x*6.2831853;\n float bell=sin(y*1.57);\n float side=sin(a*12.);side*=side;\n float flap=sin(a*5.+phase)+.5*sin(a*9.-phase*1.41);\n float rib=(side-.33)*(.036+.035*(1.-load));\n float falloff=pow(1.-y,3.);\n float r=.96*cos(y*1.49)*(1.+rib+.016*flap*falloff);\n r*=1.-.08*falloff-.42*(1.-load)*falloff;\n float h=bell+.021*side*bell+.064*side*falloff+.024*flap*falloff;\n h+=.004*sin(32.*a+13.*y)*falloff*side;\n vec4 mv=modelViewMatrix*vec4(cos(a)*r,h,sin(a)*r,1.);\n v=mv.xyz;\n gl_Position=projectionMatrix*mv;\n}",
+									"fragmentShader": "varying vec2 tex; varying vec3 v;\nvoid main(){\n float x=tex.x*24.,y=tex.y;\n float across=abs(fract(x)-.5);\n float lip=1.-smoothstep(.012,.017,y);\n float seam=smoothstep(.47-fwidth(x)*.4,.498,across);\n float row=abs(fract(y*6.)-.5);\n float hem=smoothstep(.478,.495,row);\n vec3 n=normalize(cross(dFdx(v),dFdy(v)));\n float lit=dot(n,normalize(vec3(-.6,.9,.46)));\n float glow=dot(n,normalize(vec3(1.,.3,-.4)));\n vec3 yarn=mix(vec3(.96,.86,.69),vec3(.86,.088,.028),step(2.,mod(x,4.)));\n float grain=sin(70.*x+32.*y)*sin(y*94.+5.*x);\n yarn*=.83+.36*lit+.16*glow+.022*grain+.032*sin(3.14159*fract(x));\n yarn*=1.-.35*seam-.15*hem-.22*lip-.12*across;\n yarn+=vec3(.08,.067,.052)*(1.-abs(lit));\n gl_FragColor=vec4(yarn,1.);\n #include <colorspace_fragment>\n}"
+								}
+							]
+						},
+						"steps": 12
+					}
+				},
+				{
+					"note": "各ゴアの谷から索を出す。裾を絞ったまま先に頂部が展開し、開傘後の振れは減衰する。"
+				},
+				{
+					"run": "=mesh(dome,new T.PlaneGeometry(2,2,288,44),cloth)"
+				},
+				{
+					"run": "=rim(dome,0x9f5a39,.077,.006,1)"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 24,
+					"do": [
+						{
+							"let": {
+								"line": "=mesh(root,new T.CylinderGeometry(.008,.008,1,6,steps,true),0xc3b699)"
+							}
+						},
+						{
+							"set": {
+								"line.frustumCulled": false
+							}
+						},
+						{
+							"run": "=lines.push(line)"
+						}
+					]
+				},
+				{
+					"note": "草原では着地直前の各索の長さを固定。風下へ傾く傘までの距離が短くなる分は、等長の12区間でたるませる。"
+				},
+				{
+					"def": "rope",
+					"takes": ["obj", "from", "to", "len", "side"],
+					"do": [
+						{
+							"let": {
+								"dir": "=to.clone().sub(from)",
+								"dist": "=dir.length()",
+								"node": "=from.clone()",
+								"attr": "=obj.geometry.attributes.position",
+								"delta": "=len/steps",
+								"lo": 0,
+								"hi": 0
+							}
+						},
+						{
+							"run": "=dir.normalize()"
+						},
+						{
+							"let": {
+								"normal": "=V(.53,-.45,side<0?-.83:.83)"
+							}
+						},
+						{
+							"run": "=normal.addScaledVector(dir,-normal.dot(dir)).normalize()"
+						},
+						{
+							"let": {
+								"cross": "=V().crossVectors(dir,normal).normalize()"
+							}
+						},
+						{
+							"if": "dist<len-1e-8",
+							"do": [
+								{
+									"set": {
+										"hi": "=pi"
+									}
+								},
+								{
+									"for": "j",
+									"from": 0,
+									"below": 23,
+									"do": [
+										{
+											"let": {
+												"mid": "=(lo+hi)*.5",
+												"chord": "=delta*Math.sin(mid)/Math.sin(mid/steps)"
+											}
+										},
+										{
+											"if": "chord>dist",
+											"do": [
+												{
+													"set": {
+														"lo": "=mid"
+													}
+												}
+											]
+										},
+										{
+											"if": "chord<=dist",
+											"do": [
+												{
+													"set": {
+														"hi": "=mid"
+													}
+												}
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"for": "j",
+							"from": 0,
+							"below": 13,
+							"do": [
+								{
+									"let": {
+										"angle": "=hi*(1-2*j/steps)",
+										"sin": "=Math.sin(angle)",
+										"cos": "=Math.cos(angle)",
+										"radial": "=normal.clone().multiplyScalar(cos).addScaledVector(dir,-sin)"
+									}
+								},
+								{
+									"for": "k",
+									"from": 0,
+									"below": 7,
+									"do": [
+										{
+											"let": {
+												"a": "=pi*k/3",
+												"pt": "=node.clone().addScaledVector(radial,.008*Math.sin(a)).addScaledVector(cross,.008*Math.cos(a))"
+											}
+										},
+										{
+											"run": "=attr.setXYZ(j*7+k,pt.x,pt.y,pt.z)"
+										}
+									]
+								},
+								{
+									"let": {
+										"v": "=angle-hi/steps"
+									}
+								},
+								{
+									"run": "=node.addScaledVector(dir,delta*Math.cos(v)).addScaledVector(normal,delta*Math.sin(v))"
+								}
+							]
+						},
+						{
+							"set": {
+								"attr.needsUpdate": true
+							}
+						},
+						{
+							"run": "=obj.geometry.computeVertexNormals()"
+						}
+					]
+				},
+				{
+					"def": "fly",
+					"takes": [
+						"visible",
+						"open",
+						"inflate",
+						"taut",
+						"drift",
+						"apex",
+						"ground",
+						"u"
+					],
+					"do": [
+						{
+							"let": {
+								"width": "=(.073+2.26*inflate)*taut*(1+.045*Math.sin(open*5)*Math.exp(-Math.max(0,open-3)))",
+								"height": "=.013+taut*(1.37+.39*inflate)",
+								"pulse": "=open*2.55",
+								"wind": "=ground?ease(.8,1,u):0",
+								"turn": "=.91*wind",
+								"drop": "=apex-.52-.39*Math.sin(turn)-.135*(1-Math.cos(turn))",
+								"lift": "=height*(1-.69*ease(.32,1,wind))"
+							}
+						},
+						{
+							"set": {
+								"phase.value": "=pulse",
+								"load.value": "=inflate",
+								"dome.visible": "=visible"
+							}
+						},
+						{
+							"run": "=dome.position.set(ground?drop*Math.sin(turn):drift,ground?.52+drop*Math.cos(turn):apex,0)"
+						},
+						{
+							"run": "=dome.scale.set(width,lift,width)"
+						},
+						{
+							"set": {
+								"dome.rotation.z": "=-turn"
+							}
+						},
+						{
+							"run": "=dome.updateMatrix()"
+						},
+						{
+							"for": "[i,b]",
+							"of": "=lines.entries()",
+							"do": [
+								{
+									"set": {
+										"b.visible": "=visible"
+									}
+								},
+								{
+									"let": {
+										"a": "=i*pi/12",
+										"x": "=Math.cos(a)",
+										"z": "=Math.sin(a)",
+										"flap": "=Math.sin(a*5+pulse)+.5*Math.sin(a*9-pulse*1.41)",
+										"r": "=width*.96*(1-.33*(.036+.035*(1-inflate))+.016*flap)*(.92-.42*(1-inflate))",
+										"tie": "=ground?.23:.115"
+									}
+								},
+								{
+									"if": "visible",
+									"do": [
+										{
+											"let": {
+												"start": "=V(tie*x,ground?.52:.27,tie*z)",
+												"end": "=V(x*r/width,.024*flap,z*r/width).applyMatrix4(dome.matrix)",
+												"length": "=ground?Math.hypot(r-tie,apex-.52+height*.024*flap):start.distanceTo(end)"
+											}
+										},
+										{
+											"run": "=rope(b,start,end,length,z)"
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=fly"
+				}
+			]
+		}
+	]
+}

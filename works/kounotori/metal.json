@@ -1,0 +1,341 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"three/addons/geometries/RoundedBoxGeometry.js": ["RoundedBoxGeometry"]
+	},
+	"gives": ["V", "pi", "clamp", "ease", "mix", "pose", "kit", "rod"],
+	"do": [
+		{
+			"let": {
+				"pi": "=Math.PI",
+				"V": "=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)",
+				"clamp": "=x=>Math.max(0,Math.min(x,1))",
+				"mix": "=(a,b,u)=>a+(b-a)*u",
+				"s": "=x=>x*x*(3-2*x)",
+				"ease": "=(a,b,x)=>s(clamp((x-a)/(b-a)))"
+			}
+		},
+		{
+			"def": "pose",
+			"takes": ["o", "x=0", "y=0", "z=0", "rx=0", "ry=0", "rz=0", "k=1"],
+			"do": [
+				{
+					"run": "=o.position.set(x,y,z)"
+				},
+				{
+					"run": "=o.rotation.set(rx,ry,rz,'YXZ')"
+				},
+				{
+					"run": "=o.scale.setScalar(k)"
+				},
+				{
+					"set": {
+						"o.visible": true
+					}
+				},
+				{
+					"give": "=o"
+				}
+			]
+		},
+		{
+			"def": "rod",
+			"takes": ["o", "a", "b", "r"],
+			"do": [
+				{
+					"let": {
+						"d": "=V().subVectors(b,a)"
+					}
+				},
+				{
+					"run": "=o.position.lerpVectors(a,b,0.5)"
+				},
+				{
+					"run": "=o.scale.set(r,d.length(),r)"
+				},
+				{
+					"run": "=o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize())"
+				},
+				{
+					"give": "=o"
+				}
+			]
+		},
+		{
+			"def": "kit",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"pal": {
+							"white": 15395295,
+							"blue": 4022403,
+							"steel": 8689578,
+							"dark": 2438471,
+							"black": 1122090,
+							"foil": 13535028,
+							"brass": 14921044,
+							"ice": 10148837,
+							"light": 16772298,
+							"orange": 12734514,
+							"solar": 2107476,
+							"red": 10828846,
+							"sea": 1529200
+						},
+						"materials": "=new Map()",
+						"unit": "=new T.BoxGeometry()",
+						"sphere": "=new T.SphereGeometry(1,24,16)",
+						"shaft": "=new T.CylinderGeometry(1,1,1,10)"
+					}
+				},
+				{
+					"def": "paint",
+					"takes": ["color"],
+					"do": [
+						{
+							"if": "color.isMaterial",
+							"do": [
+								{
+									"give": "=color"
+								}
+							]
+						},
+						{
+							"if": "!materials.has(color)",
+							"do": [
+								{
+									"let": {
+										"base": "=pal[color]??color",
+										"hot": "=color==='light'",
+										"metal": "=['steel','brass','foil','dark'].includes(color)",
+										"m": "=new T.MeshStandardMaterial({color:base,emissive:hot?0xffd092:0,roughness:metal?0.35:0.58,metalness:metal?0.38:0.06,side:T.DoubleSide})"
+									}
+								},
+								{
+									"run": "=materials.set(color,m)"
+								}
+							]
+						},
+						{
+							"give": "=materials.get(color)"
+						}
+					]
+				},
+				{
+					"def": "put",
+					"takes": ["p", "o", "x=0", "y=0", "z=0"],
+					"do": [
+						{
+							"run": "=p.add(o)"
+						},
+						{
+							"run": "=o.position.set(x,y,z)"
+						},
+						{
+							"give": "=o"
+						}
+					]
+				},
+				{
+					"let": {
+						"group": "=(p,...v)=>put(p,new T.Group(),...v)",
+						"mesh": "=(p,g,c,...v)=>put(p,new T.Mesh(g,paint(c)),...v)"
+					}
+				},
+				{
+					"def": "box",
+					"takes": ["p", "c", "w", "h", "d", "...v"],
+					"do": [
+						{
+							"let": {
+								"o": "=mesh(p,unit,c,...v)"
+							}
+						},
+						{
+							"run": "=o.scale.set(w,h,d)"
+						},
+						{
+							"give": "=o"
+						}
+					]
+				},
+				{
+					"def": "ball",
+					"takes": ["p", "c", "w", "h", "d", "...v"],
+					"do": [
+						{
+							"let": {
+								"o": "=mesh(p,sphere,c,...v)"
+							}
+						},
+						{
+							"run": "=o.scale.set(w,h,d)"
+						},
+						{
+							"give": "=o"
+						}
+					]
+				},
+				{
+					"def": "cyl",
+					"takes": [
+						"p",
+						"c",
+						"r",
+						"h",
+						"y=0",
+						"top=r",
+						"x=0",
+						"z=0",
+						"num=48",
+						"open=false",
+						"start=0",
+						"arc=pi*2"
+					],
+					"do": [
+						{
+							"give": "=mesh(p,new T.CylinderGeometry(top,r,h,num,1,open,start,arc),c,x,y,z)"
+						}
+					]
+				},
+				{
+					"def": "rim",
+					"takes": ["p", "c", "r", "wire", "y=0", "x=0", "z=0"],
+					"do": [
+						{
+							"let": {
+								"o": "=mesh(p,new T.TorusGeometry(r,wire,9,56),c,x,y,z)"
+							}
+						},
+						{
+							"set": {
+								"o.rotation.x": "=pi/2"
+							}
+						},
+						{
+							"give": "=o"
+						}
+					]
+				},
+				{
+					"def": "bar",
+					"takes": ["p", "c", "r", "a", "b"],
+					"do": [
+						{
+							"give": "=rod(mesh(p,shaft,c),V(...a),V(...b),r)"
+						}
+					]
+				},
+				{
+					"def": "badge",
+					"takes": [
+						"p",
+						"str",
+						"w",
+						"h",
+						"x",
+						"y",
+						"z",
+						"bg='#e8ebe7'",
+						"ink='#1b394b'"
+					],
+					"do": [
+						{
+							"let": {
+								"cv": "=document.createElement('canvas')"
+							}
+						},
+						{
+							"set": {
+								"cv.width": 512,
+								"cv.height": 192
+							}
+						},
+						{
+							"let": {
+								"c": "=cv.getContext('2d')"
+							}
+						},
+						{
+							"set": {
+								"c.fillStyle": "=bg"
+							}
+						},
+						{
+							"run": "=c.fillRect(0,0,512,192)"
+						},
+						{
+							"set": {
+								"c.fillStyle": "=ink",
+								"c.textAlign": "='center'",
+								"c.textBaseline": "='middle'",
+								"c.font": "='bold 120px sans-serif'"
+							}
+						},
+						{
+							"run": "=c.fillText(str,256,101,466)"
+						},
+						{
+							"let": {
+								"map": "=new T.CanvasTexture(cv)"
+							}
+						},
+						{
+							"set": {
+								"map.colorSpace": "=T.SRGBColorSpace"
+							}
+						},
+						{
+							"give": "=mesh(p,new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map}),x,y,z)"
+						}
+					]
+				},
+				{
+					"let": {
+						"rounds": "=new Map()"
+					}
+				},
+				{
+					"def": "round",
+					"takes": ["p", "c", "w", "h", "d", "radius", "...v"],
+					"do": [
+						{
+							"let": {
+								"key": "=[w,h,d,radius].join(',')"
+							}
+						},
+						{
+							"if": "!rounds.has(key)",
+							"do": [
+								{
+									"run": "=rounds.set(key,new RoundedBoxGeometry(w,h,d,2,radius))"
+								}
+							]
+						},
+						{
+							"give": "=mesh(p,rounds.get(key),c,...v)"
+						}
+					]
+				},
+				{
+					"def": "tube",
+					"takes": ["p", "c", "r", "points"],
+					"do": [
+						{
+							"let": {
+								"curve": "=new T.CatmullRomCurve3(points.map(q=>V(...q)))"
+							}
+						},
+						{
+							"give": "=mesh(p,new T.TubeGeometry(curve,points.length*4,r,8),c)"
+						}
+					]
+				},
+				{
+					"give": "={group,round,tube,mesh,box,cyl,bar,ball,rim,badge,paint}"
+				}
+			]
+		}
+	]
+}

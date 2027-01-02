@@ -1,0 +1,1665 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/tabletop": [
+			"closedBook",
+			"onDesk",
+			"openBook",
+			"paperStock",
+			"painted",
+			"printOn",
+			"shelf"
+		],
+		"../../film/pages": ["reading", "lines", "sheets as writtenSheets"],
+		"three": [
+			"Box3",
+			"BoxGeometry",
+			"BufferAttribute",
+			"BufferGeometry",
+			"Color",
+			"CylinderGeometry",
+			"Euler",
+			"Group",
+			"IcosahedronGeometry",
+			"LatheGeometry",
+			"Matrix4",
+			"Quaternion",
+			"Shape",
+			"ShapeGeometry",
+			"SphereGeometry",
+			"TorusGeometry",
+			"Vector2",
+			"Vector3"
+		],
+		"three/examples/jsm/utils/BufferGeometryUtils.js": ["mergeGeometries"],
+		"../../src/algorithms/random": ["randomOf"],
+		"../../src/props/cel": ["celledPieces"],
+		"../../src/props/modelled/load": ["fetched"]
+	},
+	"gives": [
+		"bookcase",
+		"sprig",
+		"drawers",
+		"strawhat",
+		"hoop",
+		"pebbles",
+		"papers",
+		"openbook",
+		"mapped",
+		"worldmap",
+		"nut",
+		"coin",
+		"mire",
+		"crumbs",
+		"beetle",
+		"snipeleg",
+		"rushpot"
+	],
+	"do": [
+		{
+			"note": "What stands about in the places of this work and is made here: shelves of books, papers, a map, and a beetle by itself."
+		},
+		{
+			"note": "Shaped\ncolour: One for all of it, or red, green and blue for each of its corners."
+		},
+		{
+			"note": "All of it as one piece, each part in a colour of its own; its foot is where 0 is."
+		},
+		{
+			"def": "whole",
+			"takes": ["parts"],
+			"do": [
+				{
+					"let": {
+						"all": {
+							"$": [
+								"parts.map",
+								{
+									"$fn": [
+										"{ shape, colour, at = [0, 0, 0], turn = [0, 0, 0], size = 1 }"
+									],
+									"do": [
+										{
+											"let": {
+												"own": "=typeof colour !== \"string\""
+											}
+										},
+										{
+											"if": "own",
+											"do": [
+												[
+													"shape.setAttribute",
+													"color",
+													"=new BufferAttribute(Float32Array.from(colour), 3)"
+												]
+											]
+										},
+										{
+											"let": {
+												"flat": "=shape.index ? shape.toNonIndexed() : shape.clone()"
+											}
+										},
+										{
+											"for": "name",
+											"of": "=Object.keys(flat.attributes)",
+											"do": [
+												{
+													"if": "!/position|normal|color/.test(name)",
+													"do": [["flat.deleteAttribute", "=name"]]
+												}
+											]
+										},
+										[
+											"flat.applyMatrix4",
+											"=new Matrix4().compose(new Vector3(...at), new Quaternion().setFromEuler(new Euler(...turn)), typeof size === \"number\" ? new Vector3().setScalar(size) : new Vector3(...size))"
+										],
+										{
+											"if": "!own",
+											"do": [
+												{
+													"let": {
+														"many": "=flat.getAttribute(\"position\").count",
+														"rgb": "=new Color(colour).toArray()"
+													}
+												},
+												[
+													"flat.setAttribute",
+													"color",
+													{
+														"$": [
+															"new BufferAttribute",
+															{
+																"$": [
+																	"Float32Array.from",
+																	{
+																		"length": "=many * 3"
+																	},
+																	"=(_, i) => rgb[i % 3]"
+																]
+															},
+															3
+														]
+													}
+												]
+											]
+										},
+										["shape.dispose"],
+										{
+											"give": "=flat"
+										}
+									]
+								}
+							]
+						},
+						"one": "=mergeGeometries(all)"
+					}
+				},
+				{
+					"for": "it",
+					"of": "=all",
+					"do": [["it.dispose"]]
+				},
+				{
+					"give": "=one"
+				}
+			]
+		},
+		{
+			"note": "Stood: What the stage has to know of it, as of any prop."
+		},
+		{
+			"def": "standing",
+			"takes": ["parts", "bulks"],
+			"do": [
+				{
+					"let": {
+						"{ object, dispose }": {
+							"$": [
+								"celledPieces",
+								[
+									{
+										"geometry": "=whole(parts)",
+										"colour": "=new Color(1, 1, 1)",
+										"metal": 0
+									}
+								]
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"object.matrixAutoUpdate": false
+					}
+				},
+				{
+					"give": {
+						"object": "=object",
+						"lies": 0,
+						"bulks": "=() => bulks",
+						"dispose": "=dispose"
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"box": "=(wide, high, deep) => new BoxGeometry(wide, high, deep)",
+				"COVERS": [
+					"#6b4a3a",
+					"#4f5b4d",
+					"#5d3f43",
+					"#7a6748",
+					"#44505f",
+					"#816a58",
+					"#584a5c",
+					"#8b7f69"
+				]
+			}
+		},
+		{
+			"note": "Shelves against a wall, `high` boards of them, with books in rows, and gaps where some have been taken out."
+		},
+		{
+			"def": "bookcase",
+			"takes": ["{ wide = 1.5, rows = 5, seed = 3 } = {  }"],
+			"do": [
+				{
+					"let": {
+						"random": "=randomOf(seed)",
+						"[high, deep, board]": ["=0.42 * rows + 0.12", 0.3, 0.03],
+						"wood": "#5b4334",
+						"books": [],
+						"parts": [
+							{
+								"shape": "=box(wide, high, 0.02)",
+								"colour": "#48352a",
+								"at": [0, "=high / 2", "=-deep / 2"]
+							},
+							{
+								"$...": {
+									"$": [
+										"[-1, 1].map",
+										{
+											"$fn": ["g"],
+											"give": {
+												"shape": "=box(board, high, deep)",
+												"colour": "=wood",
+												"at": ["=g * (wide - board) / 2", "=high / 2", 0]
+											}
+										}
+									]
+								}
+							},
+							{
+								"shape": "=box(wide + 0.08, 0.05, deep + 0.06)",
+								"colour": "=wood",
+								"at": [0, "=high + 0.02", 0.01]
+							}
+						]
+					}
+				},
+				{
+					"for": "row",
+					"from": 0,
+					"below": "=rows",
+					"do": [
+						{
+							"let": {
+								"foot": "=0.09 + 0.42 * row"
+							}
+						},
+						[
+							"parts.push",
+							{
+								"shape": "=box(wide, board, deep)",
+								"colour": "=wood",
+								"at": [0, "=foot - board / 2", 0]
+							}
+						],
+						{
+							"let": {
+								"x": "=-wide / 2 + board + 0.01"
+							}
+						},
+						{
+							"while": "x < wide / 2 - 0.09",
+							"do": [
+								{
+									"let": {
+										"thick": "=0.026 + 0.034 * random()"
+									}
+								},
+								{
+									"if": "random() < 0.07",
+									"do": [
+										{
+											"set": {
+												"x +": "=0.09 + 0.1 * random()"
+											}
+										},
+										"continue"
+									]
+								},
+								{
+									"let": {
+										"tall": "=0.24 + 0.11 * random()",
+										"colour": "=COVERS[Math.floor(random() * COVERS.length)]"
+									}
+								},
+								[
+									"books.push",
+									{
+										"x": "=x + thick / 2",
+										"y": "=foot",
+										"z": 0.02,
+										"w": "=thick - 0.003",
+										"h": "=tall",
+										"d": 0.2,
+										"colour": "=colour"
+									}
+								],
+								{
+									"set": {
+										"x +": "=thick"
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"frame": {
+							"$": [
+								"standing",
+								"=parts",
+								[
+									{
+										"from": ["=-wide / 2", 0.2, 0],
+										"to": ["=wide / 2", 0.2, 0],
+										"round": 0.2,
+										"high": "=high"
+									}
+								]
+							]
+						},
+						"volumes": "=onDesk(async () => shelf(await closedBook(), books))"
+					}
+				},
+				["frame.object.add", "=volumes.object"],
+				{
+					"give": {
+						"...": "=frame",
+						"ready": "=volumes.ready",
+						"dispose": {
+							"$fn": [],
+							"do": [["volumes.dispose"], ["frame.dispose"]],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "A stalk that lies, with leaves and small red fruits on it."
+		},
+		{
+			"def": "sprig",
+			"takes": ["{ seed = 1 } = {  }"],
+			"do": [
+				{
+					"let": {
+						"random": "=randomOf(seed)",
+						"round": "=new SphereGeometry(1, 8, 6)"
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"standing",
+							[
+								{
+									"shape": "=new CylinderGeometry(0.0025, 0.004, 0.24, 5)",
+									"colour": "#75613f",
+									"turn": [0, 0, "=Math.PI / 2"]
+								},
+								{
+									"$...": {
+										"$": [
+											"Array.from",
+											{
+												"length": 11
+											},
+											{
+												"$fn": ["_", "i"],
+												"do": [
+													{
+														"let": {
+															"x": "=-0.105 + 0.021 * i",
+															"side": "=i % 2 ? 1 : -1",
+															"fruit": "=i % 3 === 1"
+														}
+													},
+													{
+														"give": {
+															"shape": "=round.clone()",
+															"colour": "=fruit ? \"#a3574a\" : \"#7d8f5a\"",
+															"at": [
+																"=x",
+																"=0.006 + 0.008 * random()",
+																"=side * (fruit ? 0.016 : 0.026)"
+															],
+															"size": "=fruit ? 0.0085 : [0.024, 0.0035, 0.01]",
+															"turn": [
+																"=0.5 * side",
+																"=side * (0.6 + 0.4 * random())",
+																0
+															]
+														}
+													}
+												]
+											}
+										]
+									}
+								}
+							],
+							[]
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "The chest of a house of birds: many low drawers, one over the other, each with two knobs and a slip for its name."
+		},
+		{
+			"def": "drawers",
+			"takes": ["{ wide = 1.2, rows = 12 } = {  }"],
+			"do": [
+				{
+					"let": {
+						"[each, deep, foot]": [0.135, 0.46, 0.12],
+						"high": "=foot + each * rows",
+						"knob": "=new SphereGeometry(0.014, 8, 6)"
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"standing",
+							[
+								{
+									"shape": "=box(wide, high, deep)",
+									"colour": "#5f4432",
+									"at": [0, "=high / 2", 0]
+								},
+								{
+									"shape": "=box(wide + 0.08, 0.045, deep + 0.05)",
+									"colour": "#6d5039",
+									"at": [0, "=high + 0.02", 0.01]
+								},
+								{
+									"$...": {
+										"$then": [
+											{
+												"$": [
+													"Array.from",
+													{
+														"length": "=rows"
+													},
+													{
+														"$fn": ["_", "row"],
+														"do": [
+															{
+																"let": {
+																	"y": "=foot + each * (row + 0.5)"
+																}
+															},
+															{
+																"give": [
+																	{
+																		"shape": "=box(wide - 0.07, each - 0.018, 0.02)",
+																		"colour": "=row % 2 ? \"#7b5c42\" : \"#75573f\"",
+																		"at": [0, "=y", "=deep / 2 + 0.006"]
+																	},
+																	{
+																		"shape": "=box(0.13, 0.05, 0.004)",
+																		"colour": "#ddd2b8",
+																		"at": [0, "=y", "=deep / 2 + 0.018"]
+																	},
+																	{
+																		"$...": {
+																			"$": [
+																				"[-1, 1].map",
+																				{
+																					"$fn": ["g"],
+																					"give": {
+																						"shape": "=knob.clone()",
+																						"colour": "#b29a63",
+																						"at": [
+																							"=0.33 * g * wide",
+																							"=y",
+																							"=deep / 2 + 0.028"
+																						]
+																					}
+																				}
+																			]
+																		}
+																	}
+																]
+															}
+														]
+													}
+												]
+											},
+											[".flat"]
+										]
+									}
+								}
+							],
+							[
+								{
+									"from": ["=-wide / 2", 0.2, 0],
+									"to": ["=wide / 2", 0.2, 0],
+									"round": 0.25,
+									"high": "=high"
+								}
+							]
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "A straw hat as small as a child has it, with a ribbon round it."
+		},
+		{
+			"def": "strawhat",
+			"takes": ["{ ribbon = \"#7b5a63\" } = {  }"],
+			"do": [
+				{
+					"let": {
+						"turned": "=(points) => new LatheGeometry(points.map(([x, y]) => new Vector2(x, y)), 28)"
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"standing",
+							[
+								{
+									"shape": {
+										"$": [
+											"turned",
+											[
+												[0.15, 0.012],
+												[0.152, 0.018],
+												[0.088, 0.02],
+												[0.082, 0.082],
+												[0.066, 0.1],
+												[0, 0.104]
+											]
+										]
+									},
+									"colour": "#cdb67f"
+								},
+								{
+									"shape": "=turned([[0.0, 0.006], [0.15, 0.012]])",
+									"colour": "#b39c69"
+								},
+								{
+									"shape": "=turned([[0.0905, 0.021], [0.087, 0.044], [0.08, 0.044]])",
+									"colour": "=ribbon"
+								}
+							],
+							[]
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "A hoop to run after with a stick, as children had them: it leans, and the stick by it."
+		},
+		{
+			"def": "hoop",
+			"takes": ["{ stick = 1 } = {  }"],
+			"do": [
+				{
+					"let": {
+						"[round, thick]": [0.33, 0.011]
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"standing",
+							[
+								{
+									"shape": "=new TorusGeometry(round, thick, 8, 48)",
+									"colour": "#8f6f48",
+									"at": [0, "=round + thick", 0]
+								},
+								{
+									"$...": {
+										"$if": "stick",
+										"then": [
+											{
+												"shape": "=new CylinderGeometry(0.008, 0.009, 0.52, 7)",
+												"colour": "#7b6040",
+												"at": [0.36, 0.25, 0.02],
+												"turn": [0, 0, 0.3]
+											}
+										],
+										"else": []
+									}
+								}
+							],
+							[]
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "A wash of small stones."
+		},
+		{
+			"def": "pebbles",
+			"takes": ["{ seed = 1, wide = 2 } = {  }"],
+			"do": [
+				{
+					"let": {
+						"random": "=randomOf(seed)"
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"standing",
+							{
+								"$": [
+									"Array.from",
+									{
+										"length": 26
+									},
+									{
+										"$fn": [],
+										"give": {
+											"shape": "=new SphereGeometry(1, 6, 4)",
+											"colour": "=[\"#5a5450\", \"#6e655c\", \"#4b4644\"][Math.floor(random() * 3)]",
+											"at": [
+												"=(random() - 0.5) * wide",
+												0,
+												"=(random() - 0.5) * wide"
+											],
+											"turn": [0, "=random() * 3", 0],
+											"size": [
+												"=0.02 + 0.05 * random()",
+												"=0.012 + 0.02 * random()",
+												"=0.02 + 0.04 * random()"
+											]
+										}
+									}
+								]
+							},
+							[]
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "Sheets of paper in a heap, as high as many years of writing; `many` of them are seen each by itself."
+		},
+		{
+			"def": "papers",
+			"takes": ["{ many = 14, seed = 1 } = {  }"],
+			"do": [
+				{
+					"let": {
+						"random": "=randomOf(seed)",
+						"some": "=(by) => by * (random() - 0.5)",
+						"[thin, sheets]": [0.0025, "=3 * many"],
+						"lies": {
+							"$": [
+								"Array.from",
+								{
+									"length": "=sheets"
+								},
+								{
+									"$fn": ["_", "i"],
+									"give": {
+										"at": ["=some(0.011)", "=thin * (i + 0.5)", "=some(0.013)"],
+										"turn": [0, "=some(0.1)", 0]
+									}
+								}
+							]
+						},
+						"top": "=lies.at(-1)"
+					}
+				},
+				{
+					"note": "The pile is counted in bundles. Only the loose leaves at its top are visible in full."
+				},
+				{
+					"let": {
+						"bundles": {
+							"$": [
+								"standing",
+								{
+									"$": [
+										"lies.map",
+										{
+											"$fn": ["{ at, turn }", "i"],
+											"give": {
+												"shape": "=box(0.21, thin, 0.3)",
+												"colour": "=[\"#e6dcc4\", \"#d9ccb0\", \"#ece4d0\", \"#e0d5bb\"][i % 4]",
+												"at": "=at",
+												"turn": "=turn"
+											}
+										}
+									]
+								},
+								[]
+							]
+						},
+						"pages": {
+							"$": [
+								"onDesk",
+								{
+									"$async": [],
+									"do": [
+										{
+											"let": {
+												"loose": "=writtenSheets(await paperStock(), 0.21, 0.3, \"notes\", \"#eadcc5\", 3)"
+											}
+										},
+										{
+											"set": {
+												"loose.rotation.y": "=top.turn[1]"
+											}
+										},
+										[
+											"loose.position.set",
+											"=top.at[0]",
+											"=thin * sheets",
+											"=top.at[2]"
+										],
+										{
+											"give": "=loose"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["bundles.object.add", "=pages.object"],
+				{
+					"give": {
+						"...": "=bundles",
+						"ready": "=pages.ready",
+						"dispose": {
+							"$fn": [],
+							"do": [["pages.dispose"], ["bundles.dispose"]],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "A book that lies open: with rows of print; or `written`, a book of notes, by hand, and on its right page the small\nbranching drawing that he made in his first one about how kinds change."
+		},
+		{
+			"def": "openbook",
+			"takes": ["{ written = 0, green = 0 } = {  }"],
+			"do": [
+				{
+					"give": {
+						"$": [
+							"onDesk",
+							{
+								"$async": [],
+								"do": [
+									{
+										"let": {
+											"volume": "=reading(await openBook(), written ? 0.224 : 0.284, written ? 0.016 : 0.024, written ? 0.182 : 0.222, written ? \"notes\" : \"print\", green ? \"#4d6650\" : written ? \"#5b4030\" : \"#5f4438\")"
+										}
+									},
+									{
+										"if": "written",
+										"do": [
+											{
+												"note": "The entire forked tree belongs to the page. It moves with the fold, even when seen edge-on."
+											},
+											[
+												"printOn",
+												"=volume",
+												"right-page",
+												{
+													"$": [
+														"painted",
+														640,
+														960,
+														{
+															"$fn": ["c"],
+															"do": [
+																{
+																	"set": {
+																		"c.fillStyle": "#ede0c8"
+																	}
+																},
+																["c.fillRect", 0, 0, 640, 960],
+																{
+																	"set": {
+																		"c.fillStyle": "#584331",
+																		"c.strokeStyle": "#584331",
+																		"c.font": "italic 47px Georgia,serif"
+																	}
+																},
+																["c.fillText", "I think", 70, 102],
+																["lines", "=c", 68, 146, 501, 89, 2, 4],
+																["lines", "=c", 67, 846, 441, 46, 1, 7],
+																{
+																	"let": {
+																		"random": "=randomOf(8)"
+																	}
+																},
+																{
+																	"def": "grow",
+																	"takes": ["x", "y", "angle", "long", "left"],
+																	"do": [
+																		{
+																			"let": {
+																				"a": "=x + long * Math.sin(angle)",
+																				"b": "=y - long * Math.cos(angle)"
+																			}
+																		},
+																		["c.beginPath"],
+																		["c.moveTo", "=x", "=y"],
+																		["c.lineTo", "=a", "=b"],
+																		{
+																			"set": {
+																				"c.lineWidth": "=4 + left * 1.35"
+																			}
+																		},
+																		["c.stroke"],
+																		{
+																			"if": "!left",
+																			"do": [
+																				{
+																					"give": "=undefined"
+																				}
+																			]
+																		},
+																		[
+																			"grow",
+																			"=a",
+																			"=b",
+																			"=angle - 0.42 - 0.2 * random()",
+																			"=long * 0.74",
+																			"=left - 1"
+																		],
+																		[
+																			"grow",
+																			"=a",
+																			"=b",
+																			"=angle + 0.36 + 0.24 * random()",
+																			"=long * 0.74",
+																			"=left - 1"
+																		]
+																	]
+																},
+																["grow", 330, 788, 0.05, 166, 3]
+															]
+														}
+													]
+												}
+											]
+										]
+									},
+									{
+										"give": "=volume"
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "Degrees east and north, along the coasts of all large lands."
+		},
+		{
+			"let": {
+				"LANDS": {
+					"$then": [
+						[
+							"-168,66 -156,71 -128,70 -95,68 -82,67 -94,60 -82,55 -79,52 -78,62 -65,59 -56,53 -66,50 -61,46 -70,43 -76,35 -81,31 -80,26 -83,29 -90,30 -97,27 -97,21 -94,18 -90,21 -87,21 -88,16 -83,15 -83,10 -77,8 -82,7 -86,11 -96,16 -105,20 -112,29 -110,23 -117,33 -124,40 -124,48 -140,60 -160,57 -165,62",
+							"-77,8 -72,12 -62,11 -52,5 -50,0 -44,-3 -35,-6 -39,-13 -40,-20 -48,-26 -54,-34 -58,-38 -65,-42 -69,-52 -66,-55 -74,-51 -73,-37 -70,-18 -76,-14 -81,-6 -80,-1 -77,4",
+							"-55,60 -44,60 -40,65 -22,70 -20,79 -60,79 -68,76 -54,70",
+							"-6,35 -17,21 -17,14 -8,4 8,4 13,-13 18,-34 26,-34 34,-24 40,-14 40,-4 51,12 43,11 37,20 33,30 20,31 10,37",
+							"-9,38 -9,43 -1,44 -2,48 3,51 8,54 20,55 28,60 21,60 24,66 17,61 16,56 6,58 5,62 14,68 26,71 44,66 60,69 80,73 105,77 140,73 178,68 163,60 156,51 155,58 140,54 135,44 127,39 121,38 121,31 117,23 109,20 109,12 105,9 100,13 103,2 98,10 97,17 91,22 80,14 78,8 72,20 66,25 57,26 50,30 56,25 59,22 52,16 44,13 35,29 36,36 27,37 26,40 22,37 17,40 12,44 3,43 0,39",
+							"114,-22 115,-34 124,-33 138,-34 147,-38 153,-29 146,-19 142,-11 140,-17 136,-12 129,-15",
+							"95,5 105,-5 97,1",
+							"105,-6 114,-7 114,-9",
+							"109,1 117,6 119,1 115,-4",
+							"131,-1 147,-7 143,-9 134,-4",
+							"130,31 140,36 142,43 145,43 141,36 136,33",
+							"44,-16 50,-15 47,-25",
+							"-5,50 1,51 -2,56 -5,58",
+							"167,-46 173,-41 178,-38 174,-40"
+						],
+						[
+							".map",
+							"=(coast) => coast.split(\" \").map((place) => place.split(\",\").map(Number))"
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "Where on that map a place is, from its middle."
+		},
+		{
+			"let": {
+				"mapped": "=(east, north) => [(east - 5) / 350 * 1.2, (north - 11) / 350 * 1.2]"
+			}
+		},
+		{
+			"note": "A map of the world on a sheet that stands upright, its middle at 0; with a `ring` where the islands are, and with two `lengths` out from that coast."
+		},
+		{
+			"let": {
+				"LENGTHS": [
+					{
+						"kilometres": 900,
+						"coast": 80,
+						"south": 1,
+						"colour": "#b1493f"
+					},
+					{
+						"kilometres": 1400,
+						"coast": 80,
+						"south": 5.5,
+						"colour": "#3f5f78"
+					}
+				]
+			}
+		},
+		{
+			"def": "worldmap",
+			"takes": ["{ ring = 0, lengths = 0 } = {  }"],
+			"do": [
+				{
+					"let": {
+						"land": {
+							"$fn": ["coast"],
+							"do": [
+								{
+									"let": {
+										"shape": "=new Shape()"
+									}
+								},
+								{
+									"for": "[i, place]",
+									"of": "=coast.entries()",
+									"do": [
+										[
+											"shape[i ? \"lineTo\" : \"moveTo\"]",
+											"=...mapped(...place)"
+										]
+									]
+								},
+								{
+									"give": "=new ShapeGeometry(shape)"
+								}
+							]
+						},
+						"[x, y]": "=mapped(-91, -1)"
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"standing",
+							[
+								{
+									"shape": "=box(1.26, 0.56, 0.004)",
+									"colour": "#8c7a5c",
+									"at": [0, 0, -0.004]
+								},
+								{
+									"shape": "=box(1.22, 0.52, 0.004)",
+									"colour": "#8cb0b8",
+									"at": [0, 0, -0.002]
+								},
+								{
+									"$...": {
+										"$": [
+											"LANDS.map",
+											{
+												"$fn": ["coast"],
+												"give": {
+													"shape": "=land(coast)",
+													"colour": "#c4b285",
+													"at": [0, 0, 0.0015]
+												}
+											}
+										]
+									}
+								},
+								{
+									"$...": {
+										"$": [
+											"LENGTHS.slice(0, lengths ? undefined : 0).flatMap",
+											{
+												"$fn": ["{ kilometres, coast, south, colour }"],
+												"do": [
+													{
+														"let": {
+															"west": "=coast + kilometres / 111",
+															"[from, down]": "=mapped(-west, -south)",
+															"[to]": "=mapped(-coast, -south)"
+														}
+													},
+													{
+														"give": {
+															"$then": [
+																[
+																	{
+																		"x": "=(from + to) / 2",
+																		"wide": "=to - from",
+																		"high": 0.0046
+																	},
+																	{
+																		"x": "=from",
+																		"wide": 0.0022,
+																		"high": 0.012
+																	},
+																	{
+																		"x": "=to",
+																		"wide": 0.0022,
+																		"high": 0.012
+																	}
+																],
+																[
+																	".map",
+																	{
+																		"$fn": ["{ x: middle, wide, high }"],
+																		"give": {
+																			"shape": "=box(wide, high, 0.002)",
+																			"colour": "=colour",
+																			"at": ["=middle", "=down", 0.003]
+																		}
+																	}
+																]
+															]
+														}
+													}
+												]
+											}
+										]
+									}
+								},
+								{
+									"$...": {
+										"$if": "ring",
+										"then": [
+											{
+												"shape": "=lengths ? new SphereGeometry(0.0042, 12, 8) : new TorusGeometry(0.02, 0.0035, 6, 24)",
+												"colour": "=lengths ? \"#4d4238\" : \"#b1493f\"",
+												"at": [
+													"=lengths ? mapped(-89.6, -1)[0] : x",
+													"=y",
+													0.003
+												]
+											}
+										],
+										"else": []
+									}
+								}
+							],
+							[]
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "(Then they are a dot, at the end of the length that goes to them.)"
+		},
+		{
+			"note": "A hazelnut, as those in the tank are (scripts/stage-props/darwin_seeds.py): ripe, with leaves of its husk still on it, or dry."
+		},
+		{
+			"def": "nut",
+			"takes": ["{ dry = 0 } = {  }"],
+			"do": [
+				{
+					"let": {
+						"round": 0.0105,
+						"[n, rows]": [28, 14],
+						"shell": "=new Color(dry ? \"#c4966a\" : \"#a0704a\")",
+						"[dark, pale]": [
+							"=shell.clone().multiplyScalar(0.66)",
+							"=new Color(\"#cdb48c\")"
+						],
+						"half": [
+							0.66, 0.84, 0.95, 1.01, 1.02, 0.99, 0.93, 0.83, 0.7, 0.54, 0.37,
+							0.21, 0.09, 0.005
+						],
+						"high": [
+							-0.78, -0.62, -0.42, -0.2, 0.02, 0.24, 0.44, 0.63, 0.79, 0.91,
+							0.99, 1.04, 1.09, 1.15
+						],
+						"body": "=new LatheGeometry(half.map((out, i) => new Vector2(out, high[i])), n)",
+						"at": "=body.getAttribute(\"position\")",
+						"colours": []
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=at.count",
+					"do": [
+						{
+							"let": {
+								"[side, row]": ["=Math.floor(i / rows)", "=i % rows"]
+							}
+						},
+						{
+							"note": "(Its shell has faint furrows from the foot to the point.)"
+						},
+						{
+							"let": {
+								"deep": {
+									"$*": [
+										{
+											"$then": [[0, 0.75, 0.25, 0.9, 0.4], "[side % n % 5]"]
+										},
+										"=row > 10 ? 0.3 : 1"
+									]
+								},
+								"by": "=1 - 0.012 * deep"
+							}
+						},
+						[
+							"at.setXYZ",
+							"=i",
+							"=at.getX(i) * by",
+							"=at.getY(i)",
+							"=at.getZ(i) * by"
+						],
+						{
+							"let": {
+								"top": "=Math.max(0, (row - 9) / 4)"
+							}
+						},
+						[
+							"colours.push",
+							"=...shell.clone().lerp(dark, 0.55 * deep).lerp(pale, 0.7 * top).toArray()"
+						]
+					]
+				},
+				["body.computeVertexNormals"],
+				{
+					"note": "What is left of the cup it grew in, torn into points."
+				},
+				{
+					"def": "cup",
+					"takes": [],
+					"do": [
+						{
+							"let": {
+								"[many, steps]": [36, 5],
+								"[spots, tints, faces]": [[], [], []],
+								"[base, rim]": [
+									"=new Color(\"#6f7650\")",
+									"=new Color(\"#a99a68\")"
+								]
+							}
+						},
+						{
+							"for": "inner",
+							"of": [0, 1],
+							"do": [
+								{
+									"for": "j",
+									"from": 0,
+									"to": "=steps",
+									"do": [
+										{
+											"for": "i",
+											"from": 0,
+											"below": "=many",
+											"do": [
+												{
+													"let": {
+														"t": "=j / steps",
+														"a": "=2 * Math.PI * i / many",
+														"torn": "=t ** 3 * (0.42 * Math.abs(Math.sin(3.5 * a + 0.4)) + 0.13 * Math.sin(11 * a))",
+														"wide": "=0.3 + 0.86 * Math.sin(Math.PI / 2 * t) ** 0.7 + 0.16 * torn",
+														"up": "=-0.98 + 1.02 * t + torn",
+														"out": "=wide - 0.03 * inner"
+													}
+												},
+												[
+													"spots.push",
+													"=out * Math.cos(a)",
+													"=up",
+													"=out * Math.sin(a)"
+												],
+												{
+													"let": {
+														"vein": "=0.86 + 0.2 * Math.abs(Math.cos(3.5 * a + 0.4))"
+													}
+												},
+												[
+													"tints.push",
+													"=...base.clone().lerp(rim, t).multiplyScalar(vein).toArray()"
+												]
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"let": {
+								"ring": "=many * (steps + 1)"
+							}
+						},
+						{
+							"for": "j",
+							"from": 0,
+							"below": "=steps",
+							"do": [
+								{
+									"for": "i",
+									"from": 0,
+									"below": "=many",
+									"do": [
+										{
+											"let": {
+												"[p, q]": [
+													"=j * many + i",
+													"=j * many + (i + 1) % many"
+												],
+												"[r, s]": ["=p + many", "=q + many"]
+											}
+										},
+										["faces.push", "=p", "=r", "=q", "=q", "=r", "=s"],
+										[
+											"faces.push",
+											{
+												"$...": {
+													"$then": [
+														["=p", "=q", "=r", "=q", "=s", "=r"],
+														[".map", "=(k) => k + ring"]
+													]
+												}
+											}
+										]
+									]
+								}
+							]
+						},
+						{
+							"let": {
+								"shape": "=new BufferGeometry()"
+							}
+						},
+						[
+							"shape.setAttribute",
+							"position",
+							"=new BufferAttribute(Float32Array.from(spots), 3)"
+						],
+						["shape.setIndex", "=faces"],
+						["shape.computeVertexNormals"],
+						{
+							"give": {
+								"shape": "=shape",
+								"colour": "=tints",
+								"size": "=round"
+							}
+						}
+					]
+				},
+				{
+					"give": {
+						"$": [
+							"standing",
+							[
+								{
+									"shape": "=body",
+									"colour": "=colours",
+									"size": "=round"
+								},
+								{
+									"shape": "=new LatheGeometry([[0.001, -0.9], [0.44, -0.87], [0.67, -0.77]].map(([out, up]) => new Vector2(out, up)), n)",
+									"colour": "#cdb48c",
+									"size": "=round"
+								},
+								"=...dry ? [] : [cup()]"
+							],
+							[]
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "A coin as large as one of one yen, of light grey metal."
+		},
+		{
+			"def": "coin",
+			"takes": [],
+			"do": [
+				{
+					"give": {
+						"$": [
+							"standing",
+							[
+								{
+									"shape": "=new CylinderGeometry(0.01, 0.01, 0.0014, 40)",
+									"colour": "#b9bcbd",
+									"at": [0, 0.0007, 0]
+								},
+								{
+									"shape": "=new TorusGeometry(0.0095, 0.0006, 6, 40)",
+									"colour": "#cfd2d2",
+									"at": [0, 0.0014, 0],
+									"turn": ["=Math.PI / 2", 0, 0]
+								},
+								{
+									"shape": "=new TorusGeometry(0.0048, 0.0003, 6, 30)",
+									"colour": "#9ea2a4",
+									"at": [0, 0.0014, 0],
+									"turn": ["=Math.PI / 2", 0, 0]
+								},
+								{
+									"shape": "=box(0.0011, 0.0004, 0.005)",
+									"colour": "#9ea2a4",
+									"at": [0, 0.0015, 0]
+								}
+							],
+							[]
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "The wet mud at the edge of a pond, as long as a person is wide; a little of it is under the ground around it."
+		},
+		{
+			"def": "mire",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"shape": "=new IcosahedronGeometry(1, 6)",
+						"at": "=shape.getAttribute(\"position\")"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=at.count",
+					"do": [
+						{
+							"let": {
+								"round": "=Math.atan2(at.getZ(i), at.getX(i))",
+								"out": "=1 + 0.13 * Math.sin(3 * round) + 0.09 * Math.sin(5 * round + 1) + 0.05 * Math.sin(11 * round + 2)"
+							}
+						},
+						[
+							"at.setXYZ",
+							"=i",
+							"=0.68 * out * at.getX(i)",
+							"=0.018 * at.getY(i)",
+							"=0.33 * out * at.getZ(i)"
+						]
+					]
+				},
+				["shape.computeVertexNormals"],
+				{
+					"give": {
+						"$": [
+							"standing",
+							[
+								{
+									"shape": "=shape",
+									"colour": "#54473a"
+								}
+							],
+							[]
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "What little dry earth there was, crumbled on a sheet; and with it the one seed."
+		},
+		{
+			"def": "crumbs",
+			"takes": ["{ seed = 1, found = 0 } = {  }"],
+			"do": [
+				{
+					"let": {
+						"random": "=randomOf(seed)"
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"standing",
+							[
+								{
+									"$...": {
+										"$": [
+											"Array.from",
+											{
+												"length": 34
+											},
+											{
+												"$fn": ["_", "i"],
+												"do": [
+													{
+														"let": {
+															"round": "=random() * 2 * Math.PI",
+															"out": "=0.009 * Math.sqrt(random()) * (i < 26 ? 0.75 : 1.5)",
+															"big": "=i < 26 ? 0.0011 + 0.0011 * random() : 0.0006"
+														}
+													},
+													{
+														"give": {
+															"shape": "=new IcosahedronGeometry(1, 0)",
+															"colour": "=[\"#7a634b\", \"#69543f\", \"#8b735a\"][i % 3]",
+															"at": [
+																"=out * Math.cos(round)",
+																"=big * 0.6",
+																"=out * Math.sin(round) * 0.8"
+															],
+															"turn": ["=random() * 3", "=random() * 3", 0],
+															"size": "=big"
+														}
+													}
+												]
+											}
+										]
+									}
+								},
+								{
+									"$...": {
+										"$if": "found",
+										"then": [
+											{
+												"shape": "=new SphereGeometry(1, 12, 8)",
+												"colour": "#b3713a",
+												"at": [0.0135, 0.0008, 0.006],
+												"turn": [0, 0.6, 0],
+												"size": [0.0013, 0.0008, 0.0008]
+											}
+										],
+										"else": []
+									}
+								}
+							],
+							[]
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "Some parts of what was modelled for this work (scripts/stage-props/darwin.py) by themselves."
+		},
+		{
+			"def": "partOf",
+			"takes": ["file", "has", "fit"],
+			"do": [
+				{
+					"let": {
+						"object": "=new Group()"
+					}
+				},
+				{
+					"set": {
+						"object.matrixAutoUpdate": false
+					}
+				},
+				{
+					"let": {
+						"gone": "=undefined",
+						"ready": {
+							"$": [
+								"fetched(file).then",
+								{
+									"$fn": ["pieces"],
+									"do": [
+										{
+											"let": {
+												"own": "=pieces.filter(({ part }) => has(part))"
+											}
+										},
+										{
+											"for": "it",
+											"of": "=pieces",
+											"do": [
+												{
+													"if": "!own.includes(it)",
+													"do": [["it.geometry.dispose"]]
+												}
+											]
+										},
+										{
+											"let": {
+												"bounds": "=new Box3()"
+											}
+										},
+										{
+											"for": "{ geometry }",
+											"of": "=own",
+											"do": [
+												["geometry.computeBoundingBox"],
+												["bounds.union", "=geometry.boundingBox"]
+											]
+										},
+										{
+											"let": {
+												"{ from, by }": "=fit(bounds)"
+											}
+										},
+										{
+											"for": "{ geometry }",
+											"of": "=own",
+											"do": [
+												[
+													"geometry.translate(-from[0], -from[1], -from[2]).scale",
+													"=by",
+													"=by",
+													"=by"
+												]
+											]
+										},
+										{
+											"let": {
+												"drawn": "=celledPieces(own)"
+											}
+										},
+										["object.add", "=drawn.object"],
+										{
+											"set": {
+												"gone": "=() => drawn.dispose()"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"object": "=object",
+						"ready": "=ready",
+						"lies": 0,
+						"bulks": "=() => []",
+						"dispose": "=() => gone?.()"
+					}
+				}
+			]
+		},
+		{
+			"note": "One of the beetles by itself, its middle at 0, `metres` long."
+		},
+		{
+			"let": {
+				"beetle": {
+					"$fn": ["which", "metres = 0.05"],
+					"give": {
+						"$": [
+							"partOf",
+							"barkbeetles",
+							"=(part) => part === `beetle-${which}`",
+							{
+								"$fn": ["bounds"],
+								"do": [
+									{
+										"let": {
+											"[middle, size]": [
+												"=bounds.getCenter(new Vector3())",
+												"=bounds.getSize(new Vector3())"
+											]
+										}
+									},
+									{
+										"give": {
+											"from": "=middle.toArray()",
+											"by": "=metres / Math.max(size.x, size.y, size.z)"
+										}
+									}
+								]
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "The foot of the woodcock, with the earth on it, without the board that it was made on: it lies on 0."
+		},
+		{
+			"let": {
+				"snipeleg": {
+					"$fn": [],
+					"give": {
+						"$": [
+							"partOf",
+							"footrush",
+							"=(part) => part === \"foot\" || part === \"crumb\"",
+							{
+								"$fn": ["{ min }"],
+								"give": {
+									"from": [0, "=min.y", 0],
+									"by": 1
+								}
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "The pot by itself, with the rush in flower."
+		},
+		{
+			"let": {
+				"rushpot": {
+					"$fn": [],
+					"give": {
+						"$": [
+							"partOf",
+							"footrush",
+							"=(part) => /^(pot|rush|bloom)/.test(part)",
+							{
+								"$fn": [],
+								"give": {
+									"from": [0, 0.06, 0],
+									"by": 1
+								}
+							}
+						]
+					}
+				}
+			}
+		}
+	]
+}

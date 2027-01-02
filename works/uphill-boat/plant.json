@@ -1,0 +1,314 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/current": ["current"],
+		"../../film/ease": ["mix"],
+		"../../film/jointed": ["jointed"],
+		"../../film/strata/kit": [
+			"ball",
+			"bar",
+			"box",
+			"joined",
+			"mesh",
+			"plain",
+			"rolls",
+			"skinned",
+			"tube",
+			"wooden",
+			"woven"
+		],
+		"../../film/strata/set": ["setOf"],
+		"../../src/things/bipolar": ["bipolar"],
+		"../../src/things/peltonwheel": ["peltonwheel"],
+		"./paints": ["brick"],
+		"three": ["* as T"]
+	},
+	"gives": ["inside", "dim", "plant"],
+	"do": [
+		{
+			"let": {
+				"inside": {
+					"low": "#8d9298",
+					"high": "#4d5259",
+					"from": [-0.55, 0.62, 0.55],
+					"sun": "#ffeed6",
+					"power": 2.9,
+					"above": "#aab4bd",
+					"below": "#6c5c4a",
+					"soft": 1.7
+				},
+				"dim": {
+					"low": "#17191f",
+					"high": "#0c0e13",
+					"from": [-0.4, 0.8, 0.5],
+					"sun": "#ffe2b8",
+					"power": 1.05,
+					"above": "#8390a4",
+					"below": "#5a4a38",
+					"soft": 1.1,
+					"fog": 0.03
+				}
+			}
+		},
+		{
+			"note": "水の車と、発電機。水が水口から飛び出し、おわんに当たる。`home` が 'snow' なら板の小屋、'kyoto' なられんが。"
+		},
+		{
+			"def": "plant",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"place": "=setOf(inside)",
+						"scene": "=place.scene",
+						"AXLE": 1.5246,
+						"R": 1.128,
+						"FAR": 3.7,
+						"LOW": 0.56,
+						"r": 0.3
+					}
+				},
+				{
+					"let": {
+						"wheel": "=jointed(peltonwheel({}, 4), { along: 2, rust: 0.2 })",
+						"dynamo": "=jointed(bipolar({}, 4), { along: 1 })",
+						"GEAR": "=R / r"
+					}
+				},
+				["dynamo.object.position.set", 2.13, 0, "=FAR"],
+				["scene.add", "=wheel.object", "=dynamo.object"],
+				{ "note": "車と発電機をつなぐ、革のベルト。" },
+				{
+					"let": {
+						"run": { "value": 0 },
+						"tilt": "=Math.asin((R - r) / Math.hypot(FAR, AXLE - LOW))",
+						"lie": "=Math.atan2(LOW - AXLE, FAR)"
+					}
+				},
+				{
+					"let": {
+						"a1": "=lie + Math.PI / 2 - tilt",
+						"a2": "=lie - Math.PI / 2 + tilt"
+					}
+				},
+				{
+					"let": {
+						"loop": "=[...Array.from({ length: 25 }, (_, i) => mix(a1, a2 + Math.PI * 2, i / 24)).map((a) => [Math.cos(a) * R, AXLE + Math.sin(a) * R]), ...Array.from({ length: 13 }, (_, i) => mix(a2, a1, i / 12)).map((a) => [FAR + Math.cos(a) * r, LOW + Math.sin(a) * r])]"
+					}
+				},
+				["loop.push", "=loop[0]"],
+				{
+					"let": {
+						"gone": "=loop.map((p, i) => loop.slice(1, i + 1).reduce((sum, q, k) => sum + Math.hypot(q[0] - loop[k][0], q[1] - loop[k][1]), 0))"
+					}
+				},
+				{
+					"let": {
+						"band": "=woven(1, loop.length - 1, (u, v, i = Math.round(v * (loop.length - 1))) => [0.72 + (u - 0.5) * 0.36, loop[i][1] * 1.004, loop[i][0]])"
+					}
+				},
+				[
+					"band.setAttribute",
+					"way",
+					"=new T.Float32BufferAttribute(Array.from({ length: loop.length * 2 }, (_, i) => gone[Math.floor(i / 2)]), 1)"
+				],
+				[
+					"scene.add",
+					"=mesh(band, skinned({ color: '#5a4230', roughness: 0.8, side: T.DoubleSide, carry: 'way', uniforms: { run }, paint: `float s=v_way-run;float q=fract(s/1.9);c*=.8+.35*n3(vec3(s*9.,p.x*40.,2.));c*=mix(.45,1.,smoothstep(.0,.03,abs(q-.5)));` }))"
+				],
+				{ "note": "矢のような水。車の下へまっすぐ当たり、しぶきになる。" },
+				{
+					"let": {
+						"jet": "=current([[0, 0.382, -0.62], [0, 0.382, -0.2], [0, 0.37, 0.12]], { round: 0.075, kind: 'water', apart: 0.25, speed: 9 })",
+						"down": "=current([[-0.2, 9, -8.5], [-0.2, 4.6, -6.4], [0, 1.2, -4], [0, 0.44, -2.6], [0, 0.382, -1.2]], { round: 0.19, kind: 'water', apart: 1.2, speed: 13 })",
+						"rnd": "=rolls(9)"
+					}
+				},
+				{
+					"let": {
+						"shell": "=plain('#55524d', 0.55, { metalness: 0.4, transparent: true })"
+					}
+				},
+				{
+					"let": {
+						"pipe": "=mesh(tube([[-0.2, 9, -8.5], [-0.2, 4.6, -6.4], [0, 1.2, -4], [0, 0.44, -2.6], [0, 0.382, -1.5]], (u) => mix(0.27, 0.2, u)), shell)"
+					}
+				},
+				{ "set": { "pipe.renderOrder": 4 } },
+				["scene.add", "=jet.object", "=down.object", "=pipe"],
+				{
+					"let": {
+						"drops": "=new T.InstancedMesh(ball(0.02, 6), plain('#c3dbe6', 0.15, { transparent: true, opacity: 0.85, emissive: '#4c7488', emissiveIntensity: 0.4 }), 260)",
+						"seeds": "=Array.from({ length: 260 }, () => [rnd(), rnd(), rnd(), rnd()])",
+						"m": "=new T.Matrix4()"
+					}
+				},
+				{ "set": { "drops.frustumCulled": false } },
+				["scene.add", "=drops"],
+				{ "note": "二つの家。床と壁、窓。" },
+				{
+					"let": {
+						"snow": "=new T.Group()",
+						"kyoto": "=new T.Group()",
+						"pane": "=new T.MeshBasicMaterial({ color: '#dfe8ec' })",
+						"boards": "=(tone, n) => mesh(joined(Array.from({ length: n }, (_, i) => box(14 / n - 0.012, 5.4, 0.07).translate(-7 + (14 / n) * (i + 0.5), 2.6, 0.02 * (i % 2)))), wooden(tone, 'y', 0.85))"
+					}
+				},
+				[
+					"snow.add",
+					"=mesh(joined(Array.from({ length: 30 }, (_, i) => box(0.45, 0.08, 13).translate(-6.7 + i * 0.465, -0.04, 1))), wooden('#6f5a44', 'z', 0.85))"
+				],
+				{
+					"for": "[x, z, a]",
+					"of": [
+						[0, -4.6, 0],
+						[0, 7.2, 3.14159],
+						[-5.2, 1, 1.5708],
+						[5.6, 1, -1.5708]
+					],
+					"do": [
+						{ "let": { "it": "=boards('#7d664d', 38)" } },
+						["it.position.set", "=x", 0, "=z"],
+						{ "set": { "it.rotation.y": "=a" } },
+						["snow.add", "=it"]
+					]
+				},
+				[
+					"snow.add",
+					"=mesh(joined([-2.8, 2.6].flatMap((z) => [box(0.12, 1.5, 0.12).translate(-5.12, 2, z - 0.7), box(0.12, 1.5, 0.12).translate(-5.12, 2, z + 0.7), box(0.12, 0.12, 1.5).translate(-5.12, 2.75, z), box(0.14, 0.12, 1.6).translate(-5.12, 1.25, z), box(0.08, 1.5, 0.05).translate(-5.13, 2, z)])), wooden('#5c4936', 'y'))",
+					"=new T.Mesh(joined([-2.8, 2.6].map((z) => box(0.03, 1.4, 1.36).translate(-5.14, 2, z))), pane)"
+				],
+				[
+					"snow.add",
+					"=mesh(joined([-3.2, 0.4, 4].flatMap((z) => [box(12, 0.24, 0.22).translate(0, 4.5, z), bar([-1.9, 4.5, z], [0, 5.6, z], 0.08), bar([1.9, 4.5, z], [0, 5.6, z], 0.08)])), wooden('#5f4b38', 'x'))"
+				],
+				[
+					"kyoto.add",
+					"=mesh(box(22, 0.1, 16).translate(0, -0.05, 1), plain('#8b8578', 0.9))"
+				],
+				{ "let": { "wall": "=brick('#94644f')" } },
+				[
+					"kyoto.add",
+					"=mesh(box(22, 6.4, 0.4).translate(0, 3.2, -4.8), wall)",
+					"=mesh(box(22, 6.4, 0.4).translate(0, 3.2, 8.4), wall)",
+					"=mesh(box(0.4, 6.4, 14).translate(6.4, 3.2, 1.6), wall)",
+					"=mesh(joined([-4.8, -0.9, 3, 6.9].map((z) => box(0.4, 6.4, 2.3).translate(-6.4, 3.2, z)).concat([box(0.4, 1.2, 14).translate(-6.4, 0.6, 1.6), box(0.4, 1.5, 14).translate(-6.4, 5.65, 1.6)])), wall)"
+				],
+				[
+					"kyoto.add",
+					"=new T.Mesh(box(0.05, 3.8, 12).translate(-6.42, 3, 1.4), pane)",
+					"=mesh(joined([-2.85, 1.05, 4.95].flatMap((z) => [box(0.1, 3.8, 0.06).translate(-6.36, 3, z), ...[1.9, 2.8, 3.7].map((y) => box(0.1, 0.05, 1.7).translate(-6.36, y, z))])), plain('#4a443c'))"
+				],
+				[
+					"kyoto.add",
+					"=mesh(joined([-3, 1, 5].flatMap((z) => [box(13, 0.18, 0.14).translate(0, 5.9, z), bar([-6, 5.9, z], [0, 7.4, z], 0.06), bar([6, 5.9, z], [0, 7.4, z], 0.06)])), plain('#4d4b48', 0.6))"
+				],
+				{
+					"let": {
+						"twin": "=[wheel.object.clone(true), dynamo.object.clone(true)]"
+					}
+				},
+				["twin[0].position.set", 0, 0, 0],
+				["twin[1].position.set", 2.13, 0, "=FAR"],
+				{ "let": { "row": "=new T.Group()" } },
+				[
+					"row.add",
+					"=...twin",
+					"=mesh(band, plain('#4d3a2b', 0.85, { side: T.DoubleSide }))"
+				],
+				["row.position.set", -3.6, 0, 0.3],
+				["row.scale.setScalar", 0.98],
+				["scene.add", "=snow", "=kyoto"],
+				["kyoto.add", "=row"],
+				{ "note": "発電機から出ていく、金色の線。" },
+				{
+					"let": {
+						"OUT": [
+							[2.5, 1.1, 3.4],
+							[3.2, 1.5, 3.2],
+							[3.9, 2.8, 2.6],
+							[4.1, 3.9, 0.5],
+							[4.1, 4.2, -3.2],
+							[4.1, 4.3, -4.55]
+						],
+						"gold": "=current(OUT, { round: 0.03, apart: 0.8, speed: 3 })",
+						"aura": "=new T.PointLight('#ffb84a', 0, 6, 1.6)"
+					}
+				},
+				["aura.position.set", 2.2, 1.5, 4.2],
+				[
+					"scene.add",
+					"=gold.object",
+					"=aura",
+					"=mesh(tube(OUT, () => 0.018), plain('#2b2622'))"
+				],
+				{
+					"give": {
+						"...": "=place",
+						"OUT": "=OUT",
+						"set": {
+							"$fn": [
+								"t",
+								"{ home = 'snow', turn = 0, water = 1, electric = 0, clear = 0 }"
+							],
+							"do": [
+								["place.air", "=inside", "=t"],
+								{
+									"set": {
+										"snow.visible": "=home === 'snow'",
+										"kyoto.visible": "=home !== 'snow'",
+										"run.value": "=turn * R",
+										"shell.opacity": "=1 - 0.72 * clear",
+										"shell.depthWrite": "=clear < 0.02"
+									}
+								},
+								["wheel.turn", "shaft", "=turn"],
+								["dynamo.turn", "armature", "=turn * GEAR"],
+								["jet.at", "=t", "=water > 0 ? 1 : 0", "=water"],
+								["down.at", "=t", "=water", "=clear"],
+								["gold.at", "=t", "=electric", "=electric > 0 ? 1 : 0"],
+								{
+									"set": {
+										"aura.intensity": "=electric > 0 ? 7 + 1.2 * Math.sin(t * 21) : 0",
+										"drops.visible": "=water > 0.5"
+									}
+								},
+								{
+									"for": "[i, [a, b, c, d]]",
+									"of": "=seeds.entries()",
+									"do": [
+										{
+											"let": {
+												"age": "=((t * (1.7 + a) + b * 7) % 1) * 0.55",
+												"out": "=(a - 0.5) * 3.4",
+												"up": "=0.6 + 3.6 * c",
+												"fore": "=1.4 + 3.8 * d"
+											}
+										},
+										{ "let": { "s": "=0.26 + 0.5 * b" } },
+										["m.makeScale", "=s", "=s", "=s * 2.2"],
+										[
+											"m.setPosition",
+											"=out * age",
+											"=Math.max(0.02, 0.36 + up * age - 4.9 * age * age)",
+											"=0.1 + fore * age"
+										],
+										["drops.setMatrixAt", "=i", "=m"]
+									]
+								},
+								{
+									"set": {
+										"drops.instanceMatrix.needsUpdate": true,
+										"drops.boundingSphere": null
+									}
+								},
+								["place.focus", [0.8, 1, 1.4], 5.4]
+							]
+						},
+						"dispose": "=() => {}"
+					}
+				}
+			]
+		}
+	]
+}

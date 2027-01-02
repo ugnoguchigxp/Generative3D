@@ -1,0 +1,136 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/strata/kit": ["mesh", "plain", "skinned", "ball", "letGo"],
+		"../../film/strata/set": ["setOf", "airs"],
+		"../../film/ease": ["mix", "ease"],
+		"../../src/algorithms/random": ["randomOf"]
+	},
+	"gives": ["inside"],
+	"do": [
+		{
+			"note": "石管の奥へ。内側の角を水平から坂へ変え、隣り合う管の端を同じ面に切る。底にも天井にも水を満たす。"
+		},
+		{
+			"def": "inside",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"place": "=setOf({...airs.day,from:[-.01,.52,.55],high:'#b4e4e3',low:'#fffad6',soft:1.36})",
+						"scene": "=place.scene",
+						"stamp": "={value:0}",
+						"lime": "=plain('#e9e8cb',.48,{side:T.DoubleSide,emissive:'#79927b'})",
+						"rock": "=skinned({color:'#4e6c70',side:T.DoubleSide,uniforms:{stamp},bump:.006,emissive:'#09242c',paint:'float a=n3(p*12.)*.45+n3(p*41.)*.34+n3(p*95.)*.21;float g=n3(p*vec3(1.82,12.,12.)-vec3(stamp*2.,0.,0.));float r=1.-smoothstep(.0,.063,abs(g-.48));c*=.3+1.15*a;c+=vec3(.15,.37,.32)*r;b=a+.11*g;'})",
+						"wall": "=[]",
+						"fill": "=[]",
+						"lamp": "=new T.PointLight('#7addff',1.08,4)",
+						"glow": "=new T.PointLight('#f7ffe5',2.37,4.3)"
+					}
+				},
+				{ "let": { "climb": "=x=>Math.max(0,x)*.79" } },
+				{ "run": "=scene.add(lamp,glow)" },
+				{ "run": "=glow.position.set(2.9,climb(2.9),0)" },
+				{ "run": "=place.focus([-.1,0,.16],4)" },
+				{ "let": { "rim": "=[[-.32,-.32],[.32,-.32],[.32,.32],[-.32,.32]]" } },
+				{
+					"for": "n",
+					"of": "=[-5,-4,-3,-2,-1,0,1,2,3]",
+					"do": [
+						{
+							"for": "[i,[y,z]]",
+							"of": "=rim.entries()",
+							"do": [
+								{
+									"let": {
+										"[h,w]": "=rim[(i+1)%4]",
+										"side": "=(x,a,b)=>[x,climb(x)+a,b]",
+										"a": "=n+.014",
+										"b": "=n+1.001"
+									}
+								},
+								{
+									"run": "=wall.push(...side(a,y,z),...side(b,y,z),...side(a,h,w),...side(a,h,w),...side(b,y,z),...side(b,h,w))"
+								},
+								{
+									"run": "=fill.push(...side(n,y,z),...side(a,y,z),...side(n,h,w),...side(n,h,w),...side(a,y,z),...side(a,h,w))"
+								}
+							]
+						}
+					]
+				},
+				{
+					"for": "[positions,m]",
+					"of": "=[[wall,rock],[fill,lime]]",
+					"do": [
+						{ "let": { "g": "=new T.BufferGeometry()" } },
+						{
+							"run": "=g.setAttribute('position',new T.Float32BufferAttribute(positions,3))"
+						},
+						{ "run": "=g.computeVertexNormals()" },
+						{ "run": "=scene.add(mesh(g,m))" }
+					]
+				},
+				{
+					"let": {
+						"f": "=new T.FogExp2('#5abac6',.31)",
+						"rand": "=randomOf(4848,14)",
+						"dust": "=new T.InstancedMesh(ball(.004,7),plain('#cefafe',.24,{transparent:true,opacity:.62,emissive:'#b8eeec'}),308)",
+						"motes": "=[]",
+						"move": "=new T.Object3D()"
+					}
+				},
+				{ "run": "=scene.add(dust)" },
+				{ "set": { "dust.frustumCulled": "=false", "scene.fog": "=f" } },
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=308",
+					"do": [
+						{
+							"run": "=motes.push([rand()*8.8,rand()*.59-.295,rand()*.59-.295,.14+rand()*.86])"
+						}
+					]
+				},
+				{
+					"def": "shoot",
+					"takes": ["state"],
+					"do": [
+						{
+							"let": {
+								"{k,c,cam,u,t,s}": "=state",
+								"through": "=k===1104",
+								"a": "=through?mix(-3.88,3.48,u):mix(-1.748,1.232,u)",
+								"rise": "=ease(a,-.561,.184)",
+								"y": "=climb(a)",
+								"z": "=.084*Math.sin(a*1.561)"
+							}
+						},
+						{ "set": { "stamp.value": "=t" } },
+						{ "run": "=lamp.position.set(a+.39,y+.36*rise,.01)" },
+						{
+							"for": "[i,[b,h,w,d]]",
+							"of": "=motes.entries()",
+							"do": [
+								{ "let": { "x": "=(b+t*(.83+d*.76))%8.8-4.9" } },
+								{
+									"run": "=move.position.set(x,h+climb(x)+.011*Math.sin(x*4),w+.009*Math.cos(t*3+b))"
+								},
+								{ "run": "=move.scale.set(2.84*d,d,d)" },
+								{ "set": { "move.rotation.z": "=x>0?.665:0" } },
+								{ "run": "=move.updateMatrix()" },
+								{ "run": "=dust.setMatrixAt(i,move.matrix)" }
+							]
+						},
+						{ "set": { "dust.instanceMatrix.needsUpdate": "=true" } },
+						{
+							"run": "=cam.shoot(c,place,{eye:[a,y-.064,z],to:[a+1.241,y+.984*rise,0],fov:67},.015)"
+						}
+					]
+				},
+				{ "give": "={shoot,dispose:()=>letGo(scene)}" }
+			]
+		}
+	]
+}

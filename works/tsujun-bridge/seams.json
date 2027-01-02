@@ -1,0 +1,230 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/strata/kit": ["mesh", "plain", "box", "ball", "rod"],
+		"../../film/ease": ["clamp", "ease"],
+		"../../src/algorithms/random": ["randomOf"],
+		"./conduit": ["groove", "bedrock"]
+	},
+	"gives": ["repair"],
+	"do": [
+		{
+			"note": "試験の鉄も白い漆喰も、目地の穴に入る。鉄は固定し、漆喰だけを上からかき出す。試験時の溝の配置は比較のため完成時の形を借りた模式図。"
+		},
+		{
+			"def": "repair",
+			"takes": ["scene"],
+			"do": [
+				{
+					"let": {
+						"lime": "=bedrock('#ead9b5')",
+						"iron": "=plain('#535b5e',.32,{metalness:.37})",
+						"edge": "=plain('#39362d')",
+						"moist": "=plain('#81cbd0',.13,{transparent:true,opacity:.83})",
+						"drop": "=mesh(ball(.014),moist)",
+						"stain": "=mesh(ball(.05),plain('#443f37',.37,{transparent:true,opacity:.54}))",
+						"peg": "=new T.Group()",
+						"plugs": "=new T.Group()",
+						"holes": "=new T.Group()",
+						"lining": "=[]",
+						"traces": "=[]"
+					}
+				},
+				{ "run": "=scene.add(drop,stain,peg,plugs,holes)" },
+				{
+					"for": "z",
+					"of": "=groove",
+					"do": [
+						{
+							"let": {
+								"g": "=rod(.022,.902,18).translate(0,.451,0)",
+								"now": "=mesh(g,lime)",
+								"other": "=mesh(g,iron)"
+							}
+						},
+						{ "run": "=lining.push(now)" },
+						{ "run": "=plugs.add(now)" },
+						{ "run": "=peg.add(other)" },
+						{
+							"let": {
+								"a": "=mesh(g.clone().rotateX(Math.PI/2).translate(0,.45+z,-.451),lime)"
+							}
+						},
+						{ "run": "=traces.push(a)" },
+						{ "run": "=peg.add(mesh(a.geometry,iron))" },
+						{ "run": "=plugs.add(a)" },
+						{
+							"run": "=holes.add(mesh(rod(.022,.819,12).translate(0,.41,z),edge),mesh(rod(.022,.83,12).rotateX(Math.PI/2).translate(0,.45+z,0),edge))"
+						},
+						{ "run": "=now.position.set(0,0,z)" },
+						{ "run": "=other.position.set(0,0,z)" }
+					]
+				},
+				{
+					"let": {
+						"seal": "=mesh(box(.015,.892,.895).translate(0,.45,0),lime)",
+						"line": "=mesh(box(.01,.9,.9).translate(0,.45,0),edge)"
+					}
+				},
+				{ "run": "=scene.add(seal,line)" },
+				{
+					"let": {
+						"rand": "=randomOf(1852,3)",
+						"mist": "=new T.InstancedMesh(new T.IcosahedronGeometry(.006,1),plain('#b9e8ed',.19,{transparent:true,opacity:.73}),224)",
+						"fragments": "=new T.InstancedMesh(new T.IcosahedronGeometry(.015,0),lime,54)",
+						"aim": "=new T.Object3D()",
+						"bits": "=[]"
+					}
+				},
+				{ "run": "=scene.add(mist,fragments)" },
+				{
+					"set": {
+						"mist.frustumCulled": "=false",
+						"fragments.frustumCulled": "=false"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=278",
+					"do": [{ "run": "=bits.push([rand(),rand()-.5,rand()-.5,rand()])" }]
+				},
+				{
+					"def": "move",
+					"takes": ["state", "hit", "pop", "tip"],
+					"do": [
+						{
+							"let": {
+								"{k,u,s,t}": "=state",
+								"ferric": "=[406,407,408,505].includes(k)",
+								"collapse": "=k===404||k===508",
+								"use": "=[405,404,508,707,1002,1001,1003,1007,1008,1009,1010].includes(k)",
+								"leak": "=k===1002||k===1010",
+								"bead": "=ease(u,.29,.61)",
+								"falling": "=ease(u,.64,.747)",
+								"shrink": "=k===405?ease(u,.63,.93):0"
+							}
+						},
+						{
+							"set": {
+								"drop.visible": "=leak",
+								"stain.visible": "=leak",
+								"peg.visible": "=ferric",
+								"holes.visible": "=[702,707,1003,1007,1008].includes(k)",
+								"line.visible": "=use||ferric",
+								"seal.visible": "=use",
+								"plugs.visible": "=use"
+							}
+						},
+						{
+							"set": {
+								"line.scale.x": "=shrink>.2?1.4:1",
+								"seal.scale.x": "=1-shrink*.81"
+							}
+						},
+						{
+							"if": "k===405&&u<.57",
+							"do": [
+								{
+									"set": {
+										"line.visible": "=false",
+										"seal.visible": "=false",
+										"plugs.visible": "=false"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===702",
+							"do": [{ "set": { "holes.visible": "=u>.36" } }]
+						},
+						{
+							"let": {
+								"progress": "=k===1003?1-ease(u,.12,.66):k===707?ease(u,.14,.82):k===1007?.472+.059*u:k===1008?.531+.469*ease(u,.01,.6):1"
+							}
+						},
+						{
+							"set": {
+								"seal.scale.y": "=progress",
+								"seal.scale.z": "=.86+.14*progress"
+							}
+						},
+						{
+							"for": "[i,g]",
+							"of": "=lining.entries()",
+							"do": [
+								{
+									"set": {
+										"g.scale.y": "=clamp(4*progress-i)*(1-.083*shrink)",
+										"traces[i].scale.z": "=clamp(4*progress-i)"
+									}
+								}
+							]
+						},
+						{ "let": { "x": "=k===1010?.89:0" } },
+						{ "run": "=stain.position.set(x,.773,.445)" },
+						{ "run": "=stain.scale.set(.51*bead,bead,.14*bead)" },
+						{
+							"run": "=drop.position.set(x,.767-.046*bead-.89*falling**2,.457+.052*falling)"
+						},
+						{
+							"run": "=drop.scale.set(.94*bead,(1.08+.31*Math.sin(falling*3.14))*bead,.83*bead)"
+						},
+						{ "let": { "digging": "=tip&&u>.18&&u<.69" } },
+						{
+							"set": {
+								"mist.visible": "=pop>0",
+								"fragments.visible": "=(collapse&&pop>0)||digging"
+							}
+						},
+						{
+							"if": "pop>0||digging",
+							"do": [
+								{
+									"for": "[i,[a,b,d,e]]",
+									"of": "=bits.entries()",
+									"do": [
+										{
+											"let": {
+												"chip": "=i>=224",
+												"age": "=digging?(a+s*1.61)%1:chip?hit-a*.125:(a+t*2.23)%1",
+												"dt": "=age*(digging?.54:.48)",
+												"h": "=.54+.28*b",
+												"r": "=(.34+e*1.56)*(digging?.47:1)"
+											}
+										},
+										{
+											"run": "=aim.position.set(digging?tip.x+d*dt*.32:b*dt*.93,digging?.9+dt*(.32+.4*e)-4.9*dt*dt:h+dt*(.72+1.72*d)-4.9*dt*dt,digging?tip.z+dt*(.52+.37*e):.453+dt*(1.85+2.15*e))"
+										},
+										{ "run": "=aim.scale.set(r,r,chip?r:3.4*r)" },
+										{ "run": "=aim.rotation.set(dt*1.51,d*.175,b)" },
+										{
+											"if": "age<0||age>1||(digging?i<236||tip.y>.927:hit<dt)",
+											"do": [{ "run": "=aim.scale.setScalar(0)" }]
+										},
+										{ "run": "=aim.updateMatrix()" },
+										{
+											"if": "chip",
+											"do": [
+												{ "run": "=fragments.setMatrixAt(i-224,aim.matrix)" }
+											],
+											"else": [{ "run": "=mist.setMatrixAt(i,aim.matrix)" }]
+										}
+									]
+								},
+								{
+									"set": {
+										"mist.instanceMatrix.needsUpdate": "=true",
+										"fragments.instanceMatrix.needsUpdate": "=true"
+									}
+								}
+							]
+						}
+					]
+				},
+				{ "give": "=move" }
+			]
+		}
+	]
+}

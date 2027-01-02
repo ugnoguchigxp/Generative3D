@@ -1,0 +1,337 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/algorithms/outside": ["chosenOutside", "planOutside"],
+		"../../src/algorithms/random": ["randomOf"],
+		"../../src/parts/household/pile": ["LEAST", "OWN"],
+		"../../src/parts/household/skin-glsl": ["CUBE", "noiseCube"],
+		"../../src/parts/outside/three": ["createOutside"],
+		"../../src/parts/rooms/kinds": ["roomTable"],
+		"../../src/rooms": ["buildRoom"],
+		"../../src/stages/room-glsl": ["skyVertex"],
+		"../../src/stages/rooms/build": ["heapsOf"],
+		"../../src/stages/rooms/furnish": ["furnish"],
+		"../../src/stages/rooms/light": ["lightOf"],
+		"../../src/stages/rooms/plan": ["roomFor"]
+	},
+	"gives": ["deskHeight", "office"],
+	"do": [
+		{
+			"let": {
+				"deskHeight": 0.745
+			}
+		},
+		{
+			"note": "The camera moves with the team, then looks back across the desk from behind the monitor."
+		},
+		{
+			"def": "office",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"group": "=new T.Group()"
+					}
+				},
+				{
+					"note": "Keep the lower rail of the blinds above the two researchers' eyes as they lean over the page."
+				},
+				{
+					"let": {
+						"settings": {
+							"style": "office",
+							"wide": 7.7,
+							"deep": 6.8,
+							"windowWide": 1.55,
+							"blind": 0.24
+						},
+						"{ planned, placed }": "=roomFor(settings)",
+						"room": "=buildRoom(planned)"
+					}
+				},
+				{
+					"note": "The paper, scanner and hands share this surface in every shot, including the reverse angle."
+				},
+				{
+					"let": {
+						"table": {
+							"at": [0, 0],
+							"wide": 1.76,
+							"deep": 0.9,
+							"high": "=deskHeight"
+						},
+						"desk": {
+							"$": [
+								"furnish",
+								"=planned",
+								{
+									"...": "=placed",
+									"table": "=table"
+								},
+								"=settings"
+							]
+						},
+						"heaps": {
+							"$": [
+								"heapsOf",
+								{
+									"...": "=room",
+									"pieces": ["=...room.pieces", "=...desk.pieces"]
+								},
+								"=randomOf(2008, 1)",
+								"=desk.standing"
+							]
+						}
+					}
+				},
+				{
+					"note": "Use the room's surface colours and contact shade with the same lights and focus pass as the actors."
+				},
+				{
+					"let": {
+						"palette": "=roomTable()",
+						"surface": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"vertexColors": true,
+									"roughness": 0.8
+								}
+							]
+						},
+						"shapes": []
+					}
+				},
+				{
+					"def": "add",
+					"takes": ["{ position, normal, on, index }"],
+					"do": [
+						{
+							"if": "!index.length",
+							"do": [
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"let": {
+								"shape": "=new T.BufferGeometry()",
+								"colours": "=new Float32Array(position.length)"
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=position.length / 3",
+							"do": [
+								{
+									"let": {
+										"stuff": "=(on[4 * i + 3] - LEAST) % OWN",
+										"shade": "=normal[4 * i + 3] / 127"
+									}
+								},
+								{
+									"for": "j",
+									"from": 0,
+									"below": 3,
+									"do": [
+										{
+											"set": {
+												"colours[3 * i + j]": "=palette[8 * stuff + j] * shade"
+											}
+										}
+									]
+								}
+							]
+						},
+						[
+							"shape.setAttribute",
+							"position",
+							"=new T.BufferAttribute(position, 3)"
+						],
+						[
+							"shape.setAttribute",
+							"normal",
+							"=new T.InterleavedBufferAttribute(new T.InterleavedBuffer(normal, 4), 3, 0, true)"
+						],
+						[
+							"shape.setAttribute",
+							"color",
+							"=new T.BufferAttribute(colours, 3)"
+						],
+						["shape.setIndex", "=new T.BufferAttribute(index, 1)"],
+						{
+							"let": {
+								"mesh": "=new T.Mesh(shape, surface)"
+							}
+						},
+						{
+							"set": {
+								"mesh.receiveShadow": true
+							}
+						},
+						["shapes.push", "=shape"],
+						["group.add", "=mesh"]
+					]
+				},
+				{
+					"for": "heap",
+					"of": [
+						"=heaps.floor",
+						"=...heaps.lids",
+						"=...heaps.drawn",
+						"=...heaps.near.lids",
+						"=...heaps.near.drawn"
+					],
+					"do": [["add", "=heap"]]
+				},
+				{
+					"let": {
+						"view": {
+							"$": [
+								"chosenOutside",
+								{
+									"outside": "city",
+									"outsideSeed": 2008,
+									"outsideHeight": 6
+								}
+							]
+						},
+						"air": {
+							"$then": [
+								{
+									"$": [
+										"lightOf(planned, room.lamps.length, view)",
+										{
+											"time": "day",
+											"weather": "clear"
+										},
+										1
+									]
+								},
+								".outside"
+							]
+						},
+						"city": {
+							"$": [
+								"createOutside",
+								{
+									"$": [
+										"planOutside",
+										{
+											"...": "=view",
+											"clear": "=Math.hypot(settings.wide, settings.deep) / 2"
+										},
+										"=view.outsideSeed"
+									]
+								},
+								[0, 0, 0],
+								false,
+								"=`vec3 shown(vec3 c) {\n\t\t\treturn linearToOutputTexel(vec4(mix(c, vec3(0.62,0.8,0.87),0.22),1.)).rgb;\n\t\t}`"
+							]
+						},
+						"noise": "=new T.Data3DTexture(noiseCube(randomOf(32, 5)), CUBE, CUBE, CUBE)"
+					}
+				},
+				{
+					"set": {
+						"noise.wrapS": "=noise.wrapT = noise.wrapR = T.RepeatWrapping",
+						"noise.minFilter": "=noise.magFilter = T.LinearFilter",
+						"noise.needsUpdate": true
+					}
+				},
+				{
+					"let": {
+						"unproject": "=new T.Matrix4()",
+						"uniforms": {
+							"...": "=city.uniforms",
+							"uUnproject": {
+								"value": "=unproject"
+							},
+							"uHorizon": {
+								"value": "=new T.Vector3(...air.horizon)"
+							},
+							"uSkyTop": {
+								"value": "=new T.Vector3(...air.skyTop)"
+							},
+							"uNoise": {
+								"value": "=noise"
+							},
+							"uClock": {
+								"value": 0
+							},
+							"uWet": {
+								"value": "=air.wet"
+							},
+							"uCover": {
+								"value": "=air.cover"
+							}
+						}
+					}
+				},
+				["city.set", "=air", 0],
+				{
+					"let": {
+						"buildings": "=city.build(uniforms)",
+						"sky": {
+							"$": [
+								"new T.Mesh",
+								"=new T.PlaneGeometry(2, 2)",
+								{
+									"$": [
+										"new T.ShaderMaterial",
+										{
+											"vertexShader": "=skyVertex",
+											"fragmentShader": "=city.sky",
+											"uniforms": "=uniforms",
+											"depthWrite": false
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"sky.frustumCulled": false,
+						"sky.renderOrder": 2,
+						"sky.onBeforeRender": {
+							"$fn": ["_", "__", "camera"],
+							"do": [
+								[
+									"unproject.extractRotation(camera.matrixWorld).multiply",
+									"=camera.projectionMatrixInverse"
+								]
+							]
+						}
+					}
+				},
+				["group.add", "=...buildings.meshes", "=sky"],
+				{
+					"give": {
+						"group": "=group",
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "geometry",
+									"of": "=shapes",
+									"do": [["geometry.dispose"]]
+								},
+								["surface.dispose"],
+								["noise.dispose"],
+								["sky.geometry.dispose"],
+								["sky.material.dispose"],
+								["buildings.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

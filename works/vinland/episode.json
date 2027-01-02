@@ -1,0 +1,44 @@
+{
+	"format": "film",
+	"needs": {
+		"./script": ["chapters", "title"],
+		"./timing": ["lead", "duration", "lines", "words"]
+	},
+	"gives": ["episode"],
+	"do": [
+		{
+			"let": {
+				"episode": {
+					"title": "=title",
+					"about": "レイフ・エリクソン",
+					"titleAt": 2.6,
+					"revealOnCue": true,
+					"props": [],
+					"scenes": {
+						"$": [
+							"chapters.map",
+							{
+								"$fn": ["{ name, from }", "i"],
+								"do": [
+									{
+										"let": {
+											"to": "=chapters[i + 1]?.from ?? duration - lead"
+										}
+									},
+									{
+										"give": {
+											"name": "=name",
+											"from": "=i === 0 ? 0 : from + lead",
+											"to": "=to + lead",
+											"lines": "=lines.filter((l) => l.at >= from && l.at < to).flatMap(words)"
+										}
+									}
+								]
+							}
+						]
+					}
+				}
+			}
+		}
+	]
+}

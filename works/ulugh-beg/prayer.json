@@ -1,0 +1,420 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/ancient-greece/look": ["stone"],
+		"../../film/ancient-greece/masonry": ["wall"],
+		"./forms": ["ball", "box", "joined", "mesh", "plainStuff", "rod"],
+		"./room": ["tiles"],
+		"./set": ["haze", "halo", "setOf"]
+	},
+	"gives": ["HOLE_AT", "inside", "rays", "landing", "prayer"],
+	"do": [
+		{
+			"note": "祈りの部屋。左の厚い壁の、一つの穴から、午後の祈りの時だけ日がさす。壁の外は空。"
+		},
+		{
+			"let": {
+				"HOLE_AT": [-3, 1.78, 0],
+				"inside": {
+					"low": "#cfd3cd",
+					"high": "#7d9fbe",
+					"glow": "#ffdca0",
+					"from": [-0.5, 0.75, 0.45],
+					"sun": "#cdd4d6",
+					"power": 0.5,
+					"above": "#b9c2c8",
+					"below": "#94836a",
+					"soft": 1.25
+				}
+			}
+		},
+		{
+			"note": "夏と冬の、午後の祈りの時の日の向き。穴から床へ。"
+		},
+		{
+			"let": {
+				"rays": {
+					"summer": [1, -0.776, -0.22],
+					"winter": [1, -0.337, -0.3]
+				},
+				"landing": {
+					"$fn": ["way", "y = 0"],
+					"do": [
+						{
+							"let": {
+								"k": "=(y - HOLE_AT[1]) / way[1]"
+							}
+						},
+						{
+							"give": [
+								"=HOLE_AT[0] + way[0] * k",
+								"=y",
+								"=HOLE_AT[2] + way[2] * k"
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"def": "prayer",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"place": "=setOf(inside)",
+						"{ scene }": "=place",
+						"plaster": "=stone(\"#c3b698\", 0.15)",
+						"thick": 0.9,
+						"left": "=new T.Group()",
+						"holed": {
+							"$": [
+								"mesh",
+								{
+									"$": [
+										"wall",
+										{
+											"wide": 8,
+											"high": 4.6,
+											"deep": "=thick",
+											"course": 4.6,
+											"seed": 5,
+											"holes": [
+												{
+													"x": 0,
+													"low": "=HOLE_AT[1] - 0.09",
+													"wide": 0.18,
+													"high": 0.18
+												}
+											]
+										}
+									]
+								},
+								"=plaster"
+							]
+						},
+						"plainWall": "=mesh(box(8, 4.6, thick, 0.3).translate(0, 2.3, 0), plaster)"
+					}
+				},
+				["left.add", "=holed", "=plainWall"],
+				{
+					"set": {
+						"left.rotation.y": "=Math.PI / 2"
+					}
+				},
+				["left.position.set", "=HOLE_AT[0] - thick / 2", 0, 0],
+				{
+					"note": "四角い開口の内側を、丸い穴の板でふさぐ。"
+				},
+				{
+					"let": {
+						"face": "=new T.Shape().moveTo(-0.1, -0.1).lineTo(0.1, -0.1).lineTo(0.1, 0.1).lineTo(-0.1, 0.1).closePath()"
+					}
+				},
+				[
+					"face.holes.push",
+					"=new T.Path().absarc(0, 0, 0.06, 0, 2 * Math.PI, true)"
+				],
+				{
+					"let": {
+						"plate": {
+							"$": [
+								"mesh",
+								{
+									"$": [
+										"new T.ExtrudeGeometry",
+										"=face",
+										{
+											"depth": 0.03,
+											"bevelEnabled": false,
+											"curveSegments": 24
+										}
+									]
+								},
+								"=plainStuff(\"#b49c70\", 0.7)"
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"plate.rotation.y": "=Math.PI / 2"
+					}
+				},
+				["plate.position.set", "=HOLE_AT[0] - 0.025", "=HOLE_AT[1]", 0],
+				{
+					"let": {
+						"back": "=mesh(box(11, 4.6, 0.4, 0.6).translate(1.5, 2.3, -4.18), plaster)",
+						"right": "=mesh(box(0.4, 4.6, 8.4, 0.2).translate(4.6, 2.3, 0), plaster)",
+						"floor": "=mesh(box(8.2, 0.12, 8.6, 0.4).translate(0.9, -0.06, 0), stone(\"#a8977a\", 0.1))",
+						"yard": "=mesh(box(160, 0.2, 90, 0.4).translate(-4, -0.25, -20), stone(\"#c9b48c\", 0.1))",
+						"roof": "=mesh(box(8.9, 0.3, 8.6, 0.5).translate(0.55, 4.75, 0), plaster)",
+						"band": "=new T.Mesh(new T.PlaneGeometry(8, 1.15), tiles(8, 1.15, 0.28))"
+					}
+				},
+				{
+					"note": "壁の面は奥が z = -3.98、左が x = -3 から -2.99。タイルは、どれも1センチより前に出す。"
+				},
+				["band.position.set", 0.9, 0.575, -3.962],
+				{
+					"let": {
+						"bandLeft": "=new T.Mesh(new T.PlaneGeometry(8, 1.15), tiles(8, 1.15, 0.28))"
+					}
+				},
+				{
+					"set": {
+						"bandLeft.rotation.y": "=Math.PI / 2"
+					}
+				},
+				["bandLeft.position.set", -2.972, 0.575, 0],
+				{
+					"note": "奥の壁の、アーチ形のくぼみ。"
+				},
+				{
+					"let": {
+						"arch": "=new T.Shape().moveTo(-0.75, 0).lineTo(-0.75, 1.95).quadraticCurveTo(-0.62, 2.55, 0, 2.95).quadraticCurveTo(0.62, 2.55, 0.75, 1.95).lineTo(0.75, 0).closePath()",
+						"niche": "=new T.Mesh(new T.ShapeGeometry(arch, 20), tiles(1, 1, 0.2))"
+					}
+				},
+				["niche.position.set", 1, 0, -3.944],
+				{
+					"let": {
+						"inner": "=new T.Mesh(new T.ShapeGeometry(arch, 20).scale(0.74, 0.86, 1), plainStuff(\"#2f4664\", 0.7))"
+					}
+				},
+				["inner.position.set", 1, 0, -3.926],
+				{
+					"for": "it",
+					"of": ["=band", "=bandLeft", "=niche", "=inner"],
+					"do": [
+						{
+							"set": {
+								"it.receiveShadow": true
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"mats": []
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 4,
+					"do": [
+						{
+							"for": "j",
+							"from": 0,
+							"below": 3,
+							"do": [
+								[
+									"mats.push",
+									"=box(0.72, 0.012, 1.25, (i * 3 + j) / 12).translate(-0.6 + i * 1.25, 0.006, -2.4 + j * 1.9)"
+								]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"rugs": "=mesh(joined(mats), stone(\"#6d4a45\"))",
+						"lamps": {
+							"$": [
+								"[-1.2, 1, 3.2].map",
+								{
+									"$fn": ["x"],
+									"do": [
+										{
+											"let": {
+												"it": "=mesh(joined([rod(0.006, 1.5, 6).translate(0, 0.9, 0), ball(0.1, 16).scale(1, 0.8, 1), rod(0.05, 0.08, 14, 0.09).translate(0, 0.1, 0)]), plainStuff(\"#8f7f5a\", 0.4, 0.4))"
+											}
+										},
+										["it.position.set", "=x", 2.95, -2.2],
+										{
+											"give": "=it"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				[
+					"scene.add",
+					"=left",
+					"=plate",
+					"=back",
+					"=right",
+					"=roof",
+					"=floor",
+					"=yard",
+					"=band",
+					"=bandLeft",
+					"=niche",
+					"=inner",
+					"=rugs",
+					"=...lamps"
+				],
+				{
+					"note": "床の丸、光のすじ、外の太陽。"
+				},
+				{
+					"let": {
+						"round": {
+							"$": [
+								"new T.Mesh",
+								"=new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)",
+								{
+									"$": [
+										"new T.ShaderMaterial",
+										{
+											"transparent": true,
+											"depthWrite": false,
+											"blending": "=T.AdditiveBlending",
+											"uniforms": {
+												"much": {
+													"value": 1
+												}
+											},
+											"vertexShader": "varying vec2 p;void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+											"fragmentShader": "uniform float much;varying vec2 p;void main(){float r=length(p);float k=1.-smoothstep(.5,.6,r);gl_FragColor=vec4(vec3(1.,.76,.4)*much*(k*.95+.22*exp(-r*r*5.)*(1.-smoothstep(.8,1.,r))),1.);}"
+										}
+									]
+								}
+							]
+						},
+						"beam": {
+							"$": [
+								"new T.Mesh",
+								"=new T.CylinderGeometry(0.055, 0.17, 1, 24, 1, true).translate(0, -0.5, 0)",
+								{
+									"$": [
+										"new T.MeshBasicMaterial",
+										{
+											"color": "#ffd48c",
+											"transparent": true,
+											"opacity": 0.16,
+											"blending": "=T.AdditiveBlending",
+											"depthWrite": false,
+											"side": "=T.DoubleSide"
+										}
+									]
+								}
+							]
+						},
+						"hot": "=halo(\"#ffd894\", 0.5)"
+					}
+				},
+				["hot.position.set", "=HOLE_AT[0] + 0.02", "=HOLE_AT[1]", 0],
+				{
+					"let": {
+						"bounce": "=new T.PointLight(\"#ffc98a\", 0, 5, 1.6)",
+						"sun": {
+							"$": [
+								"new T.Sprite",
+								{
+									"$": [
+										"new T.SpriteMaterial",
+										{
+											"map": "=haze()",
+											"color": "#fff0c0",
+											"transparent": true,
+											"depthWrite": false,
+											"fog": false
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["sun.scale.setScalar", 5],
+				["scene.add", "=round", "=beam", "=hot", "=bounce", "=sun"],
+				{
+					"give": {
+						"...": "=place",
+						"sun": "=sun",
+						"set": {
+							"$fn": [
+								"{ way = rays.summer, much = 1, open = true, sunny = false } = {  }"
+							],
+							"do": [
+								{
+									"note": "`way` は光の向き、`much` は、穴をぬけた光の強さ。"
+								},
+								{
+									"set": {
+										"holed.visible": "=plate.visible = open",
+										"plainWall.visible": "=!open"
+									}
+								},
+								{
+									"let": {
+										"to": "=new T.Vector3(...landing(way, 0.02))",
+										"from": "=new T.Vector3(...HOLE_AT)"
+									}
+								},
+								{
+									"set": {
+										"round.visible": "=beam.visible = hot.visible = open && much > 0.01"
+									}
+								},
+								{
+									"let": {
+										"line": "=to.clone().sub(from)"
+									}
+								},
+								["round.position.copy", "=to"],
+								{
+									"set": {
+										"round.rotation.y": "=-Math.atan2(way[2], way[0])"
+									}
+								},
+								[
+									"round.scale.set",
+									"=0.62 * line.length() / Math.abs(to.y - from.y)",
+									1,
+									0.62
+								],
+								{
+									"set": {
+										"round.material.uniforms.much.value": "=much"
+									}
+								},
+								["beam.position.copy", "=from"],
+								[
+									"beam.quaternion.setFromUnitVectors",
+									"=new T.Vector3(0, -1, 0)",
+									"=line.clone().normalize()"
+								],
+								{
+									"set": {
+										"beam.scale.y": "=line.length()",
+										"beam.material.opacity": "=0.17 * much",
+										"hot.material.opacity": "=0.9 * much"
+									}
+								},
+								["bounce.position.set", "=to.x", 0.5, "=to.z"],
+								{
+									"set": {
+										"bounce.intensity": "=1.6 * much",
+										"sun.visible": "=sunny"
+									}
+								},
+								[
+									"sun.position.copy(from).addScaledVector",
+									"=line.normalize()",
+									-8
+								]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

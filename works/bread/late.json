@@ -1,0 +1,4344 @@
+{
+	"format": "film",
+	"needs": {
+		"./early": [
+			"ground",
+			"nest",
+			"over",
+			"peering",
+			"plays",
+			"sail",
+			"since",
+			"sip"
+		],
+		"./forms": [
+			"air",
+			"ammonia",
+			"carbonAt",
+			"carbons",
+			"convert",
+			"crack",
+			"dough",
+			"field",
+			"halo",
+			"inside",
+			"kitchen",
+			"methane",
+			"pair",
+			"patch",
+			"solute",
+			"wall"
+		],
+		"./small": ["along", "between", "chance", "mix", "plus"],
+		"./stage": ["paint"],
+		"./timing": ["starts"]
+	},
+	"gives": [
+		"soak",
+		"jobs",
+		"vessel",
+		"escape",
+		"proof",
+		"simple",
+		"plant",
+		"chase",
+		"plates",
+		"shadow",
+		"looksBack",
+		"ways",
+		"ending"
+	],
+	"do": [
+		{
+			"note": "場面7から12の絵。"
+		},
+		{
+			"let": {
+				"{ left, right, low, high }": "=wall",
+				"mid": "=(low + high) / 2",
+				"tall": "=high - low"
+			}
+		},
+		{
+			"note": "鋼のかたまり。前の面が z=0。"
+		},
+		{
+			"let": {
+				"slab": "=(s, x0, x1, y0 = low, y1 = high, of = paint.steel, deep = 0.9) => s.solid(\"box\", [(x0 + x1) / 2, (y0 + y1) / 2, -deep / 2], [x1 - x0, y1 - y0, deep], of)",
+				"splits": [
+					[
+						["=left", 1.95, 0],
+						[-0.35, 1.85, 0],
+						[0.05, 2, 0],
+						[0.45, 1.8, 0]
+					],
+					[
+						["=left", 0.85, 0],
+						[-0.3, 0.95, 0],
+						[0.15, 0.78, 0],
+						[0.62, 0.95, 0]
+					],
+					[
+						[-0.35, 1.85, 0],
+						[-0.1, 1.5, 0],
+						[0.12, 1.25, 0]
+					]
+				],
+				"look": "=(s, near, x) => s.see([x + mix(0.55, 0.2, near), mid + 0.16, mix(6.6, 4.4, near)], [x, mid + 0.02, 0], 32)",
+				"soak": {
+					"$fn": ["now", "s"],
+					"do": [
+						{
+							"let": {
+								"t": "=since(now, \"sneak\")",
+								"steal": "=since(now, \"crack\")",
+								"split": "=steal - 4.0",
+								"dilemma": "=since(now, \"dilemma\")",
+								"tried": "=since(now, \"tried\")",
+								"stuck": "=since(now, \"stuck\")"
+							}
+						},
+						{
+							"if": "dilemma >= 0 && tried < 0",
+							"do": [
+								{
+									"give": "=troubled(now, s)"
+								}
+							]
+						},
+						{
+							"if": "tried >= 0 && stuck < 0",
+							"do": [
+								{
+									"give": "=shields(now, s)"
+								}
+							]
+						},
+						["s.begin", "dark", false, 3.2],
+						["s.floating"],
+						{
+							"let": {
+								"near": "=over(steal, 0, 1.4) * (1 - over(stuck, 0, 1))"
+							}
+						},
+						["look", "=s", "=near", "=mix(0.1, -0.15, near)"],
+						["slab", "=s", "=left", "=right"],
+						["inside", "=s", "=now.time", "=left"],
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=carbons",
+							"do": [
+								{
+									"let": {
+										"at": "=carbonAt(i)",
+										"deep": "=(at[0] - left) / (right - left)"
+									}
+								},
+								[
+									"patch",
+									"=s",
+									"=at",
+									"=i",
+									"=1 - over(steal, 0.8 + deep * 4 + chance(i, 9), 1.4) * (deep < 0.72 ? 1 : 0)"
+								]
+							]
+						},
+						{
+							"note": "水素の粒。壁の中を、少しずつ進む。"
+						},
+						{
+							"let": {
+								"speed": 0.1
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 46,
+							"do": [
+								{
+									"let": {
+										"u": "=(t * speed * (0.7 + 0.6 * chance(i, 1)) + chance(i, 2)) % 1 * over(t, 0.6 + chance(i, 2) * 2, 1.4)",
+										"y": "=mix(low + 0.1, high - 0.1, chance(i, 3))",
+										"x": "=mix(left - 0.08, right - 0.1, u)"
+									}
+								},
+								[
+									"s.grain",
+									[
+										"=x",
+										"=y + 0.05 * Math.sin(now.time * 3 + i * 2) + 0.05 * Math.sin(x * 14 + i)",
+										0.05
+									],
+									"=0.034 * Math.min(1, (1 - u) * 9)",
+									"=paint.hydrogen"
+								]
+							]
+						},
+						{
+							"if": "steal >= 0",
+							"do": [
+								{
+									"note": "炭素一つに、水素が四つ付く所を、大きく。"
+								},
+								{
+									"let": {
+										"u": "=over(steal, 0.3, 1.9)",
+										"c": [-0.12, 1.45, 0.22]
+									}
+								},
+								{
+									"if": "split < 0",
+									"do": [
+										{
+											"for": "i",
+											"from": 0,
+											"below": 4,
+											"do": [
+												{
+													"let": {
+														"a": "=i / 4 * 6.283 + now.time * 0.5",
+														"home": "=plus(c, [Math.cos(a) * 0.2, i % 2 ? 0.09 : -0.07, Math.sin(a) * 0.2])"
+													}
+												},
+												[
+													"s.grain",
+													"=between(plus(c, [-0.9 - 0.12 * i, 0.4 * (i - 1.5), 0.1]), home, u)",
+													0.08,
+													"=paint.hydrogen"
+												],
+												{
+													"if": "u > 0.95",
+													"do": [
+														["s.stick", "=c", "=home", 0.022, "=paint.bond"]
+													]
+												}
+											]
+										},
+										["s.grain", "=c", 0.165, "=paint.carbon"]
+									]
+								}
+							]
+						},
+						{
+							"let": {
+								"open": "=over(split, 0.8, 3.4)",
+								"gases": 12
+							}
+						},
+						{
+							"if": "split >= 0",
+							"do": [
+								[
+									"splits.forEach",
+									"=(path, i) => crack(s, path, open * (i === 2 ? 0.8 : 1), i * 7)"
+								],
+								{
+									"for": "i",
+									"from": 0,
+									"below": "=gases",
+									"do": [
+										{
+											"let": {
+												"path": "=splits[i % 2]",
+												"at": "=along(path, 0.18 + 0.62 * (Math.floor(i / 2) / (gases / 2)))",
+												"g": "=over(split, i * 0.08, 0.5)"
+											}
+										},
+										[
+											"methane",
+											"=s",
+											"=plus(at, [0.01 * Math.sin(now.time * 7 + i), 0.012 * Math.cos(now.time * 8 + i), 0.09])",
+											"=0.05 * g",
+											"=now.time + i"
+										]
+									]
+								}
+							]
+						},
+						{
+							"let": {
+								"inn": "=s.spot([left - 0.6, high, 0])",
+								"steel": "=s.spot([(left + right) / 2, high, 0])",
+								"out": "=s.spot([right + 0.7, high, 0])",
+								"hot": "=s.spot(carbonAt(24))",
+								"drops": "=s.spot([left + 0.2, 0.6, 0.05])",
+								"coal": "=s.spot(carbonAt(carbons - 14))",
+								"gas": "=s.spot(along(splits[1], 0.5))",
+								"pushers": "=[0.3, 0.55].flatMap((u) => splits.slice(0, 2).map((path) => s.spot(along(path, u))))"
+							}
+						},
+						{
+							"give": {
+								"$fn": ["k"],
+								"do": [
+									[
+										"k.fade",
+										"=over(t, 0.2, 0.4) * (steal < 0 ? 1 : 0)",
+										"=() => k.where(190, 420)"
+									],
+									{
+										"if": "near < 0.5 || stuck >= 0",
+										"do": [
+											{
+												"let": {
+													"a": "=stuck >= 0 ? over(stuck, 0.6, 0.4) : over(t, 0.3, 0.4) * (1 - over(steal, 0, 0.4))"
+												}
+											},
+											[
+												"k.fade",
+												"=a",
+												{
+													"$fn": [],
+													"do": [
+														[
+															"k.tag",
+															"筒の中",
+															"=inn[0]",
+															160,
+															{
+																"size": 32
+															}
+														],
+														[
+															"k.tag",
+															"鋼の壁",
+															"=steel[0]",
+															160,
+															{
+																"size": 32
+															}
+														],
+														[
+															"k.tag",
+															"筒の外",
+															"=out[0]",
+															160,
+															{
+																"size": 32,
+																"tone": "light"
+															}
+														]
+													]
+												}
+											]
+										]
+									},
+									[
+										"k.fade",
+										"=over(t, 1.8, 0.4) * (steal < 0 ? 1 : 0)",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"水素の粒",
+													1500,
+													700,
+													{
+														"to": "=drops",
+														"tone": "white"
+													}
+												]
+											}
+										}
+									],
+									[
+										"k.fade",
+										"=over(t, 2.8, 0.4) * (steal < 0 ? 1 : 0)",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"炭素",
+													1500,
+													440,
+													{
+														"to": "=coal"
+													}
+												]
+											}
+										}
+									],
+									[
+										"k.fade",
+										"=over(steal, 0.3, 0.4) * (split < 0 ? 1 : 0)",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"炭素",
+													1560,
+													420,
+													{
+														"to": "=split < 0 ? s.spot([0.02, 1.45, 0.3]) : hot"
+													}
+												]
+											}
+										}
+									],
+									[
+										"k.fade",
+										"=over(split, 0.4, 0.4) * (stuck < 0 ? 1 : 0)",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"大きくて、出られない気体",
+													1540,
+													700,
+													{
+														"to": "=gas",
+														"tone": "red"
+													}
+												]
+											}
+										}
+									],
+									[
+										"k.fade",
+										"=over(split, 1.6, 0.5) * (stuck < 0 ? 1 : 0)",
+										{
+											"$fn": [],
+											"do": [
+												{
+													"let": {
+														"far": "=74 + 12 * Math.sin(now.time * 5)"
+													}
+												},
+												{
+													"for": "[x, y]",
+													"of": "=pushers",
+													"do": [
+														{
+															"for": "side",
+															"of": [-1, 1],
+															"do": [
+																[
+																	"k.arrow",
+																	["=x", "=y + side * 30"],
+																	["=x", "=y + side * far"],
+																	"#d58d72",
+																	9
+																]
+															]
+														}
+													]
+												}
+											]
+										}
+									],
+									{
+										"if": "stuck >= 0",
+										"do": [
+											[
+												"k.fade",
+												"=over(stuck, 1.2, 0.4)",
+												{
+													"$fn": [],
+													"give": {
+														"$": [
+															"k.big",
+															"どうする？",
+															1560,
+															480,
+															92,
+															{
+																"of": "#ecd398"
+															}
+														]
+													}
+												}
+											],
+											["k.think", "=stuck", 2.6, 1560, 610]
+										]
+									}
+								]
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "裂けた筒の前で、考えこむ顔。"
+		},
+		{
+			"let": {
+				"troubled": {
+					"$fn": ["now", "s"],
+					"do": [
+						{
+							"let": {
+								"t": "=since(now, \"dilemma\")"
+							}
+						},
+						["s.begin", "lab", true, 3.2],
+						["s.solid", "box", [0, 2.6, -3.2], [20, 6, 0.1], "#565e5b"],
+						{
+							"note": "筒は手前の右。見つめる顔が、ななめ前から見える。"
+						},
+						[
+							"s.put",
+							"contact",
+							{
+								"at": [0.98, 0, 0.75],
+								"only": ["stand", "burst"],
+								"turn": [0, -0.75, 0]
+							}
+						],
+						{
+							"let": {
+								"torn": [0.9, 1.32, 0.75]
+							}
+						},
+						[
+							"plays",
+							"=s",
+							"bosch",
+							{
+								"at": [-0.32, -0.1],
+								"yaw": 0.5,
+								"looked": "=torn",
+								"looks": [0.55, 0.85, 0.9],
+								"turns": 2.4,
+								"mood": "sad",
+								"was": "grave",
+								"feels": 0.6
+							},
+							"=t"
+						],
+						{
+							"let": {
+								"near": "=over(t, 0, 4.4)"
+							}
+						},
+						[
+							"s.see",
+							["=mix(0.28, 0.16, near)", 1.58, "=mix(3.0, 2.25, near)"],
+							["=mix(0.2, 0.12, near)", 1.47, 0],
+							30
+						],
+						{
+							"give": "=() => {}"
+						}
+					]
+				},
+				"shields": {
+					"$fn": ["now", "s"],
+					"do": [
+						{
+							"let": {
+								"t": "=since(now, \"tried\")"
+							}
+						},
+						["s.begin", "dark", false, 3.2],
+						["s.floating"],
+						["s.see", [0.35, "=mid + 0.16", 6.4], [0.1, "=mid + 0.02", 0], 32],
+						{
+							"let": {
+								"gap": 0.08,
+								"m": "=mid"
+							}
+						},
+						{
+							"for": "[i, y0, y1, of]",
+							"of": [
+								[0, "=m + gap", "=high", "#a5754f"],
+								[1, "=low", "=m - gap", "#8e8f6a"]
+							],
+							"do": [
+								["slab", "=s", "=left", "=right", "=y0", "=y1"],
+								[
+									"slab",
+									"=s",
+									"=left - 0.22 * over(t, 0.2, 0.7)",
+									"=left - 0.002",
+									"=y0",
+									"=y1",
+									"=of",
+									0.88
+								],
+								{
+									"let": {
+										"go": "=over(t, i ? 3.6 : 1.8, 2.4)"
+									}
+								},
+								{
+									"if": "!i",
+									"do": [
+										{
+											"for": "y",
+											"of": ["=y0 + 0.42", "=y0 + 0.98"],
+											"do": [
+												[
+													"crack",
+													"=s",
+													[
+														["=left - 0.22", "=y", 0.004],
+														["=left - 0.12", "=y + 0.08", 0.004],
+														["=left - 0.01", "=y - 0.04", 0.004],
+														["=left + 0.3 * go", "=y + 0.05", 0.004]
+													],
+													"=go",
+													"=y * 5"
+												]
+											]
+										}
+									]
+								},
+								{
+									"for": "q",
+									"from": 0,
+									"below": 15,
+									"do": [
+										{
+											"let": {
+												"y": "=mix(y0 + 0.1, y1 - 0.1, chance(q, i + 3))",
+												"wait": "=i ? 0 : 1 - over(t, 3.4, 1)",
+												"u": "=(t * 0.17 + chance(q, i + 5)) % 1",
+												"x": "=mix(left - 0.75, i ? right - 0.2 : mix(left - 0.27, left + 0.55, 1 - wait), u)"
+											}
+										},
+										[
+											"s.grain",
+											["=x", "=y + 0.03 * Math.sin(now.time * 4 + q)", 0.05],
+											0.036,
+											"=paint.hydrogen"
+										]
+									]
+								}
+							]
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=carbons",
+							"do": [
+								{
+									"let": {
+										"at": "=carbonAt(i)"
+									}
+								},
+								{
+									"if": "Math.abs(at[1] - m) > gap + 0.1 && at[0] > left + 0.36",
+									"do": [["patch", "=s", "=at", "=i", 1]]
+								}
+							]
+						},
+						{
+							"let": {
+								"a": "=s.spot([left - 0.1, m + 0.98, 0.1])",
+								"b": "=s.spot([left - 0.1, m - 0.7, 0.1])",
+								"c": "=s.spot([left - 0.2, m + 0.3, 0.1])"
+							}
+						},
+						{
+							"give": {
+								"$fn": ["k"],
+								"do": [
+									[
+										"k.fade",
+										"=over(t, 0.8, 0.4)",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"別の金属",
+													300,
+													440,
+													{
+														"to": "=c",
+														"size": 40
+													}
+												]
+											}
+										}
+									],
+									[
+										"k.fade",
+										"=over(t, 2.6, 0.4)",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"こわれる",
+													420,
+													"=a[1]",
+													{
+														"to": "=a",
+														"tone": "red",
+														"size": 42
+													}
+												]
+											}
+										}
+									],
+									[
+										"k.fade",
+										"=over(t, 4.2, 0.4)",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"すり抜ける",
+													420,
+													"=b[1]",
+													{
+														"to": "=b",
+														"tone": "red",
+														"size": 42
+													}
+												]
+											}
+										}
+									]
+								]
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "二つの仕事。一枚の壁が、二枚になる。"
+		},
+		{
+			"let": {
+				"jobs": {
+					"$fn": ["now", "s"],
+					"do": [
+						{
+							"let": {
+								"t": "=since(now, \"jobs\")",
+								"q": "=since(now, \"splitQuote\")"
+							}
+						},
+						["s.begin", "dark", false, 3.2],
+						["s.floating"],
+						["s.see", [0.3, "=mid + 0.16", 6.6], [0.1, "=mid + 0.02", 0], 32],
+						{
+							"let": {
+								"apart": "=over(q, 0.8, 2.0)",
+								"cut": "=left + 0.26"
+							}
+						},
+						[
+							"slab",
+							"=s",
+							"=left - 0.42 * apart",
+							"=cut - 0.42 * apart",
+							"=low",
+							"=high",
+							"=apart > 0.01 ? paint.liner : paint.steel"
+						],
+						["slab", "=s", "=cut + 0.3 * apart", "=right + 0.3 * apart"],
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=carbons",
+							"do": [
+								{
+									"let": {
+										"at": "=carbonAt(i)"
+									}
+								},
+								{
+									"if": "at[0] > cut + 0.09",
+									"do": [
+										["patch", "=s", "=plus(at, [0.3 * apart, 0, 0])", "=i", 1]
+									]
+								}
+							]
+						},
+						["inside", "=s", "=now.time", "=left - 0.42 * apart"],
+						[
+							"s.people.act",
+							"bosch",
+							{
+								"at": [2.25, 0.25],
+								"up": "=low",
+								"yaw": -1,
+								"looked": [0.4, 0.8, 0],
+								"looks": [0.4, 2.2, 0],
+								"turns": 1.2,
+								"...": {
+									"$&&": [
+										"=q < 0.4",
+										{
+											"does": "think",
+											"since": 0.8
+										}
+									]
+								},
+								"mood": "surprised",
+								"feels": "=starts.splitQuote - starts.jobs + 1.0"
+							},
+							"=t"
+						],
+						{
+							"let": {
+								"l": "=s.spot([left + 0.13 - 0.42 * apart, 0, 0])",
+								"r": "=s.spot([(cut + right) / 2 + 0.3 * apart, 0, 0])",
+								"press": "=over(t, 5.4, 0.5)",
+								"reach": "=0.24 + 0.05 * Math.sin(now.time * 4)"
+							}
+						},
+						{
+							"if": "press > 0 && apart < 0.02",
+							"do": [
+								{
+									"for": "y",
+									"of": [0.25, 0.95, 1.65, 2.35],
+									"do": [
+										[
+											"s.solid",
+											"box",
+											["=left - 0.42", "=y", 0.16],
+											["=reach * press", 0.05, 0.05],
+											"#c9a55d"
+										],
+										[
+											"s.solid",
+											"cone",
+											["=left - 0.42 + (reach / 2 + 0.07) * press", "=y", 0.16],
+											["=0.085 * press", "=0.16 * press", "=0.085 * press"],
+											"#c9a55d",
+											{
+												"turn": [0, 0, "=-Math.PI / 2"]
+											}
+										]
+									]
+								}
+							]
+						},
+						{
+							"give": {
+								"$fn": ["k"],
+								"do": [
+									[
+										"k.fade",
+										"=over(t, 3.0, 0.4)",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"もらさない",
+													"=mix(560, l[0] - 40, apart)",
+													150,
+													{
+														"tone": "white",
+														"size": 48
+													}
+												]
+											}
+										}
+									],
+									[
+										"k.fade",
+										"=over(t, 5.6, 0.4)",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"ささえる",
+													"=mix(1180, r[0] + 60, apart)",
+													150,
+													{
+														"tone": "gold",
+														"size": 48
+													}
+												]
+											}
+										}
+									]
+								]
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "穴の場所。build.py の twowall と同じ数。"
+		},
+		{
+			"let": {
+				"holes": []
+			}
+		},
+		{
+			"for": "column",
+			"from": 0,
+			"below": 5,
+			"do": [
+				{
+					"for": "row",
+					"from": 0,
+					"below": 5,
+					"do": [
+						{
+							"let": {
+								"a": "=(-28 + 236 * (1 + 3 * column + 0.5) / 15) * Math.PI / 180"
+							}
+						},
+						[
+							"holes.push",
+							{
+								"at": [
+									"=0.42 * Math.cos(a)",
+									"=0.2 + 1.96 * (1 + 2 * row + 0.5) / 11",
+									"=-0.42 * Math.sin(a)"
+								],
+								"a": "=a",
+								"row": "=row",
+								"column": "=column"
+							}
+						]
+					]
+				}
+			]
+		},
+		{
+			"note": "ドリルを当てる列。右ななめ前に見える。"
+		},
+		{
+			"let": {
+				"bored": 2,
+				"spun": "=(v, a) => [v[0] * Math.cos(a) + v[2] * Math.sin(a), v[1], -v[0] * Math.sin(a) + v[2] * Math.cos(a)]",
+				"vessel": {
+					"$fn": ["now", "s"],
+					"do": [
+						{
+							"let": {
+								"t": "=since(now, \"liner\")",
+								"seep": "=since(now, \"seep\")",
+								"jacket": "=since(now, \"jacket\")",
+								"drill": "=since(now, \"drill\")",
+								"why": "=since(now, \"why\")"
+							}
+						},
+						["s.begin", "dark", true, 3.4],
+						{
+							"let": {
+								"inn": "=over(jacket, 0.2, 1.7)"
+							}
+						},
+						{
+							"note": "外の筒が来たら正面を向く。まだ開けていない穴のふたを、横から見せない。"
+						},
+						{
+							"let": {
+								"spin": "=mix(mix(0.25, 0, inn), 2.3, over(drill, -0.6, 1.9)) + 0.09 * Math.max(0, drill)",
+								"it": {
+									"$": [
+										"s.put",
+										"twowall",
+										{
+											"turn": [0, "=spin", 0],
+											"hide": [
+												"heads",
+												"=...jacket < 0 ? [\"jacket\"] : []",
+												"=...drill < 1.6 ? [\"channels\"] : []"
+											]
+										}
+									]
+								}
+							}
+						},
+						{
+							"if": "jacket >= 0",
+							"do": [
+								{
+									"set": {
+										"it.part(\"jacket\").position.y": "=2.7 * (1 - inn)"
+									}
+								}
+							]
+						},
+						{
+							"note": "一段ずつ、ドリルで開ける（講演の \"holes drilled in the steel jacket\"）。"
+						},
+						{
+							"let": {
+								"step": 0.62,
+								"from": 1.9,
+								"out": "=(n) => over(drill, from + n.row * step + 0.3, 0.12)",
+								"face": "=(n, far) => spun([Math.cos(n.a) * far, n.at[1] + 2.7 * (1 - inn), -Math.sin(n.a) * far], spin)"
+							}
+						},
+						{
+							"if": "jacket >= 0",
+							"do": [
+								{
+									"for": "n",
+									"of": "=holes",
+									"do": [
+										{
+											"let": {
+												"u": "=out(n)"
+											}
+										},
+										{
+											"if": "u < 1",
+											"do": [
+												[
+													"s.solid",
+													"disc",
+													"=face(n, 0.3585)",
+													[0.036, 0.118, 0.036],
+													"#8b949a",
+													{
+														"turn": [0, "=spin + n.a", "=-Math.PI / 2"]
+													}
+												]
+											]
+										},
+										{
+											"note": "落ちる、けずりくず。"
+										},
+										{
+											"let": {
+												"age": "=drill - from - n.row * step - 0.24"
+											}
+										},
+										{
+											"if": "age > 0 && age < 0.7",
+											"do": [
+												{
+													"for": "i",
+													"from": 0,
+													"below": 4,
+													"do": [
+														[
+															"s.grain",
+															"=plus(face(n, 0.44 + 0.3 * age * chance(i, n.row)), [0.12 * age * (chance(i, n.column + 7) - 0.5), -1.9 * age * age * (0.6 + 0.8 * chance(i, 3)), 0])",
+															0.011,
+															"=paint.steel",
+															[1.5, 0.6, 1]
+														]
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"let": {
+								"work": "=(drill - from) / step"
+							}
+						},
+						{
+							"if": "work > -1 && work < 7 && drill >= 0",
+							"do": [
+								{
+									"let": {
+										"row": "=Math.min(4, Math.max(0, Math.floor(work)))",
+										"u": "=work - row",
+										"n": "=holes.find((h) => h.column === bored && h.row === row)",
+										"last": "=holes.find((h) => h.column === bored && h.row === Math.max(0, row - 1))",
+										"lift": "=mix(last.at[1], n.at[1], over(u, 0, 0.25)) - n.at[1]",
+										"deep": "=over(u, 0.22, 0.3) * (1 - over(u, 0.72, 0.26))",
+										"tip": "=0.5 - 0.17 * deep + 1.6 * over(-work, 0, 1) + 5 * over(work, 5.1, 2)",
+										"on": "=(d) => plus(face(n, tip + d), [0, lift, 0])"
+									}
+								},
+								["s.stick", "=on(0)", "=on(0.03)", 0.012, "#9aa1a3"],
+								["s.stick", "=on(0.03)", "=on(0.36)", 0.026, "#8f979a"],
+								{
+									"for": "i",
+									"from": 0,
+									"below": 22,
+									"do": [
+										{
+											"let": {
+												"turnAt": "=i * 0.75 + now.time * 26",
+												"c": "=on(0.04 + i * 0.0145)",
+												"axis": "=spun([-Math.sin(n.a), 0, -Math.cos(n.a)], spin)"
+											}
+										},
+										[
+											"s.grain",
+											"=plus(plus(c, axis, 0.026 * Math.cos(turnAt)), [0, 0.026 * Math.sin(turnAt), 0])",
+											0.009,
+											"#4f585c"
+										]
+									]
+								},
+								["s.stick", "=on(0.34)", "=on(0.46)", 0.058, "#5b6468"],
+								["s.stick", "=on(0.46)", "=on(0.84)", 0.092, "#4f6266"],
+								{
+									"note": "台の柱と、柱をすべる腕。穴の深さでは動かない。"
+								},
+								{
+									"let": {
+										"[px, py, pz]": "=on(0.7 + 0.17 * deep)"
+									}
+								},
+								[
+									"s.stick",
+									["=px", 0, "=pz"],
+									["=px", 2.5, "=pz"],
+									0.045,
+									"#3f4a4e"
+								],
+								[
+									"s.solid",
+									"disc",
+									["=px", 0.03, "=pz"],
+									[0.24, 0.06, 0.24],
+									"#3f4a4e"
+								],
+								[
+									"s.solid",
+									"ball",
+									["=px", "=py", "=pz"],
+									[0.13, 0.13, 0.13],
+									"#3f4a4e"
+								]
+							]
+						},
+						{
+							"note": "内筒から、水素だけが、少ししみ出す。"
+						},
+						{
+							"if": "seep > 2.6 && jacket < 0",
+							"do": [
+								{
+									"for": "i",
+									"from": 0,
+									"below": 8,
+									"do": [
+										{
+											"let": {
+												"u": "=(t * 0.32 + i / 8) % 1",
+												"a": "=-1.5 + 1.3 * chance(i, 2)",
+												"d": "=0.28 + 0.4 * u"
+											}
+										},
+										[
+											"s.grain",
+											"=spun([Math.cos(a) * d, 0.4 + 1.6 * chance(i, 1), -Math.sin(a) * d], 0.25)",
+											"=0.036 * Math.sin(u * Math.PI) * over(seep, 2.6, 0.6)",
+											"=paint.hydrogen"
+										]
+									]
+								}
+							]
+						},
+						{
+							"let": {
+								"near": "=over(drill, 1.2, 2.2) * (1 - 0.5 * over(why, 0, 1.4))"
+							}
+						},
+						["s.see", [0.2, 1.75, "=mix(5.2, 4.5, near)"], [0, 1.18, 0], 32],
+						{
+							"let": {
+								"li": "=s.spot(spun([0.27, 1.65, 0.05], 0.25))",
+								"ja": "=s.spot([0.43, 1.2, 0])",
+								"rib": "=s.spot(spun([0.297 * Math.cos(-0.87), 0.95, 0.297 * Math.sin(0.87)], 0.25))"
+							}
+						},
+						{
+							"give": {
+								"$fn": ["k"],
+								"do": [
+									[
+										"k.fade",
+										"=over(t, 1.0, 0.4) * (jacket < 1.6 ? 1 : 0)",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"うすくて、やわらかい鉄",
+													1480,
+													260,
+													{
+														"to": "=li",
+														"size": 38
+													}
+												]
+											}
+										}
+									],
+									{
+										"note": "二つの鉄を、けんび鏡で見くらべる。"
+									},
+									{
+										"let": {
+											"apart": "=seep < 0 ? 1 : 1 - over(seep, 0, 0.3)"
+										}
+									},
+									[
+										"k.fade",
+										"=over(t, 3.0, 0.5) * apart",
+										{
+											"$fn": [],
+											"do": [
+												["k.steel", 230, 480, 150, 1, 0],
+												[
+													"k.tag",
+													"破れた筒の、鋼",
+													230,
+													280,
+													{
+														"size": 34
+													}
+												],
+												[
+													"k.tag",
+													"炭素が、ある",
+													230,
+													680,
+													{
+														"size": 34
+													}
+												]
+											]
+										}
+									],
+									[
+										"k.fade",
+										"=over(t, 4.4, 0.5) * apart",
+										{
+											"$fn": [],
+											"do": [
+												["k.steel", 590, 480, 150, 0.2, 0],
+												[
+													"k.tag",
+													"内側の、鉄",
+													590,
+													280,
+													{
+														"size": 34,
+														"tone": "white"
+													}
+												],
+												[
+													"k.tag",
+													"炭素が、とても少ない",
+													590,
+													680,
+													{
+														"size": 34,
+														"tone": "gold"
+													}
+												]
+											]
+										}
+									],
+									[
+										"k.fade",
+										"=over(seep, 0.3, 0.4) * (jacket < 1.6 ? 1 : 0)",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"とじこめる係",
+													440,
+													330,
+													{
+														"size": 46,
+														"tone": "white"
+													}
+												]
+											}
+										}
+									],
+									[
+										"k.fade",
+										"=over(seep, 3.2, 0.4) * (jacket < 0 ? 1 : 0)",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"水素だけ、少し",
+													1480,
+													620,
+													{
+														"to": "=rib",
+														"size": 40
+													}
+												]
+											}
+										}
+									],
+									[
+										"k.fade",
+										"=over(jacket, 1.8, 0.4) * (drill < 0 ? 1 : 0)",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"厚くて、強い鋼",
+													1480,
+													420,
+													{
+														"to": "=ja",
+														"size": 38,
+														"tone": "gold"
+													}
+												]
+											}
+										}
+									],
+									[
+										"k.fade",
+										"=over(jacket, 3.2, 0.4) * (drill < 0 ? 1 : 0)",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"ささえる係",
+													440,
+													330,
+													{
+														"size": 46,
+														"tone": "gold"
+													}
+												]
+											}
+										}
+									],
+									[
+										"k.fade",
+										"=over(drill, 1.6, 0.4) * (why < 0 ? 1 : 0)",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"ドリルで、穴を開ける",
+													440,
+													330,
+													{
+														"size": 42,
+														"tone": "gold"
+													}
+												]
+											}
+										}
+									],
+									{
+										"if": "why >= 0",
+										"do": [
+											[
+												"k.big",
+												"なぜ、穴を？",
+												1500,
+												420,
+												84,
+												{
+													"of": "#ecd398"
+												}
+											],
+											["k.think", "=why", 2.8, 1500, 560]
+										]
+									}
+								]
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "逃がす道。内筒、みぞ、外筒の穴を、横から切って見る。"
+		},
+		{
+			"let": {
+				"doors": [0.32, 1.25, 2.18],
+				"thin": 0.2
+			}
+		},
+		{
+			"note": "絵の中の、みぞの深さ。実物より、ずっと深くしてある。"
+		},
+		{
+			"let": {
+				"ditch": 0.13,
+				"half": 0.055,
+				"j0": "=left + thin + 0.012"
+			}
+		},
+		{
+			"note": "筒の壁を、`x` だけずらした所に。`open` なら、外筒に穴がある。"
+		},
+		{
+			"def": "section",
+			"takes": ["s", "time", "x", "open", "whole = 1"],
+			"do": [
+				[
+					"slab",
+					"=s",
+					"=x + left",
+					"=x + left + thin",
+					"=low",
+					"=high",
+					"=paint.liner"
+				],
+				{
+					"let": {
+						"edges": "=open ? [low, ...doors.flatMap((y) => [y - half, y + half]), high] : [low, high]"
+					}
+				},
+				{
+					"loop": "let i = 0",
+					"while": "i < edges.length",
+					"then": "i += 2",
+					"do": [
+						[
+							"slab",
+							"=s",
+							"=x + j0 + ditch",
+							"=x + right",
+							"=edges[i]",
+							"=edges[i + 1]"
+						]
+					]
+				},
+				[
+					"s.solid",
+					"box",
+					["=x + (j0 + right) / 2", "=mid", -0.55],
+					["=right - j0 - 0.02", "=tall - 0.02", 0.6],
+					"#262b2f",
+					{
+						"shadow": false
+					}
+				],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 9,
+					"do": [
+						{
+							"note": "うすい筒の外側の、出っぱり。その間が、みぞ。"
+						},
+						{
+							"let": {
+								"y": "=low + tall * (i + 0.5) / 9"
+							}
+						},
+						{
+							"if": "doors.some((door) => Math.abs(door - y) < half + 0.02)",
+							"do": ["continue"]
+						},
+						[
+							"s.solid",
+							"box",
+							["=x + left + thin + ditch / 2", "=y", -0.31],
+							["=ditch", "=tall / 18", 0.6],
+							"=paint.liner"
+						]
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=carbons",
+					"do": [
+						{
+							"let": {
+								"at": "=carbonAt(i)"
+							}
+						},
+						{
+							"if": "at[0] < j0 + ditch + 0.1 || open && doors.some((y) => Math.abs(y - at[1]) < half + 0.09)",
+							"do": ["continue"]
+						},
+						[
+							"patch",
+							"=s",
+							"=plus(at, [x, 0, 0])",
+							"=i",
+							"=at[0] < 0.55 ? whole : 1"
+						]
+					]
+				},
+				["inside", "=s", "=time", "=x + left", 7, 2]
+			]
+		},
+		{
+			"note": "しみ出した水素。穴があれば外へ、無ければ、鋼の中へ。"
+		},
+		{
+			"def": "seeping",
+			"takes": ["s", "time", "x", "open", "t", "far = 0.75"],
+			"do": [
+				{
+					"note": "穴を出てから、どこまで行くか。"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 6,
+					"do": [
+						{
+							"let": {
+								"door": "=doors[i % 3]",
+								"y": "=door + (chance(i, 1) - 0.5) * 0.72",
+								"gap": "=j0 + ditch / 2",
+								"start": [
+									["=left - 0.06", "=y", 0.05],
+									["=gap", "=y", 0.05]
+								],
+								"path": {
+									"$if": "open",
+									"then": [
+										"=...start",
+										["=gap", "=door", 0.03],
+										["=right", "=door", 0],
+										[
+											"=right + far",
+											"=door + far * (0.35 + 0.4 * chance(i, 2))",
+											0.1
+										]
+									],
+									"else": [
+										"=...start",
+										["=gap", "=y + 0.18", 0.05],
+										["=gap", "=y - 0.14", 0.05],
+										["=gap + 0.35", "=y + 0.06", 0.05],
+										[
+											"=0.1 + 0.6 * chance(i, 6)",
+											"=y - 0.08 + 0.2 * chance(i, 7)",
+											0.05
+										]
+									]
+								},
+								"at": "=t - i * 0.42"
+							}
+						},
+						{
+							"if": "at <= 0",
+							"do": ["continue"]
+						},
+						{
+							"note": "穴が無い方は、鋼の中に、とどまる。"
+						},
+						{
+							"let": {
+								"u": "=open ? at * 0.27 % 1.02 : Math.min(1, at * 0.24)"
+							}
+						},
+						[
+							"s.grain",
+							"=plus(along(path, u), [x, 0.01 * Math.sin(time * 5 + i), 0])",
+							"=0.044 * (open ? Math.min(1, (1.02 - u) * 8) : 1)",
+							"=paint.hydrogen"
+						]
+					]
+				}
+			]
+		},
+		{
+			"let": {
+				"rifts": [
+					[
+						["=j0 + ditch", 1.86, 0],
+						[0.05, 1.74, 0],
+						[0.42, 1.92, 0],
+						[0.8, 1.78, 0]
+					],
+					[
+						["=j0 + ditch", 1.2, 0],
+						[-0.05, 1.34, 0],
+						[0.35, 1.16, 0],
+						[0.72, 1.3, 0]
+					],
+					[
+						["=j0 + ditch", 0.42, 0],
+						[0, 0.3, 0],
+						[0.4, 0.48, 0]
+					]
+				],
+				"escape": {
+					"$fn": ["now", "s"],
+					"do": [
+						{
+							"let": {
+								"no": "=since(now, \"without\")",
+								"yes": "=since(now, \"with\")",
+								"hold": "=since(now, \"hold\")",
+								"free": "=since(now, \"free\")"
+							}
+						},
+						["s.begin", "dark", false, 3.6],
+						["s.floating"],
+						{
+							"let": {
+								"a": -2.4,
+								"b": 2.4
+							}
+						},
+						{
+							"if": "hold < 0",
+							"do": [
+								{
+									"note": "左は穴なし、右は穴あり。順に寄り、終わりに並べる。"
+								},
+								[
+									"section",
+									"=s",
+									"=now.time",
+									"=a",
+									false,
+									"=1 - over(no, 3.6, 2.4)"
+								],
+								["section", "=s", "=now.time", "=b", true],
+								["seeping", "=s", "=now.time", "=a", false, "=no - 1.4"],
+								{
+									"if": "yes >= 0",
+									"do": [
+										["seeping", "=s", "=now.time", "=b", true, "=yes - 0.1"]
+									]
+								},
+								{
+									"let": {
+										"open": "=over(no, 5.2, 2.0)"
+									}
+								},
+								{
+									"if": "open > 0",
+									"do": [
+										{
+											"for": "[i, path]",
+											"of": "=rifts.entries()",
+											"do": [
+												[
+													"crack",
+													"=s",
+													"=path.map((p) => plus(p, [a, 0, 0]))",
+													"=open",
+													"=i * 5"
+												]
+											]
+										}
+									]
+								},
+								{
+									"let": {
+										"go": "=over(yes, -0.1, 0.9)",
+										"back": "=over(yes, 7.6, 1.0)",
+										"first": "=over(no, 0.6, 1.6)",
+										"x": "=mix(mix(mix(-0.1, -2.62, first), 2.4, go), -0.1, back)",
+										"far": "=mix(mix(8.9, 5.0, first), 8.9, back)"
+									}
+								},
+								[
+									"s.see",
+									["=x", "=mid + 0.14", "=far"],
+									["=x", "=mid + 0.02", 0],
+									32
+								],
+								{
+									"let": {
+										"l": "=s.spot([a + 0.25, high, 0])",
+										"r": "=s.spot([b + 0.25, high, 0])",
+										"bad": "=s.spot([a + 0.35, 1.2, 0.05])",
+										"out": "=s.spot([b + right + 0.04, doors[1], 0.05])",
+										"slit": "=s.spot([a + j0 + ditch / 2, 0.75, 0.05])"
+									}
+								},
+								{
+									"give": {
+										"$fn": ["k"],
+										"do": [
+											[
+												"k.tag",
+												"穴が、無いと",
+												"=l[0]",
+												150,
+												{
+													"size": 46,
+													"tone": "red"
+												}
+											],
+											[
+												"k.tag",
+												"穴が、あると",
+												"=r[0]",
+												150,
+												{
+													"size": 46,
+													"tone": "gold"
+												}
+											],
+											[
+												"k.fade",
+												"=over(no, 1.4, 0.4) * (1 - over(no, 5.0, 0.4))",
+												{
+													"$fn": [],
+													"give": {
+														"$": [
+															"k.tag",
+															"うすい筒と、厚い筒の、すきま",
+															1500,
+															760,
+															{
+																"to": "=slit",
+																"size": 38
+															}
+														]
+													}
+												}
+											],
+											[
+												"k.fade",
+												"=over(no, 6.0, 0.4) * (1 - go)",
+												{
+													"$fn": [],
+													"give": {
+														"$": [
+															"k.tag",
+															"ひび",
+															"=bad[0] + 420",
+															640,
+															{
+																"to": "=bad",
+																"size": 46,
+																"tone": "red"
+															}
+														]
+													}
+												}
+											],
+											[
+												"k.fade",
+												"=over(yes, 2.6, 0.4) * (1 - over(yes, 4.6, 0.3))",
+												{
+													"$fn": [],
+													"give": {
+														"$": [
+															"k.tag",
+															"外へ、抜ける",
+															1640,
+															400,
+															{
+																"to": "=out",
+																"size": 44
+															}
+														]
+													}
+												}
+											],
+											[
+												"k.fade",
+												"=over(yes, 4.9, 0.4) * (1 - back)",
+												{
+													"$fn": [],
+													"give": {
+														"$": [
+															"k.tag",
+															"もれるのは、水素だけ",
+															1640,
+															400,
+															{
+																"to": "=out",
+																"size": 40,
+																"tone": "gold"
+															}
+														]
+													}
+												}
+											],
+											[
+												"k.fade",
+												"=back",
+												{
+													"$fn": [],
+													"do": [
+														[
+															"k.big",
+															"×",
+															"=l[0]",
+															480,
+															150,
+															{
+																"of": "#e0a489"
+															}
+														],
+														[
+															"k.big",
+															"○",
+															"=r[0]",
+															480,
+															150,
+															{
+																"of": "#ecd398"
+															}
+														]
+													]
+												}
+											]
+										]
+									}
+								}
+							]
+						},
+						["section", "=s", "=now.time", 0, true],
+						[
+							"seeping",
+							"=s",
+							"=now.time",
+							0,
+							true,
+							"=hold + 6",
+							"=free < 1 ? 0.75 : 0.3"
+						],
+						["s.see", [0.3, "=mid + 0.18", 4.9], [0.1, "=mid + 0.03", 0], 32],
+						{
+							"let": {
+								"push": "=over(hold, 0.4, 0.5) * (1 - over(free, 0, 0.4))",
+								"beat": "=0.03 * Math.sin(now.time * 4)"
+							}
+						},
+						{
+							"if": "push > 0",
+							"do": [
+								{
+									"for": "y",
+									"of": [0.02, 0.78, 1.7, 2.45],
+									"do": [
+										{
+											"let": {
+												"bar": {
+													"$fn": ["x", "way", "of"],
+													"do": [
+														{
+															"let": {
+																"long": "=0.26 * push"
+															}
+														},
+														[
+															"s.solid",
+															"box",
+															["=x", "=y", 0.2],
+															["=long", 0.05, 0.05],
+															"=of"
+														],
+														[
+															"s.solid",
+															"cone",
+															["=x + way * (long / 2 + 0.07)", "=y", 0.2],
+															[
+																"=0.085 * push",
+																"=0.16 * push",
+																"=0.085 * push"
+															],
+															"=of",
+															{
+																"turn": [0, 0, "=-way * Math.PI / 2"]
+															}
+														]
+													]
+												}
+											}
+										},
+										["bar", "=left - 0.4 + beat", 1, "#c98a5d"],
+										{
+											"note": "厚い筒が、後ろからささえる。"
+										},
+										{
+											"if": "hold > 1.6",
+											"do": [["bar", "=j0 + ditch + 0.5 - beat", -1, "#c9a55d"]]
+										}
+									]
+								}
+							]
+						},
+						{
+							"let": {
+								"road": [
+									"=s.spot([j0 + ditch / 2, 1.72, 0.05])",
+									"=s.spot([j0 + ditch / 2, doors[1], 0.05])",
+									"=s.spot([right + 0.4, doors[1], 0.05])"
+								],
+								"prop": "=s.spot([j0 + ditch + 0.6, 1.7, 0.2])",
+								"slim": "=s.spot([0.5, doors[1], 0.02])"
+							}
+						},
+						{
+							"give": {
+								"$fn": ["k"],
+								"do": [
+									[
+										"k.fade",
+										"=over(hold, 1.8, 0.4) * (1 - over(free, 0, 0.4))",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"後ろから、ささえる",
+													1610,
+													250,
+													{
+														"to": "=prop",
+														"tone": "gold",
+														"size": 42
+													}
+												]
+											}
+										}
+									],
+									[
+										"k.fade",
+										"=over(hold, 5.2, 0.4) * (1 - over(free, 0, 0.4))",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"細い穴",
+													1620,
+													700,
+													{
+														"to": "=slim",
+														"size": 44
+													}
+												]
+											}
+										}
+									],
+									{
+										"note": "水素の通る道を、矢印でなぞる。"
+									},
+									[
+										"k.fade",
+										"=over(free, 2.0, 0.6)",
+										{
+											"$fn": [],
+											"do": [
+												["k.line", ["=road[0]", "=road[1]"], "#ecd398", 12],
+												["k.arrow", "=road[1]", "=road[2]", "#ecd398", 12],
+												[
+													"k.big",
+													"逃がす道",
+													1620,
+													"=road[2][1] - 100",
+													92,
+													{
+														"of": "#ecd398"
+													}
+												]
+											]
+										}
+									]
+								]
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "穴から出る水素。`n` 粒が、かわるがわる。"
+		},
+		{
+			"let": {
+				"puffs": {
+					"$fn": ["s", "n", "time", "at", "yaw"],
+					"do": [
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=n",
+							"do": [
+								{
+									"let": {
+										"door": "=holes[i * 7 % holes.length]",
+										"u": "=(time * 0.3 + chance(i, 1)) % 1",
+										"far": "=plus(door.at, [Math.cos(door.a) * 0.7 * u, 0.22 * u, -Math.sin(door.a) * 0.7 * u])"
+									}
+								},
+								[
+									"s.grain",
+									"=plus(spun(far, yaw), at)",
+									"=0.034 * Math.sin(u * Math.PI)",
+									"=paint.hydrogen"
+								]
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "この考えで作った、最初の筒。同じ、離れた部屋で。"
+		},
+		{
+			"let": {
+				"proof": {
+					"$fn": ["now", "s"],
+					"do": [
+						{
+							"let": {
+								"t": "=since(now, \"safe\")",
+								"seen": "=t - 3.0"
+							}
+						},
+						{
+							"if": "seen >= 0",
+							"do": [
+								{
+									"note": "もういちど、けんび鏡。もようが、残っている。"
+								},
+								["peering", "=s", "=now", -0.72, "=seen", "relieved", 2.4],
+								{
+									"give": {
+										"$fn": ["k"],
+										"do": [
+											[
+												"k.big",
+												"1911年",
+												1290,
+												72,
+												64,
+												{
+													"of": "#ecd398"
+												}
+											],
+											[
+												"k.fade",
+												"=over(seen, 0.3, 0.5)",
+												{
+													"$fn": [],
+													"do": [
+														["k.steel", 1290, 440, 300, 1, 0],
+														[
+															"k.tag",
+															"厚い鋼",
+															1290,
+															158,
+															{
+																"size": 36
+															}
+														]
+													]
+												}
+											],
+											[
+												"k.fade",
+												"=over(seen, 2.2, 0.4)",
+												{
+													"$fn": [],
+													"give": {
+														"$": [
+															"k.tag",
+															"黒いもようは、そのまま",
+															1290,
+															800,
+															{
+																"size": 42,
+																"tone": "gold"
+															}
+														]
+													}
+												}
+											]
+										]
+									}
+								}
+							]
+						},
+						["s.begin", "bunker", true, 4.4],
+						["s.floating"],
+						[
+							"s.put",
+							"bunker",
+							{
+								"at": [0, 0, 0],
+								"hide": ["dial", "hand"]
+							}
+						],
+						{
+							"let": {
+								"at": [-0.35, 0, -0.35],
+								"v": {
+									"$": [
+										"s.put",
+										"twowall",
+										{
+											"at": "=at",
+											"turn": [0, 2.35, 0]
+										}
+									]
+								}
+							}
+						},
+						["v.hot", "jacket", "=0.5 * over(t, 0.4, 2.4)"],
+						["puffs", "=s", 8, "=now.time", "=at", 2.35],
+						{
+							"let": {
+								"in_": "=over(t, 0, 5)"
+							}
+						},
+						[
+							"s.see",
+							[
+								"=mix(1.6, 0.7, in_)",
+								"=mix(2.3, 1.7, in_)",
+								"=mix(7.6, 6.0, in_)"
+							],
+							[0.15, 1.35, 0],
+							32
+						],
+						{
+							"give": {
+								"$fn": ["k"],
+								"do": [
+									[
+										"k.big",
+										"1911年",
+										1500,
+										170,
+										92,
+										{
+											"of": "#ecd398"
+										}
+									]
+								]
+							}
+						}
+					]
+				},
+				"simple": {
+					"$fn": ["now", "s"],
+					"do": [
+						{
+							"let": {
+								"on": "=since(now, \"onward\")",
+								"say": "=since(now, \"simpleQuote\")"
+							}
+						},
+						["s.begin", "lab", true, 3.8],
+						["s.solid", "box", [0, 2.6, -2.8], [20, 5.4, 0.1], "#59625d"],
+						{
+							"if": "on < 0",
+							"do": [
+								{
+									"note": "新しい筒の横で、ほどけた顔。"
+								},
+								[
+									"s.put",
+									"twowall",
+									{
+										"at": [-0.85, 0, -0.2],
+										"turn": [0, 2.35, 0]
+									}
+								],
+								{
+									"let": {
+										"tag": {
+											"$": [
+												"plays",
+												"=s",
+												"bosch",
+												{
+													"at": [0.2, 0.25],
+													"yaw": 0.05,
+													"looked": [-0.8, 1.6, -0.1],
+													"looks": [0.35, 1.6, 4],
+													"turns": 1.4,
+													"mood": "relieved",
+													"feels": 0.6
+												},
+												"=say"
+											]
+										},
+										"near": "=over(say, 0, 7)"
+									}
+								},
+								[
+									"s.see",
+									["=mix(0.5, 0.3, near)", 1.62, "=mix(3.9, 3.0, near)"],
+									["=mix(-0.22, -0.12, near)", 1.42, 0],
+									30
+								],
+								{
+									"give": "=(k) => tag(k, over(say, 0.4, 0.4) * (1 - over(say, 4, 0.4)), 330, 150)"
+								}
+							]
+						},
+						{
+							"let": {
+								"row": 4.5
+							}
+						},
+						{
+							"if": "on >= row",
+							"do": [
+								{
+									"note": "同じ筒が、ならんでいく。次の、工場の柱の列へつなぐ。"
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": 6,
+									"do": [
+										[
+											"s.put",
+											"twowall",
+											{
+												"at": ["=-1.7 + i * 1.12", 0, "=0.7 - i * 0.55"],
+												"turn": [0, 2.35, 0]
+											}
+										]
+									]
+								},
+								{
+									"let": {
+										"by": "=over(on, row - 0.6, 4)"
+									}
+								},
+								[
+									"s.see",
+									[
+										"=mix(-2.3, -1.7, by)",
+										"=mix(1.75, 1.95, by)",
+										"=mix(4.6, 5.2, by)"
+									],
+									["=mix(-0.1, 0.45, by)", 1.2, -0.6],
+									32
+								],
+								{
+									"give": "=() => {}"
+								}
+							]
+						},
+						{
+							"note": "外から熱すると、厚い筒が弱る。熱は、中から。"
+						},
+						{
+							"let": {
+								"out": "=over(on, 0.1, 0.6) * (1 - over(on, 2.7, 0.4))",
+								"inside": "=over(on, 3.0, 0.6)",
+								"weak": "=over(on, 0.5, 1.4) * (1 - over(on, 2.7, 0.4))",
+								"x": -0.6,
+								"v": {
+									"$": [
+										"s.put",
+										"twowall",
+										{
+											"at": ["=x", 0, 0],
+											"turn": [0, 0.3, 0]
+										}
+									]
+								}
+							}
+						},
+						{
+							"if": "inside > 0",
+							"do": [["v.hot", "liner", "=inside * 0.8"]],
+							"else": [["v.hot", "jacket", "=out * 0.95"]]
+						},
+						{
+							"let": {
+								"fat": "=1 + 0.15 * weak",
+								"shake": "=0.012 * Math.sin(now.time * 80) * weak"
+							}
+						},
+						{
+							"for": "part",
+							"of": ["jacket", "channels"],
+							"do": [
+								["v.part(part).scale.set", "=fat", 1, "=fat"],
+								{
+									"set": {
+										"v.part(part).position.x": "=shake"
+									}
+								}
+							]
+						},
+						[
+							"s.see",
+							[0.2, 1.65, "=mix(5.8, 5.4, over(on, 0, 5))"],
+							[0.05, 1.25, 0],
+							32
+						],
+						{
+							"let": {
+								"j": "=s.spot([x - 0.42, 1.6, 0.1])",
+								"l": "=s.spot([x + 0.04, 1.2, 0.1])",
+								"flash": "=on - 1.7"
+							}
+						},
+						{
+							"give": {
+								"$fn": ["k"],
+								"do": [
+									[
+										"k.fade",
+										"=out",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"外から熱する",
+													330,
+													300,
+													{
+														"to": "=j",
+														"tone": "red",
+														"size": 42
+													}
+												]
+											}
+										}
+									],
+									[
+										"k.fade",
+										"=over(on, 1.5, 0.3) * (1 - over(on, 2.8, 0.2))",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"弱って、破れる",
+													1420,
+													440,
+													{
+														"tone": "red",
+														"size": 54
+													}
+												]
+											}
+										}
+									],
+									{
+										"if": "flash > 0",
+										"do": [
+											[
+												"k.veil",
+												"=0.34 * (1 - over(flash, 0.05, 0.6))",
+												"#e6e0d2"
+											]
+										]
+									},
+									[
+										"k.fade",
+										"=over(on, 3.1, 0.3)",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"中から熱する",
+													1420,
+													440,
+													{
+														"to": "=l",
+														"tone": "gold",
+														"size": 54
+													}
+												]
+											}
+										}
+									]
+								]
+							}
+						}
+					]
+				},
+				"plant": {
+					"$fn": ["now", "s"],
+					"do": [
+						{
+							"let": {
+								"t": "=since(now, \"works\")",
+								"m": "=since(now, \"mark\")"
+							}
+						},
+						["s.begin", "works", true, 4.4],
+						["s.floating"],
+						["s.clear", 8, 24],
+						[
+							"s.put",
+							"factory",
+							{
+								"size": 1.35,
+								"turn": [0, "=mix(-0.42, -0.2, t / 17)", 0],
+								"at": [0, 0.08, 0]
+							}
+						],
+						{
+							"note": "筒の穴。build.py の factory の、6本の筒の場所。"
+						},
+						{
+							"let": {
+								"lean": "=mix(-0.42, -0.2, t / 17)"
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 6,
+							"do": [
+								{
+									"for": "j",
+									"from": 0,
+									"below": 15,
+									"do": [
+										{
+											"let": {
+												"a": "=0.9 + 0.67 * (j % 3)",
+												"y": "=0.14 + 0.135 * Math.floor(j / 3)",
+												"at": "=spun([1.35 * (-2.1 + 0.44 * i + 0.072 * Math.cos(a)), 0.08 + 1.35 * y, 1.35 * (0.55 + 0.072 * Math.sin(a))], lean)"
+											}
+										},
+										["s.grain", "=at", 0.02, "#1f262a"]
+									]
+								}
+							]
+						},
+						{
+							"let": {
+								"up": "=over(m, 0, 2.2)"
+							}
+						},
+						[
+							"s.see",
+							[
+								"=mix(1.6, 0.1, up)",
+								"=mix(2.6, 2.35, up)",
+								"=mix(9.2, 6.2, up)"
+							],
+							[0, "=mix(0.95, 1.75, up)", 0],
+							32
+						],
+						{
+							"for": "[i, x]",
+							"of": "=[-2.05, -1.3, -0.35, 1.2].entries()",
+							"do": [
+								{
+									"for": "q",
+									"from": 0,
+									"below": 5,
+									"do": [
+										{
+											"let": {
+												"u": "=(now.time * 0.09 + q / 5 + i * 0.13) % 1",
+												"r": "=0.09 + 0.24 * u"
+											}
+										},
+										[
+											"s.solid",
+											"ball",
+											["=x + 0.75 * u", "=2.62 + 0.75 * u", -1.1],
+											["=r", "=r * 0.8", "=r"],
+											"#d3ccbc",
+											{
+												"opacity": "=0.42 * (1 - u)",
+												"shadow": false
+											}
+										]
+									]
+								}
+							]
+						},
+						{
+							"let": {
+								"r": 0.17,
+								"marked": "=over(m, 2.4, 0.5)"
+							}
+						},
+						{
+							"if": "m >= 0",
+							"do": [
+								[
+									"air",
+									"=s",
+									14,
+									[0, 2.2, 0.8],
+									[6.4, 1.7, 1.2],
+									"=now.time",
+									0.075,
+									0.12,
+									9
+								],
+								{
+									"let": {
+										"at": [0.1, "=2.15 + 0.05 * Math.sin(now.time)", 1.7],
+										"{ b }": "=pair(s, at, r * up, 0.25 * Math.sin(now.time * 0.7))"
+									}
+								},
+								{
+									"if": "marked > 0",
+									"do": [["halo", "=s", "=b", "=r * marked"]]
+								}
+							]
+						},
+						{
+							"let": {
+								"p": "=s.spot([0.33, 2.36, 1.7])",
+								"tubes": "=s.spot([-1.75, 1.35, 1.0])"
+							}
+						},
+						{
+							"give": {
+								"$fn": ["k"],
+								"do": [
+									[
+										"k.fade",
+										"=over(t, 0.3, 0.4) * (m < 0 ? 1 : 0)",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"1913年9月9日",
+													1560,
+													150,
+													{
+														"size": 60,
+														"tone": "gold"
+													}
+												]
+											}
+										}
+									],
+									[
+										"k.fade",
+										"=over(t, 2.4, 0.4) * (m < 0 ? 1 : 0)",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"穴を開けた筒",
+													420,
+													330,
+													{
+														"to": "=tubes",
+														"tone": "gold",
+														"size": 44
+													}
+												]
+											}
+										}
+									],
+									[
+										"k.fade",
+										"=over(t, 4.2, 0.4) * (m < 0 ? 1 : 0)",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"オッパウの工場",
+													1560,
+													250,
+													{
+														"size": 36
+													}
+												]
+											}
+										}
+									],
+									[
+										"k.fade",
+										"=marked",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"この粒を、追いかける",
+													1480,
+													240,
+													{
+														"to": "=p",
+														"tone": "gold",
+														"size": 38
+													}
+												]
+											}
+										}
+									]
+								]
+							}
+						}
+					]
+				},
+				"chase": {
+					"$fn": ["now", "s"],
+					"do": [
+						{
+							"let": {
+								"c": "=since(now, \"convert\")",
+								"f": "=since(now, \"fert\")",
+								"so": "=since(now, \"soak\")",
+								"cl": "=since(now, \"climb\")",
+								"ba": "=since(now, \"bake\")",
+								"fo": "=since(now, \"found\")"
+							}
+						},
+						{
+							"if": "f < 0",
+							"do": [
+								["s.begin", "dark", false, 3],
+								[
+									"s.solid",
+									"box",
+									[0, 1.4, -1.5],
+									[9, 6, 0.2],
+									"#7a4a36",
+									{
+										"glow": 0.12
+									}
+								],
+								{
+									"for": "x",
+									"of": [-2.9, 2.9],
+									"do": [
+										[
+											"s.solid",
+											"box",
+											["=x", 1.4, -0.6],
+											[0.5, 6, 1.9],
+											"=paint.liner"
+										]
+									]
+								},
+								["s.see", [0, 1.5, 7], [0, 1.4, 0], 32],
+								[
+									"convert",
+									"=s",
+									[0, 1.15, 0],
+									0.36,
+									"=Math.min(1, c / 4.4)",
+									"=now.time",
+									true
+								],
+								{
+									"let": {
+										"p": "=s.spot([1.12, 0.55, 0])"
+									}
+								},
+								{
+									"give": {
+										"$fn": ["k"],
+										"do": [
+											[
+												"k.tag",
+												"筒の中",
+												960,
+												130,
+												{
+													"size": 38
+												}
+											],
+											[
+												"k.fade",
+												"=over(c, 4.0, 0.4)",
+												{
+													"$fn": [],
+													"give": {
+														"$": [
+															"k.tag",
+															"アンモニア",
+															"=p[0]",
+															780,
+															{
+																"tone": "gold",
+																"size": 44
+															}
+														]
+													}
+												}
+											]
+										]
+									}
+								}
+							]
+						},
+						{
+							"if": "so < 0",
+							"do": [
+								["s.begin", "field", true, 3.4],
+								["s.ripe", 0],
+								["s.clear", 6, 16],
+								["s.solid", "box", [0, 0.012, 0], [9, 0.02, 6], "#5f4b3b"],
+								{
+									"for": "i",
+									"from": 0,
+									"below": 9,
+									"do": [
+										[
+											"s.put",
+											"wheat",
+											{
+												"at": ["=-2 + i * 0.5", 0, "=-1.3 + 0.2 * (i % 2)"],
+												"size": 0.62,
+												"turn": [
+													0,
+													"=i",
+													"=0.03 * Math.sin(now.time * 1.4 + i)"
+												],
+												"only": ["plant"]
+											}
+										]
+									]
+								},
+								[
+									"s.put",
+									"sack",
+									{
+										"at": [-0.75, 0, 0.2],
+										"size": 1.25,
+										"turn": [0, 0.2, 0]
+									}
+								],
+								[
+									"s.people.act",
+									"farmer",
+									{
+										"at": [1.3, 0],
+										"yaw": -0.75,
+										"looked": [-1.4, 2, 0.6],
+										"looks": [-0.6, 0.7, 0.4],
+										"turns": 1.2
+									},
+									"=f"
+								],
+								["s.see", [0.2, 1.45, 5.3], [0.15, 0.95, 0], 32],
+								[
+									"ammonia",
+									"=s",
+									"=along([[-2.6, 2.6, 0.7], [-1.1, 1.75, 0.55], [-0.75, 1.22, 0.42]], over(f, 0, 2.2))",
+									0.1,
+									"=now.time",
+									true
+								],
+								{
+									"let": {
+										"g": "=s.spot([-0.75, 0.45, 0.6])"
+									}
+								},
+								{
+									"give": {
+										"$fn": ["k"],
+										"give": {
+											"$": [
+												"k.fade",
+												"=over(f, 1.4, 0.4)",
+												{
+													"$fn": [],
+													"give": {
+														"$": [
+															"k.tag",
+															"肥料",
+															380,
+															640,
+															{
+																"to": "=g",
+																"size": 44
+															}
+														]
+													}
+												}
+											]
+										}
+									}
+								}
+							]
+						},
+						{
+							"if": "ba < 0",
+							"do": [
+								["s.begin", "field", false, 3.2],
+								["s.ripe", "=over(cl, 0.6, 2.2)"],
+								{
+									"if": "cl > 3.1",
+									"do": [
+										{
+											"let": {
+												"u": "=over(cl, 3.1, 1.6)"
+											}
+										},
+										["s.begin", "dark", false, 3],
+										[
+											"s.put",
+											"grain",
+											{
+												"at": [0, 1.25, 0],
+												"size": 1.32,
+												"turn": [0, -0.12, 0]
+											}
+										],
+										["s.see", [0.2, 1.45, 4.9], [0, 1.2, 0], 32],
+										{
+											"let": {
+												"at": "=along([[-1.8, 0.5, 0.4], nest[0]], u)"
+											}
+										},
+										["s.grain", "=at", 0.085, "=paint.nitrogen"],
+										["halo", "=s", "=at", 0.085],
+										{
+											"let": {
+												"p": "=s.spot(nest[0])"
+											}
+										},
+										{
+											"give": {
+												"$fn": ["k"],
+												"give": {
+													"$": [
+														"k.tag",
+														"たんぱく質の中へ",
+														960,
+														800,
+														{
+															"to": "=p",
+															"tone": "gold",
+															"size": 38
+														}
+													]
+												}
+											}
+										}
+									]
+								},
+								["ground", "=s", "=now.time"],
+								["s.floating"],
+								{
+									"let": {
+										"t": "=so",
+										"path": [
+											[-1.5, 0.55, 0.62],
+											[-0.95, 0.03, 0.62],
+											[-0.8, -0.45, 0.6],
+											[-0.42, -0.42, 0.56],
+											[0, -0.03, 0.54]
+										],
+										"at": "=cl < 0 ? along(path, 0.42 * over(t, 0.2, 1.4) + 0.58 * over(t, 4.2, 2.8)) : along([[0, -0.03, 0.54], [0.02, 0.6, 0.55], [0.03, 1.25, 0.54], [0.1, 1.66, 0.53]], Math.min(1, cl / 3.0))"
+									}
+								},
+								{
+									"note": "細菌が、水素三つを外して、酸素三つを付ける。"
+								},
+								{
+									"let": {
+										"swap": "=cl < 0 ? over(t, 1.4, 2.0) : 1",
+										"[off, on]": [
+											"=over(swap, 0, 0.6)",
+											"=over(swap, 0.3, 0.6)"
+										]
+									}
+								},
+								["s.grain", "=at", 0.055, "=paint.nitrogen"],
+								["halo", "=s", "=at", 0.055],
+								{
+									"for": "i",
+									"from": 0,
+									"below": 3,
+									"do": [
+										{
+											"let": {
+												"a": "=Math.PI / 2 + (i + 0.5) / 3 * Math.PI * 2",
+												"reach": "=(r) => plus(at, [Math.cos(a) * r, Math.sin(a) * r, 0.02])"
+											}
+										},
+										[
+											"s.grain",
+											"=reach(0.066 + 0.3 * off)",
+											"=0.034 * (1 - over(off, 0.6, 0.4))",
+											"=paint.hydrogen"
+										],
+										[
+											"s.grain",
+											"=reach(0.064 + 0.3 * (1 - on))",
+											"=0.036 * over(on, 0, 0.4)",
+											"=paint.oxygen"
+										]
+									]
+								},
+								{
+									"if": "cl < 0",
+									"do": [
+										{
+											"for": "i",
+											"from": 0,
+											"below": 7,
+											"do": [
+												{
+													"note": "土の中の細菌。"
+												},
+												{
+													"let": {
+														"a": "=i / 7 * 6.283 + now.time * 0.4"
+													}
+												},
+												[
+													"s.grain",
+													"=plus(path[2], [-0.42 + Math.cos(a) * 0.34, 0.1 + Math.sin(a) * 0.24, 0.02])",
+													0.03,
+													"#93ab7d",
+													[1.7, 0.8, 0.8]
+												]
+											]
+										}
+									]
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": 9,
+									"do": [
+										[
+											"solute",
+											"=s",
+											"=along(sip(i), (t * 0.12 + chance(i, 5)) % 1.15)",
+											0.03,
+											"=i"
+										]
+									]
+								},
+								[
+									"s.see",
+									["=at[0] * 0.5 + 0.35", "=at[1] * 0.75 + 0.35", 3.7],
+									["=at[0] * 0.5", "=at[1] * 0.75 + 0.08", 0],
+									32
+								],
+								{
+									"let": {
+										"p": "=s.spot(at)",
+										"round": "=3 / 7 * 6.283 + now.time * 0.4",
+										"germ": "=s.spot(plus(path[2], [-0.42 + Math.cos(round) * 0.34, 0.1 + Math.sin(round) * 0.24, 0.02]))"
+									}
+								},
+								{
+									"give": {
+										"$fn": ["k"],
+										"give": {
+											"$": [
+												"k.fade",
+												"=cl < 0 ? 1 : 0",
+												{
+													"$fn": [],
+													"do": [
+														[
+															"k.fade",
+															"=over(t, 0.4, 0.4) * (1 - over(t, 3.6, 0.3))",
+															{
+																"$fn": [],
+																"give": {
+																	"$": [
+																		"k.tag",
+																		"細菌",
+																		330,
+																		780,
+																		{
+																			"to": "=germ",
+																			"size": 38
+																		}
+																	]
+																}
+															}
+														],
+														[
+															"k.fade",
+															"=over(t, 0.8, 0.4) * (1 - over(t, 3.6, 0.3))",
+															{
+																"$fn": [],
+																"give": {
+																	"$": [
+																		"k.tag",
+																		"白い水素が外れて、赤い酸素が付く",
+																		880,
+																		215,
+																		{
+																			"to": "=p",
+																			"size": 38
+																		}
+																	]
+																}
+															}
+														],
+														[
+															"k.fade",
+															"=over(t, 4.2, 0.4)",
+															{
+																"$fn": [],
+																"give": {
+																	"$": [
+																		"k.tag",
+																		"水にとけて、根へ",
+																		1360,
+																		200,
+																		{
+																			"to": "=p",
+																			"size": 38
+																		}
+																	]
+																}
+															}
+														]
+													]
+												}
+											]
+										}
+									}
+								}
+							]
+						},
+						{
+							"if": "fo < 0",
+							"do": [
+								{
+									"note": "粉の山、こねた生地、オーブンの中の食パン。"
+								},
+								{
+									"let": {
+										"oven": "=over(ba, 2.9, 0.4)"
+									}
+								},
+								["s.begin", "dark", "=oven <= 0", 3],
+								["s.see", [0, 1.5, 6], [0, 1.32, 0], 32],
+								{
+									"if": "oven > 0",
+									"do": [
+										[
+											"s.solid",
+											"box",
+											[0, 1.6, -1.6],
+											[16, 8, 0.1],
+											"#7a4630",
+											{
+												"glow": 0.35
+											}
+										],
+										{
+											"for": "y",
+											"of": [0.32, 2.62],
+											"do": [
+												[
+													"s.solid",
+													"box",
+													[0, "=y", -1.2],
+													[16, 0.05, 0.05],
+													"#c98a55",
+													{
+														"glow": 0.6,
+														"shadow": false
+													}
+												]
+											]
+										},
+										{
+											"note": "切る前の、かたまり。ふくらんでいく。"
+										},
+										{
+											"let": {
+												"up": "=over(ba, 2.9, 1.2)"
+											}
+										},
+										["s.solid", "box", [0, 0.62, 0], [3, 0.08, 1.6], "#4a4340"],
+										{
+											"of": {
+												"$then": [
+													{
+														"$": [
+															"s.put",
+															"loaf",
+															{
+																"at": [0, 0.62, 0],
+																"size": 5.2,
+																"only": ["loaf"]
+															}
+														]
+													},
+													".all",
+													".scale"
+												]
+											},
+											"set": {
+												"y": "=5.2 * mix(0.82, 1.1, up)"
+											}
+										},
+										{
+											"let": {
+												"at": [0.35, 1.2, 0.86]
+											}
+										},
+										["s.grain", "=at", 0.07, "=paint.nitrogen"],
+										["halo", "=s", "=at", 0.07],
+										{
+											"give": {
+												"$fn": ["k"],
+												"give": {
+													"$": [
+														"k.tag",
+														"オーブンで、焼く",
+														960,
+														170,
+														{
+															"size": 44
+														}
+													]
+												}
+											}
+										}
+									]
+								},
+								{
+									"if": "ba < 1.3",
+									"do": [
+										[
+											"s.solid",
+											"disc",
+											[0, 0.5, 0],
+											[1.5, 0.12, 1.1],
+											"#8d6c50"
+										],
+										{
+											"for": "i",
+											"from": 0,
+											"below": 120,
+											"do": [
+												{
+													"let": {
+														"a": "=chance(i, 1) * 6.283",
+														"d": "=Math.sqrt(chance(i, 2))"
+													}
+												},
+												[
+													"s.grain",
+													[
+														"=Math.cos(a) * d * 0.95",
+														"=0.56 + 0.62 * (1 - d) ** 0.8 * over(ba, -0.3, 0.7)",
+														"=Math.sin(a) * d * 0.7"
+													],
+													"=0.2 * (1 - 0.45 * d)",
+													"#e4dac2",
+													[1.2, 0.7, 1]
+												]
+											]
+										},
+										{
+											"let": {
+												"at": [0.25, 1.02, 0.62]
+											}
+										},
+										["s.grain", "=at", 0.07, "=paint.nitrogen"],
+										["halo", "=s", "=at", 0.07],
+										{
+											"give": {
+												"$fn": ["k"],
+												"give": {
+													"$": [
+														"k.tag",
+														"粉",
+														960,
+														250,
+														{
+															"size": 44
+														}
+													]
+												}
+											}
+										}
+									]
+								},
+								{
+									"let": {
+										"{ bubbles }": "=dough(s, [0, 1.36, 0], 1.14, over(ba, 1.0, 2.2), now.time)",
+										"b": "=bubbles[0]",
+										"at": "=plus(b.at, [b.r * Math.cos(0.7), b.r * Math.sin(0.7), 0.08])"
+									}
+								},
+								["s.grain", "=at", 0.07, "=paint.nitrogen"],
+								["halo", "=s", "=at", 0.07],
+								{
+									"give": {
+										"$fn": ["k"],
+										"give": {
+											"$": [
+												"k.tag",
+												"生地",
+												960,
+												130,
+												{
+													"size": 44
+												}
+											]
+										}
+									}
+								}
+							]
+						},
+						{
+							"let": {
+								"near": "=over(fo, 0.3, 3.0)"
+							}
+						},
+						["kitchen", "=s"],
+						[
+							"s.put",
+							"toast",
+							{
+								"hide": ["plate", "low"]
+							}
+						],
+						{
+							"let": {
+								"at": [0.78, 0.66, 0.12]
+							}
+						},
+						["s.grain", "=at", 0.04, "=paint.nitrogen"],
+						["halo", "=s", "=at", 0.04],
+						[
+							"s.see",
+							[
+								"=mix(0.2, 0.7, near)",
+								"=mix(1.05, 0.8, near)",
+								"=mix(4.4, 2.3, near)"
+							],
+							["=mix(0, 0.62, near)", "=mix(0.5, 0.56, near)", 0],
+							32
+						],
+						{
+							"let": {
+								"p": "=s.spot(at)"
+							}
+						},
+						{
+							"give": {
+								"$fn": ["k"],
+								"give": {
+									"$": [
+										"k.fade",
+										"=over(fo, 1.6, 0.4)",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"いました",
+													"=p[0] - 700",
+													"=p[1] - 160",
+													{
+														"to": "=p",
+														"tone": "gold",
+														"size": 52
+													}
+												]
+											}
+										}
+									]
+								}
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "十人分の皿。並びは、奥の左から。"
+		},
+		{
+			"let": {
+				"dishes": [
+					["loaf", "loaf"],
+					["rice", "rice"],
+					["meals", "egg"],
+					["corn", "corn"],
+					["ramen", "noodles"],
+					["grilled-fish", "grilled-fish"],
+					["fried-chicken", "chicken"],
+					["meals", "flat"],
+					["salad", "salad"],
+					["meals", "potato"]
+				],
+				"plates": {
+					"$fn": ["now", "s"],
+					"do": [
+						{
+							"let": {
+								"t": "=since(now, \"half\")"
+							}
+						},
+						["s.begin", "kitchen", false, 4.2],
+						["s.solid", "box", [0, -0.09, -0.1], [9, 0.16, 4.2], "#75604d"],
+						["s.solid", "box", [0, 1.4, -3.2], [18, 9, 0.1], "#8f8b7b"],
+						{
+							"for": "[i, [from, what]]",
+							"of": "=dishes.entries()",
+							"do": [
+								{
+									"let": {
+										"at": [
+											"=i % 5 * 1.06 - 2.12",
+											0,
+											"=Math.floor(i / 5) * 1.05 - 0.75"
+										]
+									}
+								},
+								[
+									"s.put",
+									"foods",
+									{
+										"at": "=at",
+										"only": ["dish"],
+										"size": 1.12
+									}
+								],
+								[
+									"s.put",
+									"=from",
+									{
+										"at": "=at",
+										"only": ["=what"],
+										"size": 1.12
+									}
+								]
+							]
+						},
+						[
+							"s.see",
+							[0, 3, "=mix(6.0, 5.5, over(t, 0, 8))"],
+							[0, 0.55, -0.1],
+							32
+						],
+						{
+							"give": {
+								"$fn": ["k"],
+								"do": [
+									{
+										"note": "十人のうち、五人。"
+									},
+									{
+										"for": "i",
+										"from": 0,
+										"below": 10,
+										"do": [
+											{
+												"let": {
+													"fed": "=i < 5 ? over(t, 2.6 + i * 0.25, 0.4) : 0"
+												}
+											},
+											[
+												"k.fade",
+												"=over(t, 0.4 + i * 0.05, 0.4)",
+												"=() => k.grown(330 + i * 140, 318, 190, \"#b9b09c\")"
+											],
+											[
+												"k.fade",
+												"=fed",
+												"=() => k.grown(330 + i * 140, 318, 190, \"#5f8fb8\")"
+											]
+										]
+									},
+									[
+										"k.fade",
+										"=over(t, 4.2, 0.4)",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"世界の、およそ半分の人",
+													610,
+													370,
+													{
+														"tone": "blue",
+														"size": 40
+													}
+												]
+											}
+										}
+									]
+								]
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "灯の場所。暗い地面に、八つずつ五列。"
+		},
+		{
+			"let": {
+				"lamps": {
+					"$": [
+						"Array.from",
+						{
+							"length": 40
+						},
+						{
+							"$fn": ["_", "i"],
+							"do": [
+								{
+									"let": {
+										"row": "=Math.floor(i / 8)"
+									}
+								},
+								{
+									"give": [
+										"=(i % 8 - 3.5) * 0.62 + row % 2 * 0.31",
+										0,
+										"=1.3 - row * 0.85"
+									]
+								}
+							]
+						}
+					]
+				},
+				"shadow": {
+					"$fn": ["now", "s"],
+					"do": [
+						{
+							"let": {
+								"p": "=since(now, \"powder\")",
+								"sea": "=since(now, \"war\")",
+								"w": "=since(now, \"vow\")",
+								"g": "=since(now, \"gas\")",
+								"lost": "=since(now, \"loss\")"
+							}
+						},
+						{
+							"if": "sea >= 0 && w < 0",
+							"do": [
+								{
+									"note": "硝石の船が、止められる。"
+								},
+								{
+									"let": {
+										"x": "=mix(2.1, 1.55, over(sea, 0, 3))"
+									}
+								},
+								["sail", "=s", "=now.time", "=x", "=sea"],
+								{
+									"let": {
+										"bow": "=s.spot([x - 2.66, 0.65, 0])"
+									}
+								},
+								{
+									"give": {
+										"$fn": ["k"],
+										"do": [
+											["k.veil", 0.34, "#1c2430"],
+											[
+												"k.big",
+												"1914年",
+												400,
+												260,
+												92,
+												{
+													"of": "#d9d4c6"
+												}
+											],
+											[
+												"k.fade",
+												"=over(sea, 1.2, 0.4)",
+												{
+													"$fn": [],
+													"give": {
+														"$": [
+															"k.tag",
+															"チリ硝石の船",
+															1270,
+															852,
+															{
+																"size": 38
+															}
+														]
+													}
+												}
+											],
+											[
+												"k.fade",
+												"=over(sea, 2.6, 0.4)",
+												{
+													"$fn": [],
+													"do": [
+														["k.arrow", "=bow", [408, "=bow[1]"], "#d9d4c6", 9],
+														[
+															"k.big",
+															"×",
+															294,
+															"=bow[1]",
+															170,
+															{
+																"of": "#e0a489"
+															}
+														]
+													]
+												}
+											],
+											["k.veil", "=1 - over(sea, 0, 0.4)", "#1c2022"]
+										]
+									}
+								}
+							]
+						},
+						["s.begin", "grave", true, 3.6],
+						{
+							"if": "lost >= 0",
+							"do": [
+								{
+									"note": "うばわれた命のための、小さな灯。"
+								},
+								{
+									"for": "[i, at]",
+									"of": "=lamps.entries()",
+									"do": [
+										{
+											"let": {
+												"on": "=over(lost, 0.5 + chance(i, 1) * 2.4, 0.6)"
+											}
+										},
+										[
+											"s.solid",
+											"disc",
+											"=plus(at, [0, 0.09, 0])",
+											[0.05, 0.18, 0.05],
+											"#b9b3a2"
+										],
+										{
+											"if": "on > 0",
+											"do": [
+												[
+													"s.solid",
+													"ball",
+													"=plus(at, [0, 0.26, 0])",
+													[
+														0.028,
+														"=0.06 * (1 + 0.1 * Math.sin(now.time * 5 + i * 2))",
+														0.028
+													],
+													"#e3bd74",
+													{
+														"glow": "=0.9 * on",
+														"opacity": "=Math.min(0.998, on)",
+														"shadow": false
+													}
+												]
+											]
+										}
+									]
+								},
+								[
+									"s.see",
+									[0, 1.75, "=mix(6.4, 7.0, over(lost, 0, 6))"],
+									[0, 0.75, 0],
+									32
+								],
+								{
+									"give": "=(k) => k.veil(1 - over(lost, 0, 0.8), \"#1c2022\")"
+								}
+							]
+						},
+						{
+							"if": "g >= 0",
+							"do": [
+								{
+									"note": "ハーバーは、背中だけ。"
+								},
+								[
+									"s.put",
+									"crate",
+									{
+										"at": [1.15, 0, -0.9],
+										"only": ["cylinders"],
+										"size": 1.25,
+										"turn": [0, -0.2, 0]
+									}
+								],
+								{
+									"let": {
+										"h": {
+											"$": [
+												"plays",
+												"=s",
+												"haberLater",
+												{
+													"at": [-1.1, 0.5],
+													"yaw": "=Math.PI - 0.55",
+													"looks": [1.15, 1.2, -0.9]
+												},
+												"=g"
+											]
+										}
+									}
+								},
+								[
+									"s.see",
+									[0, 1.45, "=mix(6.0, 6.5, over(g, 0, 7))"],
+									[0, 1.12, 0],
+									32
+								],
+								{
+									"let": {
+										"at": "=s.spot([1.15, 1.75, -0.9])"
+									}
+								},
+								{
+									"give": {
+										"$fn": ["k"],
+										"do": [
+											["h", "=k", "=over(g, 0.4, 0.5)"],
+											[
+												"k.fade",
+												"=over(g, 2.0, 0.5)",
+												{
+													"$fn": [],
+													"give": {
+														"$": [
+															"k.tag",
+															"塩素などの、毒ガス",
+															"=at[0]",
+															"=at[1] - 60",
+															{
+																"size": 36,
+																"tone": "red"
+															}
+														]
+													}
+												}
+											]
+										]
+									}
+								}
+							]
+						},
+						{
+							"note": "海の絵のあとは、袋が無い。"
+						},
+						{
+							"let": {
+								"go": "=w < 0 ? 0 : 1"
+							}
+						},
+						{
+							"if": "go < 1",
+							"do": [
+								[
+									"s.put",
+									"sack",
+									{
+										"at": [-1.15, 0, 0],
+										"size": 1.3,
+										"turn": [0, 0.25, 0]
+									}
+								]
+							]
+						},
+						{
+							"let": {
+								"box": "=mix(1.15, 1.0, go)"
+							}
+						},
+						[
+							"s.put",
+							"crate",
+							{
+								"at": ["=box", 0, 0],
+								"only": ["crate"],
+								"size": 1.25,
+								"turn": [0, -0.25, 0]
+							}
+						],
+						{
+							"note": "アンモニアが、火薬の材料の方へ。"
+						},
+						{
+							"let": {
+								"come": "=over(w, 1.4, 1.6)"
+							}
+						},
+						[
+							"ammonia",
+							"=s",
+							[
+								"=mix(0, box, come)",
+								"=mix(1.75, 1.4, come)",
+								"=mix(0.2, 0.3, come)"
+							],
+							0.2,
+							"=now.time * 0.4"
+						],
+						{
+							"let": {
+								"b": {
+									"$if": "w >= 0",
+									"then": {
+										"$": [
+											"plays",
+											"=s",
+											"bosch",
+											{
+												"at": [-1.15, 0.15],
+												"yaw": 0.75,
+												"looked": ["=box", 1.4, 0],
+												"looks": ["=box", 0.5, 0.2],
+												"turns": 1.6,
+												"mood": "grave"
+											},
+											"=w"
+										]
+									},
+									"else": "=undefined"
+								}
+							}
+						},
+						["s.see", [0, 1.45, "=mix(6.0, 5.6, go)"], [0, 1, 0], 32],
+						{
+							"let": {
+								"l": "=s.spot([-1.15, 1.2, 0])",
+								"r": "=s.spot([box, 0.75, 0])",
+								"a": "=s.spot([0, 2.05, 0.2])"
+							}
+						},
+						{
+							"give": {
+								"$fn": ["k"],
+								"do": [
+									["b?.", "=k", "=over(w, 0.6, 0.4)"],
+									[
+										"k.fade",
+										"=1 - go",
+										{
+											"$fn": [],
+											"do": [
+												[
+													"k.tag",
+													"アンモニア",
+													"=a[0]",
+													"=a[1] - 40",
+													{
+														"size": 36,
+														"tone": "blue"
+													}
+												],
+												[
+													"k.fade",
+													"=over(p, 0.8, 0.4)",
+													{
+														"$fn": [],
+														"give": {
+															"$": [
+																"k.tag",
+																"肥料",
+																"=l[0]",
+																"=l[1] - 50",
+																{
+																	"size": 38
+																}
+															]
+														}
+													}
+												]
+											]
+										}
+									],
+									[
+										"k.fade",
+										"=over(p, 2.2, 0.4)",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"火薬の材料",
+													"=r[0]",
+													"=mix(l[1] - 50, r[1] + 90, go)",
+													{
+														"size": 40,
+														"tone": "red"
+													}
+												]
+											}
+										}
+									],
+									[
+										"k.fade",
+										"=over(w, 0.2, 0.4)",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.big",
+													"1914年",
+													1610,
+													200,
+													84,
+													{
+														"of": "#d9d4c6"
+													}
+												]
+											}
+										}
+									]
+								]
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "年を取ったボッシュ。机の前で、演説の原稿を見ている。"
+		},
+		{
+			"let": {
+				"looksBack": {
+					"$fn": ["now", "s"],
+					"do": [
+						{
+							"let": {
+								"t": "=since(now, \"years\")",
+								"re": "=since(now, \"regret\")"
+							}
+						},
+						["s.begin", "grave", true, 2.6],
+						["s.solid", "box", [0, 2.2, -1.9], [14, 5, 0.1], "#4b4640"],
+						{
+							"note": "夜の窓。"
+						},
+						[
+							"s.solid",
+							"box",
+							[-1.35, 1.95, -1.83],
+							[1.1, 1.5, 0.05],
+							"#3b4a55",
+							{
+								"glow": 0.25
+							}
+						],
+						[
+							"s.solid",
+							"box",
+							[-1.35, 1.95, -1.8],
+							[0.05, 1.5, 0.05],
+							"#5e4938"
+						],
+						[
+							"s.solid",
+							"box",
+							[-1.35, 1.95, -1.8],
+							[1.1, 0.05, 0.05],
+							"#5e4938"
+						],
+						{
+							"note": "椅子と机。"
+						},
+						["s.solid", "box", [0, 0.44, -0.02], [0.5, 0.06, 0.48], "#5a4434"],
+						["s.solid", "box", [0, 0.7, -0.36], [0.46, 0.46, 0.05], "#5a4434"],
+						[
+							"s.solid",
+							"box",
+							[0.15, 0.735, 0.68],
+							[2.3, 0.05, 0.8],
+							"#6d543f"
+						],
+						["s.solid", "box", [0.15, 0.37, 0.95], [2.1, 0.7, 0.04], "#5e4836"],
+						{
+							"for": "x",
+							"of": [-0.95, 1.25],
+							"do": [
+								[
+									"s.solid",
+									"box",
+									["=x", 0.36, 0.68],
+									[0.05, 0.72, 0.72],
+									"#5e4836"
+								]
+							]
+						},
+						{
+							"for": "[i, x]",
+							"of": "=[0, 0.03].entries()",
+							"do": [
+								[
+									"s.solid",
+									"box",
+									["=x", "=0.765 + i * 0.005", 0.52],
+									[0.24, 0.004, 0.33],
+									"#ddd5c0",
+									{
+										"turn": [0, "=0.08 - i * 0.14", 0]
+									}
+								]
+							]
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 7,
+							"do": [
+								[
+									"s.solid",
+									"box",
+									[0.03, 0.774, "=0.41 + i * 0.034"],
+									["=0.17 - 0.03 * (i % 3)", 0.001, 0.006],
+									"#77706a",
+									{
+										"turn": [0, -0.06, 0],
+										"shadow": false
+									}
+								]
+							]
+						},
+						{
+							"note": "机の灯り。"
+						},
+						[
+							"s.solid",
+							"disc",
+							[1.08, 0.775, 0.5],
+							[0.09, 0.03, 0.09],
+							"#7f6a45"
+						],
+						["s.stick", [1.08, 0.78, 0.5], [1.08, 1.12, 0.5], 0.012, "#7f6a45"],
+						[
+							"s.solid",
+							"cone",
+							[1.08, 1.17, 0.5],
+							[0.17, 0.16, 0.17],
+							"#d9b577",
+							{
+								"glow": 0.6
+							}
+						],
+						{
+							"let": {
+								"tag": {
+									"$": [
+										"plays",
+										"=s",
+										"boschLater",
+										{
+											"at": [0, 0],
+											"sits": 0.47,
+											"looked": [0.02, 0.77, 0.52],
+											"looks": [0.9, 1.35, 4],
+											"turns": "=starts.progress - starts.years + 0.5",
+											"mood": "grave",
+											"was": "sad",
+											"feels": "=starts.progress - starts.years"
+										},
+										"=t"
+									]
+								},
+								"near": "=over(re, -0.4, 10)"
+							}
+						},
+						[
+							"s.see",
+							[
+								"=mix(1.1, 0.5, near)",
+								"=mix(1.42, 1.3, near)",
+								"=mix(3.9, 1.95, near)"
+							],
+							["=mix(0.1, 0.04, near)", "=mix(0.98, 1.16, near)", 0.1],
+							30
+						],
+						{
+							"give": {
+								"$fn": ["k"],
+								"do": [
+									["tag", "=k", "=over(t, 3.2, 0.4) * (re < 0 ? 1 : 0)", 0, -4],
+									[
+										"k.fade",
+										"=over(t, 0.4, 0.4) * (re < 0 ? 1 : 0)",
+										{
+											"$fn": [],
+											"do": [
+												[
+													"k.big",
+													"1918年 → 1932年",
+													1440,
+													190,
+													62,
+													{
+														"of": "#d9d4c6"
+													}
+												]
+											]
+										}
+									]
+								]
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "水素の行き先と、力の行き先。"
+		},
+		{
+			"let": {
+				"ways": {
+					"$fn": ["now", "s"],
+					"do": [
+						{
+							"let": {
+								"p": "=since(now, \"path\")",
+								"r": "=since(now, \"roads\")",
+								"c": "=since(now, \"choose\")"
+							}
+						},
+						{
+							"if": "c >= 0",
+							"do": [
+								{
+									"note": "始めと同じ、窒素の漂う麦畑。"
+								},
+								["s.begin", "field", true, 4.5],
+								["s.clear", 7, 19],
+								["s.ripe", 1],
+								["field", "=s", "=now.time", 13, 5, 0.46, [0, 0, -0.6]],
+								[
+									"air",
+									"=s",
+									58,
+									[0, 1.75, 0.2],
+									[7.6, 2.4, 2],
+									"=now.time",
+									0.085,
+									0.15,
+									3
+								],
+								{
+									"note": "空を見上げる、一人。"
+								},
+								[
+									"s.people.act",
+									"farmer",
+									{
+										"at": [1.55, 0.75],
+										"yaw": "=Math.PI + 0.55",
+										"looks": [-0.4, 3, -2]
+									},
+									"=c"
+								],
+								[
+									"s.see",
+									[
+										0,
+										"=mix(1.35, 1.7, over(c, 0, 9))",
+										"=mix(4.4, 6.6, over(c, 0, 9))"
+									],
+									[0, 1.45, 0],
+									32
+								],
+								{
+									"give": "=() => {}"
+								}
+							]
+						},
+						["s.begin", "dark", true, 4],
+						{
+							"if": "r < 0",
+							"do": [
+								[
+									"s.put",
+									"twowall",
+									{
+										"at": [0, 0, 0],
+										"turn": [0, 2.35, 0]
+									}
+								],
+								["puffs", "=s", 22, "=now.time", [0, 0, 0], 2.35],
+								[
+									"s.see",
+									[0.2, 1.7, "=mix(5.4, 4.9, over(p, 0, 5))"],
+									[0.1, 1.2, 0],
+									32
+								],
+								{
+									"give": {
+										"$fn": ["k"],
+										"give": {
+											"$": [
+												"k.fade",
+												"=over(p, 2.6, 0.5)",
+												{
+													"$fn": [],
+													"give": {
+														"$": [
+															"k.big",
+															"逃がす道",
+															1520,
+															420,
+															88,
+															{
+																"of": "#ecd398"
+															}
+														]
+													}
+												}
+											]
+										}
+									}
+								}
+							]
+						},
+						{
+							"note": "一つの粒から、二本の道。"
+						},
+						{
+							"let": {
+								"go": "=over(r, 1.2, 2.2)",
+								"forks": "=[-1, 1].map((side) => [[0, 0.03, 1.9], [side * 0.35, 0.03, 0.8], [side * 1.15, 0.03, 0.15], [side * 1.95, 0.03, -0.35]])"
+							}
+						},
+						{
+							"for": "path",
+							"of": "=forks",
+							"do": [
+								{
+									"for": "i",
+									"from": 0,
+									"below": 26,
+									"do": [
+										{
+											"let": {
+												"u": "=i / 25"
+											}
+										},
+										{
+											"if": "u > go",
+											"do": ["break"]
+										},
+										[
+											"s.solid",
+											"disc",
+											"=along(path, u)",
+											[0.2, 0.03, 0.15],
+											"#8f8263",
+											{
+												"shadow": false
+											}
+										]
+									]
+								}
+							]
+						},
+						{
+							"let": {
+								"show": "=over(r, 2.6, 0.7)"
+							}
+						},
+						[
+							"s.put",
+							"toast",
+							{
+								"at": [-2.6, 0, -0.55],
+								"size": "=1.05 * show",
+								"only": ["high"]
+							}
+						],
+						[
+							"s.put",
+							"crate",
+							{
+								"at": [2.35, 0, -0.75],
+								"only": ["crate"],
+								"size": "=1.15 * show",
+								"turn": [0, -0.25, 0]
+							}
+						],
+						{
+							"note": "粒が、分かれ目へ下りてくる。"
+						},
+						{
+							"let": {
+								"fall": "=over(r, 3.6, 2.6)",
+								"drop": [0, "=mix(2.12, 0.62, fall)", "=mix(0, 0.85, fall)"]
+							}
+						},
+						["ammonia", "=s", "=drop", 0.145, "=now.time * 0.4"],
+						{
+							"note": "分かれ道の手前に、二人。"
+						},
+						[
+							"s.people.act",
+							"farmer",
+							{
+								"at": [-0.62, 2.05],
+								"yaw": "=Math.PI",
+								"looked": [-2.6, 0.7, -0.5],
+								"looks": [2.4, 0.6, -0.7],
+								"turns": 4.4
+							},
+							"=r"
+						],
+						[
+							"s.people.act",
+							"visitor",
+							{
+								"at": [0.72, 2.2],
+								"yaw": "=Math.PI",
+								"looked": [2.4, 0.6, -0.7],
+								"looks": [-2.6, 0.7, -0.5],
+								"turns": 4.9
+							},
+							"=r"
+						],
+						["s.see", [0.55, 2.5, 7.4], [0, 0.72, 0], 32],
+						{
+							"let": {
+								"l": "=s.spot([-1.95, 1.3, -0.5])",
+								"w": "=s.spot([2.35, 1.3, -0.7])",
+								"a": "=s.spot(drop)"
+							}
+						},
+						{
+							"give": {
+								"$fn": ["k"],
+								"do": [
+									[
+										"k.fade",
+										"=over(r, 0.2, 0.4) * (1 - over(fall, 0, 0.2))",
+										{
+											"$fn": [],
+											"give": {
+												"$": [
+													"k.tag",
+													"アンモニア",
+													"=a[0] + 230",
+													"=a[1] - 20",
+													{
+														"size": 38,
+														"tone": "blue"
+													}
+												]
+											}
+										}
+									],
+									[
+										"k.fade",
+										"=show",
+										{
+											"$fn": [],
+											"do": [
+												[
+													"k.tag",
+													"パン",
+													"=l[0]",
+													"=l[1] - 60",
+													{
+														"size": 46,
+														"tone": "gold"
+													}
+												],
+												[
+													"k.tag",
+													"火薬",
+													"=w[0]",
+													"=l[1] - 60",
+													{
+														"size": 46,
+														"tone": "red"
+													}
+												]
+											]
+										}
+									]
+								]
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "夕日の台所に、一枚のパン。"
+		},
+		{
+			"let": {
+				"ending": {
+					"$fn": ["now", "s"],
+					"do": [
+						{
+							"let": {
+								"t": "=since(now, \"notice\")"
+							}
+						},
+						["kitchen", "=s", true],
+						["s.floating"],
+						[
+							"s.put",
+							"toast",
+							{
+								"at": [0.25, 0, 0.1],
+								"size": 0.6,
+								"hide": ["plate", "low"]
+							}
+						],
+						{
+							"for": "[x, z, parts]",
+							"of": [
+								[
+									-0.62,
+									0.35,
+									[
+										["foods", "dish"],
+										["salad", "salad"]
+									]
+								],
+								[
+									-0.35,
+									-0.55,
+									[
+										["foods", "dish"],
+										["meals", "egg"]
+									]
+								]
+							],
+							"do": [
+								{
+									"for": "[from, what]",
+									"of": "=parts",
+									"do": [
+										[
+											"s.put",
+											"=from",
+											{
+												"at": ["=x", 0, "=z"],
+												"only": ["=what"],
+												"size": 0.9
+											}
+										]
+									]
+								}
+							]
+						},
+						[
+							"s.see",
+							["=mix(0.3, 0.2, over(t, 0, 4))", 1.15, 3.7],
+							[0.05, 0.3, 0],
+							32
+						],
+						{
+							"give": "=() => {}"
+						}
+					]
+				}
+			}
+		}
+	]
+}

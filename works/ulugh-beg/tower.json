@@ -1,0 +1,304 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/ancient-greece/look": ["randomFrom"],
+		"./forms": ["joined", "lump", "mesh", "plainStuff", "rod", "box"],
+		"./hill": ["heightAt", "hill"],
+		"./set": ["airs"],
+		"./timing": ["clamp", "ease"]
+	},
+	"gives": ["MID", "tower"],
+	"do": [
+		{
+			"note": "丘の上の、丸い三階建ての天文台。灯りが消え、くずれ、レンガが持ちさられて、ただの丘になる。"
+		},
+		{
+			"let": {
+				"MID": [20, 0, 0],
+				"ROUND": 23
+			}
+		},
+		{
+			"def": "tower",
+			"takes": ["{ building, sheep }"],
+			"do": [
+				{
+					"let": {
+						"place": {
+							"$": [
+								"hill",
+								"=airs.evening",
+								{
+									"open": false,
+									"green": 0.55
+								}
+							]
+						},
+						"{ scene }": "=place",
+						"base": "=heightAt(MID[0], MID[2]) - 0.4",
+						"next": "=randomFrom(1449)",
+						"inner": "=plainStuff(\"#8f7352\")"
+					}
+				},
+				{
+					"note": "門は、日の当たる、丘の広い側へ向ける。"
+				},
+				["building.scene.position.set", "=MID[0]", "=base", "=MID[2]"],
+				{
+					"set": {
+						"building.scene.rotation.y": -0.35
+					}
+				},
+				["scene.add", "=building.scene"],
+				{
+					"let": {
+						"parts": {
+							"$": [
+								"building.parts.map",
+								{
+									"$fn": ["own"],
+									"do": [
+										{
+											"let": {
+												"level": "=\"abc\".indexOf(own.name[0])",
+												"bay": "=/^[abc]\\d+$/.test(own.name)"
+											}
+										},
+										{
+											"give": {
+												"...": "=own",
+												"order": "=next()",
+												"when": "=bay ? 0.12 + (2 - level) * 0.23 + 0.3 * next() : own.name === \"gate\" ? 0.52 : 0.14"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "上の階から、不ぞろいにくずれる。"
+				},
+				{
+					"let": {
+						"rubble": {
+							"$": [
+								"Array.from",
+								{
+									"length": 90
+								},
+								{
+									"$fn": [],
+									"do": [
+										{
+											"let": {
+												"a": "=2 * Math.PI * next()",
+												"r": "=ROUND * (0.7 + 0.45 * next())",
+												"s": "=0.5 + 1.6 * next() ** 2",
+												"it": "=mesh(lump(s * 1.6, s, s, next()), inner)",
+												"[x, z]": [
+													"=MID[0] + r * Math.cos(a)",
+													"=MID[2] + r * Math.sin(a)"
+												]
+											}
+										},
+										[
+											"it.position.set",
+											"=x",
+											"=heightAt(x, z) + s * 0.2",
+											"=z"
+										],
+										["scene.add", "=it"],
+										{
+											"give": {
+												"it": "=it",
+												"from": "=0.18 + 0.5 * next()",
+												"to": "=0.72 + 0.24 * next()"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "レンガをつんだ荷車。"
+				},
+				{
+					"let": {
+						"cart": "=new T.Group()",
+						"wood": "=plainStuff(\"#7d6146\")"
+					}
+				},
+				[
+					"cart.add",
+					{
+						"$": [
+							"mesh",
+							{
+								"$": [
+									"joined",
+									[
+										"=box(1.7, 0.08, 1.05).translate(0, 0.72, 0)",
+										"=box(1.7, 0.34, 0.05).translate(0, 0.92, 0.5)",
+										"=box(1.7, 0.34, 0.05).translate(0, 0.92, -0.5)",
+										"=box(1.5, 0.06, 0.06).translate(1.5, 0.8, 0.3)",
+										"=box(1.5, 0.06, 0.06).translate(1.5, 0.8, -0.3)"
+									]
+								]
+							},
+							"=wood"
+						]
+					},
+					{
+						"$": [
+							"mesh",
+							{
+								"$": [
+									"joined",
+									{
+										"$": [
+											"Array.from",
+											{
+												"length": 34
+											},
+											"=(_, i) => box(0.26, 0.09, 0.2, i / 34).translate(-0.66 + i % 6 * 0.27, 0.81 + Math.floor(i / 18) * 0.1, -0.33 + Math.floor(i / 6) % 3 * 0.33)"
+										]
+									}
+								]
+							},
+							"=plainStuff(\"#b08a61\")"
+						]
+					}
+				],
+				{
+					"let": {
+						"wheels": {
+							"$": [
+								"[-0.62, 0.62].map",
+								{
+									"$fn": ["z"],
+									"do": [
+										{
+											"let": {
+												"it": "=mesh(joined([new T.TorusGeometry(0.46, 0.045, 8, 28), ...[0, 1, 2, 3].map((k) => rod(0.025, 0.9, 6).rotateZ(k * Math.PI / 4))]), wood)"
+											}
+										},
+										["it.position.set", 0, 0.5, "=z"],
+										["cart.add", "=it"],
+										{
+											"give": "=it"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["scene.add", "=cart"],
+				{
+					"for": "{ root }",
+					"of": "=sheep",
+					"do": [["scene.add", "=root"]]
+				},
+				{
+					"let": {
+						"earth": "=place.ground.material"
+					}
+				},
+				{
+					"give": {
+						"...": "=place",
+						"cart": "=cart",
+						"wheels": "=wheels",
+						"flock": "=sheep",
+						"set": {
+							"$fn": ["{ lights = 1, gone = 0, snow = 0 }"],
+							"do": [
+								{
+									"note": "`lights` は残った灯り、`gone` は 0 で元のまま、1 で跡形もない。`snow` は雪の濃さ。"
+								},
+								{
+									"for": "{ it, when, rest, order, panes }",
+									"of": "=parts",
+									"do": [
+										{
+											"let": {
+												"u": "=clamp((gone - when) / 0.05)"
+											}
+										},
+										{
+											"set": {
+												"it.visible": "=u < 1",
+												"it.position.y": "=rest - 5 * u * u / building.size",
+												"it.scale.y": "=1 - 0.6 * u"
+											}
+										},
+										{
+											"let": {
+												"lit": "=clamp((lights - order) * 14 + 0.5)"
+											}
+										},
+										{
+											"for": "pane",
+											"of": "=panes",
+											"do": [
+												{
+													"set": {
+														"pane.emissiveIntensity": "=1.15 * lit"
+													}
+												}
+											]
+										}
+									]
+								},
+								{
+									"for": "{ it, from, to }",
+									"of": "=rubble",
+									"do": [
+										{
+											"let": {
+												"k": "=ease(gone, from, from + 0.05) * (1 - ease(gone, to, to + 0.05))"
+											}
+										},
+										{
+											"set": {
+												"it.visible": "=k > 0.01"
+											}
+										},
+										["it.scale.setScalar", "=Math.max(0.01, k)"]
+									]
+								},
+								[
+									"earth.emissive.set(\"#cdd6e0\").multiplyScalar",
+									"=0.62 * snow"
+								],
+								{
+									"set": {
+										"place.tufts.visible": "=snow < 0.4",
+										"cart.visible": false
+									}
+								},
+								{
+									"for": "{ root }",
+									"of": "=sheep",
+									"do": [
+										{
+											"set": {
+												"root.visible": false
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,642 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./ink": ["pens"],
+		"./timing": ["ease"],
+		"./script": ["scenes"]
+	},
+	"gives": ["letterhead", "bindBook", "book", "trace"],
+	"do": [
+		{
+			"let": {
+				"first": "=scenes[0].lines[0][1]",
+				"umber": "#80432e",
+				"ink": "#2a3b43"
+			}
+		},
+		{
+			"def": "write",
+			"takes": ["p", "words", "x", "y", "size", "color = ink"],
+			"do": [
+				{
+					"let": {
+						"{ c }": "=p"
+					}
+				},
+				["c.save"],
+				{
+					"set": {
+						"c.fillStyle": "=color",
+						"c.font": "=\"600 \" + size + \"px \\\"Hiragino Mincho ProN\\\",\\\"Yu Mincho\\\",serif\"",
+						"c.textAlign": "left",
+						"c.textBaseline": "middle"
+					}
+				},
+				["c.fillText", "=words", "=x", "=y"],
+				["c.restore"]
+			]
+		},
+		{
+			"def": "pen",
+			"takes": ["p", "x", "y", "pencil = false"],
+			"do": [
+				{
+					"let": {
+						"{ c, stroke, disk }": "=p"
+					}
+				},
+				["c.save"],
+				["c.translate", "=x", "=y"],
+				["c.rotate", "=pencil ? -0.51 : -0.79"],
+				{
+					"set": {
+						"c.shadowColor": "#1a100a55",
+						"c.shadowBlur": 16,
+						"c.shadowOffsetX": 12,
+						"c.shadowOffsetY": 22
+					}
+				},
+				{
+					"let": {
+						"w": "=pencil ? 12 : 24",
+						"barrel": "=c.createLinearGradient(0, -w, 0, w)"
+					}
+				},
+				["barrel.addColorStop", 0, "=pencil ? \"#b36936\" : \"#132531\""],
+				["barrel.addColorStop", 0.28, "=pencil ? \"#f4c67b\" : \"#4c6671\""],
+				["barrel.addColorStop", 0.43, "=pencil ? \"#b57c43\" : \"#223843\""],
+				["barrel.addColorStop", 1, "=pencil ? \"#723924\" : \"#0e1d28\""],
+				{
+					"set": {
+						"c.fillStyle": "=barrel"
+					}
+				},
+				["c.beginPath"],
+				["c.roundRect", "=3 * w", "=-w", "=22 * w", "=2 * w", "=w * 0.6"],
+				["c.fill"],
+				{
+					"set": {
+						"c.fillStyle": "=pencil ? \"#deba90\" : \"#ba813b\""
+					}
+				},
+				["c.beginPath"],
+				["c.moveTo", 0, 0],
+				["c.lineTo", "=3.5 * w", "=-0.88 * w"],
+				["c.lineTo", "=3.5 * w", "=0.88 * w"],
+				["c.closePath"],
+				["c.fill"],
+				{
+					"set": {
+						"c.shadowColor": "transparent"
+					}
+				},
+				["stroke", 0, 0, "=2 * w", 0, "#41312b", 3],
+				{
+					"if": "!pencil",
+					"do": [
+						["disk", "=2 * w", 0, 4, "=ink"],
+						{
+							"for": "k",
+							"of": [3.6, 5.5, 5.82, 21],
+							"do": [
+								[
+									"stroke",
+									"=k * w",
+									"=-w",
+									"=k * w",
+									"=w",
+									"#d9aa60",
+									"=k === 3.6 ? 10 : 5"
+								]
+							]
+						},
+						[
+							"stroke",
+							"=6 * w",
+							"=-0.53 * w",
+							"=20 * w",
+							"=-0.53 * w",
+							"#e6ecdc70",
+							3
+						]
+					],
+					"else": [["stroke", 0, 0, 10, 0, "=ink", 6]]
+				},
+				["c.restore"]
+			]
+		},
+		{
+			"note": "A repeat of the same stationery and glide of the pen on returning to the letter."
+		},
+		{
+			"def": "letterhead",
+			"takes": ["p", "view", "u"],
+			"do": [
+				{
+					"let": {
+						"{ c, stroke, heading }": "=p",
+						"late": "=view === \"wonder\"",
+						"memory": "=view === \"others\"",
+						"k": "=ease(u)"
+					}
+				},
+				[
+					"heading",
+					"=memory ? \"ウィリアム・ラムゼーの回想　　1901 年\" : \"化学者　ウィリアム・ラムゼー　　妻への手紙\""
+				],
+				["c.save"],
+				["c.translate", "=965 - 20 * k", "=493 + 11 * k"],
+				["c.rotate", "=-0.044 + 0.014 * k"],
+				{
+					"set": {
+						"c.shadowColor": "#040b10bf",
+						"c.shadowBlur": 30,
+						"c.shadowOffsetY": 16,
+						"c.fillStyle": "#976a43"
+					}
+				},
+				["c.fillRect", -718, -288, 1436, 613],
+				{
+					"let": {
+						"paper": "=c.createLinearGradient(-700, -240, 710, 320)"
+					}
+				},
+				["paper.addColorStop", 0, "#eed1a3"],
+				["paper.addColorStop", 0.33, "#fff0cb"],
+				["paper.addColorStop", 0.65, "#f5e3ba"],
+				["paper.addColorStop", 1, "#cfb384"],
+				{
+					"set": {
+						"c.fillStyle": "=paper"
+					}
+				},
+				["c.fillRect", -720, -294, 1440, 614],
+				{
+					"set": {
+						"c.shadowColor": "transparent"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 7,
+					"do": [
+						[
+							"stroke",
+							-674,
+							"=-144 + i * 68",
+							674,
+							"=-144 + i * 68",
+							"#ac8a625a",
+							1.6
+						]
+					]
+				},
+				["stroke", -611, -276, -611, 297, "#b65a4763", 2],
+				["stroke", -604, -276, -604, 297, "#b65a4738", 1],
+				[
+					"write",
+					"=p",
+					"=memory ? \"大気の中の気体について\" : \"1895 年 3 月 24 日\"",
+					-550,
+					-211,
+					41,
+					"=umber"
+				],
+				{
+					"let": {
+						"main": "=memory ? \"この線と、それに伴うほかの線の位置から、\" : late ? \"これには、すっかり圧倒された。\" : first",
+						"second": "=view === \"notebook\" ? \"残ったガスを管に入れ、\" : memory ? \"太陽のガスだと分かった。\" : late ? \"アルゴンのとき以上だ。\" : \"\"",
+						"draw": "=view === \"headline\" ? ease((u - 0.075) * 1.36) : 1",
+						"tail": "=late ? ease((u - 0.39) * 2) : view === \"notebook\" ? ease((u - 0.74) * 4) : 1",
+						"y": -45,
+						"n": "=second ? tail : draw",
+						"dx": "=-552 + (second || main).length * 54 * n"
+					}
+				},
+				["c.save"],
+				{
+					"if": "view === \"headline\"",
+					"do": [
+						["c.beginPath"],
+						["c.rect", -560, "=y - 50", "=dx + 560", 100],
+						["c.clip"]
+					]
+				},
+				["write", "=p", "=main", -552, "=y", 54],
+				["c.restore"],
+				{
+					"if": "second",
+					"do": [
+						["c.save"],
+						{
+							"if": "late || view === \"notebook\"",
+							"do": [
+								["c.beginPath"],
+								["c.rect", -560, "=y + 80", "=dx + 560", 112],
+								["c.clip"]
+							]
+						},
+						["write", "=p", "=second", -552, "=y + 136", 54],
+						["c.restore"]
+					]
+				},
+				{
+					"if": "memory",
+					"do": [
+						[
+							"stroke",
+							-369,
+							"=y + 35",
+							"=-369 + 536 * ease(u * 2.2)",
+							"=y + 35",
+							"=umber",
+							4
+						]
+					],
+					"else": [
+						{
+							"let": {
+								"exit": "=view === \"notebook\" ? 0 : ease((u - 0.86) * 8.3)"
+							}
+						},
+						[
+							"pen",
+							"=p",
+							"=dx + exit * 105",
+							"=y + 15 + (second ? 136 : 0) - 69 * exit + 4 * Math.sin(31 * n * Math.PI)"
+						]
+					]
+				},
+				["c.restore"]
+			]
+		},
+		{
+			"note": "活字と挿絵を刷る。紙の地と罫線は GLB のまま。"
+		},
+		{
+			"def": "printed",
+			"takes": ["models", "side"],
+			"do": [
+				{
+					"let": {
+						"surface": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"surface.width": 960,
+						"surface.height": 1300
+					}
+				},
+				{
+					"let": {
+						"p": "=pens(surface.getContext(\"2d\"))",
+						"{ c, stroke, disk }": "=p",
+						"gutter": "=c.createLinearGradient(0, 0, 960, 0)"
+					}
+				},
+				["gutter.addColorStop", "=side < 0 ? 1 : 0", "#60331b50"],
+				["gutter.addColorStop", "=side < 0 ? 0.86 : 0.14", "#61331700"],
+				{
+					"set": {
+						"c.fillStyle": "=gutter"
+					}
+				},
+				["c.fillRect", 0, 0, 960, 1300],
+				{
+					"set": {
+						"c.textAlign": "center"
+					}
+				},
+				{
+					"if": "side === -1",
+					"do": [
+						["write", "=p", "ラムゼーの手紙", 208, 215, 72, "=umber"],
+						{
+							"for": "i",
+							"from": 0,
+							"below": 3,
+							"do": [
+								[
+									"disk",
+									480,
+									634,
+									"=266 - i * 8",
+									"=i === 1 ? \"#ecc788\" : i === 0 ? \"#795128\" : \"#173542\""
+								]
+							]
+						},
+						{
+							"for": "j",
+							"from": 0,
+							"below": 60,
+							"do": [
+								{
+									"let": {
+										"a": "=j * Math.PI / 30",
+										"d": "=j % 5 ? 230 : 217"
+									}
+								},
+								[
+									"stroke",
+									"=480 + d * Math.cos(a)",
+									"=634 + d * Math.sin(a)",
+									"=480 + 240 * Math.cos(a)",
+									"=634 + 240 * Math.sin(a)",
+									"#e8ba72",
+									3
+								]
+							]
+						},
+						{
+							"for": "d",
+							"of": [-1, 1],
+							"do": [
+								["stroke", 480, 634, "=480 + 173 * d", 540, "#c6944c", 39],
+								[
+									"stroke",
+									"=480 + 86 * d",
+									587,
+									"=480 + 158 * d",
+									548,
+									"#5f9295",
+									41
+								],
+								[
+									"stroke",
+									"=480 + 148 * d",
+									554,
+									"=480 + 189 * d",
+									531,
+									"#f8d892",
+									47
+								]
+							]
+						},
+						["stroke", 480, 651, 480, 775, "#e5b475", 23],
+						["stroke", 364, 775, 596, 775, "#b6833c", 17],
+						["disk", 480, 634, 55, "#edd1a4"],
+						["write", "=p", "分 光 器", 355, 1026, 68]
+					],
+					"else": [
+						[
+							"write",
+							"=p",
+							"妻へ　　1895 年 3 月 24 日",
+							92,
+							215,
+							53,
+							"=umber"
+						],
+						["write", "=p", "=first", 62, 445, 53],
+						["write", "=p", "残ったガスを管に入れ、", 168, 650, 54],
+						{
+							"for": "yy",
+							"of": [845, 946, 1047],
+							"do": [
+								{
+									"for": "j",
+									"from": 0,
+									"below": 3,
+									"do": [
+										[
+											"stroke",
+											"=108 + j * 255",
+											"=yy",
+											"=324 + j * 255",
+											"=yy",
+											"#65503573",
+											5
+										]
+									]
+								}
+							]
+						}
+					]
+				},
+				[
+					"write",
+					"=p",
+					"=side === -1 ? \"—  136  —\" : \"—  137  —\"",
+					381,
+					1236,
+					38,
+					"=umber"
+				],
+				{
+					"let": {
+						"decal": "=models.print(surface, 0.96, 1.3)"
+					}
+				},
+				["decal.position.set", "=0.51 * side", -0.0005, 0],
+				{
+					"give": "=decal"
+				}
+			]
+		},
+		{
+			"def": "bindBook",
+			"takes": ["models"],
+			"do": [
+				{
+					"let": {
+						"cover": "=new T.Group()",
+						"folio": "=models.put(\"folio\", 0, 0, 1)"
+					}
+				},
+				{
+					"set": {
+						"cover.position.y": 0.186
+					}
+				},
+				["cover.add", "=printed(models, -1)"],
+				{
+					"let": {
+						"fixed": "=printed(models, 1)"
+					}
+				},
+				{
+					"set": {
+						"fixed.position.y": 0.1855
+					}
+				},
+				["folio.add", "=cover", "=fixed"],
+				{
+					"set": {
+						"folio.visible": false
+					}
+				},
+				{
+					"let": {
+						"leaf": "=folio.getObjectByName(\"cover\")",
+						"base": "=leaf.position.clone()"
+					}
+				},
+				{
+					"give": {
+						"$fn": ["theta"],
+						"do": [
+							{
+								"set": {
+									"leaf.rotation.z": "=cover.rotation.z = -theta"
+								}
+							},
+							{
+								"let": {
+									"h": "=cover.position.y"
+								}
+							},
+							{
+								"set": {
+									"leaf.position.x": "=base.x * Math.cos(theta) + (base.y - h) * Math.sin(theta)",
+									"leaf.position.y": "=h - base.x * Math.sin(theta) + (base.y - h) * Math.cos(theta)"
+								}
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "板の中心でなく背の上端に蝶番を置く。量子化で変わった原点も同じ軸の周りを回す。"
+		},
+		{
+			"def": "book",
+			"takes": ["p", "models", "view", "u", "turn"],
+			"do": [
+				{
+					"let": {
+						"open": "=view === \"peeking\" || view === \"notebook\"",
+						"fold": "=open ? 0 : view === \"done\" ? ease((u - 0.47) * 2) : 1 - ease((u - 0.52) * 2.3)",
+						"theta": "=fold * 2.39",
+						"pitch": "=open ? Math.PI / 2 : 1.17",
+						"s": "=open ? 635 : 480",
+						"x": "=960 - 197 * fold",
+						"y": "=open ? 471 : 573"
+					}
+				},
+				["p.shadow", "=x", "=y + 190", "=s * 1.5", 345],
+				["models.put", "folio", "=x", "=y", "=s", 0, "=pitch"],
+				["turn", "=theta"],
+				{
+					"let": {
+						"strip": "=models.put(\"bookmark\", x + s * (open ? 0.54 + 0.391 * ease((u - 0.54) * 5.4) : 0.931), y - s * 0.195 * Math.cos(pitch), s * 0.854, 0, pitch)"
+					}
+				},
+				{
+					"set": {
+						"strip.position.z +": "=s * 0.195 * Math.sin(pitch)",
+						"strip.rotation.y": "=-Math.PI / 2 * (open ? ease((u - 0.54) * 5.4) : 1)"
+					}
+				},
+				["models.draw"]
+			]
+		},
+		{
+			"note": "Same piece of paper, same origin and marks in the two measurements."
+		},
+		{
+			"def": "trace",
+			"takes": ["p", "models", "view", "u", "at", "cover", "yellow"],
+			"do": [
+				{
+					"let": {
+						"vertical": "=view === \"pattern\" || view === \"blue\"",
+						"progress": "=view === \"interval\" ? ease(u * 4.1) : view === \"return\" ? ease(u * 4.8) : cover",
+						"{ c, stroke }": "=p",
+						"size": "=vertical ? 0.752 : 1",
+						"x": "=vertical ? yellow : 1080 + (1 - progress) * (view === \"return\" ? 81 : 0)",
+						"y": "=vertical ? 482 - (1 - progress) * 1050 : 787 + (1 - progress) * 375",
+						"theta": "=vertical ? Math.PI / 2 : 0"
+					}
+				},
+				["c.save"],
+				["c.translate", "=x", "=y"],
+				["c.rotate", "=theta"],
+				["c.scale", "=size", "=size"],
+				{
+					"set": {
+						"c.fillStyle": "#020b13bc",
+						"c.shadowColor": "#03101a",
+						"c.shadowBlur": 18
+					}
+				},
+				["c.fillRect", -493, -51, 990, 109],
+				["c.restore"],
+				{
+					"let": {
+						"paper": "=models.put(\"bookmark\", x, y, 980 * size, 0, Math.PI / 2)"
+					}
+				},
+				{
+					"set": {
+						"paper.rotation.z": "=-theta"
+					}
+				},
+				["models.draw"],
+				["c.save"],
+				["c.translate", "=x", "=y"],
+				["c.rotate", "=theta"],
+				["c.scale", "=size", "=size"],
+				{
+					"for": "[i, x]",
+					"of": "=at.entries()",
+					"do": [
+						{
+							"let": {
+								"k": "=view === \"interval\" ? ease((u - 0.28 - 0.21 * i) * 7) : 1"
+							}
+						},
+						{
+							"if": "k > 0",
+							"do": [
+								{
+									"let": {
+										"start": "=x - 1080"
+									}
+								},
+								[
+									"stroke",
+									"=start",
+									-57,
+									"=start + 1",
+									"=-57 + 85 * k",
+									"#282934",
+									6
+								],
+								{
+									"if": "i === 0",
+									"do": [
+										["write", "=p", "太陽", "=start - 42", 35, 24, "=umber"]
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"if": "view === \"interval\" && u > 0.17 && u < 0.94",
+					"do": [
+						{
+							"let": {
+								"lerp": "=(a, b, k) => a + (b - a) * ease(k)",
+								"dx": "=lerp(at[0], at[1], (u - 0.425) * 16) + lerp(0, at[2] - at[1], (u - 0.635) * 16)",
+								"i": "=u < 0.465 ? 0 : u < 0.673 ? 1 : 2"
+							}
+						},
+						[
+							"pen",
+							"=p",
+							"=dx - 1080",
+							"=-57 + 85 * ease((u - 0.28 - 0.21 * i) * 7)",
+							true
+						]
+					]
+				},
+				["c.restore"]
+			]
+		}
+	]
+}

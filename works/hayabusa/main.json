@@ -1,0 +1,115 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/caption": ["drawCaption", "drawDialogue"],
+		"./engine": ["engine"],
+		"./woomera": ["desert"],
+		"./flight": ["flight"],
+		"../../film/solar/earth": ["loadEarth"],
+		"./models": ["space"],
+		"./paint": ["night", "Pen", "sheet"],
+		"./timing": ["at", "credit", "duration", "fps", "moment"]
+	},
+	"do": [],
+	"film": {
+		"size": [1920, 1080],
+		"fps": "=fps",
+		"duration": "=duration",
+		"seed": 20030509,
+		"create": {
+			"$async": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"c": "=sheet(width, height)",
+						"p": "=new Pen(c)",
+						"sky": "=night()",
+						"w": {
+							"$": [
+								"space",
+								"=renderer",
+								"=sky",
+								{
+									"$await": {
+										"$": [
+											"loadEarth",
+											{
+												"clouds": 0.26,
+												"fill": 0.14
+											}
+										]
+									}
+								}
+							]
+						},
+						"land": "=desert(renderer)"
+					}
+				},
+				{
+					"give": {
+						"canvas": "=c.canvas",
+						"prepare": {
+							"$async": ["progress"],
+							"do": [
+								{
+									"note": "音声の開始前に開傘の布と着地点の影を一度描く。最初の捜索灯が描画の準備で遅れないようにする。"
+								},
+								["land.draw", "=p", "=w", "=moment(at('12-3'))"],
+								["progress", 0.5],
+								["land.draw", "=p", "=w", "=moment(at('12-7'))"],
+								["progress", 1]
+							]
+						},
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								{
+									"let": {
+										"m": "=moment(time)"
+									}
+								},
+								["c.save"],
+								["c.scale", "=width / 1920", "=height / 1080"],
+								["w.begin"],
+								{
+									"let": {
+										"{ scene: s, line: l }": "=m"
+									}
+								},
+								{
+									"if": "s === 2 && l >= 6 || s === 3 && l >= 3 || s === 4 || s === 5 || s === 6 && (l === 1 || l >= 6) || s === 7 || s === 8 && (l === 4 || l >= 9 && l <= 13)",
+									"do": [["engine", "=p", "=w", "=m"]],
+									"else": [
+										{
+											"if": "s === 1 && l === 9 || s === 3 && l === 2 || s === 11 || s === 12 && l !== 9",
+											"do": [["land.draw", "=p", "=w", "=m"]],
+											"else": [["flight", "=p", "=w", "=m"]]
+										}
+									]
+								},
+								{
+									"if": "time >= duration - 10",
+									"do": [["drawCaption", "=c", "=credit"]],
+									"else": [
+										{
+											"if": "m.since >= 0 && time < m.stop",
+											"do": [["drawDialogue", "=c", "=m.text"]]
+										}
+									]
+								},
+								["c.restore"]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["land.dispose"], ["w.dispose"]],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

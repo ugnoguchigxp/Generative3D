@@ -1,0 +1,572 @@
+{
+	"format": "film",
+	"needs": {
+		"./metal": ["pi"],
+		"./freighter": ["freighter"],
+		"../../film/rockets/gas": ["plume"],
+		"three": ["* as T"]
+	},
+	"gives": ["stack"],
+	"do": [
+		{
+			"def": "stack",
+			"takes": ["w", "soy"],
+			"do": [
+				{
+					"let": {
+						"{p,group,box,cyl,rim,ball,badge,bar,mesh}": "=w",
+						"body": "=group(p)",
+						"core": "=group(body)",
+						"top": "=group(body,0,35,0)",
+						"head": "=group(top,0,8,0)",
+						"r": "=soy?1.5:2.6",
+						"boost": [],
+						"shell": [],
+						"jets": [],
+						"gold": "=soy?0x89918a:0xe29042",
+						"upper": "=soy?r:2",
+						"liner": "=new T.MeshStandardMaterial({color:0x241f20,roughness:.86,side:T.BackSide})"
+					}
+				},
+				{
+					"def": "engine",
+					"takes": ["g", "x", "y", "z", "size", "tag"],
+					"do": [
+						{
+							"let": {
+								"seat": "=group(g,x,y,z)",
+								"flame": "=plume(seat,'exhaust',false)"
+							}
+						},
+						{
+							"run": "=cyl(seat,'steel',size,size*1.64,size*.82,.42*size,0,0,40,true)"
+						},
+						{
+							"run": "=rim(seat,'dark',size,.047*size)"
+						},
+						{
+							"run": "=cyl(seat,liner,size*.968,size*1.51,size*.755,size*.39,0,0,40,true)"
+						},
+						{
+							"run": "=cyl(seat,'black',size*.405,.03,1.5*size)"
+						},
+						{
+							"run": "=rim(seat,'brass',size*.47,.037*size,1.45*size)"
+						},
+						{
+							"for": "v",
+							"of": "=[.24,.4,.57,.78,1.12]",
+							"do": [
+								{
+									"run": "=rim(seat,'steel',size*(1-.35*v),.026*size,v*size)"
+								}
+							]
+						},
+						{
+							"run": "=jets.push({flame,size,tag,vernier:size<.2})"
+						}
+					]
+				},
+				{
+					"note": "ソユーズの中央と補助機に主ノズルを各４本。外周の操舵ノズルは中央４本、補助機２本。"
+				},
+				{
+					"def": "cluster",
+					"takes": ["g", "tag", "radius"],
+					"do": [
+						{
+							"let": {
+								"z": "=tag===2?.15:tag===0?-.32:-.06",
+								"size": "=radius*.313",
+								"steer": "=tag===1?2:4"
+							}
+						},
+						{
+							"run": "=cyl(g,'dark',radius*.936,.22,z+size*1.73)"
+						},
+						{
+							"run": "=rim(g,'steel',radius*.886,.032,z+size*1.59)"
+						},
+						{
+							"for": "j",
+							"from": 0,
+							"below": 4,
+							"do": [
+								{
+									"let": {
+										"a": "=pi*.5*j+pi*.25",
+										"x": "=radius*.524*Math.cos(a)",
+										"v": "=radius*.524*Math.sin(a)"
+									}
+								},
+								{
+									"run": "=engine(g,x,z,v,size,tag)"
+								},
+								{
+									"run": "=bar(g,'steel',.068,[x,z+.44,v],[x,z+1.48,v])"
+								}
+							]
+						},
+						{
+							"for": "j",
+							"of": "=Array.from({length:steer},(_,i)=>i)",
+							"do": [
+								{
+									"let": {
+										"a": "=j*2*pi/steer+pi*.5",
+										"x": "=radius*.816*Math.cos(a)",
+										"v": "=radius*.816*Math.sin(a)"
+									}
+								},
+								{
+									"run": "=bar(g,'dark',.136,[x,z+.42,v],[x,z+1.27,v])"
+								},
+								{
+									"run": "=engine(g,x,z+.24,v,.147,tag)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"note": "タンク・白帯・段間部は境界を共有する。白帯の下にタンクの面を残さない。"
+				},
+				{
+					"def": "sleeve",
+					"takes": ["parent", "radius", "bands", "lo"],
+					"do": [
+						{
+							"for": "[hi,color]",
+							"of": "=bands",
+							"do": [
+								{
+									"run": "=cyl(parent,color,radius,hi-lo,(hi+lo)/2,radius,0,0,80,true)"
+								},
+								{
+									"set": {
+										"lo": "=hi"
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"run": "=sleeve(core,r,[[4.775,'white'],[18.51,gold],[19.93,'white'],[29.18,gold],[34.47,'white'],[34.97,'dark']],1.545)"
+				},
+				{
+					"run": "=cyl(core,soy?'dark':'white',r,1.97,35.955,upper,0,0,80,true)"
+				},
+				{
+					"run": "=mesh(core,new T.RingGeometry(upper*.83,upper,80),'dark',0,36.94,0).rotateX(-pi/2)"
+				},
+				{
+					"run": "=cyl(core,'dark',r*.995,.14,34.66)"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 8,
+					"do": [
+						{
+							"let": {
+								"lug": "=group(core)"
+							}
+						},
+						{
+							"set": {
+								"lug.rotation.y": "=(i+.5)*pi/4"
+							}
+						},
+						{
+							"run": "=box(lug,'steel',.16,.42,.105,0,34.72,r)"
+						},
+						{
+							"run": "=box(lug,'dark',.073,.163,.066,0,34.71,r+.062)"
+						},
+						{
+							"run": "=box(lug,'white',.225,.36,.105,0,29.18,r)"
+						},
+						{
+							"run": "=box(lug,'steel',.164,.265,.052,0,29.18,r+.048)"
+						}
+					]
+				},
+				{
+					"run": "=rim(core,'steel',upper,.059,36.89)"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 12,
+					"do": [
+						{
+							"let": {
+								"rib": "=group(core,0,35.8,0)"
+							}
+						},
+						{
+							"set": {
+								"rib.rotation.y": "=i*pi/6"
+							}
+						},
+						{
+							"run": "=bar(rib,'steel',.038,[0,-.83,r],[0,1.1,upper])"
+						}
+					]
+				},
+				{
+					"run": "=cyl(core,'steel',r*.77,.77,1.16,r,0,0,80)"
+				},
+				{
+					"for": "y",
+					"of": "=[3.8,4.775,14.3,18.51,19.93,26.3,29.18,34.47,34.97]",
+					"do": [
+						{
+							"run": "=rim(core,'steel',r,.055,y)"
+						}
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 4,
+					"do": [
+						{
+							"let": {
+								"a": "=group(core)"
+							}
+						},
+						{
+							"set": {
+								"a.rotation.y": "=i*pi/2+.67"
+							}
+						},
+						{
+							"run": "=box(a,'white',.15,26,.14,0,16,r)"
+						},
+						{
+							"run": "=box(a,'steel',.23,.99,.17,0,25,r)"
+						},
+						{
+							"for": "y",
+							"of": "=[5.3,10.9,14.55,18.15,20.2,26.62,28.79]",
+							"do": [
+								{
+									"run": "=box(a,'steel',.195,.104,.195,0,y,r)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"run": "=badge(core,soy?'СОЮЗ':'H-IIB',r*1.22,r*.58,0,25.39,r+.04)"
+				},
+				{
+					"run": "=box(core,'white',r*.76,r*.51,.022,0,27.91,r+.009)"
+				},
+				{
+					"run": "=ball(core,soy?'blue':'red',r*.148,r*.148,.013,0,27.91,r+.026)"
+				},
+				{
+					"if": "!soy",
+					"do": [
+						{
+							"for": "s",
+							"of": "=[-1,1]",
+							"do": [
+								{
+									"run": "=engine(core,s*r*.43,-.32,0,r*.36,0)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"if": "soy",
+					"do": [
+						{
+							"run": "=cluster(core,0,r)"
+						},
+						{
+							"run": "=cluster(top,2,r)"
+						}
+					]
+				},
+				{
+					"if": "!soy",
+					"do": [
+						{
+							"run": "=engine(top,0,0,0,1.03,2)"
+						}
+					]
+				},
+				{
+					"run": "=cyl(top,'steel',upper*.71,1.02,1.83,upper,0,0,80)"
+				},
+				{
+					"run": "=sleeve(top,upper,[[4.475,'white'],[5.065,gold],[7.12,'white']],2.34)"
+				},
+				{
+					"run": "=cyl(top,'dark',upper,.88,7.56,soy?r*.85:2.55,0,0,80,true)"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 8,
+					"do": [
+						{
+							"let": {
+								"bracket": "=group(top)"
+							}
+						},
+						{
+							"set": {
+								"bracket.rotation.y": "=(i+.5)*pi/4"
+							}
+						},
+						{
+							"run": "=box(bracket,'steel',.16,.36,.09,0,2.59,upper)"
+						},
+						{
+							"run": "=box(bracket,'dark',.095,.12,.07,0,2.63,upper+.05)"
+						}
+					]
+				},
+				{
+					"for": "y",
+					"of": "=[2.36,2.82,6.99,7.12]",
+					"do": [
+						{
+							"run": "=rim(top,'steel',upper,.05,y)"
+						}
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 4,
+					"do": [
+						{
+							"let": {
+								"a": "=i*pi/2",
+								"foot": "=group(body)",
+								"b": "=group(foot,r+1.31,0,0)",
+								"br": "=soy?1.304:1.248"
+							}
+						},
+						{
+							"set": {
+								"foot.rotation.y": "=a"
+							}
+						},
+						{
+							"run": "=boost.push(b)"
+						},
+						{
+							"run": "=sleeve(b,br,[[1.51,'dark'],[2.83,soy?0x939a8b:'white'],[3.37,soy?'orange':'steel'],[soy?8.5:13.5,soy?0x929988:'white']],.885)"
+						},
+						{
+							"let": {
+								"h": "=soy?11:3.8",
+								"base": "=soy?8.5:13.5",
+								"cap": "=new T.CylinderGeometry(.095,br,h,80,1,true)",
+								"lean": "=soy?1.19:0"
+							}
+						},
+						{
+							"run": "=cap.applyMatrix4(new T.Matrix4().makeShear(0,0,-lean/h,0,0,0)).translate(-lean/2,0,0)"
+						},
+						{
+							"run": "=mesh(b,cap,soy?0xa3aa9c:'white',0,base+h/2,0)"
+						},
+						{
+							"run": "=ball(b,'steel',.101,.135,.101,-lean,base+h,0)"
+						},
+						{
+							"for": "y",
+							"of": "=[1.55,base]",
+							"do": [
+								{
+									"run": "=rim(b,'dark',br,.042,y)"
+								}
+							]
+						},
+						{
+							"for": "y",
+							"of": "=[.22,.79]",
+							"do": [
+								{
+									"run": "=rim(b,'steel',br+(.095-br)*y,.027,base+y*h,-lean*y,0)"
+								}
+							]
+						},
+						{
+							"run": "=cyl(b,'black',br*.99,.1,.907)"
+						},
+						{
+							"if": "!soy",
+							"do": [
+								{
+									"run": "=bar(b,'steel',.129,[-br,12,0],[-1.56,12.71,0])"
+								}
+							]
+						},
+						{
+							"for": "y",
+							"of": "=[4.4,7.55]",
+							"do": [
+								{
+									"run": "=rim(b,'dark',br,.048,y)"
+								}
+							]
+						},
+						{
+							"run": "=box(b,'steel',.145,6.51,.132,br,5.1,0)"
+						},
+						{
+							"if": "!soy",
+							"do": [
+								{
+									"run": "=engine(b,0,-.06,0,.897,1)"
+								}
+							]
+						},
+						{
+							"if": "soy",
+							"do": [
+								{
+									"run": "=cluster(b,1,br)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"if": "!soy",
+					"do": [
+						{
+							"let": {
+								"k": "=freighter(head,w)"
+							}
+						},
+						{
+							"run": "=k.body.position.set(0,5.25,0)"
+						},
+						{
+							"for": "sign",
+							"of": "=[-1,1]",
+							"do": [
+								{
+									"let": {
+										"o": "=group(head)",
+										"start": "=sign>0?0:pi"
+									}
+								},
+								{
+									"run": "=shell.push(o)"
+								},
+								{
+									"run": "=cyl(o,'white',2.55,10.4,5.2,2.55,0,0,36,true,start,pi)"
+								},
+								{
+									"run": "=cyl(o,'white',2.55,2.45,11.625,1.48,0,0,36,true,start,pi)"
+								},
+								{
+									"run": "=cyl(o,'white',1.48,1.37,13.535,.069,0,0,36,true,start,pi)"
+								},
+								{
+									"run": "=cyl(o,'dark',2.567,.16,1.36,2.567,0,0,36,true,start,pi)"
+								},
+								{
+									"run": "=box(o,'steel',.041,10.4,.077,sign*.031,5.2,2.549)"
+								},
+								{
+									"let": {
+										"bay": "=group(o)"
+									}
+								},
+								{
+									"set": {
+										"bay.rotation.y": "=sign*.69"
+									}
+								},
+								{
+									"run": "=box(bay,'steel',.61,.64,.066,0,7.8,2.538)"
+								},
+								{
+									"run": "=box(bay,'white',.52,.55,.062,0,7.8,2.57)"
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": 4,
+									"do": [
+										{
+											"run": "=box(bay,'dark',.32,.044,.025,0,7.64+i*.092,2.61)"
+										}
+									]
+								},
+								{
+									"for": "y",
+									"of": "=[1,2.9,4.8,6.7,8.6,10.15]",
+									"do": [
+										{
+											"run": "=box(o,'dark',.082,.19,.096,sign*.057,y,2.563)"
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"if": "soy",
+					"do": [
+						{
+							"run": "=cyl(head,'white',1.85,6,2.9)"
+						},
+						{
+							"run": "=cyl(head,'white',1.85,2.51,7.155,.53,0,0,48,true)"
+						},
+						{
+							"let": {
+								"mast": "=cyl(head,'steel',.38,4.78,10.57)",
+								"tip": "=cyl(head,'white',.49,1,12.91,.08)"
+							}
+						},
+						{
+							"run": "=head.userData.escape=[mast,tip]"
+						},
+						{
+							"run": "=cyl(head,'orange',1.87,.44,3.17)"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 4,
+							"do": [
+								{
+									"let": {
+										"part": "=group(head)"
+									}
+								},
+								{
+									"set": {
+										"part.rotation.y": "=i*pi/2+.785"
+									}
+								},
+								{
+									"run": "=bar(part,'white',.163,[.59,8.47,0],[1.22,6.94,0])"
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "={body,core,top,head,boost,shell,jets}"
+				}
+			]
+		}
+	]
+}

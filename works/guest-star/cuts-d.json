@@ -1,0 +1,1495 @@
+{
+	"format": "film",
+	"needs": {
+		"./chart": ["chip", "light", "small"],
+		"./cuts-a": ["dawning", "EAST", "near", "starSpot", "sunrise"],
+		"./cuts-c": ["eyepiece"],
+		"./kit": ["dolly", "edge", "faded", "rolls", "tag"],
+		"./moves": [
+			"blue",
+			"drop",
+			"front",
+			"holding",
+			"lifted",
+			"office",
+			"over",
+			"pointing",
+			"seated",
+			"swell",
+			"table",
+			"town",
+			"writing"
+		],
+		"./notes": ["aroundTip", "ask", "known", "onDesk", "reply"],
+		"./rooms": ["set", "TOP"],
+		"./timing": ["clamp", "ease", "mix", "off", "on", "ramp"]
+	},
+	"gives": [
+		"BECAME_IN",
+		"LIGHTS",
+		"ASK",
+		"FRIEND",
+		"LETTER",
+		"RING",
+		"DAWN",
+		"SECOND_BLUE",
+		"WRITES",
+		"SEA",
+		"nightly",
+		"fourth",
+		"circling",
+		"tracing"
+	],
+	"do": [
+		{
+			"note": "第5場。二つの灯り、友だちの手紙、二度目の朝。"
+		},
+		{
+			"let": {
+				"CARD": "=on(\"5-1\") - 3",
+				"BECAME_IN": "=CARD + 1",
+				"OTHER": "=mix(on(\"5-1\"), off(\"5-1\"), 0.24)",
+				"LIGHTS": "=on(\"5-2\") - 5",
+				"BOOK": "=on(\"5-4\") - 0.5",
+				"CLOSED": "=on(\"5-5\") - 0.5",
+				"SKY": "=off(\"5-5\") + 3",
+				"FAR": "=SKY + 2.1",
+				"LEIDEN": "=on(\"5-6\") - 1.8",
+				"ASK": "=mix(on(\"5-6\"), off(\"5-6\"), 0.42)",
+				"FRIEND": "=on(\"5-7\") - 5.6",
+				"FOUND": "=FRIEND + 3.6",
+				"LETTER": "=on(\"5-8\") - 0.75",
+				"EYES": "=off(\"5-8\") + 0.35",
+				"RING": "=EYES + 1.9",
+				"INSIDE": "=on(\"5-9\") - 0.5",
+				"ASKED": "=on(\"5-10\") - 0.3",
+				"DAWN": "=off(\"5-10\") + 3.1",
+				"RISING": "=DAWN + 2.9",
+				"SECOND_BLUE": "=RISING + 2.1",
+				"RAYS": "=on(\"5-12\") - 0.3",
+				"WRITES": "=on(\"5-13\") - 1",
+				"SEA": "=off(\"5-13\") + 1.1"
+			}
+		},
+		{
+			"note": "夜空。二つの灯りの、うしろ。"
+		},
+		{
+			"let": {
+				"stars": "=rolls(77)",
+				"DOTS": {
+					"$": [
+						"Array.from",
+						{
+							"length": 130
+						},
+						"=() => [stars() * 1920, stars() * 1000, 1 + 2 * stars() ** 3]"
+					]
+				}
+			}
+		},
+		{
+			"def": "nightly",
+			"takes": ["c", "dim = 1"],
+			"do": [
+				{
+					"let": {
+						"g": "=c.createLinearGradient(0, 0, 0, 1080)"
+					}
+				},
+				["g.addColorStop", 0, "#0b1222"],
+				["g.addColorStop", 1, "#1a2740"],
+				{
+					"set": {
+						"c.fillStyle": "=g"
+					}
+				},
+				["c.fillRect", 0, 0, 1920, 1080],
+				{
+					"set": {
+						"c.fillStyle": "#b9c3d6"
+					}
+				},
+				{
+					"for": "[x, y, r]",
+					"of": "=DOTS",
+					"do": [
+						{
+							"set": {
+								"c.globalAlpha": "=(0.25 + 0.2 * r) * dim"
+							}
+						},
+						["c.beginPath"],
+						["c.arc", "=x", "=y", "=r", 0, 7],
+						["c.fill"]
+					]
+				},
+				{
+					"set": {
+						"c.globalAlpha": 1
+					}
+				}
+			]
+		},
+		{
+			"note": "新星と、超新星。`far` は、遠ざかった割合。"
+		},
+		{
+			"def": "pair",
+			"takes": ["kit", "t", "{ nova, great, cloud = 0, far = 0 }"],
+			"do": [
+				{
+					"let": {
+						"{ c }": "=kit",
+						"k": "=1 / (1 + 7 * far)",
+						"[a, b]": [
+							["=mix(560, 760, far)", "=mix(430, 400, far)"],
+							["=mix(1330, 1160, far)", "=mix(430, 400, far)"]
+						],
+						"waver": "=1 + 0.03 * Math.sin(t * 5.1)"
+					}
+				},
+				[
+					"light",
+					"=c",
+					"=a",
+					"=15 * k ** 0.8 * nova * waver",
+					"255,226,178",
+					"=nova * mix(1, 0.6, far)"
+				],
+				{
+					"if": "cloud > 0",
+					"do": [
+						[
+							"kit.at.crab.paint",
+							"=c",
+							{
+								"at": "=b",
+								"radius": "=210 * k * cloud",
+								"colour": 1,
+								"alpha": 0.75,
+								"heat": "=0.2 * (1 - cloud)"
+							}
+						]
+					]
+				},
+				[
+					"light",
+					"=c",
+					"=b",
+					"=46 * k ** 0.62 * great * (2 - waver)",
+					"214,230,255",
+					"=great"
+				],
+				{
+					"let": {
+						"named": "=1 - ease(far, 0.05, 0.3)"
+					}
+				},
+				[
+					"tag",
+					"=c",
+					"新星",
+					["=a[0]", "=a[1] - 250"],
+					"=nova * named",
+					{
+						"size": 62,
+						"align": "center",
+						"colour": "#f3dba2"
+					}
+				],
+				[
+					"tag",
+					"=c",
+					"星の表面だけが、ぱっと光る",
+					["=a[0]", "=a[1] - 182"],
+					"=nova * named",
+					{
+						"size": 38,
+						"align": "center"
+					}
+				],
+				[
+					"tag",
+					"=c",
+					"超新星",
+					["=b[0]", "=b[1] - 318"],
+					"=great * named",
+					{
+						"size": 62,
+						"align": "center",
+						"colour": "#cfe0ff"
+					}
+				],
+				[
+					"tag",
+					"=c",
+					"星そのものが、大きく、はじける",
+					["=b[0]", "=b[1] - 250"],
+					"=great * named",
+					{
+						"size": 38,
+						"align": "center"
+					}
+				],
+				{
+					"let": {
+						"small_": "=ease(far, 0.5, 0.9)"
+					}
+				},
+				[
+					"tag",
+					"=c",
+					"新星",
+					["=a[0]", "=a[1] - 74"],
+					"=small_",
+					{
+						"size": 42,
+						"align": "center",
+						"colour": "#f3dba2"
+					}
+				],
+				[
+					"tag",
+					"=c",
+					"超新星",
+					["=b[0]", "=b[1] - 92"],
+					"=small_",
+					{
+						"size": 42,
+						"align": "center",
+						"colour": "#cfe0ff"
+					}
+				],
+				{
+					"give": {
+						"a": "=a",
+						"b": "=b"
+					}
+				}
+			]
+		},
+		{
+			"note": "ならべた本。二冊目だけが机のまんなかにあり、一冊目は、とじたまま外にある。"
+		},
+		{
+			"def": "shelfless",
+			"takes": ["kit", "view"],
+			"do": [
+				{
+					"let": {
+						"{ library }": "=kit.at"
+					}
+				},
+				["library.clear"],
+				{
+					"set": {
+						"library.books[2].root.visible": false
+					}
+				},
+				["library.books[0].root.position.set", -0.56, 0, -0.02],
+				["library.open", 1, 1],
+				["library.books[1].page.write", 8],
+				["library.chart", 1, 1],
+				["kit.lens.shoot", "=kit.c", "=library", "=view"],
+				["edge", "=kit.c", 0.36]
+			]
+		},
+		{
+			"let": {
+				"WIDE": {
+					"eye": [-0.22, 0.72, 0.42],
+					"to": [-0.22, 0, 0.02],
+					"fov": 42
+				},
+				"FIRST": {
+					"eye": [-0.55, 0.46, 0.22],
+					"to": [-0.55, 0, 0],
+					"fov": 40
+				}
+			}
+		},
+		{
+			"note": "手紙の紙のまんなか。"
+		},
+		{
+			"let": {
+				"DESK": [0, "=TOP", -0.13],
+				"letterOn": {
+					"$fn": ["kit", "much", "many = 0"],
+					"do": [
+						{
+							"let": {
+								"{ leiden }": "=kit.at",
+								"it": "=leiden.lay(\"reply\", reply)"
+							}
+						},
+						["set", "=it", ["=DESK[0]", "=DESK[2]"]],
+						["it.set", "=many", "=much"],
+						{
+							"give": "=it"
+						}
+					]
+				},
+				"fourth": [
+					{
+						"at": "=CARD",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								[
+									"table",
+									"=kit",
+									"=front(ease(t, CARD, OTHER))",
+									{
+										"$fn": ["it"],
+										"do": [
+											{
+												"let": {
+													"from": "=lifted(0, ease(t, CARD, CARD + 0.6))"
+												}
+											},
+											{
+												"if": "t < BECAME_IN",
+												"do": [["it.show", "became", "=from"]],
+												"else": [
+													[
+														"drop",
+														"=it",
+														"became",
+														"yellow",
+														"=from",
+														"=t - BECAME_IN"
+													]
+												]
+											}
+										]
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=OTHER",
+						"fade": 0.3,
+						"draw": {
+							"$fn": ["kit"],
+							"do": [
+								{
+									"let": {
+										"{ at, spot, size }": {
+											"$": [
+												"eyepiece",
+												"=kit",
+												{
+													"cloud": 1,
+													"alpha": 1
+												}
+											]
+										}
+									}
+								},
+								[
+									"tag",
+									"=kit.c",
+									"天関",
+									["=at[0] - 26", "=at[1] - 46"],
+									1,
+									{
+										"size": 40,
+										"align": "right"
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"かに星雲",
+									["=spot[0] + 96", "=spot[1] - 70"],
+									1,
+									{
+										"size": 52,
+										"colour": "#f3dba2"
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"記録の星",
+									["=at[0] - size * 0.5 - 60", "=at[1] + size * 0.42 + 6"],
+									1,
+									{
+										"size": 44,
+										"align": "right",
+										"colour": "#f3dba2"
+									}
+								],
+								["small", "=kit.c", "上が北、左が東", 1]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=LIGHTS",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								["nightly", "=kit.c"],
+								[
+									"pair",
+									"=kit",
+									"=t",
+									{
+										"nova": "=ease(t, LIGHTS + 0.5, LIGHTS + 0.8)",
+										"great": "=ease(t, LIGHTS + 2.6, LIGHTS + 2.9)",
+										"cloud": "=ease(t, LIGHTS + 3.2, off(\"5-2\"))"
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"明るさは？",
+									[960, 700],
+									"=ease(t, on(\"5-3\") + 1.2, on(\"5-3\") + 1.6)",
+									{
+										"size": 72,
+										"align": "center",
+										"colour": "#f3cf83"
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=BOOK",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "読めた記録には、明るさが書いていない。"
+								},
+								{
+									"let": {
+										"s": "=t - BOOK"
+									}
+								},
+								["shelfless", "=kit", "=near(1, ease(s, 0, 4))"],
+								{
+									"let": {
+										"[x, y]": "=kit.lens.spot(kit.at.library.on(1, 0.41, 0.8))"
+									}
+								},
+								[
+									"tag",
+									"=kit.c",
+									"1054年",
+									[110, 116],
+									"=ease(s, 0.4, 0.8)",
+									{
+										"size": 52
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"天関の、南東",
+									[110, 186],
+									"=ease(s, 0.6, 1)",
+									{
+										"size": 46
+									}
+								],
+								[
+									"faded",
+									"=kit.c",
+									"=ease(t, on(\"5-4\") + 5, on(\"5-4\") + 5.5)",
+									{
+										"$fn": [],
+										"do": [
+											{
+												"let": {
+													"{ c }": "=kit"
+												}
+											},
+											{
+												"set": {
+													"c.strokeStyle": "#a3473b",
+													"c.lineWidth": 6
+												}
+											},
+											["c.setLineDash", [18, 14]],
+											["c.strokeRect", "=x - 210", "=y - 62", 420, 124],
+											["c.setLineDash", []],
+											{
+												"set": {
+													"c.fillStyle": "#a3473b",
+													"c.font": "=`700 52px \"Hiragino Sans\",sans-serif`",
+													"c.textAlign": "center",
+													"c.textBaseline": "middle"
+												}
+											},
+											["c.fillText", "明るさ　？", "=x", "=y + 2"]
+										]
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=CLOSED",
+						"draw": "=(kit, t) => shelfless(kit, dolly(WIDE, FIRST, ease(t, CLOSED + 0.4, off(\"5-5\"))))"
+					},
+					{
+						"at": "=SKY",
+						"fade": 0.35,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "とじた一冊目へ。答えは、まだ見せない。"
+								},
+								[
+									"blue",
+									"=kit",
+									"=t",
+									{
+										"fov": 38
+									}
+								],
+								{
+									"let": {
+										"[x, y]": "=starSpot(kit)"
+									}
+								},
+								[
+									"chip",
+									"=kit.c",
+									"昼に見えた",
+									["=x - 330", "=y + 120"],
+									{
+										"alpha": "=ease(t, SKY + 0.7, SKY + 1.1)",
+										"size": 46,
+										"wide": 360
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=FAR",
+						"fade": 0.3,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "札は、天文学者の机の本には、届かない。"
+								},
+								["shelfless", "=kit", "=WIDE"],
+								{
+									"let": {
+										"{ lens, c }": "=kit",
+										"from": "=lens.spot([-0.56, 0.02, -0.02])",
+										"to": "=lens.spot([-0.02, 0.02, 0.09])",
+										"u": "=0.52 * ease(t, FAR + 0.3, FAR + 1.7)"
+									}
+								},
+								[
+									"chip",
+									"=c",
+									"昼に見えた",
+									["=mix(from[0], to[0], u)", "=mix(from[1], to[1], u)"],
+									{
+										"alpha": "=ease(t, FAR + 0.1, FAR + 0.4) * (1 - 0.55 * ease(t, FAR + 1.8, FAR + 2.4))",
+										"size": 42,
+										"wide": 330
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=LEIDEN",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"s": "=t - LEIDEN",
+										"{ leiden }": "=kit.at",
+										"up": "=on(\"5-6\") - LEIDEN + 0.5"
+									}
+								},
+								[
+									"office",
+									"=kit",
+									"=leiden",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [0.95, 1.5, 1.5],
+												"to": [0.02, 1, -0.4],
+												"fov": 40
+											},
+											{
+												"eye": [0.42, 1.36, 0.92],
+												"to": [0, 1.08, -0.5],
+												"fov": 38
+											},
+											"=ease(s, 0, 5.5)"
+										]
+									},
+									{
+										"$fn": [],
+										"do": [
+											{
+												"let": {
+													"page": "=leiden.lay(\"known\", known)"
+												}
+											},
+											["set", "=page", ["=DESK[0]", "=DESK[2]"]],
+											["page.set", 99],
+											[
+												"kit.people.pose",
+												"oort",
+												{
+													"$": [
+														"seated",
+														[0.3, 1.2, 1.2],
+														{
+															"from": [0, "=TOP", -0.1],
+															"turn": "=up",
+															"slow": 0.7,
+															"before": "calm",
+															"feel": "troubled",
+															"react": "=up"
+														}
+													]
+												},
+												"=s",
+												"=t"
+											]
+										]
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"1940年　オランダ",
+									[110, 116],
+									"=swell(s, 0.3, 20)",
+									{
+										"size": 52
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"天文学者　オールト",
+									[110, 182],
+									"=swell(s, 0.6, 20)",
+									{
+										"size": 40
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=ASK",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"s": "=t - ASK",
+										"{ leiden }": "=kit.at"
+									}
+								},
+								[
+									"office",
+									"=kit",
+									"=leiden",
+									"=dolly(over(0.5), over(0.42), ease(s, 0, 5))",
+									{
+										"$fn": [],
+										"do": [
+											{
+												"let": {
+													"page": "=leiden.lay(\"ask\", ask)"
+												}
+											},
+											["set", "=page", ["=DESK[0]", "=DESK[2]"]],
+											{
+												"let": {
+													"long": "=FRIEND - ASK - 0.5",
+													"many": "=clamp(s / long) * page.total"
+												}
+											},
+											["page.set", "=many"],
+											{
+												"let": {
+													"tip": "=onDesk(page, page.tip(many))"
+												}
+											},
+											[
+												"kit.people.pose",
+												"oort",
+												{
+													"$": [
+														"seated",
+														"=tip",
+														{
+															"writes": "=writing(leiden.quill, DESK, tip, many >= page.total ? s - long : 0)"
+														}
+													]
+												},
+												"=s",
+												"=t"
+											]
+										]
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=FRIEND",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "指が、縦の行をたどって、止まる。"
+								},
+								{
+									"let": {
+										"s": "=t - FRIEND"
+									}
+								},
+								["tracing", "=kit", "=s", "=t"],
+								[
+									"tag",
+									"=kit.c",
+									"漢文を読む、オールトの友だち",
+									[110, 116],
+									"=ease(s, 0.3, 0.7)",
+									{
+										"size": 44
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=FOUND",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"s": "=t - FOUND",
+										"{ friend }": "=kit.at",
+										"spot": [0.004, "=TOP + 0.018", -0.2]
+									}
+								},
+								[
+									"office",
+									"=kit",
+									"=friend",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [0.42, 1.34, 0.78],
+												"to": [0, 1.12, -0.55],
+												"fov": 36
+											},
+											{
+												"eye": [0.32, 1.32, 0.6],
+												"to": [0, 1.16, -0.56],
+												"fov": 34
+											},
+											"=ease(s, 0, 5)"
+										]
+									},
+									{
+										"$fn": [],
+										"give": {
+											"$": [
+												"kit.people.pose",
+												"friend",
+												{
+													"$": [
+														"seated",
+														[0.42, 1.3, 1.4],
+														{
+															"from": "=spot",
+															"turn": 1.1,
+															"slow": 0.6,
+															"before": "surprised",
+															"feel": "glad",
+															"react": 1,
+															"speaks": true,
+															"reaches": "=pointing(spot)"
+														}
+													]
+												},
+												"=s",
+												"=t"
+											]
+										}
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"オールトの友だち　ダイフェンダク",
+									[110, 116],
+									"=ease(s, 0.2, 0.6)",
+									{
+										"size": 46
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=LETTER",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"s": "=t - LETTER"
+									}
+								},
+								[
+									"office",
+									"=kit",
+									"=kit.at.leiden",
+									"=dolly(over(0.52), over(0.42, -0.14), ease(s, 0, 3.4))",
+									{
+										"$fn": [],
+										"do": [
+											{
+												"let": {
+													"it": "=letterOn(kit, 0)"
+												}
+											},
+											{
+												"set": {
+													"it.root.position.y +": "=0.05 * (1 - ease(s, 0, 0.7))"
+												}
+											},
+											[
+												"kit.people.pose",
+												"oort",
+												{
+													"$": [
+														"seated",
+														[0, "=TOP", -0.12],
+														{
+															"reaches": "=flatHands()"
+														}
+													]
+												},
+												"=s",
+												"=t"
+											]
+										]
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=EYES",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "目が上がる。それから、鉛筆が、ぐるりと囲む。"
+								},
+								{
+									"let": {
+										"s": "=t - EYES"
+									}
+								},
+								[
+									"office",
+									"=kit",
+									"=kit.at.leiden",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [0.26, 1.28, 0.42],
+												"to": [0, 1.19, -0.6],
+												"fov": 34
+											},
+											{
+												"eye": [0.22, 1.27, 0.34],
+												"to": [0, 1.2, -0.6],
+												"fov": 33
+											},
+											"=ease(s, 0, 2)"
+										]
+									},
+									{
+										"$fn": [],
+										"do": [
+											["letterOn", "=kit", 0],
+											[
+												"kit.people.pose",
+												"oort",
+												{
+													"$": [
+														"seated",
+														[0.36, 1.26, 1.4],
+														{
+															"from": [0, "=TOP", -0.1],
+															"turn": 0.25,
+															"slow": 0.45,
+															"before": "calm",
+															"feel": "surprised",
+															"react": 0.3,
+															"reaches": "=flatHands()"
+														}
+													]
+												},
+												"=s",
+												"=t"
+											]
+										]
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=RING",
+						"draw": "=(kit, t) => circling(kit, t, t - RING)"
+					},
+					{
+						"at": "=INSIDE",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "かこんだ丸の中の夜空。二つの灯りが、ならんで遠ざかる。"
+								},
+								{
+									"let": {
+										"{ c }": "=kit",
+										"open": "=ease(t, INSIDE, INSIDE + 1.3)"
+									}
+								},
+								["circling", "=kit", "=INSIDE - 0.01", "=INSIDE - 0.01 - RING"],
+								["c.save"],
+								["c.beginPath"],
+								[
+									"c.ellipse",
+									"=mix(840, 960, open)",
+									"=mix(560, 540, open)",
+									"=mix(330, 1500, open)",
+									"=mix(120, 1000, open)",
+									0,
+									0,
+									7
+								],
+								["c.clip"],
+								["nightly", "=c"],
+								{
+									"let": {
+										"far": "=ease(t, on(\"5-9\") + 5.6, off(\"5-9\") + 2.6)",
+										"{ b }": {
+											"$": [
+												"pair",
+												"=kit",
+												"=t",
+												{
+													"nova": 1,
+													"great": 1,
+													"cloud": 1,
+													"far": "=far"
+												}
+											]
+										}
+									}
+								},
+								[
+									"faded",
+									"=c",
+									"=ease(t, off(\"5-9\") + 2.4, off(\"5-9\") + 2.9)",
+									{
+										"$fn": [],
+										"do": [
+											{
+												"set": {
+													"c.strokeStyle": "#e8dfc8",
+													"c.lineWidth": 4
+												}
+											},
+											["c.setLineDash", [14, 12]],
+											["c.beginPath"],
+											["c.moveTo", 500, "=b[1] + 104"],
+											["c.lineTo", 1420, "=b[1] + 104"],
+											["c.stroke"],
+											["c.setLineDash", []],
+											[
+												"tag",
+												"=c",
+												"かに星雲と、同じ遠さ",
+												[960, "=b[1] + 160"],
+												1,
+												{
+													"size": 50,
+													"align": "center"
+												}
+											]
+										]
+									}
+								],
+								["c.restore"]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=ASKED",
+						"fade": 0.4,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "第1場と同じ空。同じ朝が来る。"
+								},
+								{
+									"let": {
+										"u": "=ramp(t, DAWN, RISING)"
+									}
+								},
+								[
+									"town",
+									"=kit",
+									"=t",
+									{
+										"air": {
+											"...": "=dawning(u * 0.96)",
+											"stars": "=mix(0.94, 0, ease(t, DAWN, RISING - 0.5))"
+										},
+										"view": "=EAST"
+									}
+								],
+								{
+									"let": {
+										"[x, y]": "=starSpot(kit)",
+										"nova": ["=x - 330", "=y + 40"],
+										"left": "=1 - ease(t, DAWN + 1.3, DAWN + 1.9)"
+									}
+								},
+								[
+									"light",
+									"=kit.c",
+									"=nova",
+									4.6,
+									"255,226,178",
+									"=0.85 * left"
+								],
+								{
+									"let": {
+										"names": "=ease(t, ASKED + 0.6, ASKED + 1) * (1 - ease(t, DAWN - 0.3, DAWN + 0.2))"
+									}
+								},
+								[
+									"tag",
+									"=kit.c",
+									"新星",
+									["=nova[0]", "=nova[1] - 60"],
+									"=names",
+									{
+										"size": 46,
+										"align": "center",
+										"colour": "#f3dba2"
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"超新星",
+									["=x", "=y - 70"],
+									"=names",
+									{
+										"size": 46,
+										"align": "center",
+										"colour": "#cfe0ff"
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=RISING",
+						"draw": "=(kit, t) => sunrise(kit, t, 0.9 + (t - RISING) * 1.7)"
+					},
+					{
+						"at": "=SECOND_BLUE",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"give": {
+								"$": [
+									"blue",
+									"=kit",
+									"=t",
+									{
+										"fov": "=mix(44, 36, ease(t, SECOND_BLUE, RAYS))"
+									}
+								]
+							}
+						}
+					},
+					{
+						"at": "=RAYS",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"s": "=t - RAYS"
+									}
+								},
+								[
+									"blue",
+									"=kit",
+									"=t",
+									{
+										"fov": "=mix(36, 20, ease(s, 0, 7))",
+										"off": [
+											"=mix(0, 6, ease(s, 0, 7))",
+											"=mix(0, 3, ease(s, 0, 7))"
+										]
+									}
+								],
+								{
+									"let": {
+										"[x, y]": "=starSpot(kit)",
+										"{ c }": "=kit"
+									}
+								},
+								{
+									"note": "光の角。"
+								},
+								{
+									"let": {
+										"much": "=ease(s, 1, 4)"
+									}
+								},
+								["c.save"],
+								{
+									"set": {
+										"c.globalCompositeOperation": "lighter"
+									}
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": 8,
+									"do": [
+										{
+											"let": {
+												"a": "=i / 8 * Math.PI * 2 + 0.2",
+												"far": "=(i % 2 ? 88 : 150) * much * (1 + 0.04 * Math.sin(t * 6 + i))",
+												"g": "=c.createLinearGradient(x, y, x + Math.cos(a) * far, y + Math.sin(a) * far)"
+											}
+										},
+										["g.addColorStop", 0, "rgba(255,255,255,.8)"],
+										["g.addColorStop", 1, "rgba(255,255,255,0)"],
+										{
+											"set": {
+												"c.strokeStyle": "=g",
+												"c.lineWidth": 5
+											}
+										},
+										["c.beginPath"],
+										["c.moveTo", "=x", "=y"],
+										[
+											"c.lineTo",
+											"=x + Math.cos(a) * far",
+											"=y + Math.sin(a) * far"
+										],
+										["c.stroke"]
+									]
+								},
+								["c.restore"],
+								[
+									"light",
+									"=c",
+									["=x", "=y"],
+									"=9 * much",
+									"226,236,255",
+									"=0.9 * much"
+								],
+								[
+									"small",
+									"=c",
+									"1054年　光が、地球にとどいた年",
+									"=swell(s, 1.2, 40)"
+								],
+								[
+									"chip",
+									"=c",
+									"昼に見えた",
+									["=x - 430", "=y + 150"],
+									{
+										"alpha": "=ease(t, off(\"5-12\") - 3, off(\"5-12\") - 2.5)",
+										"size": 46,
+										"wide": 360
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=WRITES",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"s": "=t - WRITES",
+										"{ leiden }": "=kit.at"
+									}
+								},
+								[
+									"office",
+									"=kit",
+									"=leiden",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [0.5, 1.42, 0.62],
+												"to": [0, 1.02, -0.45],
+												"fov": 40
+											},
+											{
+												"eye": [0.42, 1.38, 0.5],
+												"to": [0, 1.06, -0.48],
+												"fov": 38
+											},
+											"=ease(s, 0, 5)"
+										]
+									},
+									{
+										"$fn": [],
+										"do": [
+											{
+												"let": {
+													"many": "=clamp(s / 3.6) * 10",
+													"page": "=letterOn(kit, 1, many)",
+													"tip": "=onDesk(page, page.tip(many))"
+												}
+											},
+											[
+												"kit.people.pose",
+												"oort",
+												{
+													"$": [
+														"seated",
+														["=tip[0]", "=tip[1]", "=tip[2]"],
+														{
+															"feel": "glad",
+															"speaks": true,
+															"writes": "=writing(leiden.quill, DESK, tip, s > 3.6 ? s - 3.6 : 0)"
+														}
+													]
+												},
+												"=s",
+												"=t"
+											]
+										]
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=SEA",
+						"fade": 0.4,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "手紙が、海をわたる。"
+								},
+								{
+									"let": {
+										"s": "=t - SEA",
+										"x": "=mix(-1.6, 1.5, clamp(s / 4))"
+									}
+								},
+								[
+									"kit.at.shore.cross",
+									"=kit.c",
+									"=kit.lens",
+									{
+										"eye": ["=x * 0.35", 5.3, 6.6],
+										"to": ["=x * 0.5", 4.55, 0],
+										"fov": 36
+									},
+									["=x", "=4.6 + 0.12 * Math.sin(s * 1.6)", 0],
+									"=t"
+								],
+								["edge", "=kit.c", 0.24]
+							],
+							"method": true
+						}
+					}
+				]
+			}
+		},
+		{
+			"note": "紙の両わきを、軽く押さえる手。"
+		},
+		{
+			"def": "flatHands",
+			"takes": [],
+			"do": [
+				{
+					"give": "=holding([0, TOP + 0.045, -0.2], 0.2)"
+				}
+			]
+		},
+		{
+			"def": "circling",
+			"takes": [
+				"kit",
+				"t",
+				"s",
+				"view = dolly(over(0.42, -0.14), over(0.37, -0.14), ease(s, 0, 2))"
+			],
+			"do": [
+				{
+					"let": {
+						"{ leiden }": "=kit.at"
+					}
+				},
+				[
+					"office",
+					"=kit",
+					"=leiden",
+					"=view",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"let": {
+									"much": "=ramp(s, 0.25, 1.5)",
+									"page": "=letterOn(kit, much)",
+									"tip": "=onDesk(page, aroundTip(much))"
+								}
+							},
+							[
+								"kit.people.pose",
+								"oort",
+								{
+									"$": [
+										"seated",
+										"=tip",
+										{
+											"writes": "=writing(leiden.quill, DESK, tip, Math.max(0, s - 1.55))"
+										}
+									]
+								},
+								"=s",
+								"=t"
+							]
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "友だちの指が、右の行から順にたどり、三行目で止まる。"
+		},
+		{
+			"def": "tracing",
+			"takes": ["kit", "s", "t"],
+			"do": [
+				{
+					"let": {
+						"{ friend }": "=kit.at"
+					}
+				},
+				[
+					"office",
+					"=kit",
+					"=friend",
+					"=dolly(over(0.5, -0.2, 0.01), over(0.4, -0.18, 0.01), ease(s, 0.5, 3.4))",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"let": {
+									"{ book }": "=friend"
+								}
+							},
+							{
+								"note": "右の行から、一行ずつ。三行目で止まる。"
+							},
+							{
+								"let": {
+									"at": "=s < 0.95 ? [ramp(s, 0, 0.95) * 5, 0] : s < 1.95 ? [ramp(s, 1.05, 1.95) * 6, 6] : [ramp(s, 2.05, 2.6) * 1.6, 13]",
+									"[x, , z]": "=book.spot(Math.floor(at[1]))",
+									"down": "=0.026 * at[0] + 0.012",
+									"tip": {
+										"$": [
+											"onDesk",
+											{
+												"root": "=book.root"
+											},
+											[0, 0, 0]
+										]
+									},
+									"spot": [
+										"=tip[0] - x - 0.012",
+										"=tip[1]",
+										"=tip[2] - z - down"
+									]
+								}
+							},
+							[
+								"kit.people.pose",
+								"friend",
+								{
+									"$": [
+										"seated",
+										"=spot",
+										{
+											"reaches": "=pointing(spot)"
+										}
+									]
+								},
+								"=s",
+								"=t"
+							]
+						]
+					}
+				]
+			]
+		}
+	]
+}

@@ -1,0 +1,274 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/ancient-greece/look": ["stone"],
+		"./forms": ["box", "joined", "mesh", "plainStuff", "rod"],
+		"./heart": ["heartModel"],
+		"./set": ["setOf"]
+	},
+	"gives": ["TOP", "SCALE", "MODEL", "BENCH", "looks", "study"],
+	"do": [
+		{
+			"note": "医者たちの部屋。壁と、窓の光と、模型を立てた机。だれの部屋かは、壁と、色と、柱で分ける。"
+		},
+		{
+			"note": "机の高さと、模型の大きさ。心臓だけで、本物と同じくらい。"
+		},
+		{
+			"let": {
+				"TOP": 0.84,
+				"SCALE": 0.046
+			}
+		},
+		{
+			"note": "模型の原点が来る所。`stand` は、机からの高さ。"
+		},
+		{
+			"let": {
+				"MODEL": [0, "=TOP + 0.29", 0],
+				"BENCH": [0, "=TOP + 0.2", 0]
+			}
+		},
+		{
+			"note": "Look\ndado: 腰の高さまでの色と、その上の帯。\nlinen: 模型の後ろに立てた、白い布。\nwide: 机の幅。"
+		},
+		{
+			"let": {
+				"looks": {
+					"rome": {
+						"air": {
+							"low": "#e4dcc6",
+							"high": "#a9bccb",
+							"from": [-0.72, 0.6, 0.5],
+							"sun": "#ffedcc",
+							"power": 2.5,
+							"above": "#dcdcd2",
+							"below": "#a98a68",
+							"soft": 1.25
+						},
+						"wall": "#cdb588",
+						"dado": "#8c4a3c",
+						"band": "#3f4a46",
+						"floor": "#b7a888",
+						"table": "#b9ad97",
+						"columns": "#cfc4ab",
+						"wide": 0.7
+					},
+					"england": {
+						"air": {
+							"low": "#c3cbcc",
+							"high": "#97a7b2",
+							"from": [-0.66, 0.62, 0.62],
+							"sun": "#fff0d6",
+							"power": 2.4,
+							"above": "#d9dcd8",
+							"below": "#9a846b",
+							"soft": 1.7
+						},
+						"wall": "#a59c8a",
+						"dado": "#5e4634",
+						"band": "#4b3728",
+						"floor": "#6d5843",
+						"table": "#8b6a4d",
+						"panels": "#7d6249",
+						"linen": "#d3ccba"
+					},
+					"bologna": {
+						"air": {
+							"low": "#dcd6c6",
+							"high": "#a4b4c0",
+							"from": [0.6, 0.66, 0.5],
+							"sun": "#ffeccb",
+							"power": 2.3,
+							"above": "#d5d5cc",
+							"below": "#94785a",
+							"soft": 1.15
+						},
+						"wall": "#bda98a",
+						"dado": "#9a7458",
+						"band": "#6b5140",
+						"floor": "#8d6a50",
+						"table": "#74573f"
+					}
+				}
+			}
+		},
+		{
+			"def": "study",
+			"takes": ["env", "name", "withModel = true"],
+			"do": [
+				{
+					"let": {
+						"look": "=looks[name]",
+						"place": "=setOf(look.air)",
+						"{ scene }": "=place",
+						"back": -1.75,
+						"half": "=(look.wide ?? 1.3) / 2"
+					}
+				},
+				[
+					"scene.add",
+					"=mesh(box(16, 3.6, 0.2, 0.3).translate(0, 1.8, back - 0.1), stone(look.wall, 0.08))",
+					"=mesh(box(16, 0.95, 0.05, 0.4).translate(0, 0.475, back + 0.02), stone(look.dado, 0.05))",
+					"=mesh(box(16, 0.07, 0.08, 0.2).translate(0, 0.98, back + 0.03), plainStuff(look.band, 0.7))",
+					"=mesh(box(16, 0.1, 9, 0.6).translate(0, -0.05, 0), stone(look.floor, 0.15))",
+					"=mesh(joined([box(2 * half, 0.055, 0.8, 0.3).translate(0, TOP - 0.0275, 0), ...[-half + 0.1, half - 0.1].flatMap((x) => [-0.32, 0.32].map((z) => box(0.09, TOP - 0.05, 0.09).translate(x, (TOP - 0.05) / 2, z))), box(2 * half - 0.2, 0.09, 0.04).translate(0, TOP - 0.1, 0.34)]), stone(look.table, 0.12))"
+				],
+				{
+					"if": "look.columns",
+					"do": [
+						{
+							"for": "x",
+							"of": [-2.1, 2.1],
+							"do": [
+								{
+									"let": {
+										"flutes": {
+											"$": [
+												"Array.from",
+												{
+													"length": 16
+												},
+												{
+													"$fn": ["_", "i"],
+													"do": [
+														{
+															"let": {
+																"a": "=i / 16 * 2 * Math.PI"
+															}
+														},
+														{
+															"give": "=rod(0.032, 2.7, 8).translate(x + 0.185 * Math.cos(a), 1.5, back + 0.5 + 0.185 * Math.sin(a))"
+														}
+													]
+												}
+											]
+										}
+									}
+								},
+								[
+									"scene.add",
+									{
+										"$": [
+											"mesh",
+											{
+												"$": [
+													"joined",
+													[
+														"=...flutes",
+														"=rod(0.18, 2.7, 24).translate(x, 1.5, back + 0.5)",
+														"=box(0.56, 0.12, 0.56).translate(x, 0.06, back + 0.5)",
+														"=rod(0.25, 0.09, 28).translate(x, 0.165, back + 0.5)",
+														"=box(0.54, 0.14, 0.54).translate(x, 2.92, back + 0.5)"
+													]
+												]
+											},
+											"=stone(look.columns, 0.06)"
+										]
+									}
+								]
+							]
+						}
+					]
+				},
+				{
+					"if": "look.panels",
+					"do": [
+						{
+							"let": {
+								"wood": "=plainStuff(look.panels, 0.75)",
+								"frames": []
+							}
+						},
+						{
+							"for": "i",
+							"from": -5,
+							"to": 5,
+							"do": [
+								[
+									"frames.push",
+									"=box(0.06, 2.9, 0.05).translate(i * 0.72, 1.45, back + 0.05)"
+								],
+								{
+									"for": "y",
+									"of": [1.02, 1.95, 2.88],
+									"do": [
+										[
+											"frames.push",
+											"=box(0.72, 0.07, 0.05).translate(i * 0.72 + 0.36, y, back + 0.05)"
+										]
+									]
+								}
+							]
+						},
+						["scene.add", "=mesh(joined(frames), wood)"]
+					]
+				},
+				{
+					"let": {
+						"linen": "=new T.Group()"
+					}
+				},
+				["scene.add", "=linen"],
+				{
+					"if": "look.linen",
+					"do": [
+						[
+							"linen.add",
+							"=mesh(box(1.12, 0.62, 0.012, 0.3).translate(0, TOP + 0.31, -0.27), stone(look.linen, 0.04))",
+							"=mesh(joined([...[-0.57, 0.57].map((x) => rod(0.012, 0.68, 12).translate(x, TOP + 0.34, -0.27)), rod(0.012, 1.2, 12).rotateZ(Math.PI / 2).translate(0, TOP + 0.635, -0.27)]), plainStuff(\"#5a4030\", 0.7))"
+						]
+					]
+				},
+				{
+					"let": {
+						"model": "=withModel ? heartModel(env) : undefined"
+					}
+				},
+				{
+					"if": "model",
+					"do": [
+						{
+							"let": {
+								"[x, y, z]": "=look.linen ? BENCH : MODEL",
+								"high": "=y - TOP - 0.11"
+							}
+						},
+						["model.root.scale.setScalar", "=SCALE"],
+						["model.root.position.set", "=x", "=y", "=z"],
+						[
+							"scene.add",
+							"=model.root",
+							{
+								"$": [
+									"mesh",
+									"=joined([rod(0.011, high, 14).translate(-0.05, TOP + high / 2, -0.05), rod(0.085, 0.02, 30).translate(-0.05, TOP + 0.01, -0.05)])",
+									{
+										"$": [
+											"new T.MeshStandardMaterial",
+											{
+												"color": "#a08350",
+												"roughness": 0.4,
+												"metalness": 0.5,
+												"envMap": "=env",
+												"envMapIntensity": 0.5
+											}
+										]
+									}
+								]
+							}
+						]
+					]
+				},
+				{
+					"give": {
+						"...": "=place",
+						"model": "=model",
+						"linen": "=linen"
+					}
+				}
+			]
+		}
+	]
+}

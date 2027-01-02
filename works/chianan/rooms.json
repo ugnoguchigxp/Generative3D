@@ -1,0 +1,340 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/workshop": ["group", "plain"],
+		"./light": ["stage", "batch"],
+		"../../src/algorithms/random": ["randomOf"],
+		"./landscape": ["haze", "terraces", "plantShadeTrees"],
+		"./rail": ["platform"],
+		"../../src/rooms": ["planRoom", "buildRoom"],
+		"../../src/parts/rooms/kinds": ["roomAlbedo"]
+	},
+	"gives": ["locations"],
+	"do": [
+		{
+			"note": "共通の room から洋間と和室を組む。烏山頭の机は左、六分寮の机は右から光を当て、窓と帳簿の棚も逆に置く。駅の時計は三時二十分。"
+		},
+		{
+			"def": "locations",
+			"takes": ["w"],
+			"do": [
+				{
+					"def": "indoors",
+					"takes": ["style", "night", "town"],
+					"do": [
+						{
+							"let": {
+								"frame": "=stage(3,night)",
+								"{scene,key,fill,rim}": "=frame",
+								"root": "=group(scene)",
+								"plan": "=planRoom({style,wide:5.7,deep:4.6,high:3.12,windows:2,doors:0,lamps:0,curtain:'none'},1924)",
+								"paints": "=new Map()"
+							}
+						},
+						{
+							"for": "{name,stuff,shape}",
+							"of": "=buildRoom(plan).pieces",
+							"do": [
+								{
+									"let": {
+										"own": "=new T.BufferGeometry()"
+									}
+								},
+								{
+									"run": "=own.setAttribute('position',new T.BufferAttribute(shape.position,3))"
+								},
+								{
+									"run": "=own.setAttribute('normal',new T.BufferAttribute(shape.normal,3))"
+								},
+								{
+									"run": "=own.setIndex(new T.BufferAttribute(shape.index,1))"
+								},
+								{
+									"if": "!paints.has(stuff)",
+									"do": [
+										{
+											"let": {
+												"glass": "=/pane|glass/.test(stuff)",
+												"base": "=new T.Color(...roomAlbedo(stuff))"
+											}
+										},
+										{
+											"if": "town",
+											"do": [
+												{
+													"run": "=base.multiply(new T.Color(0xf9c082))"
+												}
+											]
+										},
+										{
+											"run": "=paints.set(stuff,new T.MeshStandardMaterial({color:base,side:T.DoubleSide,roughness:.85,transparent:glass,opacity:glass?.24:1}))"
+										}
+									]
+								},
+								{
+									"let": {
+										"it": "=w.mesh(root,own,paints.get(stuff),0,0,0)"
+									}
+								},
+								{
+									"set": {
+										"it.castShadow": false
+									}
+								}
+							]
+						},
+						{
+							"let": {
+								"back": "=group(root,0,0,-1.76)"
+							}
+						},
+						{
+							"if": "style==='period-office'",
+							"do": [
+								{
+									"let": {
+										"z": "=town?1:-1"
+									}
+								},
+								{
+									"for": "s",
+									"of": "=[-1,1]",
+									"do": [
+										{
+											"run": "=w.box(back,w.oak,1.48*z+s*.858,1.1,0,.058,2.24,.411)"
+										},
+										{
+											"run": "=w.box(back,w.dark,1.48*z+s*.858,1.23,.23,.08,.11,.074)"
+										}
+									]
+								},
+								{
+									"run": "=w.box(back,w.dark,1.48*z,1.09,-.21,1.77,2.19,.06)"
+								},
+								{
+									"let": {
+										"r": "=randomOf(40,23)"
+									}
+								},
+								{
+									"loop": "let j=0",
+									"while": "j<6",
+									"then": "j++",
+									"do": [
+										{
+											"let": {
+												"y": "=.158+.41*j"
+											}
+										},
+										{
+											"run": "=w.box(back,w.oak,1.48*z,y,0,1.77,.069,.48)"
+										},
+										{
+											"if": "j===5",
+											"do": ["continue"]
+										},
+										{
+											"loop": "let i=-10",
+											"while": "i<=10",
+											"then": "i++",
+											"do": [
+												{
+													"let": {
+														"x": "=1.48*z+i*.078",
+														"h": "=.237+r()*.104"
+													}
+												},
+												{
+													"run": "=w.box(back,[0x593d29,0x3f5655,0x724539,0x636139,0x544348][(i+10+j)%5],x,y+h*.5+.031,.034,.074,h,.304)"
+												},
+												{
+													"run": "=w.box(back,0xe3cc9b,x,y+.238,.193,.047,.086,.008)"
+												},
+												{
+													"run": "=w.box(back,w.brass,x,y+.091,.193,.064,.014,.009)"
+												}
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"let": {
+								"lattice": "=group(root,style==='japanese'?0:town?-.85:.85,1.57,-1.895)",
+								"pane": "=plain(night?0x3a5361:town?0xe2c796:0xc8d6ca)"
+							}
+						},
+						{
+							"run": "=w.box(lattice,pane,0,0,0,1.93,1.73,.044)"
+						},
+						{
+							"loop": "let i=-5",
+							"while": "i<=5",
+							"then": "i++",
+							"do": [
+								{
+									"run": "=w.box(lattice,w.dark,.193*i,0,.048,i%5===0?.076:.018,1.78,.071)"
+								}
+							]
+						},
+						{
+							"loop": "let i=-3",
+							"while": "i<=3",
+							"then": "i++",
+							"do": [
+								{
+									"run": "=w.box(lattice,w.oak,0,.29*i,.054,2.01,i%3===0?.094:.023,.074)"
+								}
+							]
+						},
+						{
+							"for": "s",
+							"of": "=[-1,1]",
+							"do": [
+								{
+									"run": "=w.box(lattice,w.dark,1.11*s,0,.01,.222,3.34,.183)"
+								}
+							]
+						},
+						{
+							"let": {
+								"rug": "=group(root,0,.01,.596)"
+							}
+						},
+						{
+							"run": "=w.box(rug,w.dark,0,.9,0,2.12,.104,.708)"
+						},
+						{
+							"run": "=w.box(rug,w.oak,0,.969,0,2.2,.049,.78)"
+						},
+						{
+							"loop": "let i=0",
+							"while": "i<7",
+							"then": "i++",
+							"do": [
+								{
+									"set": {
+										"w.box(rug,i%2===0?0xead6a7:0xd7bd90,-.15,.997+.004*i,0,.591,.004,.385).rotation.y": "=.05*Math.sin(i*3)"
+									}
+								}
+							]
+						},
+						{
+							"if": "night",
+							"do": [
+								{
+									"let": {
+										"flare": "=new T.PointLight(0xffb564,3.25,3.4)"
+									}
+								},
+								{
+									"run": "=flare.position.set(-.719,1.49,.63)"
+								},
+								{
+									"run": "=scene.add(flare)"
+								},
+								{
+									"run": "=w.disc(rug,w.brass,-.75,1.07,.06,.174,.131)"
+								},
+								{
+									"run": "=w.disc(rug,w.brass,-.75,1.327,.06,.034,.542)"
+								},
+								{
+									"run": "=w.mesh(rug,new T.CylinderGeometry(.13,.236,.261,24),plain(0xffe09b),-.75,1.51,.06)"
+								},
+								{
+									"run": "=w.disc(rug,0x654438,-.75,1.662,.06,.13,.031)"
+								},
+								{
+									"set": {
+										"fill.intensity": 0.79
+									}
+								}
+							]
+						},
+						{
+							"run": "=key.position.set(town?3:-3,4,3.3)"
+						},
+						{
+							"set": {
+								"key.intensity": "=night?.78:2.09",
+								"rim.intensity": "=night?1.41:1.12"
+							}
+						},
+						{
+							"run": "=batch(root)"
+						},
+						{
+							"give": "=frame"
+						}
+					]
+				},
+				{
+					"let": {
+						"station": "=stage(5.2)",
+						"p": "=group(station.scene)"
+					}
+				},
+				{
+					"run": "=haze(station.scene)"
+				},
+				{
+					"run": "=terraces(w,p)"
+				},
+				{
+					"run": "=platform(w,p)"
+				},
+				[
+					"plantShadeTrees",
+					"=p",
+					"=Array.from({length:6},(_,i)=>[5*Math.cos(i*2.02),0,-5-i,3.2+i*.43,11+i])"
+				],
+				{
+					"let": {
+						"watch": "=group(p,1.43,2.42,-1.19)"
+					}
+				},
+				{
+					"set": {
+						"w.disc(watch,w.brass,0,0,0,.353,.125).rotation.x": "=Math.PI/2",
+						"w.disc(watch,0xe1d3a4,0,0,.063,.323,.028).rotation.x": "=Math.PI/2"
+					}
+				},
+				{
+					"loop": "let i=0",
+					"while": "i<12",
+					"then": "i++",
+					"do": [
+						{
+							"let": {
+								"m": "=group(watch)"
+							}
+						},
+						{
+							"set": {
+								"m.rotation.z": "=i*Math.PI/6"
+							}
+						},
+						{
+							"run": "=w.box(m,0x472e23,0,.273,.082,.019,.049,.011)"
+						}
+					]
+				},
+				{
+					"run": "=w.rod(watch,0x3b3832,[0,0,.095],[.218,-.126,.095],.012)"
+				},
+				{
+					"run": "=w.rod(watch,w.dark,[0,0,.103],[.16,-.029,.103],.021)"
+				},
+				{
+					"run": "=batch(p)"
+				},
+				{
+					"give": "={station,study:indoors('period-office',false,false),village:indoors('period-office',false,true),lamp:indoors('japanese',true,false),home:indoors('japanese',false,false)}"
+				}
+			]
+		}
+	]
+}

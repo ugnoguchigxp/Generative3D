@@ -1,0 +1,314 @@
+{
+	"format": "film",
+	"needs": {
+		"./script": ["chapters", "fps"],
+		"./lengths.json": ["default as lengths"]
+	},
+	"gives": ["duration", "credit", "timing", "scenes", "captions", "cueAt"],
+	"do": [
+		{
+			"note": "尺と最初の一行。区切りごとに声の長さを引き、残りを芝居に割り振る。"
+		},
+		{
+			"note": "後半では「題材を替える前に見てほしい所」に時間を残す。"
+		},
+		{
+			"let": {
+				"cuts": [
+					[
+						[1, 0],
+						[4, 28]
+					],
+					[
+						[1, 56],
+						[5, 74.458333],
+						[7, 89.666667]
+					],
+					[
+						[1, 116.5],
+						[5, 146.625]
+					],
+					[
+						[1, 204],
+						[3, 219.708333]
+					],
+					[
+						[1, 264.625],
+						[7, 312]
+					],
+					[
+						[1, 361],
+						[4, 377.541667]
+					],
+					[
+						[1, 408.375],
+						[6, 442.541667],
+						[9, 463.5],
+						[11, 479]
+					],
+					[
+						[1, 504.333333],
+						[8, 548.666667],
+						[11, 570.958333],
+						[15, 608.041667]
+					],
+					[
+						[1, 638],
+						[6, 669]
+					],
+					[
+						[1, 722],
+						[9, 769.458333],
+						[13, 800.583333],
+						[22, 857.125]
+					]
+				],
+				"duration": 894,
+				"credit": "論文と研究者の回想をもとに、学習と翻訳の仕組みを模型で示しました。",
+				"hold": {
+					"01-06": 3,
+					"02-07": 2,
+					"03-06": 1.6,
+					"03-08": 3,
+					"03-10": 3,
+					"04-03": 2,
+					"04-04": 3,
+					"05-03": 2,
+					"05-08": 4,
+					"05-09": 1.7,
+					"06-05": 2,
+					"07-03": 3,
+					"07-07": 3,
+					"07-12": 3,
+					"08-03": 3,
+					"08-06": 1.8,
+					"08-09": 3,
+					"08-11": 1.8,
+					"08-12": 1.58,
+					"08-14": 4.4,
+					"08-15": 4.2,
+					"09-04": 2,
+					"09-07": 3,
+					"10-02": 2,
+					"10-06": 3,
+					"10-p3": 2.6,
+					"10-p6": 1.3,
+					"10-15": 2
+				}
+			}
+		},
+		{
+			"def": "timing",
+			"takes": ["takes"],
+			"do": [
+				{
+					"give": {
+						"$": [
+							"chapters.map",
+							{
+								"$fn": ["{ name, lines }", "i"],
+								"do": [
+									{
+										"let": {
+											"from": "=cuts[i][0][1]",
+											"to": "=cuts[i + 1]?.[0]?.[1] ?? duration",
+											"groups": "=cuts[i]",
+											"voices": []
+										}
+									},
+									{
+										"for": "[k, [first, begin]]",
+										"of": "=groups.entries()",
+										"do": [
+											{
+												"let": {
+													"next": "=groups[k + 1]",
+													"stop": "=next?.[0] ?? lines.length + 1",
+													"start": "=begin + (k === 0 ? i === 0 ? 6.1 : 0.65 : 0)",
+													"end": "=next?.[1] ?? to - (i === 9 ? 10 : 0)",
+													"part": "=lines.slice(first - 1, stop - 1)",
+													"spoken": "=part.map((line) => takes[line.id] ?? Math.max(1.25, line.text.length / 5.65))",
+													"waits": "=part.map(({ id }, j) => hold[id] ?? (j === part.length - 1 ? 0.95 : 0.54))",
+													"total": "=spoken.reduce((n, d, j) => n + d + waits[j], 0)"
+												}
+											},
+											{
+												"note": "短くするときも、観客が考える時間は削らない。"
+											},
+											{
+												"let": {
+													"share": "=waits.map((_, j) => hold[part[j].id] ? end - start >= total ? 0.5 : 0 : j === part.length - 1 ? 1.25 : 1)",
+													"unit": "=(end - start - total) / share.reduce((a, b) => a + b, 0)",
+													"at": "=start"
+												}
+											},
+											{
+												"for": "[j, line]",
+												"of": "=part.entries()",
+												"do": [
+													{
+														"let": {
+															"on": "=Math.round(at * fps) / fps"
+														}
+													},
+													[
+														"voices.push",
+														{
+															"...": "=line",
+															"at": "=on",
+															"to": "=on + spoken[j]"
+														}
+													],
+													{
+														"set": {
+															"at +": "=spoken[j] + waits[j] + unit * share[j]"
+														}
+													}
+												]
+											}
+										]
+									},
+									{
+										"give": {
+											"name": "=name",
+											"from": "=from",
+											"to": "=to",
+											"voices": "=voices"
+										}
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"scenes": "=timing(lengths)"
+			}
+		},
+		{
+			"note": "The voice remains a single take. Both the frame and the replay list wait"
+		},
+		{
+			"note": "through its measured pause before revealing the next part of the line."
+		},
+		{
+			"let": {
+				"breaks": {
+					"02-10": ["次に……", 0.65],
+					"03-06": ["機械の答えは……", 0.935],
+					"05-09": ["二度。", 0.55],
+					"07-11": ["犬も……", 0.826],
+					"08-06": ["なった。", 0.49],
+					"08-12b": ["やめること。", 0.63],
+					"08-14": ["でした。", 0.37],
+					"09-08": ["もらいました。", 0.64],
+					"10-12": ["アレックス。", 0.68],
+					"10-p3": ["四本。", 0.83],
+					"10-p4": ["出る。", 0.44],
+					"10-p5": ["八か所。", 0.65],
+					"10-p7": ["グーグルのＡＩ、", 0.2],
+					"10-p8": ["六問のうち、", 0.79],
+					"10-p9": ["三十五点。", 0.43]
+				}
+			}
+		},
+		{
+			"def": "captions",
+			"takes": ["{ id, text, who, at: from, to }"],
+			"do": [
+				{
+					"let": {
+						"speaker": "=who === \"語り\" ? undefined : who",
+						"split": "=breaks[id]"
+					}
+				},
+				{
+					"if": "!split",
+					"do": [
+						{
+							"give": [
+								{
+									"who": "=speaker",
+									"text": "=text",
+									"from": "=from",
+									"to": "=to"
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"[after, p]": "=split",
+						"offset": "=text.indexOf(after)"
+					}
+				},
+				{
+					"if": "offset < 0",
+					"do": [
+						{
+							"fail": "=new Error(\"字幕の分割位置 \" + id)"
+						}
+					]
+				},
+				{
+					"let": {
+						"pos": "=offset + after.length",
+						"cut": "=Math.round((from + (to - from) * p) * fps) / fps"
+					}
+				},
+				{
+					"give": [
+						{
+							"who": "=speaker",
+							"text": "=text.slice(0, pos)",
+							"from": "=from",
+							"to": "=cut"
+						},
+						{
+							"who": "=speaker",
+							"text": "=text.slice(pos)",
+							"from": "=cut",
+							"to": "=to"
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "cueAt",
+			"takes": ["t"],
+			"do": [
+				{
+					"let": {
+						"scene": "=Math.max(0, scenes.findLastIndex((s) => s.from <= t))",
+						"{ voices, from, to }": "=scenes[scene]",
+						"j": "=Math.max(0, voices.findLastIndex((v) => v.at <= t))",
+						"current": "=voices[j]",
+						"line": "=t >= current.at && t < current.to ? current : undefined",
+						"index": "=j + 1",
+						"at": "=(i) => voices[i - 1]?.at ?? to",
+						"end": "=(i) => voices[i - 1].to",
+						"frac": "=Math.max(0, Math.min(1, (t - current.at) / (current.to - current.at)))"
+					}
+				},
+				{
+					"give": {
+						"scene": "=scene",
+						"index": "=index",
+						"time": "=t",
+						"local": "=t - from",
+						"line": "=line",
+						"at": "=at",
+						"end": "=end",
+						"frac": "=frac",
+						"beat": "=index + Math.min(0.999, Math.max(0, t - current.at) / (at(index + 1) - current.at))"
+					}
+				}
+			]
+		}
+	]
+}

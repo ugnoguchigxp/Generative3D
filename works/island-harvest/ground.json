@@ -1,0 +1,234 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/parts/woodland/floor": ["mossGlsl", "litterGlsl"],
+		"../../src/parts/climate/glsl": ["groundNoise"],
+		"../../src/parts/undergrowth/atlas": ["plantPicture"],
+		"../../src/parts/undergrowth/shape": ["plantShape"],
+		"./solids": ["maps", "jitter", "materials", "geometry"]
+	},
+	"gives": ["earth", "patches"],
+	"do": [
+		{
+			"note": " 共通の落葉と苔。避難広場の踏み固められた所には落葉を減らす。"
+		},
+		{
+			"def": "soil",
+			"takes": ["cold"],
+			"do": [
+				{
+					"let": {
+						"mat": "=new T.MeshLambertMaterial()"
+					}
+				},
+				{
+					"def": "build",
+					"takes": ["shader"],
+					"do": [
+						{
+							"set": {
+								"shader.uniforms.uSnow": "={value:cold?1:0}"
+							}
+						},
+						{
+							"set": {
+								"shader.uniforms.uAutumn": "={value:cold?0:.86}"
+							}
+						},
+						{
+							"set": {
+								"shader.vertexShader": "='varying vec2 vPlot;\\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\\nvPlot=(modelMatrix*vec4(position,1.)).xz;')"
+							}
+						},
+						{
+							"set": {
+								"shader.fragmentShader": "=shader.fragmentShader.replace('#include <common>',\"#include <common>\\nvarying vec2 vPlot;\\nuniform float uSnow;\\nuniform float uAutumn;\\nfloat hash(vec3 p) {\\n p = fract(p * 0.3183099 + vec3(0.71,0.113,0.419));\\n p *= 17.0;\\n return fract(p.x * p.y * p.z * (p.x+p.y+p.z));\\n}\"+groundNoise+mossGlsl+litterGlsl).replace('#include <color_fragment>',\"vec2 p = vPlot;\\nfloat pixel = max(length(dFdx(p)),length(dFdy(p)));\\nfloat border = smoothstep(.8,2.8,abs(p.x + .5*sin(.7*p.y)) + .95*(fbm2(p*1.4)-.47));\\nfloat cover = max(border,smoothstep(2.0,5.5,abs(p.y)));\\nvec3 earth = mix(vec3(.48,.353,.225),vec3(.67,.56,.38),fbm2(p*12.0));\\nvec3 litter = forestFloor(p,pixel).colour*1.58;\\nvec3 moss = mossColour(p,pixel)*1.54;\\nvec3 materialColour = mix(earth,mix(litter,moss,smoothstep(.28,.7,fbm2(p*.43))),cover);\\nmaterialColour = mix(materialColour,vec3(.8,.83,.82),uSnow*smoothstep(.23,.67,cover*.42+fbm2(p*2.7)));\\ndiffuseColor.rgb = pow(max(materialColour,vec3(.001)),vec3(2.2))*(.8+.4*noise2(p*64.));\")"
+							}
+						}
+					]
+				},
+				{
+					"set": {
+						"mat.onBeforeCompile": "=build"
+					}
+				},
+				{
+					"set": {
+						"mat.customProgramCacheKey": "=()=>'learning-grove'"
+					}
+				},
+				{
+					"give": "=mat"
+				}
+			]
+		},
+		{
+			"def": "earth",
+			"takes": ["p", "x", "y", "z", "width", "depth", "cold=false"],
+			"do": [
+				{
+					"let": {
+						"id": "=cold?'snow-floor':'forest-floor'"
+					}
+				},
+				{
+					"if": "!materials.has(id)",
+					"do": [
+						{
+							"run": "=materials.set(id,soil(cold))"
+						}
+					]
+				},
+				{
+					"let": {
+						"geo": "=geometry('forest-bed',()=>new T.PlaneGeometry(1,1).rotateX(-Math.PI/2))"
+					}
+				},
+				{
+					"let": {
+						"m": "=new T.Mesh(geo,materials.get(id))"
+					}
+				},
+				{
+					"run": "=m.position.set(x,y,z)"
+				},
+				{
+					"run": "=m.scale.set(width,1,depth)"
+				},
+				{
+					"set": {
+						"m.receiveShadow": "=true"
+					}
+				},
+				{
+					"run": "=p.add(m)"
+				}
+			]
+		},
+		{
+			"def": "shapeOf",
+			"takes": ["kind"],
+			"do": [
+				{
+					"let": {
+						"a": "=plantShape(kind)"
+					}
+				},
+				{
+					"let": {
+						"g": "=new T.BufferGeometry()"
+					}
+				},
+				{
+					"for": "key",
+					"of": "=['position','normal','uv']",
+					"do": [
+						{
+							"run": "=g.setAttribute(key,new T.Float32BufferAttribute(a[key],key==='uv'?2:3))"
+						}
+					]
+				},
+				{
+					"run": "=g.setIndex(a.index)"
+				},
+				{
+					"give": "=g"
+				}
+			]
+		},
+		{
+			"def": "patches",
+			"takes": ["p", "list", "season"],
+			"do": [
+				{
+					"if": "!materials.has('sasa-leaves')",
+					"do": [
+						{
+							"let": {
+								"map": "=plantPicture()"
+							}
+						},
+						{
+							"run": "=maps.push(map)"
+						},
+						{
+							"run": "=materials.set('sasa-leaves',new T.MeshLambertMaterial({map,side:T.DoubleSide,alphaTest:.44}))"
+						}
+					]
+				},
+				{
+					"let": {
+						"r": "=jitter(85)"
+					}
+				},
+				{
+					"for": "kind",
+					"of": "=['fern','sasa','shrub']",
+					"do": [
+						{
+							"let": {
+								"points": "=list.filter((_,i)=>['fern','sasa','shrub'][i%3]===kind)"
+							}
+						},
+						{
+							"let": {
+								"blades": "=new T.InstancedMesh(geometry('leaves-'+kind,()=>shapeOf(kind)),materials.get('sasa-leaves'),points.length)"
+							}
+						},
+						{
+							"let": {
+								"loc": "=new T.Object3D()"
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=points.length",
+							"do": [
+								{
+									"let": {
+										"[x,z,scale]": "=points[i]"
+									}
+								},
+								{
+									"run": "=loc.position.set(x,-.012,z)"
+								},
+								{
+									"run": "=loc.scale.setScalar(scale*(season===2?.53:1))"
+								},
+								{
+									"set": {
+										"loc.rotation.y": "=r()*6.28"
+									}
+								},
+								{
+									"run": "=loc.updateMatrix()"
+								},
+								{
+									"run": "=blades.setMatrixAt(i,loc.matrix)"
+								},
+								{
+									"let": {
+										"tone": "=season===2?0xa6b1b5:season===1||season===0&&i%4===0?0xff9463:0xeaf5cb"
+									}
+								},
+								{
+									"run": "=blades.setColorAt(i,new T.Color(tone).multiplyScalar(.55+.61*r()))"
+								}
+							]
+						},
+						{
+							"set": {
+								"blades.receiveShadow": "=true"
+							}
+						},
+						{
+							"run": "=p.add(blades)"
+						}
+					]
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,169 @@
+{
+	"format": "film",
+	"needs": {
+		"./script": ["script", "cuts", "names"],
+		"./lengths.json": ["default as lengths"]
+	},
+	"gives": [
+		"lines",
+		"shots",
+		"duration",
+		"chapters",
+		"shotAt",
+		"lineAt",
+		"cue",
+		"ease"
+	],
+	"do": [
+		{
+			"let": {
+				"recorded": "=lengths",
+				"opening": 5,
+				"starts": [1, 9, 16, 25, 42, 57, 66]
+			}
+		},
+		{
+			"note": "カットの頭で結果を見せてから話す間。問いの後は次の無言のカットも残す。"
+		},
+		{
+			"let": {
+				"lead": {
+					"12": 2.65,
+					"13": 2.25,
+					"17": 0.25,
+					"19": 1.6,
+					"20": 1,
+					"27": 1,
+					"28": 1.45,
+					"30": 4.95,
+					"31": 3.6,
+					"32": 1,
+					"34": 1.4,
+					"38": 1.3,
+					"39": 6.55,
+					"40": 1.65,
+					"41": 1.25,
+					"45": 2.4,
+					"47": 1.25,
+					"49": 1.8,
+					"51": 0.6,
+					"53": 1.9
+				},
+				"next": "=opening",
+				"lines": [],
+				"shots": {
+					"$": [
+						"cuts.slice(0, -1).map",
+						{
+							"$fn": ["at", "i"],
+							"do": [
+								{
+									"let": {
+										"n": "=i + 1",
+										"from": "=next",
+										"span": "=cuts[n] - at",
+										"cursor": "=from"
+									}
+								},
+								{
+									"for": "row",
+									"of": "=script.filter((s) => s.cut === n)",
+									"do": [
+										{
+											"let": {
+												"no": "=lines.length + 1",
+												"take": {
+													"$??": [
+														"=recorded[row.id]",
+														{
+															"seconds": "=Math.max(1.1, row.text.length / 5.8)"
+														}
+													]
+												},
+												"start": "=cursor + (no === 2 ? 3.05 : lead[no] ?? 0.25)"
+											}
+										},
+										{
+											"set": {
+												"cursor": "=start + take.seconds"
+											}
+										},
+										[
+											"lines.push",
+											{
+												"...": "=row",
+												"...1": "=take",
+												"from": "=start",
+												"to": "=cursor"
+											}
+										]
+									]
+								},
+								{
+									"let": {
+										"tail": "=n === 4 ? 5 : starts.includes(n + 1) ? 1 : n === 34 ? 1.25 : 0.38"
+									}
+								},
+								{
+									"set": {
+										"next": "=Math.ceil(Math.max(from + span, cursor + tail) * 24) / 24"
+									}
+								},
+								{
+									"give": {
+										"n": "=n",
+										"from": "=from",
+										"to": "=next",
+										"span": "=next - from"
+									}
+								}
+							]
+						}
+					]
+				},
+				"duration": "=next",
+				"chapters": {
+					"$": [
+						"names.map",
+						{
+							"$fn": ["name", "i"],
+							"give": {
+								"name": "=name",
+								"from": "=i ? shots[starts[i] - 1].from : 0",
+								"to": "=shots[starts[i + 1] - 2].to"
+							}
+						}
+					]
+				},
+				"shotAt": "=(time) => shots.find((s) => s.to > time) ?? shots.at(-1)",
+				"lineAt": "=(time) => lines.find((l) => time >= l.from && time < l.to)",
+				"cue": {
+					"$fn": ["n", "u = 0"],
+					"do": [
+						{
+							"let": {
+								"s": "=shots[n - 1]"
+							}
+						},
+						{
+							"give": "=s.from + u * s.span"
+						}
+					]
+				},
+				"ease": {
+					"$fn": ["p", "a = 0", "b = 1"],
+					"do": [
+						{
+							"let": {
+								"x": "=Math.max(0, Math.min(1, (p - a) / (b - a)))"
+							}
+						},
+						{
+							"give": "=x * x * (3 - 2 * x)"
+						}
+					]
+				}
+			}
+		}
+	]
+}

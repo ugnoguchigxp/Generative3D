@@ -1,0 +1,239 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./coast": ["fjords", "skerry", "littoral", "foreshore"],
+		"./stranded": ["timber"],
+		"./homestead": ["homesteads"],
+		"./salmon": ["salmon"],
+		"../../film/open-sea/ocean": ["noise"],
+		"../../film/open-sea/offshore": ["wave"],
+		"./trees": ["groves"],
+		"./craft": ["group", "random"]
+	},
+	"gives": ["lands"],
+	"do": [
+		{
+			"def": "lands",
+			"takes": ["parent", "s"],
+			"do": [
+				{
+					"note": "Keep the broken ice in its recorded positions."
+				},
+				{
+					"let": {
+						"r": "=random(3241918585)",
+						"root": "=() => group(parent)",
+						"flat": "=root()",
+						"hills": "=root()",
+						"greenland": "=root()",
+						"iceland": "=root()",
+						"ice": "=root()",
+						"cape": "=root()",
+						"pine": "=root()",
+						"beach": "=root()",
+						"stone": "=root()",
+						"forest": "=root()",
+						"clearing": "=root()",
+						"fire": "=root()",
+						"reef": "=root()",
+						"{ blow, ...home }": "=homesteads(parent)",
+						"flame": "=new T.PointLight(0xff8b27, 4, 5, 1.7)"
+					}
+				},
+				["fire.add", "=flame"],
+				["flame.position.set", 0, 0.56, 0.45],
+				{
+					"let": {
+						"breath": {
+							"value": 0
+						},
+						"heat": {
+							"$": [
+								"new T.ShaderMaterial",
+								{
+									"uniforms": {
+										"second": "=breath"
+									},
+									"side": "=T.DoubleSide",
+									"transparent": true,
+									"depthWrite": false,
+									"vertexShader": "=`\n varying vec3 v;\n void main(){\n  v=(modelMatrix*vec4(position,1.)).xyz-vec3(0.,.47,.46);\n  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);\n }`",
+									"fragmentShader": "=`\n varying vec3 v;\n uniform float second;\n ${noise}\n void main(){\n   float y=v.y+.38;\n   vec2 p=vec2(v.x+.59*v.z+sin(y*8.-second*4.)*.049,y-second*1.06);\n   float flicker=mist(p*vec2(10.,3.8))+n(p*vec2(31.,8.))*.16;\n   float hot=(flicker+.32-y*1.21-.88*length(v.xz))*smoothstep(.0,.094,y);\n   float a=smoothstep(.15,.44,hot)*(1.-smoothstep(.28,.73,y));\n   vec3 c=mix(vec3(.86,.142,.014),vec3(1.,.83,.26),smoothstep(.29,.86,hot));\n   gl_FragColor=vec4(c,a*.86);\n   #include <colorspace_fragment>\n }`"
+								}
+							]
+						}
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 4,
+					"do": [
+						{
+							"let": {
+								"tongue": "=new T.Mesh(new T.PlaneGeometry(0.93, 0.76), heat)"
+							}
+						},
+						{
+							"set": {
+								"tongue.rotation.y": "=i * 0.7854"
+							}
+						},
+						["tongue.position.set", 0, 0.47, 0.46],
+						["fire.add", "=tongue"]
+					]
+				},
+				{
+					"def": "flicker",
+					"takes": ["t"],
+					"do": [
+						{
+							"set": {
+								"breath.value": "=t",
+								"flame.intensity": "=3.9 + 0.68 * Math.sin(t * 16) + 0.28 * Math.sin(t * 31)"
+							}
+						}
+					]
+				},
+				{
+					"for": "[x, high, z, yaw, long]",
+					"of": "=timber",
+					"do": [
+						{
+							"set": {
+								"s.trunk(reef, x, skerry(x, z) + 0.13 + high, z, 0.17, long).rotation.y": "=yaw"
+							}
+						}
+					]
+				},
+				["s.batch", "=reef"],
+				["fjords", "=iceland", "=ice", "=cape", "=greenland"],
+				{
+					"note": "The fragments are largest just off the calving front."
+				},
+				{
+					"let": {
+						"chips": {
+							"$": [
+								"new T.InstancedMesh",
+								"=new T.DodecahedronGeometry(1)",
+								{
+									"$": [
+										"new T.MeshLambertMaterial",
+										{
+											"color": "=0xc9e5ed",
+											"flatShading": true
+										}
+									]
+								},
+								116
+							]
+						},
+						"bits": {
+							"$": [
+								"Array.from",
+								{
+									"length": "=chips.count"
+								},
+								{
+									"$fn": [],
+									"do": [
+										{
+											"let": {
+												"x": "=r() * 19 - 5",
+												"distance": "=r() ** 2",
+												"z": "=17 + distance * 8 - 1.4 * Math.cos(0.52 * x)",
+												"size": "=0.082 + 0.57 * r() ** 4 * (1 - 0.77 * distance)",
+												"bit": "=new T.Object3D()"
+											}
+										},
+										["bit.position.set", "=x", 0, "=z"],
+										[
+											"bit.rotation.set",
+											"=r() * 0.54",
+											"=r() * 6.28",
+											"=r() * 0.57 - 0.28"
+										],
+										[
+											"bit.scale.set",
+											"=size",
+											"=size * (0.33 + 0.45 * r())",
+											"=size * 0.73"
+										],
+										{
+											"give": "=bit"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["ice.add", "=chips"],
+				{
+					"def": "drift",
+					"takes": ["t"],
+					"do": [
+						["blow", "=t"],
+						{
+							"if": "!ice.visible",
+							"do": [
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"for": "[index, bit]",
+							"of": "=bits.entries()",
+							"do": [
+								{
+									"let": {
+										"{ x, z }": "=bit.position"
+									}
+								},
+								{
+									"set": {
+										"bit.position.y": "=wave(x + ice.position.x, z + ice.position.z, t) * 0.71 - 0.045"
+									}
+								},
+								["bit.updateMatrix"],
+								["chips.setMatrixAt", "=index", "=bit.matrix"]
+							]
+						},
+						{
+							"set": {
+								"chips.instanceMatrix.needsUpdate": true
+							}
+						}
+					]
+				},
+				["littoral", "=reef", "=pine", "=hills"],
+				["foreshore", "=beach", "=stone", "=flat"],
+				["groves", "=pine", "=forest", "=clearing", "=hills"],
+				{
+					"give": {
+						"flat": "=flat",
+						"drift": "=drift",
+						"flicker": "=flicker",
+						"hills": "=hills",
+						"greenland": "=greenland",
+						"iceland": "=iceland",
+						"ice": "=ice",
+						"stone": "=stone",
+						"beach": "=beach",
+						"fire": "=fire",
+						"cape": "=cape",
+						"forest": "=forest",
+						"clearing": "=clearing",
+						"pine": "=pine",
+						"reef": "=reef",
+						"...": "=home",
+						"...1": "=salmon(parent, s)"
+					}
+				}
+			]
+		}
+	]
+}

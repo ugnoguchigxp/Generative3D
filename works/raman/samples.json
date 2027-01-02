@@ -1,0 +1,138 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/glassware": ["glassware"],
+		"../../src/parts/rocks/standard": ["standardRocks"],
+		"../../film/ease": ["ease"],
+		"../../film/strata/kit": ["tag"]
+	},
+	"gives": ["samples"],
+	"do": [
+		{
+			"def": "samples",
+			"takes": ["c", "view"],
+			"do": [
+				{
+					"let": {
+						"scene": "=new T.Scene()",
+						"kit": "=view.kit",
+						"glass": "=glassware('beaker',{capacityMl:180,graduations:false})",
+						"paper": "=kit.box(scene,0xeee3c9,0,.031,.01,.76,.004,.38)",
+						"pale": {
+							"colour": [0.84, 0.8, 0.66],
+							"patches": [0.72, 0.7, 0.62],
+							"dark": [0.47, 0.42, 0.34]
+						},
+						"marble": {
+							"colour": [0.88, 0.85, 0.78],
+							"patches": [0.84, 0.79, 0.69],
+							"dark": [0.54, 0.47, 0.39]
+						},
+						"stoneA": "=standardRocks([{kind:'fieldstone',shape:2,at:[-.175,.038,0],width:.22,tall:.69,up:[0,1,0],yaw:.41,shade:1,seed:42}],pale)",
+						"stoneB": "=standardRocks([{kind:'limestone',shape:3,at:[.175,.038,0],width:.22,tall:.8,up:[0,1,0],yaw:-.66,shade:1,seed:72}],marble)",
+						"key": "=kit.light(scene,2.1)"
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=new T.Color(0x253745)"
+					}
+				},
+				["kit.box", "=scene", 6772295, 0, 0, 0, 3, 0.06, 1.8],
+				["scene.add", "=glass.root", "=stoneA.object", "=stoneB.object"],
+				["glass.root.position.set", 0.009, 0.034, 0.018],
+				[
+					"glass.set",
+					136,
+					{
+						"color": "#f1f7ff",
+						"opacity": 0.16
+					}
+				],
+				{
+					"give": {
+						"film": {
+							"$fn": ["n", "u"],
+							"do": [
+								{
+									"let": {
+										"cup": "=n<=13||n===139",
+										"lift": "=n===113?ease(u,.16,.45)-ease(u,.71,.96):0"
+									}
+								},
+								{
+									"set": {
+										"glass.root.visible": "=cup",
+										"stoneA.object.visible": "=!cup",
+										"stoneB.object.visible": "=!cup",
+										"stoneA.object.position.y": "=.074*lift",
+										"stoneB.object.position.y": "=.067*lift"
+									}
+								},
+								{
+									"let": {
+										"eye": "=n===12||n===139?[.06,.48,.02]:n===13?[.28,.19,.35]:n===112?[.04,.23,.46]:n===124?[.26,.29,.32]:[.06,.53,.61]",
+										"aim": "=cup?[0,.067,0]:n===124?[.17,.061,0]:[0,.039,0]"
+									}
+								},
+								["view.aim", "=eye", "=aim", "=cup?40:42"],
+								["view.render", "=scene"],
+								{
+									"if": "!cup&&n!==112&&n!==124",
+									"do": [
+										[
+											"tag",
+											"=c",
+											"○",
+											[510, 729],
+											1,
+											{
+												"size": 48
+											}
+										],
+										[
+											"tag",
+											"=c",
+											"△",
+											[1320, 729],
+											1,
+											{
+												"size": 48
+											}
+										]
+									]
+								},
+								{
+									"if": "n===114",
+									"do": [
+										[
+											"tag",
+											"=c",
+											"同じ光で、一つずつ測る",
+											[960, 879],
+											1,
+											{
+												"size": 34,
+												"align": "center"
+											}
+										]
+									]
+								}
+							]
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["glass.dispose"],
+								["stoneA.dispose"],
+								["stoneB.dispose"],
+								["key.dispose"]
+							]
+						}
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,377 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/ease": ["clamp", "ease", "during", "mix"],
+		"../../film/strata/kit": ["dolly", "pointer", "tag"]
+	},
+	"gives": [
+		"shoot",
+		"at",
+		"era",
+		"cite",
+		"over",
+		"ruler",
+		"level",
+		"elephant",
+		"tally",
+		"dust",
+		"glide",
+		"GOLD",
+		"BLUE",
+		"again"
+	],
+	"do": [
+		{
+			"note": "カットの共通の道具。場所を撮る、札を置く、物差しを当てる。`k` は { c, lens, at }。画の上の長さは 1920×1080。"
+		},
+		{ "let": { "GOLD": "#f6cf86", "BLUE": "#a9d3e6" } },
+		{
+			"def": "shoot",
+			"takes": ["k", "name", "state", "view", "t", "near = 0.05"],
+			"do": [
+				{
+					"note": "`s` は、いつもカットの始まりからの秒。場所に渡し忘れると、人の身ぶりが作品の頭から数えられてしまう。"
+				},
+				{
+					"let": {
+						"place": "=k.at[name]",
+						"{ c, lens }": "=k",
+						"own": "={ s: k.s, ...state }"
+					}
+				},
+				{
+					"if": "place.draw",
+					"do": [["place.draw", "=c", "=lens", "=view", "=t", "=own"]],
+					"else": [
+						["place.set", "=t", "=own"],
+						["lens.aim", "=view", "=near"],
+						{ "if": "place.before", "do": [["place.before", "=lens.camera"]] },
+						{
+							"set": {
+								"k.renderer.toneMappingExposure": "=state.exposure ?? place.exposure ?? 1"
+							}
+						},
+						["lens.take", "=c", "=place"]
+					]
+				}
+			]
+		},
+		{ "note": "二つの構図の間を、なめらかに動く。" },
+		{
+			"let": {
+				"glide": "=(a, b, s, from, to) => dolly(a, b, ease(s, from, to))"
+			}
+		},
+		{ "note": "3D の場所が、画のどこに見えるか。" },
+		{ "let": { "at": "=(k, spot) => k.lens.spot(spot)" } },
+		{ "note": "場所と年。左上に、数秒。" },
+		{
+			"let": {
+				"era": "=(k, text, s, from = 0.4, to = 5) => tag(k.c, text, [92, 96], during(s, from, to, 0.5), { size: 46 })"
+			}
+		},
+		{ "note": "言葉や画の、出どころ。右上に、小さく。" },
+		{
+			"let": {
+				"cite": "=(k, text, s, from = 0.3, to = 7) => tag(k.c, text, [1832, 88], 0.92 * during(s, from, to, 0.45), { size: 29, align: 'right', colour: '#e6dfd0' })"
+			}
+		},
+		{
+			"note": "物の名前。`spot` から線を引いて、[dx, dy] だけ離れた所に置く。"
+		},
+		{
+			"def": "over",
+			"takes": [
+				"k",
+				"text",
+				"spot",
+				"[dx, dy]",
+				"alpha = 1",
+				"{ size = 42, colour = '#f4eedf', align = dx < -30 ? 'right' : dx > 30 ? 'left' : 'center', bare = false } = {}"
+			],
+			"do": [
+				{ "if": "alpha <= 0.002", "do": [{ "give": null }] },
+				{
+					"let": { "[x, y]": "=spot.length === 3 ? k.lens.spot(spot) : spot" }
+				},
+				{
+					"if": "!bare",
+					"do": [
+						[
+							"pointer",
+							"=k.c",
+							"=[x + dx, y + dy + (dy < 0 ? size * 0.7 : -size * 0.7)]",
+							"=[x, y]",
+							"=alpha",
+							"=colour"
+						]
+					]
+				},
+				[
+					"tag",
+					"=k.c",
+					"=text",
+					"=[x + dx + (align === 'left' ? -8 : align === 'right' ? 8 : 0), y + dy]",
+					"=alpha",
+					"=({ size, colour, align })"
+				]
+			]
+		},
+		{
+			"note": "いつも同じ、三十六メートルの縦の物差し。`low` と `high` は、3D の下のはしと上のはし。`u` でのびる。"
+		},
+		{
+			"def": "ruler",
+			"takes": [
+				"k",
+				"low",
+				"high",
+				"u = 1",
+				"alpha = 1",
+				"{ text = '36メートル', side = 1, faint = false } = {}"
+			],
+			"do": [
+				{ "if": "u * alpha <= 0.002", "do": [{ "give": null }] },
+				{
+					"let": {
+						"c": "=k.c",
+						"[x0, y0]": "=low.length === 3 ? k.lens.spot(low) : low",
+						"[x1, y1]": "=high.length === 3 ? k.lens.spot(high) : high"
+					}
+				},
+				{
+					"let": {
+						"[x, y]": "=[mix(x0, x1, u), mix(y0, y1, u)]",
+						"wide": "=clamp(Math.abs(y1 - y0) / 18, 13, 34)"
+					}
+				},
+				["c.save"],
+				{
+					"set": {
+						"c.globalAlpha": "=alpha * (faint ? 0.72 : 1)",
+						"c.lineCap": "round",
+						"c.lineJoin": "round"
+					}
+				},
+				{
+					"for": "[line, tone]",
+					"of": "=[[11, 'rgba(24,26,32,.6)'], [5, faint ? '#e2d9c6' : '#fff6e2']]",
+					"do": [
+						{ "set": { "c.lineWidth": "=line", "c.strokeStyle": "=tone" } },
+						["c.setLineDash", "=faint ? [3, 17] : []"],
+						["c.beginPath"],
+						["c.moveTo", "=x0", "=y0"],
+						["c.lineTo", "=x", "=y"],
+						["c.stroke"],
+						["c.setLineDash", []],
+						["c.beginPath"],
+						{
+							"for": "i",
+							"from": 0,
+							"to": 6,
+							"do": [
+								{
+									"if": "i / 6 <= u + 0.001",
+									"do": [
+										{
+											"let": {
+												"w": "=i % 6 ? (i % 3 ? wide * 0.42 : wide * 0.7) : wide",
+												"[a, b]": "=[mix(x0, x1, i / 6), mix(y0, y1, i / 6)]"
+											}
+										},
+										["c.moveTo", "=a - (i % 6 ? 0 : w)", "=b"],
+										["c.lineTo", "=a + w", "=b"]
+									]
+								}
+							]
+						},
+						["c.stroke"]
+					]
+				},
+				["c.restore"],
+				[
+					"tag",
+					"=c",
+					"=text",
+					"=[mix(x0, x1, 0.5) + side * (wide + 24), mix(y0, y1, 0.5)]",
+					"=alpha * clamp((u - 0.75) * 4)",
+					"=({ size: 50, align: side > 0 ? 'left' : 'right', colour: '#fff6e2' })"
+				]
+			]
+		},
+		{ "note": "水平の、点線。水面の高さをくらべる。" },
+		{
+			"def": "level",
+			"takes": ["k", "from", "to", "u = 1", "alpha = 1", "colour = BLUE"],
+			"do": [
+				{ "if": "u * alpha <= 0.002", "do": [{ "give": null }] },
+				{
+					"let": {
+						"c": "=k.c",
+						"[x0, y0]": "=k.lens.spot(from)",
+						"[x1, y1]": "=k.lens.spot(to)"
+					}
+				},
+				["c.save"],
+				{ "set": { "c.globalAlpha": "=alpha", "c.lineCap": "round" } },
+				["c.setLineDash", [20, 16]],
+				{
+					"for": "[line, tone]",
+					"of": "=[[9, 'rgba(24,26,32,.5)'], [4, colour]]",
+					"do": [
+						{ "set": { "c.lineWidth": "=line", "c.strokeStyle": "=tone" } },
+						["c.beginPath"],
+						["c.moveTo", "=x0", "=y0"],
+						["c.lineTo", "=mix(x0, x1, u)", "=mix(y0, y1, u)"],
+						["c.stroke"]
+					]
+				},
+				["c.restore"]
+			]
+		},
+		{ "note": "ゾウの影絵。足もとのまんなかが (x, y)、背の高さが `high`。" },
+		{
+			"def": "elephant",
+			"takes": [
+				"c",
+				"x",
+				"y",
+				"high",
+				"alpha = 1",
+				"flip = 1",
+				"tone = '#5d6470'"
+			],
+			"do": [
+				{ "if": "alpha <= 0.002", "do": [{ "give": null }] },
+				["c.save"],
+				["c.translate", "=x", "=y"],
+				["c.scale", "=(flip * high) / 100", "=high / 100"],
+				{
+					"set": {
+						"c.globalAlpha": "=alpha",
+						"c.fillStyle": "=tone",
+						"c.strokeStyle": "rgba(20,22,28,.7)",
+						"c.lineWidth": 2.4,
+						"c.lineJoin": "round"
+					}
+				},
+				["c.beginPath"],
+				["c.moveTo", -56, 0],
+				["c.lineTo", -57, -40],
+				["c.bezierCurveTo", -66, -66, -58, -92, -30, -97],
+				["c.bezierCurveTo", -8, -101, 14, -99, 26, -93],
+				["c.bezierCurveTo", 34, -104, 56, -104, 65, -90],
+				["c.bezierCurveTo", 74, -78, 76, -62, 78, -44],
+				["c.bezierCurveTo", 80, -26, 79, -12, 86, -9],
+				["c.bezierCurveTo", 92, -7, 95, -13, 94, -19],
+				["c.lineTo", 100, -19],
+				["c.bezierCurveTo", 102, -6, 94, 2, 84, 1],
+				["c.bezierCurveTo", 72, -1, 70, -18, 68, -34],
+				["c.bezierCurveTo", 66, -45, 62, -52, 54, -54],
+				["c.bezierCurveTo", 47, -51, 40, -45, 35, -40],
+				["c.lineTo", 34, 0],
+				["c.lineTo", 17, 0],
+				["c.lineTo", 15, -33],
+				["c.bezierCurveTo", 0, -28, -16, -28, -30, -33],
+				["c.lineTo", -33, 0],
+				["c.closePath"],
+				["c.fill"],
+				["c.stroke"],
+				{ "note": "耳、きば、しっぽ、目。" },
+				{ "set": { "c.fillStyle": "#6d7480" } },
+				["c.beginPath"],
+				["c.moveTo", 30, -90],
+				["c.bezierCurveTo", 12, -96, 6, -72, 16, -56],
+				["c.bezierCurveTo", 24, -46, 38, -54, 41, -70],
+				["c.bezierCurveTo", 43, -82, 38, -89, 30, -90],
+				["c.fill"],
+				["c.stroke"],
+				{ "set": { "c.fillStyle": "#efe8d8" } },
+				["c.beginPath"],
+				["c.moveTo", 60, -52],
+				["c.quadraticCurveTo", 74, -42, 88, -46],
+				["c.quadraticCurveTo", 74, -36, 58, -45],
+				["c.closePath"],
+				["c.fill"],
+				{ "set": { "c.fillStyle": "#1c1e24" } },
+				["c.beginPath"],
+				["c.arc", 56, -76, 2.3, 0, 7],
+				["c.fill"],
+				{ "set": { "c.lineWidth": 3.2, "c.strokeStyle": "=tone" } },
+				["c.beginPath"],
+				["c.moveTo", -60, -74],
+				["c.quadraticCurveTo", -72, -58, -68, -38],
+				["c.stroke"],
+				["c.restore"]
+			]
+		},
+		{ "note": "すぎた時間。画のすみで、数がふえる。" },
+		{
+			"def": "tally",
+			"takes": ["k", "hours", "alpha = 1"],
+			"do": [
+				[
+					"tag",
+					"=k.c",
+					"=`${hours}時間`",
+					[1828, 130],
+					"=alpha",
+					{ "size": 84, "align": "right", "colour": "#f6dfab" }
+				]
+			]
+		},
+		{ "note": "土けむり。`much` で、画をうめる。" },
+		{
+			"def": "dust",
+			"takes": ["c", "much", "t", "spot = [960, 560]"],
+			"do": [
+				{ "if": "much <= 0.002", "do": [{ "give": null }] },
+				["c.save"],
+				{
+					"set": {
+						"c.globalAlpha": "=Math.min(0.97, much)",
+						"c.fillStyle": "#2d241b"
+					}
+				},
+				["c.fillRect", 0, 0, 1920, 1080],
+				{
+					"for": "i",
+					"from": 0,
+					"to": 25,
+					"do": [
+						{
+							"let": {
+								"a": "=i * 2.399",
+								"r": "=170 + ((i * 137) % 700)",
+								"x": "=spot[0] + Math.cos(a + t * 0.05) * r * 1.25 + 30 * Math.sin(t * 0.4 + i)",
+								"y": "=spot[1] + Math.sin(a + t * 0.05) * r * 0.75 - 22 * Math.sin(t * 0.3 + i * 2)",
+								"w": "=250 + ((i * 71) % 260)"
+							}
+						},
+						{ "let": { "g": "=c.createRadialGradient(x, y, 0, x, y, w)" } },
+						[
+							"g.addColorStop",
+							0,
+							"=i % 3 ? 'rgba(112,88,62,.34)' : 'rgba(150,120,86,.3)'"
+						],
+						["g.addColorStop", 1, "rgba(100,78,55,0)"],
+						{
+							"set": {
+								"c.globalAlpha": "=Math.min(1, much * 1.2)",
+								"c.fillStyle": "=g"
+							}
+						},
+						["c.fillRect", "=x - w", "=y - w", "=w * 2", "=w * 2"]
+					]
+				},
+				["c.restore"]
+			]
+		},
+		{ "note": "「再現」の札。場所と年の下に、小さく。" },
+		{
+			"let": {
+				"again": "=(k, s, to = 5) => tag(k.c, '再現', [92, 152], 0.9 * during(s, 0.7, to, 0.5), { size: 29, colour: '#e6dfd0' })"
+			}
+		}
+	]
+}

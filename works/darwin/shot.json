@@ -1,0 +1,575 @@
+{
+	"format": "film",
+	"gives": [
+		"view",
+		"day",
+		"morning",
+		"evening",
+		"cut",
+		"track",
+		"SHORE",
+		"DESK",
+		"WORK",
+		"HIGH",
+		"TABLE",
+		"sets",
+		"PALMS"
+	],
+	"do": [
+		{
+			"note": "What a shot is, and what stands in each place all the time."
+		},
+		{
+			"note": "Shot\nat: Second of the film at which it is cut to; it goes on until the next.\ncam: From where it is seen as it begins, and as it ends.\nmoves: Always as fast, or slowly at first and at last.\nheels: Radians that all leans to either side: they are on a ship.\nset: What stands there in every shot of the place."
+		},
+		{
+			"let": {
+				"view": {
+					"$fn": ["eye", "to", "fov"],
+					"give": {
+						"eye": "=eye",
+						"to": "=to",
+						"fov": "=fov"
+					}
+				},
+				"day": {
+					"time": "day",
+					"weather": "clear"
+				},
+				"morning": {
+					"time": "morning",
+					"weather": "clear"
+				},
+				"evening": {
+					"time": "evening",
+					"weather": "clear"
+				}
+			}
+		},
+		{
+			"note": "Direct: What the shots of some scenes are made with."
+		},
+		{
+			"note": "A shot in one line: from where it is seen first and last, and what is there."
+		},
+		{
+			"let": {
+				"cut": {
+					"$fn": ["base", "at", "name", "cam", "rest = {  }"],
+					"give": {
+						"...": "=base",
+						"at": "=at",
+						"name": "=name",
+						"cam": "=cam",
+						"...1": "=rest"
+					}
+				}
+			}
+		},
+		{
+			"note": "Which second of what a thing does is on at a second of the film: by pairs of both, and as time goes after the last."
+		},
+		{
+			"def": "track",
+			"takes": ["t", "pairs"],
+			"do": [
+				{
+					"let": {
+						"[first, last]": ["=pairs[0]", "=pairs.at(-1)"]
+					}
+				},
+				{
+					"if": "t <= first[0]",
+					"do": [
+						{
+							"give": "=first[1]"
+						}
+					]
+				},
+				{
+					"if": "t >= last[0]",
+					"do": [
+						{
+							"give": "=last[1] + t - last[0]"
+						}
+					]
+				},
+				{
+					"let": {
+						"n": "=pairs.findIndex(([film]) => film > t)",
+						"[a, b]": ["=pairs[n - 1]", "=pairs[n]"]
+					}
+				},
+				{
+					"give": "=a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0])"
+				}
+			]
+		},
+		{
+			"note": "The shore of the islands: all is told from here, some metres from the water."
+		},
+		{
+			"let": {
+				"SHORE": -31
+			}
+		},
+		{
+			"note": "The desk of the study, and the table of the cabin: their middles."
+		},
+		{
+			"let": {
+				"DESK": [1.35, -0.55]
+			}
+		},
+		{
+			"note": "The larger table there, for what he tries out."
+		},
+		{
+			"let": {
+				"WORK": [-1.2, -0.45],
+				"HIGH": 0.745,
+				"TABLE": [0.1, -0.35],
+				"lavaAt": {
+					"$fn": ["n", "x", "z", "metres", "flat = 0.5"],
+					"give": {
+						"what": "lava",
+						"n": "=n",
+						"values": {
+							"metres": "=metres",
+							"seed": "=n + 3",
+							"flat": "=flat"
+						},
+						"at": ["=x", "=-0.04 * metres", "=SHORE + z"],
+						"yaw": "=n * 1.7"
+					}
+				},
+				"cactusAt": {
+					"$fn": ["n", "x", "z", "tall"],
+					"give": {
+						"what": "cactus",
+						"n": "=n",
+						"values": {
+							"tall": "=tall",
+							"seed": "=n + 1"
+						},
+						"at": ["=x", 0, "=SHORE + z"],
+						"yaw": "=n * 0.9"
+					}
+				},
+				"scrubAt": {
+					"$fn": ["n", "x", "z", "size = 1"],
+					"give": {
+						"what": "scrub",
+						"n": "=n",
+						"values": {
+							"seed": "=n + 1",
+							"colour": "=n % 3 ? \"#8d8a63\" : \"#7b8260\"",
+							"bush": "=n % 2 ? 1 : 0"
+						},
+						"at": ["=x", 0, "=SHORE + z"],
+						"yaw": "=n * 1.3",
+						"size": "=n % 2 ? size * 1.45 : size"
+					}
+				},
+				"sets": {
+					"grove": [
+						{
+							"what": "scrub",
+							"n": 0,
+							"values": {
+								"seed": 2,
+								"colour": "#6f8455"
+							},
+							"at": [-1.05, 0, 0.9],
+							"size": 1.1
+						},
+						{
+							"what": "scrub",
+							"n": 1,
+							"values": {
+								"seed": 5,
+								"colour": "#7c8d5c"
+							},
+							"at": [1, 0, 1.15],
+							"size": 0.9
+						}
+					],
+					"shore": [
+						"=lavaAt(0, -4.8, -3.6, 1.9)",
+						"=lavaAt(1, 4.5, -3.8, 1.4)",
+						"=lavaAt(2, 7.6, -2, 2.3)",
+						"=lavaAt(3, -8.4, -1.4, 2.2)",
+						"=lavaAt(4, 2.4, -6.4, 1, 0.4)",
+						"=lavaAt(5, -2.2, -6.8, 1.2, 0.4)",
+						"=lavaAt(6, -3.3, 2.2, 0.5)",
+						"=lavaAt(7, 3.9, 1.6, 0.45)",
+						"=cactusAt(0, -5.4, -0.5, 2.6)",
+						"=cactusAt(1, 6.2, -0.6, 3)",
+						"=cactusAt(2, 9.6, -0.3, 2.4)",
+						"=cactusAt(3, -8.7, 0.3, 2.1)",
+						{
+							"$...": {
+								"$then": [
+									[
+										[-2.3, -0.3],
+										[2.3, -0.25],
+										[3.8, -0.2],
+										[-3.6, 0.5],
+										[-5.6, 0.9],
+										[5.4, 0.8],
+										[4.6, -0.4],
+										[-4.4, -0.35]
+									],
+									[
+										".map",
+										"=([x, z], i) => scrubAt(i, x, z, 1 + 0.12 * (i % 3))"
+									]
+								]
+							}
+						},
+						{
+							"what": "pebbles",
+							"n": 0,
+							"values": {
+								"seed": 1,
+								"wide": 3
+							},
+							"at": [4.4, 0, "=SHORE + 1.1"]
+						},
+						{
+							"what": "pebbles",
+							"n": 1,
+							"values": {
+								"seed": 2,
+								"wide": 3
+							},
+							"at": [-4.2, 0, "=SHORE + 1.4"]
+						}
+					],
+					"strand": [],
+					"sea": [],
+					"pond": [
+						{
+							"what": "mire",
+							"at": [0.36, 0, -2.02]
+						}
+					],
+					"study": [
+						{
+							"what": "table",
+							"n": 0,
+							"values": {
+								"wide": 1.6,
+								"deep": 0.8,
+								"high": 0.74,
+								"wood": "walnut",
+								"below": "drawers"
+							},
+							"at": ["=DESK[0]", 0, "=DESK[1]"]
+						},
+						{
+							"what": "chair",
+							"n": 0,
+							"values": {
+								"wide": 0.5,
+								"wood": "walnut"
+							},
+							"at": ["=DESK[0]", 0, "=DESK[1] - 0.76"],
+							"yaw": "=Math.PI"
+						},
+						{
+							"what": "table",
+							"n": 1,
+							"values": {
+								"wide": 1.7,
+								"deep": 1,
+								"high": 0.74,
+								"wood": "oak"
+							},
+							"at": ["=WORK[0]", 0, "=WORK[1]"]
+						},
+						{
+							"what": "bookcase",
+							"n": 0,
+							"values": {
+								"wide": 1.5,
+								"seed": 3
+							},
+							"at": [-1.62, 0, -2.32]
+						},
+						{
+							"what": "bookcase",
+							"n": 1,
+							"values": {
+								"wide": 1.4,
+								"seed": 8
+							},
+							"at": [1.72, 0, -2.32]
+						},
+						{
+							"what": "rug",
+							"n": 0,
+							"at": [0.4, 0, 0.3]
+						}
+					],
+					"london": [
+						{
+							"what": "table",
+							"n": 0,
+							"values": {
+								"wide": 1.4,
+								"deep": 0.75,
+								"high": 0.74,
+								"wood": "oak"
+							},
+							"at": ["=DESK[0]", 0, "=DESK[1]"]
+						},
+						{
+							"what": "chair",
+							"n": 0,
+							"values": {
+								"wide": 0.48,
+								"wood": "oak"
+							},
+							"at": ["=DESK[0]", 0, "=DESK[1] - 0.76"],
+							"yaw": "=Math.PI"
+						},
+						{
+							"what": "table",
+							"n": 1,
+							"values": {
+								"wide": 1.3,
+								"deep": 0.8,
+								"high": 0.74,
+								"wood": "walnut"
+							},
+							"at": ["=WORK[0]", 0, "=WORK[1]"]
+						},
+						{
+							"what": "bookcase",
+							"n": 0,
+							"values": {
+								"wide": 1,
+								"rows": 3,
+								"seed": 5
+							},
+							"at": [1.5, 0, -2.32]
+						}
+					],
+					"museum": [
+						{
+							"what": "table",
+							"n": 0,
+							"values": {
+								"wide": 1.8,
+								"deep": 1,
+								"high": 0.74,
+								"wood": "walnut"
+							},
+							"at": ["=WORK[0]", 0, "=WORK[1]"]
+						},
+						{
+							"$...": {
+								"$": [
+									"[-1.96, -0.7, 0.56, 1.82].map",
+									{
+										"$fn": ["x", "n"],
+										"give": {
+											"what": "drawers",
+											"n": "=n",
+											"values": {
+												"wide": 1.25,
+												"rows": 13
+											},
+											"at": ["=x", 0, -2.24]
+										}
+									}
+								]
+							}
+						}
+					],
+					"garden": [
+						{
+							"what": "table",
+							"n": 0,
+							"values": {
+								"wide": 1.8,
+								"deep": 0.95,
+								"high": 0.74,
+								"wood": "oak"
+							},
+							"at": ["=WORK[0]", 0, "=WORK[1]"]
+						},
+						{
+							"$...": {
+								"$": [
+									"[[-1.95, 0.42, 0.3, \"#7b5a63\"], [-1.25, 0.62, 0.25, \"\"], [-0.5, 0.45, 0.33, \"#5c6b7c\"]].flatMap",
+									{
+										"$fn": ["[x, z, high, ribbon]", "n"],
+										"give": [
+											{
+												"what": "stool",
+												"n": "=n",
+												"values": {
+													"high": "=high",
+													"wide": 0.28,
+													"wood": "oak",
+													"legs": "three"
+												},
+												"at": ["=x", 0, "=z"],
+												"yaw": "=n * 1.3"
+											},
+											{
+												"$...": {
+													"$if": "ribbon",
+													"then": [
+														{
+															"what": "strawhat",
+															"n": "=n",
+															"values": {
+																"ribbon": "=ribbon"
+															},
+															"at": ["=x + 0.01", "=high", "=z"],
+															"yaw": "=n"
+														}
+													],
+													"else": []
+												}
+											}
+										]
+									}
+								]
+							}
+						},
+						{
+							"what": "hoop",
+							"at": [-0.16, 0, -0.1],
+							"yaw": "=Math.PI / 2 - 0.12",
+							"tips": 0.24
+						}
+					],
+					"cabin": [
+						{
+							"what": "table",
+							"n": 0,
+							"values": {
+								"wide": 1.4,
+								"deep": 0.75,
+								"high": 0.74,
+								"wood": "oak"
+							},
+							"at": ["=TABLE[0]", 0, "=TABLE[1]"]
+						},
+						{
+							"what": "stool",
+							"n": 0,
+							"values": {
+								"wood": "oak"
+							},
+							"at": ["=TABLE[0]", 0, "=TABLE[1] - 0.72"]
+						}
+					],
+					"home": [
+						{
+							"what": "table",
+							"n": 0,
+							"values": {
+								"wide": 1.4,
+								"deep": 0.8,
+								"high": 0.72,
+								"wood": "beech"
+							},
+							"at": [0.3, 0, -0.4]
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "(Beyond the edge the sand falls away to the water, more steeply than it is drawn: nothing that grows stands there.)"
+		},
+		{
+			"note": "(Who sat there is heard, and not seen: they are children.)"
+		},
+		{
+			"note": "What stands on another shore, on the other side of the world, under the palms that grow there."
+		},
+		{
+			"let": {
+				"PALMS": [
+					{
+						"what": "boat",
+						"n": 0,
+						"values": {
+							"kind": "rowing",
+							"paint": "bare"
+						},
+						"at": [-4, 0, "=SHORE - 0.5"],
+						"yaw": 1.2
+					},
+					{
+						"$...": {
+							"$then": [
+								[
+									[-2.2, -0.4, 4.2, 1],
+									[3.1, -0.5, 4.9, 2.6],
+									[-5.6, -0.3, 5.3, 0.4],
+									[6.6, -0.4, 4.5, 3.4],
+									[9.6, -0.2, 5.5, 1.9],
+									[-9.4, -0.3, 5, 2.9]
+								],
+								[
+									".map",
+									{
+										"$fn": ["[x, z, tall, yaw]", "n"],
+										"give": {
+											"what": "palm",
+											"n": "=n",
+											"values": {
+												"tall": "=tall",
+												"seed": "=n + 4"
+											},
+											"at": ["=x", 0, "=SHORE + z"],
+											"yaw": "=yaw"
+										}
+									}
+								]
+							]
+						}
+					},
+					{
+						"$...": {
+							"$then": [
+								[
+									[-1.5, -0.35],
+									[2.2, -0.3],
+									[3.9, -0.1],
+									[-3.1, 0.7],
+									[5.2, 0.3],
+									[-6.6, 0.4],
+									[1.2, -0.45]
+								],
+								[
+									".map",
+									{
+										"$fn": ["[x, z]", "n"],
+										"give": {
+											"what": "scrub",
+											"n": "=n",
+											"values": {
+												"seed": "=n + 21",
+												"colour": "=n % 2 ? \"#6c8a58\" : \"#7d955f\""
+											},
+											"at": ["=x", 0, "=SHORE + z"],
+											"size": "=1.2 + 0.15 * (n % 3)"
+										}
+									}
+								]
+							]
+						}
+					}
+				]
+			}
+		}
+	]
+}

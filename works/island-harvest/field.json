@@ -1,0 +1,399 @@
+{
+	"format": "film",
+	"needs": {
+		"./kit": ["C", "L", "R", "G", "V", "Q", "ease", "jitter"],
+		"./surface": ["skin", "surface", "pigment"],
+		"./forest": ["rocks"]
+	},
+	"gives": ["ear", "pond", "sasa", "canvasBag"],
+	"do": [
+		{
+			"note": "穂先がしなるアワと、枝先に稔るヒエ。一本ずつ粒と葉を同じ穂軸から生やす。"
+		},
+		{
+			"def": "ear",
+			"takes": ["p", "side"],
+			"do": [
+				{
+					"def": "build",
+					"takes": [],
+					"do": [
+						{
+							"let": {
+								"s": "=surface()",
+								"r": "=jitter(51+side)",
+								"awn": "=side<0",
+								"hue": "=awn?'#dca340':'#997045'",
+								"stem": "=pigment('#978447')",
+								"at": "=v=>V(.026*Math.sin(4*v),v*.81-.19*v**8,.03*Math.cos(2*v)+.135*v**5)"
+							}
+						},
+						{
+							"for": "k",
+							"from": 0,
+							"below": 40,
+							"do": [["s.fibre", "=at(k/40)", "=at((k+1)/40)", 0.0031, "=stem"]]
+						},
+						{
+							"for": "j",
+							"from": 1,
+							"below": 6,
+							"do": [
+								{
+									"let": {
+										"a": "=j*2.4",
+										"root": "=at(.112*j)"
+									}
+								},
+								{
+									"def": "leaf",
+									"takes": ["u", "v"],
+									"do": [
+										{
+											"let": {
+												"w": "=(u-.5)*.029*Math.sin(v*3.14159)",
+												"l": "=v*.24"
+											}
+										},
+										{
+											"give": "=[root.clone().add(V(l*Math.cos(a)-w*Math.sin(a),.12*Math.sin(v*3.5)-.07*v*v+.002*Math.abs(u-.5),l*Math.sin(a)+w*Math.cos(a))),pigment('#90904d',.8+u*.42)]"
+										}
+									]
+								},
+								["s.grid", 4, 12, "=leaf"]
+							]
+						},
+						{
+							"for": "k",
+							"from": 0,
+							"below": "=awn?185:76",
+							"do": [
+								{
+									"let": {
+										"u": "=k/(awn?185:76)",
+										"v": "=awn?.714+.286*u:.602+.37*u",
+										"a": "=k*2.4",
+										"w": "=awn?.014+.003*r():.036*(1.3-u)+.009*r()",
+										"base": "=at(v)",
+										"tip": "=base.clone().add(V(w*Math.cos(a),awn?.004:.037,w*Math.sin(a)))",
+										"ink": "=pigment(hue,.67+.62*r())"
+									}
+								},
+								[
+									"s.fibre",
+									"=base",
+									"=tip",
+									"=awn?.0015:.00073",
+									"=stem",
+									"=ink"
+								],
+								{
+									"for": "m",
+									"from": 0,
+									"below": 7,
+									"do": [
+										{
+											"let": {
+												"b": "=tip.clone().add(V(.005*Math.cos(m),.006*r(),.005*Math.sin(m)))"
+											}
+										},
+										[
+											"s.fibre",
+											"=b",
+											"=b.clone().add(V(.001,.006,0))",
+											0.0028,
+											"=ink",
+											"=pigment(hue,1.28)",
+											5
+										]
+									]
+								}
+							]
+						},
+						{
+							"give": "=s.finish()"
+						}
+					]
+				},
+				["skin", "=p", "='head-'+side", "=build"]
+			]
+		},
+		{
+			"def": "pond",
+			"takes": ["p"],
+			"do": [
+				{
+					"let": {
+						"bob": "=G(p)",
+						"rod": "=G(p,-.55,.41,.82)",
+						"line": "=L(p,[0,0,0],[0,1,0],.0014,'#ede6bf')",
+						"ripples": "=[]"
+					}
+				},
+				{
+					"def": "brook",
+					"takes": [],
+					"do": [
+						{
+							"let": {
+								"s": "=surface()"
+							}
+						},
+						{
+							"def": "wave",
+							"takes": ["u", "v"],
+							"do": [
+								{
+									"let": {
+										"x": "=6*u-3",
+										"z": "=v*4.6-3.1",
+										"d": "=Math.sin(16*x-5*z)+Math.cos(9*x+7*z)",
+										"k": "=Math.sin(95*z+d*1.3)+.54*Math.sin(44*z+6*x+d)",
+										"glint": "=k>1.34&&d>.32",
+										"shade": "=.79+.071*d+.09*k+.19*Math.sin(4*x+2*z+.27*k)"
+									}
+								},
+								{
+									"give": "=[V(x,.0014*k-.0018,z),pigment(glint?'#95b8aa':z< -1.74+.1*d?'#325548':'#407979',shade)]"
+								}
+							]
+						},
+						["s.grid", 108, 218, "=wave"],
+						{
+							"give": "=s.finish()"
+						}
+					]
+				},
+				["skin", "=p", "stream", "=brook", 0.39],
+				[
+					"rocks",
+					"=p",
+					"=Array.from({length:19},(_,i)=>[(i-9)*.45,-.09,-2.45+.16*Math.sin(i),.65,.58])"
+				],
+				[
+					"Q",
+					"=rod",
+					"=[V(0,0,0),V(.14,.12,-.35),V(.24,.17,-.72),V(.32,.155,-.914)]",
+					0.009,
+					"#9f7337"
+				],
+				["C", "=bob", 0, 0, 0, 0.018, 0.008, 0.056, "#f6e7a8"],
+				["C", "=bob", 0, 0.047, 0, 0.005, 0.018, 0.038, "#cb452c"],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 6,
+					"do": [["ripples.push", "=R(p,0,.002,0,.1,.00074,'#85ada2')"]]
+				},
+				{
+					"def": "bobber",
+					"takes": ["f"],
+					"do": [
+						{
+							"let": {
+								"t": "=f.t",
+								"dip": "=ease(.747,.774,f.u)",
+								"pull": "=ease(.831,.97,f.u)",
+								"a": "=V(.076+.04*Math.sin(t*2)+.153*dip,.007*Math.cos(t*3)-.16*dip,-.15)",
+								"end": "=V(.32,.155,-.914).applyAxisAngle(V(1,0,0),.21*pull).add(rod.position)",
+								"segment": "=end.clone().sub(a)"
+							}
+						},
+						["bob.position.copy", "=a"],
+						{
+							"set": {
+								"rod.rotation.x": "=.21*pull",
+								"bob.rotation.z": "=.18*Math.sin(t*4)"
+							}
+						},
+						["line.position.lerpVectors", "=a", "=end", 0.5],
+						[
+							"line.quaternion.setFromUnitVectors",
+							"=V(0,1,0)",
+							"=segment.clone().normalize()"
+						],
+						{
+							"set": {
+								"line.scale.y": "=segment.length()"
+							}
+						},
+						{
+							"for": "[i,m]",
+							"of": "=ripples.entries()",
+							"do": [
+								{
+									"let": {
+										"q": "=(t*.44+i/6)%1",
+										"d": "=.033+q*(.44+.24*dip)"
+									}
+								},
+								["m.position.set", "=a.x-.04*q", 0.0015, -0.15],
+								["m.scale.set", "=d", "=d", "=.049+.11*(1-q)"],
+								{
+									"set": {
+										"m.visible": "=q<.87&&(!dip||q>(f.u-.765)*3.18)"
+									}
+								}
+							]
+						}
+					]
+				},
+				["bobber", "={t:0,u:0}"],
+				{
+					"give": "=bobber"
+				}
+			]
+		},
+		{
+			"def": "sasa",
+			"takes": ["p"],
+			"do": [
+				{
+					"def": "thicket",
+					"takes": [],
+					"do": [
+						{
+							"let": {
+								"s": "=surface()",
+								"rand": "=jitter(611)",
+								"green": "=pigment('#75834a')",
+								"dark": "=pigment('#465d36')"
+							}
+						},
+						{
+							"for": "j",
+							"from": 0,
+							"below": 122,
+							"do": [
+								{
+									"let": {
+										"x": "=3.8*(rand()-.5)",
+										"z": "=-rand()*2.6",
+										"h": "=.425+rand()*.44",
+										"a": "=j*2.4",
+										"tilt": "=.17+rand()*.15",
+										"rot": "=rand()*6.28",
+										"at": "=t=>V(x+Math.sin(a)*tilt*t**2,h*t,z+.145*t*Math.cos(a))"
+									}
+								},
+								{
+									"for": "k",
+									"from": 0,
+									"below": 6,
+									"do": [
+										{
+											"let": {
+												"node": "=at((k+1)/6)"
+											}
+										},
+										[
+											"s.fibre",
+											"=at(k/6)",
+											"=node",
+											0.004,
+											"=green",
+											"=dark",
+											6
+										],
+										[
+											"s.fibre",
+											"=node",
+											"=node.clone().add(V(0,.005,0))",
+											0.005,
+											"=pigment('#b5ad6b')"
+										],
+										{
+											"if": "k<2",
+											"do": ["continue"]
+										},
+										{
+											"for": "m",
+											"from": 0,
+											"below": "=k===5?3:2",
+											"do": [
+												{
+													"let": {
+														"b": "=rot+k*1.91+m*2.62",
+														"len": "=.145+.125*rand()",
+														"w": "=.035+.028*rand()",
+														"shade": "=.67+rand()*.42",
+														"yellow": "=rand()<.115"
+													}
+												},
+												{
+													"def": "blade",
+													"takes": ["u", "v"],
+													"do": [
+														{
+															"let": {
+																"rad": "=(u-.5)*w*Math.sin(Math.PI*v)**.73",
+																"y": "=.068*Math.sin(v*2.83)-.083*v*v+.006*Math.abs(u-.5)+rad*.32",
+																"hue": "=u===.5?'#9ba957':yellow?'#a3904b':u===0||u===1?'#94a553':j%2?'#496938':'#668741'"
+															}
+														},
+														{
+															"give": "=[node.clone().add(V(v*len*Math.sin(b)+rad*Math.cos(b),y,v*len*Math.cos(b)-rad*Math.sin(b))),pigment(hue,shade*(.89+.26*v))]"
+														}
+													]
+												},
+												["s.grid", 6, 8, "=blade"]
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"give": "=s.finish()"
+						}
+					]
+				},
+				["skin", "=p", "sasa-grove", "=thicket", 0.52]
+			]
+		},
+		{
+			"def": "canvasBag",
+			"takes": ["p"],
+			"do": [
+				{
+					"def": "canvas",
+					"takes": [],
+					"do": [
+						{
+							"let": {
+								"s": "=surface()"
+							}
+						},
+						{
+							"def": "rim",
+							"takes": ["u", "v"],
+							"do": [
+								{
+									"let": {
+										"a": "=6.283185*u",
+										"b": "=Math.min(1,v*1.154)",
+										"crease": "=.013*Math.sin(8*a+b)+.005*Math.cos(13*a-1.7*b)+.004*Math.sin(22*a+b*3.4)",
+										"fold": "=Math.max(0,v-.867)*7.52",
+										"d": "=.87+.129*Math.sin(3.36*b)+.045*Math.sin(6*a)+.095*Math.sin(fold*2.1)",
+										"y": "=.267*b+.016*b*Math.cos(5*a)-.045*fold+.007*Math.sin(fold*4)",
+										"linen": "=fold>0?'#d1af76':v>.831?'#8a693f':'#bc945d'"
+									}
+								},
+								{
+									"give": "=[V((.239*d+crease)*Math.cos(a),y,(.163*d+crease)*Math.sin(a)),pigment(linen,.84+.12*Math.sin(16*a+b)+.09*Math.cos(b*37+a))]"
+								}
+							]
+						},
+						["s.grid", 108, 39, "=rim"],
+						{
+							"give": "=s.finish()"
+						}
+					]
+				},
+				{
+					"give": "=skin(p,'canvas-opening',canvas,.91)"
+				}
+			]
+		}
+	]
+}

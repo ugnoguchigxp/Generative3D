@@ -1,0 +1,384 @@
+{
+	"format": "film",
+	"needs": {
+		"../../src/play/ways": ["stepAt", "walked"],
+		"./timing": ["ease"]
+	},
+	"gives": ["plays"],
+	"do": [
+		{
+			"note": "What somebody does in a shot, in a few words: made into all that a body has to know at a second."
+		},
+		{
+			"note": "Act\nyaw: Which way they are turned: radians, 0 to whoever watches; or the place that they face.\nlooked: What they looked at before, and when they turned from it.\nwas: How they felt before, and when that changed.\nsince: When they begin with it; and for how many seconds, if not for as long as the shot shows them.\nsits: On a seat so high, and so far behind where their feet are.\ngoes: To where they go, from when on, and how fast at the most.\nwrites: They write with one thing on another, which lies so.\ndigs: They dig with one thing at another, which lies so.\npairs: While they do something with another whom they face; `leads`: who begins it.\nsays: From when to when they are heard.\nreaches: Both hands go down to something, `much` of the way, 0 to 1."
+		},
+		{
+			"let": {
+				"ways": "=new Map()"
+			}
+		},
+		{
+			"def": "wayOf",
+			"takes": ["at", "yaw", "{ by = [], to, when, pace = 1.15, ends }"],
+			"do": [
+				{
+					"let": {
+						"key": {
+							"$": [
+								"JSON.stringify",
+								["=at", "=yaw", "=by", "=to", "=when", "=pace", "=ends"]
+							]
+						},
+						"way": "=ways.get(key)"
+					}
+				},
+				{
+					"if": "!way",
+					"do": [
+						{
+							"let": {
+								"last": "=by.at(-1) ?? at",
+								"heading": "=Math.atan2(to[0] - last[0], to[1] - last[1])"
+							}
+						},
+						{
+							"set": {
+								"way": {
+									"$": [
+										"walked",
+										["=at", "=...by", "=to"],
+										"=when",
+										"=yaw",
+										"=ends ?? heading",
+										{
+											"speed": "=pace",
+											"quickening": 1.4,
+											"turning": 2.6
+										}
+									]
+								}
+							}
+						},
+						["ways.set", "=key", "=way"]
+					]
+				},
+				{
+					"give": "=way"
+				}
+			]
+		},
+		{
+			"let": {
+				"long": {
+					"shake-head": 2.2,
+					"wave": 3,
+					"laugh": 4,
+					"relief": 3.8,
+					"shrug": 2.6,
+					"fist-pump": 2.6
+				}
+			}
+		},
+		{
+			"def": "plays",
+			"takes": ["who", "act", "t"],
+			"do": [
+				{
+					"let": {
+						"{ to, yaw: turned = to ? Math.atan2(to[0] - act.at[0], to[1] - act.at[1]) : 0, mood = \"calm\", was = \"calm\" }": "=act",
+						"[at, yaw]": ["=act.at", "=turned"],
+						"walk": "=undefined"
+					}
+				},
+				{
+					"if": "act.goes",
+					"do": [
+						{
+							"let": {
+								"way": "=wayOf(at, yaw, act.goes)",
+								"now": "=stepAt(way, t)"
+							}
+						},
+						{
+							"set": {
+								"{ at, yaw }": "=now"
+							}
+						},
+						{
+							"if": "t > way[0].when && t < way.at(-1).when",
+							"do": [
+								{
+									"set": {
+										"walk": {
+											"gone": "=now.gone",
+											"pace": "=now.pace",
+											"way": "=way",
+											"mood": "=mood"
+										}
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"sees": {}
+					}
+				},
+				{
+					"if": "act.looks",
+					"do": [
+						{
+							"set": {
+								"sees.looks": "=act.looks"
+							}
+						}
+					]
+				},
+				{
+					"if": "act.looked",
+					"do": [
+						{
+							"set": {
+								"sees.looked": "=act.looked"
+							}
+						}
+					]
+				},
+				{
+					"if": "act.points",
+					"do": [
+						{
+							"set": {
+								"sees.points": "=act.points"
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"since": "=act.since === undefined ? 1.6 : t - act.since",
+						"lasts": "=act.long ?? (act.does && long[act.does]) ?? 60",
+						"{ writes, pairs, digs }": "=act",
+						"said": "=act.says?.find(([from, till]) => t >= from && t < till)",
+						"now": {
+							"at": "=at",
+							"yaw": "=yaw",
+							"...": {
+								"$&&": [
+									"=walk",
+									{
+										"walk": "=walk"
+									}
+								]
+							},
+							"...1": {
+								"$&&": [
+									"=act.looks",
+									{
+										"looks": {
+											"at": "looks",
+											"how": "=act.turns === undefined ? 1 : ease(t, act.turns, act.turns + 0.45)",
+											"...": {
+												"$&&": [
+													"=act.looked",
+													{
+														"before": "looked"
+													}
+												]
+											}
+										}
+									}
+								]
+							},
+							"feels": {
+								"mood": "=mood",
+								"before": "=was",
+								"how": "=act.feels === undefined ? 1 : ease(t, act.feels, act.feels + 0.4)",
+								"...": {
+									"$&&": [
+										"=act.feels !== undefined",
+										{
+											"since": "=Math.max(0, t - act.feels)"
+										}
+									]
+								}
+							},
+							"...2": {
+								"$&&": [
+									"=act.does && since >= 0 && since < lasts",
+									{
+										"gesture": {
+											"how": "=act.does",
+											"since": "=since",
+											"long": "=lasts",
+											"...": {
+												"$&&": [
+													"=act.points",
+													{
+														"to": "points"
+													}
+												]
+											}
+										}
+									}
+								]
+							},
+							"...3": {
+								"$&&": [
+									"=act.sits !== undefined",
+									{
+										"sits": {
+											"on": "seat",
+											"kind": "chair",
+											"high": "=act.sits",
+											"back": "=act.back ?? 0.32",
+											"how": 1,
+											"draws": 0,
+											"drawn": 0
+										}
+									}
+								]
+							},
+							"...4": {
+								"$&&": [
+									"=act.starts && t >= act.started && t < act.started + 1.6",
+									{
+										"startle": {
+											"how": "=act.starts",
+											"since": "=t - act.started",
+											"long": 1.6
+										}
+									}
+								]
+							},
+							"...5": {
+								"$&&": [
+									"=writes",
+									{
+										"holds": "=writes.pen",
+										"grip": "tripod"
+									}
+								]
+							},
+							"...6": {
+								"$&&": [
+									"=writes && t >= writes.since && t < writes.since + writes.long",
+									{
+										"use": {
+											"how": "write",
+											"grip": "tripod",
+											"what": "=writes.pen",
+											"since": "=t - writes.since",
+											"long": "=writes.long",
+											"on": "=writes.on",
+											"lies": {
+												"...": "=writes.lies",
+												"afloat": false
+											}
+										}
+									}
+								]
+							},
+							"...7": {
+								"$&&": [
+									"=act.holds",
+									{
+										"holds": "=act.holds"
+									}
+								]
+							},
+							"...8": {
+								"$&&": [
+									"=digs",
+									{
+										"holds": "=digs.with",
+										"use": {
+											"how": "dig",
+											"what": "=digs.with",
+											"since": "=t - digs.since",
+											"long": "=digs.long",
+											"on": "=digs.on",
+											"lies": {
+												"...": "=digs.lies",
+												"high": 0,
+												"afloat": false
+											}
+										}
+									}
+								]
+							},
+							"...9": {
+								"$&&": [
+									"=said",
+									{
+										"says": {
+											"since": "=t - said[0]",
+											"long": "=said[1] - said[0]"
+										}
+									}
+								]
+							},
+							"...10": {
+								"$&&": [
+									"=pairs && t >= pairs.since && t < pairs.since + pairs.long",
+									{
+										"together": {
+											"how": "=pairs.how",
+											"with": "=pairs.with",
+											"...": {
+												"$&&": [
+													"=pairs.leads",
+													{
+														"leads": true
+													}
+												]
+											},
+											"since": "=t - pairs.since",
+											"long": "=pairs.long"
+										}
+									}
+								]
+							},
+							"...11": {
+								"$&&": [
+									"=act.reaches",
+									{
+										"lift": {
+											"act": "pickUp",
+											"what": "=act.reaches.what",
+											"how": "=0.5 * act.reaches.much",
+											"grasp": 0.501,
+											"lies": {
+												"at": "=act.reaches.at",
+												"yaw": "=act.reaches.yaw ?? 0",
+												"high": "=act.reaches.high",
+												"afloat": false
+											}
+										}
+									}
+								]
+							}
+						}
+					}
+				},
+				{
+					"give": {
+						"who": "=who",
+						"now": "=now",
+						"sees": "=sees",
+						"...": {
+							"$&&": [
+								"=act.up !== undefined",
+								{
+									"up": "=act.up"
+								}
+							]
+						}
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,76 @@
+{
+	"format": "film",
+	"needs": { "./timing": ["beats", "duration", "cue", "filterSeated"] },
+	"gives": ["beats", "duration", "sounds"],
+	"do": [
+		{
+			"note": "録音の前後に余白を残し、予想を待つところでは音で答えを先に明かさない。"
+		},
+		{
+			"let": {
+				"files": {
+					"sea": { "$asset": "../vinland/fx/sea-waves.mp3" },
+					"night": { "$asset": "../uphill-boat/fx/crickets.mp3" },
+					"glass": { "$asset": "../perspective/fx/glass.mp3" },
+					"paper": { "$asset": "../perspective/fx/paper.mp3" },
+					"pencil": { "$asset": "../six-wheels/fx/pencil.mp3" },
+					"room": { "$asset": "../pascal/fx/room.mp3" }
+				},
+				"sounds": []
+			}
+		},
+		{
+			"for": "[name, start, end, peak]",
+			"of": [
+				["room", 0, 1, 0.028],
+				["sea", 1, 12, 0.079],
+				["sea", 21, 26, 0.055],
+				["sea", 41, 42, 0.046],
+				["room", 28, 39, 0.028],
+				["night", 55, 61, 0.047],
+				["sea", 109, 110, 0.058],
+				["sea", 139, 141, 0.058]
+			],
+			"do": [
+				{
+					"let": {
+						"at": "=cue(start).from",
+						"long": "=cue(end).from-at",
+						"file": "=files[name]"
+					}
+				},
+				["sounds.push", "={file, at, long, peak, loops:true, fades:[.55,1.4]}"]
+			]
+		},
+		{
+			"for": "[name,n,part,peak]",
+			"of": [
+				["glass", 13, 0.12, 0.085],
+				["glass", 34, 0.54, 0.083],
+				["pencil", 37, 0.19, 0.079],
+				["glass", 45, 0.74, 0.078],
+				["glass", 50, "=filterSeated[50]", 0.095],
+				["glass", 52, 0.21, 0.095],
+				["glass", 52, 0.62, 0.09],
+				["glass", 67, "=filterSeated[67]", 0.098],
+				["glass", 85, "=filterSeated[85]", 0.082],
+				["paper", 91, 0.22, 0.075],
+				["paper", 96, 0.24, 0.085],
+				["paper", 104, 0.35, 0.105],
+				["paper", 119, 0.33, 0.08],
+				["paper", 120, 0.48, 0.078],
+				["paper", 142, 0.16, 0.071]
+			],
+			"do": [
+				{
+					"let": {
+						"{from,to}": "=cue(n)",
+						"file": "=files[name]"
+					}
+				},
+				["sounds.push", "={file,at:from+part*(to-from),peak}"]
+			]
+		},
+		["sounds.push", "={file:files.paper,at:cue(98).to-1.04,peak:.086}"]
+	]
+}

@@ -1,0 +1,270 @@
+{
+	"format": "film",
+	"needs": {
+		"./metal": ["V", "pi", "pose", "ease", "mix"],
+		"./freighter": ["freighter", "pod"],
+		"../../film/rockets/orbit": ["reentry"]
+	},
+	"gives": ["returning"],
+	"do": [
+		{
+			"def": "returning",
+			"takes": ["w"],
+			"do": [
+				{
+					"let": {
+						"{p,group,view,earth,skyAt,flash,shine}": "=w",
+						"{body,fire}": "=freighter(p,w)",
+						"cap": "=pod(p,w)",
+						"plunge": "=v=>[v*23,-v*4,0]",
+						"blast": "=reentry({position:plunge,strength:x=>ease(.1,2.1,x),radius:2.35,trail:2.2,breakup:2.72,seed:7})",
+						"dash": "=v=>[v*4,-.83*v,0]",
+						"wake": "=reentry({position:dash,strength:x=>ease(-.6,2.9,x),radius:.4,trail:.89,face:x=>[1,-.2075,0]})"
+					}
+				},
+				{
+					"run": "=p.add(blast.root,wake.root)"
+				},
+				{
+					"def": "draw",
+					"takes": ["a"],
+					"do": [
+						{
+							"let": {
+								"{n,t,q,u,d,fov}": "=a"
+							}
+						},
+						{
+							"run": "=earth(t,.59,3.82)"
+						},
+						{
+							"run": "=fire(t,0)"
+						},
+						{
+							"if": "n===9||n===66",
+							"do": [
+								{
+									"let": {
+										"b": "=u*6.93",
+										"v": "=plunge(b)",
+										"h": "=ease(0,3,b)"
+									}
+								},
+								{
+									"run": "=pose(body,...v,b*.41,0,1.04-.4*b)"
+								},
+								{
+									"set": {
+										"body.visible": "=b<2.93",
+										"blast.root.visible": true,
+										"flash.intensity": "=680*h*(1-ease(2.4,3.8,b))"
+									}
+								},
+								{
+									"run": "=flash.position.set(v[0]+5,v[1],1)"
+								},
+								{
+									"run": "=blast.draw(b)"
+								},
+								{
+									"run": "=view(fov,mix(21,57,h),[v[0]-14*h,v[1]+2*h,0],[.07,.16,1],-.09)"
+								},
+								{
+									"run": "=earth(t,.77-.17*u,4.68)"
+								}
+							]
+						},
+						{
+							"if": "n===10",
+							"do": [
+								{
+									"let": {
+										"k": "=ease(.08,.78,u)"
+									}
+								},
+								{
+									"run": "=pose(body,-7,2.85,0,.24,.32,-2.18)"
+								},
+								{
+									"run": "=pose(cap,-2.74+k*7, .01-4.9*k,0,0,.07,1.12,1.68)"
+								},
+								{
+									"run": "=view(fov,20,[0,0,0],[0,0,1])"
+								},
+								{
+									"run": "=earth(t,.81,2.9)"
+								},
+								{
+									"run": "=shine.puff(cap.position,2.95,0xffd887,.7*k)"
+								}
+							]
+						},
+						{
+							"if": "n===20",
+							"do": [
+								{
+									"run": "=view(fov,15,[0,0,0],[0,0,1])"
+								},
+								{
+									"run": "=earth(t,.273,.458)"
+								}
+							]
+						},
+						{
+							"if": "n===21",
+							"do": [
+								{
+									"let": {
+										"k": "=ease(0,.25,u)*(1-ease(.57,.72,u))"
+									}
+								},
+								{
+									"run": "=pose(body,0,0,0,.09,.21,-1.21-.1*u)"
+								},
+								{
+									"run": "=fire(t,k)"
+								},
+								{
+									"run": "=earth(t,.49+.28*u,3.67)"
+								},
+								{
+									"run": "=view(fov,13+8*u,[0,0,0],[-1.05+u*.95,.26,1],-.15)"
+								}
+							]
+						},
+						{
+							"note": "制動は進行方向へ噴射。水平線は固定し、機体だけが向きを変える。底を前に、帰還カプセルが先に進む。"
+						},
+						{
+							"if": "n===60||n===62",
+							"do": [
+								{
+									"let": {
+										"turn": "=n===60?0:ease(.09,.9,u)",
+										"k": "=n===60?1-ease(.72,.99,u):0"
+									}
+								},
+								{
+									"run": "=pose(body,0,0,0,0,.16,pi*(.5-turn))"
+								},
+								{
+									"run": "=fire(t,k)"
+								},
+								{
+									"run": "=pose(cap,...body.localToWorld(V(0,4.98,0)).toArray(),0,.16,pi*(1.5-turn))"
+								},
+								{
+									"run": "=view(fov,15.6,[n===60?1.83:0,0,0],[.22,.18,1])"
+								},
+								{
+									"run": "=earth(t,.65,3.92)"
+								}
+							]
+						},
+						{
+							"if": "n===61",
+							"do": [
+								{
+									"run": "=view(fov,18,[0,0,0],[0,0,1])"
+								},
+								{
+									"run": "=earth(t,.44,2.1)"
+								}
+							]
+						},
+						{
+							"if": "n===63||n===64",
+							"do": [
+								{
+									"let": {
+										"gap": "=n===63?.36*ease(.78,1,u):.36+u*15.59",
+										"x": "=4.98+gap"
+									}
+								},
+								{
+									"run": "=pose(body,0,0,0,0,0,-pi/2)"
+								},
+								{
+									"run": "=pose(cap,x,0,0,0,.04,pi/2)"
+								},
+								{
+									"run": "=earth(t,.57,4.19)"
+								},
+								{
+									"if": "n===63",
+									"do": [
+										{
+											"run": "=view(fov,3.31+.54*u,[5,0,0],[1,.163,.25],-.21)"
+										}
+									]
+								},
+								{
+									"if": "n===64",
+									"do": [
+										{
+											"run": "=view(fov,4.71+16*u,[4.94+gap*.52,0,0],[.11,.16,1],.14)"
+										},
+										{
+											"run": "=shine.puff(V(5.2+gap*.25,.14,0),3.7,0xffe1b3,.82*(1-ease(0,.46,u)))"
+										}
+									]
+								}
+							]
+						},
+						{
+							"if": "n===65",
+							"do": [
+								{
+									"run": "=pose(cap,0,0,0,-.28,u*1.38,1.44)"
+								},
+								{
+									"run": "=view(fov,2.24+.89*u,[.7,0,0],[.37,.16,1])"
+								},
+								{
+									"run": "=earth(t,.76,3.26)"
+								}
+							]
+						},
+						{
+							"if": "n===67",
+							"do": [
+								{
+									"let": {
+										"v": "=dash(d)"
+									}
+								},
+								{
+									"run": "=pose(cap,...v,0,0,pi/2-.205)"
+								},
+								{
+									"run": "=skyAt(t,0,.26)"
+								},
+								{
+									"run": "=earth(t,.8,4.1)"
+								},
+								{
+									"run": "=wake.draw(d)"
+								},
+								{
+									"set": {
+										"wake.root.visible": true,
+										"flash.intensity": "=2.36*ease(0,.42,u)"
+									}
+								},
+								{
+									"run": "=flash.position.set(v[0]+.84,v[1],.22)"
+								},
+								{
+									"run": "=view(fov,2.6-u,[v[0]-.31,v[1],0],[.42,.12,1],.12)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=draw"
+				}
+			]
+		}
+	]
+}

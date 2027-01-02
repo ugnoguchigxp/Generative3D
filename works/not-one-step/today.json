@@ -1,0 +1,341 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["Vector3"],
+		"./crag": ["SEAT", "SLAB"],
+		"./ledge": ["DESK", "groundAt"],
+		"./timing": ["mix"]
+	},
+	"gives": [
+		"NOTE_AT",
+		"seated",
+		"noteOut",
+		"pencilAt",
+		"draws",
+		"paperSpot",
+		"OVER_NOTE",
+		"AT_DESK",
+		"BOOK_AT",
+		"bookOut",
+		"wordAt",
+		"reading",
+		"standing",
+		"holdsNote"
+	],
+	"do": [
+		{
+			"note": "今の人の、立つ、すわる、書く、読む。手帳と本は、机がわりの平らな石の上。"
+		},
+		{
+			"note": "すわった人は、西（-x、崖）を向く。手帳の上は、西。"
+		},
+		{
+			"let": {
+				"WEST": "=-Math.PI / 2",
+				"NOTE_AT": ["=DESK[0] + 0.12", "=DESK[1]", "=DESK[2]"],
+				"seated": {
+					"at": "=SEAT.at",
+					"yaw": "=WEST",
+					"sits": "=SEAT.high",
+					"ground": 0
+				}
+			}
+		},
+		{
+			"note": "手帳のまん中から見た、紙の上の場所を、崖の場所にする。"
+		},
+		{
+			"let": {
+				"onNote": "=([x, y, z]) => [NOTE_AT[0] + z, NOTE_AT[1] + y, NOTE_AT[2] - x]"
+			}
+		},
+		{
+			"def": "noteOut",
+			"takes": ["kit", "drawing", "u"],
+			"do": [
+				{
+					"let": {
+						"{ note }": "=kit.at.ledge.things"
+					}
+				},
+				{
+					"set": {
+						"note.root.visible": true
+					}
+				},
+				["note.root.position.set", "=...NOTE_AT"],
+				["note.root.rotation.set", 0, "=Math.PI / 2", 0],
+				["note.show", "=drawing", "=u"],
+				{
+					"give": "=note"
+				}
+			]
+		},
+		{
+			"note": "鉛筆の先を `tip` に置く。手の動きは、共有の「書く」。"
+		},
+		{
+			"let": {
+				"pencilAt": {
+					"$fn": ["kit", "tip"],
+					"give": {
+						"look": "=tip",
+						"writes": {
+							"with": "=kit.at.ledge.pencil",
+							"page": {
+								"at": ["=NOTE_AT[0]", "=NOTE_AT[2]"],
+								"high": "=SLAB.high",
+								"yaw": "=WEST",
+								"since": 3,
+								"mark": "=[NOTE_AT[2] - tip[2], tip[1] - NOTE_AT[1], tip[0] - NOTE_AT[0]].map((v, i) => i === 1 ? v : -v)"
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"note": "紙の向きで見た、まん中からの場所。"
+		},
+		{
+			"note": "絵を、`u` まで描いているところ。"
+		},
+		{
+			"def": "draws",
+			"takes": [
+				"kit",
+				"drawing",
+				"u",
+				"s",
+				"t",
+				"more = {  }",
+				"role = \"finder\""
+			],
+			"do": [
+				{
+					"let": {
+						"note": "=noteOut(kit, drawing, u)"
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"kit.people.pose",
+							"=role",
+							{
+								"...": "=seated",
+								"...1": "=pencilAt(kit, onNote(note.spot(drawing, u)))",
+								"...2": "=more"
+							},
+							"=s",
+							"=t"
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "紙の上の、画の中の場所（1360×920）。"
+		},
+		{
+			"let": {
+				"paperSpot": "=(x, y) => onNote([(x / 1360 - 0.5) * 0.34, 0.0135, (y / 920 - 0.5) * 0.23])"
+			}
+		},
+		{
+			"note": "手帳を、書く人の側から見る。"
+		},
+		{
+			"let": {
+				"OVER_NOTE": {
+					"eye": [
+						"=NOTE_AT[0] + 0.17",
+						"=NOTE_AT[1] + 0.33",
+						"=NOTE_AT[2] + 0.05"
+					],
+					"to": ["=NOTE_AT[0] + 0.004", "=NOTE_AT[1]", "=NOTE_AT[2] + 0.004"],
+					"fov": 46
+				}
+			}
+		},
+		{
+			"note": "すわる人を、崖の側から見る。"
+		},
+		{
+			"let": {
+				"AT_DESK": {
+					"eye": [0.95, 1.5, 0.72],
+					"to": [2.42, 0.98, -0.8],
+					"fov": 36
+				}
+			}
+		},
+		{
+			"note": "本は、手帳と入れかえに、読む人の手がとどく所へ。読む人の側が下。"
+		},
+		{
+			"let": {
+				"BOOK_AT": ["=NOTE_AT[0] + 0.17", "=NOTE_AT[1]", "=NOTE_AT[2]"]
+			}
+		},
+		{
+			"def": "bookOut",
+			"takes": ["kit", "turn = 1"],
+			"do": [
+				{
+					"let": {
+						"{ book }": "=kit.at.ledge.things"
+					}
+				},
+				{
+					"set": {
+						"book.root.visible": true
+					}
+				},
+				[
+					"book.root.position.set",
+					"=BOOK_AT[0]",
+					"=BOOK_AT[1] + 0.002",
+					"=BOOK_AT[2]"
+				],
+				["book.root.rotation.set", 0, "=Math.PI / 2", 0],
+				["book.turn", "=turn"],
+				{
+					"give": "=book"
+				}
+			]
+		},
+		{
+			"note": "本の右のページの、`i` 文字目。高さは、紙のそりに合わせる。"
+		},
+		{
+			"def": "wordAt",
+			"takes": ["i"],
+			"do": [
+				{
+					"let": {
+						"[wide, high]": [0.2, 0.27],
+						"step": "=0.82 / 7",
+						"[col, row]": ["=Math.floor(i / 13)", "=i % 13"],
+						"x": "=(0.92 - (col + 0.5) * step) * wide",
+						"y": "=(0.115 + row * 0.82 / 13 - 0.5) * high",
+						"u": "=x / wide",
+						"lift": "=0.02 + 0.012 * Math.sin(Math.min(1, u * 3) * Math.PI * 0.5) - 0.01 * u"
+					}
+				},
+				{
+					"give": ["=BOOK_AT[0] + y", "=BOOK_AT[1] + lift", "=BOOK_AT[2] - x"]
+				}
+			]
+		},
+		{
+			"note": "右手の人さし指が、本の上の `to` をさす。左手は、本のふちを押さえる。"
+		},
+		{
+			"let": {
+				"reading": {
+					"$fn": ["to"],
+					"give": {
+						"look": "=to",
+						"tilt": 0.1,
+						"reaches": {
+							"$fn": [],
+							"give": [
+								{
+									"side": "right",
+									"to": "=new Vector3(to[0] + 0.138, to[1] + 0.047, to[2] - 0.024)",
+									"fingers": "=new Vector3(-0.93, -0.3, 0.18)",
+									"palm": "=new Vector3(-0.3, -1, 0.1)",
+									"curl": 0.16
+								},
+								{
+									"side": "left",
+									"to": "=new Vector3(BOOK_AT[0] + 0.07, BOOK_AT[1] + 0.045, BOOK_AT[2] + 0.235)",
+									"fingers": "=new Vector3(-0.8, -0.1, -0.5)",
+									"palm": "=new Vector3(-0.1, -1, 0.1)",
+									"curl": 0.22
+								}
+							]
+						}
+					}
+				}
+			}
+		},
+		{
+			"note": "立っている人。"
+		},
+		{
+			"let": {
+				"standing": {
+					"$fn": ["x", "z", "look"],
+					"give": {
+						"at": ["=x", "=z"],
+						"yaw": "=Math.atan2(look[0] - x, look[2] - z)",
+						"look": "=look",
+						"ground": "=groundAt"
+					}
+				}
+			}
+		},
+		{
+			"note": "両手で、手帳を胸の前に開いて持つ。"
+		},
+		{
+			"def": "holdsNote",
+			"takes": ["kit", "drawing", "x", "z", "yaw", "lift = 0"],
+			"do": [
+				{
+					"let": {
+						"{ note }": "=kit.at.ledge.things",
+						"y": "=groundAt([x, z]) + mix(1.12, 1.34, lift)",
+						"[dx, dz]": ["=Math.sin(yaw)", "=Math.cos(yaw)"],
+						"at": "=new Vector3(x + 0.33 * dx, y, z + 0.33 * dz)",
+						"tilt": "=mix(0.75, 1.15, lift)"
+					}
+				},
+				{
+					"set": {
+						"note.root.visible": true
+					}
+				},
+				["note.root.position.copy", "=at"],
+				["note.root.rotation.set", "=tilt", "=yaw + Math.PI", 0, "YXZ"],
+				["note.show", "=drawing", 1],
+				{
+					"let": {
+						"side": "=new Vector3(dz, 0, -dx)"
+					}
+				},
+				{
+					"give": {
+						"$fn": [],
+						"give": {
+							"$": [
+								"[\"left\", \"right\"].map",
+								{
+									"$fn": ["name"],
+									"do": [
+										{
+											"let": {
+												"k": "=name === \"left\" ? 1 : -1"
+											}
+										},
+										{
+											"give": {
+												"side": "=name",
+												"to": "=at.clone().addScaledVector(side, k * 0.165).add(new Vector3(-0.045 * dx, -0.05, -0.045 * dz))",
+												"fingers": "=new Vector3(dx * 0.7 - side.x * k * 0.35, 0.75, dz * 0.7 - side.z * k * 0.35)",
+												"palm": "=new Vector3(-side.x * k * 0.6 - dx * 0.2, 0.5, -side.z * k * 0.6 - dz * 0.2)",
+												"curl": 0.45
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				}
+			]
+		}
+	]
+}

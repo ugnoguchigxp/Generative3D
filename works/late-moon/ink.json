@@ -1,0 +1,458 @@
+{
+	"format": "film",
+	"needs": {
+		"./timing": ["clamp"]
+	},
+	"gives": [
+		"GOLD",
+		"PAPER",
+		"BLUE",
+		"RED",
+		"NIGHT",
+		"PALE",
+		"GREY",
+		"MINCHO",
+		"LATIN",
+		"faded",
+		"word",
+		"disc",
+		"ring",
+		"line",
+		"plate",
+		"shine",
+		"grain",
+		"place",
+		"aside",
+		"dial",
+		"told"
+	],
+	"do": [
+		{
+			"note": "平らな画に書く、名札・印・時計。1920×1080 の座標で描く。"
+		},
+		{
+			"let": {
+				"GOLD": "#e8c170",
+				"PAPER": "#ece2cc",
+				"BLUE": "#7da0bd",
+				"RED": "#cc8a74",
+				"NIGHT": "#141a27",
+				"PALE": "#ece8de",
+				"GREY": "#8d93a1",
+				"SANS": "\"Hiragino Sans\",\"Yu Gothic\",sans-serif",
+				"MINCHO": "\"Hiragino Mincho ProN\",\"Yu Mincho\",serif",
+				"LATIN": "\"Didot\",\"Times New Roman\",serif"
+			}
+		},
+		{
+			"def": "faded",
+			"takes": ["c", "alpha", "draw"],
+			"do": [
+				{
+					"if": "alpha <= 0.002",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				["c.save"],
+				{
+					"set": {
+						"c.globalAlpha *": "=clamp(alpha)"
+					}
+				},
+				["draw"],
+				["c.restore"]
+			]
+		},
+		{
+			"def": "word",
+			"takes": [
+				"c",
+				"text",
+				"[x, y]",
+				"size = 40",
+				"colour = PALE",
+				"{ align = \"center\", face = SANS, heavy = 600, edge } = {  }"
+			],
+			"do": [
+				{
+					"set": {
+						"c.font": "=`${heavy} ${size}px ${face}`",
+						"c.textAlign": "=align",
+						"c.textBaseline": "middle"
+					}
+				},
+				{
+					"if": "edge",
+					"do": [
+						{
+							"set": {
+								"c.lineJoin": "round",
+								"c.strokeStyle": "=edge",
+								"c.lineWidth": "=size * 0.22"
+							}
+						},
+						["c.strokeText", "=text", "=x", "=y"]
+					]
+				},
+				{
+					"set": {
+						"c.fillStyle": "=colour"
+					}
+				},
+				["c.fillText", "=text", "=x", "=y"]
+			]
+		},
+		{
+			"def": "disc",
+			"takes": ["c", "[x, y]", "r", "colour"],
+			"do": [
+				{
+					"set": {
+						"c.fillStyle": "=colour"
+					}
+				},
+				["c.beginPath"],
+				["c.arc", "=x", "=y", "=Math.max(0, r)", 0, "=2 * Math.PI"],
+				["c.fill"]
+			]
+		},
+		{
+			"def": "ring",
+			"takes": ["c", "[x, y]", "r", "colour", "thick = 4", "dash = []"],
+			"do": [
+				{
+					"set": {
+						"c.strokeStyle": "=colour",
+						"c.lineWidth": "=thick"
+					}
+				},
+				["c.setLineDash", ["=...dash"]],
+				["c.beginPath"],
+				["c.arc", "=x", "=y", "=r", 0, "=2 * Math.PI"],
+				["c.stroke"],
+				["c.setLineDash", []]
+			]
+		},
+		{
+			"def": "line",
+			"takes": ["c", "points", "colour", "thick = 4", "dash = []"],
+			"do": [
+				{
+					"set": {
+						"c.strokeStyle": "=colour",
+						"c.lineWidth": "=thick",
+						"c.lineCap": "=dash.length ? \"butt\" : \"round\"",
+						"c.lineJoin": "round"
+					}
+				},
+				["c.setLineDash", ["=...dash"]],
+				["c.beginPath"],
+				{
+					"for": "[x, y]",
+					"of": "=points",
+					"do": [["c.lineTo", "=x", "=y"]]
+				},
+				["c.stroke"],
+				["c.setLineDash", []]
+			]
+		},
+		{
+			"def": "plate",
+			"takes": ["c", "x", "y", "wide", "high", "colour", "round = 6"],
+			"do": [
+				{
+					"set": {
+						"c.fillStyle": "=colour"
+					}
+				},
+				["c.beginPath"],
+				[
+					"c.roundRect",
+					"=x",
+					"=y",
+					"=wide",
+					"=high",
+					"=Math.min(round, wide / 2, high / 2)"
+				],
+				["c.fill"]
+			]
+		},
+		{
+			"def": "shine",
+			"takes": ["c", "[x, y]", "r", "colour", "a = 1"],
+			"do": [
+				{
+					"if": "r <= 0 || a <= 0",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"let": {
+						"g": "=c.createRadialGradient(x, y, 0, x, y, r)",
+						"hex": "=(v) => Math.round(255 * clamp(v)).toString(16).padStart(2, \"0\")"
+					}
+				},
+				["g.addColorStop", 0, "=colour + hex(0.85 * a)"],
+				["g.addColorStop", 0.25, "=colour + hex(0.32 * a)"],
+				["g.addColorStop", 1, "=colour + \"00\""],
+				{
+					"set": {
+						"c.fillStyle": "=g"
+					}
+				},
+				["c.fillRect", "=x - r", "=y - r", "=2 * r", "=2 * r"]
+			]
+		},
+		{
+			"note": "金色の粒。光の先頭。"
+		},
+		{
+			"def": "grain",
+			"takes": ["c", "at", "size = 1"],
+			"do": [
+				["shine", "=c", "=at", "=74 * size", "=GOLD"],
+				["disc", "=c", "=at", "=13 * size", "#fff3cf"]
+			]
+		},
+		{
+			"note": "左上の、時と場所の札。"
+		},
+		{
+			"def": "place",
+			"takes": ["c", "text", "alpha = 1"],
+			"do": [
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"set": {
+									"c.font": "=`600 38px ${SANS}`"
+								}
+							},
+							{
+								"let": {
+									"wide": "=c.measureText(text).width + 56"
+								}
+							},
+							{
+								"set": {
+									"c.shadowColor": "#0008",
+									"c.shadowBlur": 10
+								}
+							},
+							["plate", "=c", 60, 52, "=wide", 72, "#f1e8d3", 4],
+							{
+								"set": {
+									"c.shadowBlur": 0,
+									"c.strokeStyle": "#8d7b5c",
+									"c.lineWidth": 2
+								}
+							},
+							["c.strokeRect", 66, 58, "=wide - 12", 60],
+							["word", "=c", "=text", ["=60 + wide / 2", 90], 38, "#3a322a"]
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "右上の、断りの小さな字。"
+		},
+		{
+			"let": {
+				"aside": {
+					"$fn": ["c", "text", "alpha = 1"],
+					"give": {
+						"$": [
+							"faded",
+							"=c",
+							"=alpha",
+							{
+								"$fn": [],
+								"give": {
+									"$": [
+										"word",
+										"=c",
+										"=text",
+										[1860, 78],
+										32,
+										"#dcdfe6",
+										{
+											"align": "right",
+											"edge": "#10151fb0"
+										}
+									]
+								}
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "当時の振り子時計の文字盤。`minutes` は0時からの分。秒針は描かない。"
+		},
+		{
+			"def": "dial",
+			"takes": ["c", "[x, y]", "r", "minutes", "marks = []"],
+			"do": [
+				["c.save"],
+				["c.translate", "=x", "=y"],
+				{
+					"set": {
+						"c.shadowColor": "#0009",
+						"c.shadowBlur": "=r * 0.12"
+					}
+				},
+				["disc", "=c", [0, 0], "=r * 1.12", "#5f4630"],
+				{
+					"set": {
+						"c.shadowBlur": 0
+					}
+				},
+				["disc", "=c", [0, 0], "=r * 1.05", "#a9854e"],
+				["disc", "=c", [0, 0], "=r", "#efe6d2"],
+				["ring", "=c", [0, 0], "=r * 0.7", "#8a7a62", "=r * 0.012"],
+				{
+					"for": "m",
+					"from": 0,
+					"below": 60,
+					"do": [
+						{
+							"let": {
+								"a": "=m * Math.PI / 30",
+								"[s, k]": ["=Math.sin(a)", "=-Math.cos(a)"],
+								"five": "=m % 5 === 0"
+							}
+						},
+						[
+							"line",
+							"=c",
+							[
+								[
+									"=s * r * (five ? 0.86 : 0.9)",
+									"=k * r * (five ? 0.86 : 0.9)"
+								],
+								["=s * r * 0.95", "=k * r * 0.95"]
+							],
+							"#54483a",
+							"=r * (five ? 0.026 : 0.01)"
+						]
+					]
+				},
+				{
+					"let": {
+						"roman": "=\"XII I II III IV V VI VII VIII IX X XI\".split(\" \")"
+					}
+				},
+				{
+					"for": "[i, text]",
+					"of": "=roman.entries()",
+					"do": [
+						{
+							"let": {
+								"a": "=i * Math.PI / 6"
+							}
+						},
+						["c.save"],
+						["c.rotate", "=a"],
+						[
+							"word",
+							"=c",
+							"=text",
+							[0, "=-r * 0.775 + r * 0.02"],
+							"=r * 0.13",
+							"#3b3128",
+							{
+								"face": "=LATIN"
+							}
+						],
+						["c.restore"]
+					]
+				},
+				{
+					"for": "{ at, colour }",
+					"of": "=marks",
+					"do": [
+						{
+							"let": {
+								"a": "=at % 60 * Math.PI / 30",
+								"tip": "=r * 0.98"
+							}
+						},
+						{
+							"set": {
+								"c.fillStyle": "=colour",
+								"c.strokeStyle": "#3b3128",
+								"c.lineWidth": "=r * 0.012"
+							}
+						},
+						["c.beginPath"],
+						["c.moveTo", "=Math.sin(a) * tip", "=-Math.cos(a) * tip"],
+						{
+							"for": "s",
+							"of": [-1, 1],
+							"do": [
+								[
+									"c.lineTo",
+									"=Math.sin(a + s * 0.07) * r * 1.17",
+									"=-Math.cos(a + s * 0.07) * r * 1.17"
+								]
+							]
+						},
+						["c.closePath"],
+						["c.fill"],
+						["c.stroke"]
+					]
+				},
+				{
+					"let": {
+						"hand": {
+							"$fn": ["a", "long", "thick"],
+							"do": [
+								["c.save"],
+								["c.rotate", "=a"],
+								{
+									"set": {
+										"c.fillStyle": "#26221f"
+									}
+								},
+								["c.beginPath"],
+								["c.moveTo", "=-thick * 0.6", "=r * 0.14"],
+								["c.lineTo", "=-thick", "=-long * 0.62"],
+								["c.lineTo", 0, "=-long"],
+								["c.lineTo", "=thick", "=-long * 0.62"],
+								["c.lineTo", "=thick * 0.6", "=r * 0.14"],
+								["c.closePath"],
+								["c.fill"],
+								["c.restore"]
+							]
+						}
+					}
+				},
+				["hand", "=minutes / 60 * Math.PI / 6", "=r * 0.52", "=r * 0.034"],
+				["hand", "=minutes * Math.PI / 30", "=r * 0.8", "=r * 0.022"],
+				["disc", "=c", [0, 0], "=r * 0.05", "#7a5a34"],
+				["c.restore"]
+			]
+		},
+		{
+			"note": "「5時27分」。"
+		},
+		{
+			"let": {
+				"told": "=(minutes) => `${Math.floor(minutes / 60)}時${String(Math.floor(minutes % 60 + 1e-6)).padStart(2, \"0\")}分`"
+			}
+		}
+	]
+}

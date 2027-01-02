@@ -1,0 +1,300 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/cast": ["cast"],
+		"../../src/play/ways": ["stepAt", "walked"],
+		"./cast.json": ["default as roles"],
+		"./timing": ["ease"]
+	},
+	"gives": ["company"],
+	"do": [
+		{
+			"note": "外光が当たる帽子の縁、鼻筋、袖の丸み。既存の表情と肌の塗りを生かす。"
+		},
+		{
+			"def": "reflectedLight",
+			"takes": ["root", "sunlight"],
+			"do": [
+				{
+					"let": {
+						"materials": "=new Set()"
+					}
+				},
+				[
+					"root.traverse",
+					{
+						"$fn": ["part"],
+						"do": [
+							{
+								"if": "part instanceof T.Mesh && part.material instanceof T.MeshLambertMaterial",
+								"do": [["materials.add", "=part.material"]]
+							}
+						]
+					}
+				],
+				{
+					"for": "cloth",
+					"of": "=materials",
+					"do": [
+						{
+							"let": {
+								"paint": "=cloth.onBeforeCompile.bind(cloth)",
+								"original": "=cloth.customProgramCacheKey()"
+							}
+						},
+						{
+							"set": {
+								"cloth.customProgramCacheKey": "=() => original + \"-atlantic\"",
+								"cloth.onBeforeCompile": {
+									"$fn": ["shader", "renderer"],
+									"do": [
+										["paint", "=shader", "=renderer"],
+										{
+											"set": {
+												"shader.uniforms.sunlight": "=sunlight",
+												"shader.fragmentShader": "=\"uniform float sunlight;\\n\" + shader.fragmentShader.replace(\"#include <opaque_fragment>\", `\n\t\t\t\tvec3 n = normalize(normal);\n\t\t\t\tfloat side = dot(n, normalize(vec3(.75, .57, .33)));\n\t\t\t\tfloat edge = pow(1. - clamp(dot(n, normalize(vViewPosition)), 0., 1.), 2.5);\n\t\t\t\tvec3 shade = mix(vec3(.52,.64,.78),vec3(.76,.77,.86),sunlight);\n\t\t\t\tvec3 warm = mix(vec3(.98,.90,.82),vec3(1.14,1.045,.97),sunlight);\n\t\t\t\toutgoingLight *= mix(shade, warm, smoothstep(-.55,.84,side));\n\t\t\t\toutgoingLight += mix(vec3(.12,.18,.24),vec3(.41,.24,.12),sunlight)\n\t\t\t\t\t* edge * smoothstep(.04,.76,side);\n\t\t\t\t#include <opaque_fragment>`)"
+											}
+										}
+									]
+								}
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"async": "company",
+			"takes": ["scene"],
+			"do": [
+				{
+					"let": {
+						"hire": "=await cast()",
+						"sunlight": {
+							"value": 1
+						},
+						"actors": "=new Map()",
+						"marks": "=new Map()",
+						"c": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"c.height": 64,
+						"c.width": 64
+					}
+				},
+				{
+					"let": {
+						"ctx": "=c.getContext(\"2d\")",
+						"g": "=ctx.createRadialGradient(32, 32, 0, 32, 32, 32)"
+					}
+				},
+				["g.addColorStop", 0, "#1f1010aa"],
+				["g.addColorStop", 1, "#1f101000"],
+				{
+					"set": {
+						"ctx.fillStyle": "=g"
+					}
+				},
+				["ctx.fillRect", 0, 0, 64, 64],
+				{
+					"let": {
+						"map": "=new T.CanvasTexture(c)",
+						"geometry": "=new T.PlaneGeometry(0.97, 0.72)",
+						"mat": {
+							"$": [
+								"new T.MeshBasicMaterial",
+								{
+									"map": "=map",
+									"transparent": true,
+									"depthWrite": false
+								}
+							]
+						}
+					}
+				},
+				{
+					"for": "name",
+					"of": "=Object.keys(roles)",
+					"do": [
+						{
+							"let": {
+								"person": "=hire(roles[name])"
+							}
+						},
+						["reflectedLight", "=person.actor.object", "=sunlight"],
+						["actors.set", "=name", "=person"],
+						{
+							"let": {
+								"mark": "=new T.Mesh(geometry, mat)"
+							}
+						},
+						{
+							"set": {
+								"mark.rotation.x": "=-Math.PI / 2"
+							}
+						},
+						["marks.set", "=name", "=mark"],
+						["scene.add", "=person.actor.object", "=mark"]
+					]
+				},
+				{
+					"def": "pose",
+					"takes": ["role", "act", "time", "elapsed"],
+					"do": [
+						{
+							"let": {
+								"person": "=actors.get(role)",
+								"{ look, from = look, turn = 0.35, feel, before = feel, react = 0.3, move, delay = 0.12, length = 3.1, way }": "=act",
+								"since": "=elapsed - delay",
+								"step": "=way && stepAt(way, elapsed)",
+								"at": "=step?.at ?? act.at"
+							}
+						},
+						[
+							"person.pose",
+							{
+								"at": "=at",
+								"yaw": "=step?.yaw ?? act.yaw",
+								"use": "=act.key?.use",
+								"...": {
+									"$&&": [
+										"=act.nod !== undefined && elapsed >= act.nod && elapsed < act.nod + 0.74",
+										{
+											"nods": "=(elapsed - act.nod) / 0.74"
+										}
+									]
+								},
+								"...1": {
+									"$&&": [
+										"=way && step && elapsed > way[0].when && elapsed < way.at(-1).when",
+										{
+											"walk": {
+												"way": "=way",
+												"gone": "=step.gone",
+												"pace": "=step.pace",
+												"mood": "=feel"
+											}
+										}
+									]
+								},
+								"looks": {
+									"at": "look",
+									"before": "from",
+									"how": "=ease((elapsed - turn) / 0.46)"
+								},
+								"feels": {
+									"mood": "=feel",
+									"before": "=before",
+									"how": "=ease((elapsed - react) / 0.52)",
+									"since": "=Math.max(0, elapsed - react)"
+								},
+								"...2": {
+									"$&&": [
+										"=move && since >= 0 && since < length",
+										{
+											"gesture": {
+												"how": "=move",
+												"since": "=since",
+												"long": "=length",
+												"...": {
+													"$&&": [
+														"=move === \"point\"",
+														{
+															"to": "look"
+														}
+													]
+												}
+											}
+										}
+									]
+								}
+							},
+							"=way ? elapsed : time",
+							{
+								"look": "=new T.Vector3(...look)",
+								"key": "=new T.Vector3(...look)",
+								"from": "=new T.Vector3(...from)"
+							},
+							"=act.key?.stage"
+						],
+						{
+							"set": {
+								"person.actor.object.visible": true
+							}
+						},
+						["person.actor.object.updateMatrixWorld", true],
+						{
+							"let": {
+								"mark": "=marks.get(role)"
+							}
+						},
+						{
+							"set": {
+								"mark.visible": true
+							}
+						},
+						["mark.position.set", "=at[0]", 0.005, "=at[1]"],
+						{
+							"give": "=person.actor.head().at"
+						}
+					]
+				},
+				{
+					"give": {
+						"pose": "=pose",
+						"reset": {
+							"$fn": ["light"],
+							"do": [
+								{
+									"set": {
+										"sunlight.value": "=light"
+									}
+								},
+								{
+									"for": "p",
+									"of": "=actors.values()",
+									"do": [
+										{
+											"set": {
+												"p.actor.object.visible": false
+											}
+										}
+									]
+								},
+								{
+									"for": "m",
+									"of": "=marks.values()",
+									"do": [
+										{
+											"set": {
+												"m.visible": false
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "p",
+									"of": "=actors.values()",
+									"do": [["p.actor.dispose"]]
+								},
+								["mat.dispose"],
+								["map.dispose"],
+								["geometry.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

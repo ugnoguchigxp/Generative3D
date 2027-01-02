@@ -1,0 +1,754 @@
+{
+	"format": "film",
+	"needs": {
+		"./kit": ["faded", "rolls", "sans", "serif", "tones"],
+		"./timing": ["clamp", "mix"]
+	},
+	"gives": [
+		"words",
+		"small",
+		"line",
+		"light",
+		"SOUTHEAST",
+		"NORTHWEST",
+		"from",
+		"record",
+		"photo",
+		"xOf",
+		"years",
+		"chip",
+		"board"
+	],
+	"do": [
+		{
+			"note": "平らな図。星の図、写真、年の目盛り、一歩の道、画の上の札。場面が変わっても、同じ物は同じ描き方にする。"
+		},
+		{
+			"def": "words",
+			"takes": [
+				"c",
+				"text",
+				"[x, y]",
+				"size",
+				"{ colour = tones.pale, align = \"center\", face = sans, heavy = 600, edge = true } = {  }"
+			],
+			"do": [
+				{
+					"set": {
+						"c.font": "=`${heavy} ${size}px ${face}`",
+						"c.textAlign": "=align",
+						"c.textBaseline": "middle"
+					}
+				},
+				{
+					"if": "edge",
+					"do": [
+						{
+							"set": {
+								"c.lineJoin": "round",
+								"c.lineWidth": "=size * 0.2",
+								"c.strokeStyle": "rgba(14,16,22,.72)"
+							}
+						},
+						["c.strokeText", "=text", "=x", "=y"]
+					]
+				},
+				{
+					"set": {
+						"c.fillStyle": "=colour"
+					}
+				},
+				["c.fillText", "=text", "=x", "=y"]
+			]
+		},
+		{
+			"note": "画の約束の小さな字。「計算の図」「記録をもとにした再現」など。いつも左上。"
+		},
+		{
+			"let": {
+				"small": {
+					"$fn": ["c", "text", "alpha"],
+					"give": {
+						"$": [
+							"faded",
+							"=c",
+							"=alpha",
+							{
+								"$fn": [],
+								"give": {
+									"$": [
+										"words",
+										"=c",
+										"=text",
+										[96, 92],
+										38,
+										{
+											"align": "left",
+											"colour": "#dcd6c6"
+										}
+									]
+								}
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"def": "line",
+			"takes": ["c", "a", "b", "colour", "wide", "dash = []"],
+			"do": [
+				["c.save"],
+				{
+					"set": {
+						"c.lineCap": "round"
+					}
+				},
+				["c.setLineDash", "=dash"],
+				{
+					"set": {
+						"c.strokeStyle": "=colour",
+						"c.lineWidth": "=wide"
+					}
+				},
+				["c.beginPath"],
+				["c.moveTo", "=...a"],
+				["c.lineTo", "=...b"],
+				["c.stroke"],
+				["c.restore"]
+			]
+		},
+		{
+			"note": "光る星。"
+		},
+		{
+			"def": "light",
+			"takes": [
+				"c",
+				"[x, y]",
+				"round",
+				"colour = \"255,255,255\"",
+				"alpha = 1"
+			],
+			"do": [
+				{
+					"if": "alpha <= 0.003 || round <= 0",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				["c.save"],
+				{
+					"set": {
+						"c.globalAlpha *": "=clamp(alpha)",
+						"c.globalCompositeOperation": "lighter"
+					}
+				},
+				{
+					"let": {
+						"g": "=c.createRadialGradient(x, y, 0, x, y, round * 5)"
+					}
+				},
+				["g.addColorStop", 0, "=`rgba(${colour},1)`"],
+				["g.addColorStop", 0.16, "=`rgba(${colour},.75)`"],
+				["g.addColorStop", 0.36, "=`rgba(${colour},.2)`"],
+				["g.addColorStop", 1, "=`rgba(${colour},0)`"],
+				{
+					"set": {
+						"c.fillStyle": "=g"
+					}
+				},
+				[
+					"c.fillRect",
+					"=x - round * 5",
+					"=y - round * 5",
+					"=round * 10",
+					"=round * 10"
+				],
+				{
+					"note": "大きな光は、まんなかも、ふちをぼかす。"
+				},
+				{
+					"let": {
+						"core": "=c.createRadialGradient(x, y, 0, x, y, round * 1.5)",
+						"crisp": "=clamp((22 - round) / 10)"
+					}
+				},
+				["core.addColorStop", 0, "#ffffff"],
+				["core.addColorStop", "=mix(0.2, 0.44, crisp)", "#ffffff"],
+				[
+					"core.addColorStop",
+					"=mix(0.75, 0.5, crisp)",
+					"=`rgba(255,255,255,${0.35 * (1 - crisp)})`"
+				],
+				["core.addColorStop", 1, "rgba(255,255,255,0)"],
+				{
+					"set": {
+						"c.fillStyle": "=core"
+					}
+				},
+				[
+					"c.fillRect",
+					"=x - round * 1.5",
+					"=y - round * 1.5",
+					"=round * 3",
+					"=round * 3"
+				],
+				["c.restore"]
+			]
+		},
+		{
+			"note": "天関から見た、記録の星と、かに星雲。一の長さは、天関から星雲まで。上が北、左が東。"
+		},
+		{
+			"let": {
+				"SOUTHEAST": [-0.5, 0.42],
+				"NORTHWEST": [0.74, -0.67],
+				"from": "=([x, y], size, [dx, dy]) => [x + dx * size, y + dy * size]"
+			}
+		},
+		{
+			"note": "記録のとおりの星の図。天関がまんなか、客星が左下。"
+		},
+		{
+			"def": "record",
+			"takes": [
+				"c",
+				"at",
+				"size",
+				"{ alpha = 1, star = 1, ink = tones.pale, names = true, modern = false, ways = true } = {  }"
+			],
+			"do": [
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"set": {
+									"c.lineWidth": "=Math.max(2, size * 0.012)",
+									"c.strokeStyle": "=c.fillStyle = ink"
+								}
+							},
+							["c.beginPath"],
+							["c.arc", "=...at", "=size * 0.045", 0, 7],
+							["c.fill"],
+							{
+								"let": {
+									"face": "=modern ? sans : serif",
+									"wordsAt": {
+										"$fn": ["text", "p", "align = \"center\""],
+										"do": [
+											{
+												"set": {
+													"c.font": "=`600 ${size * 0.15}px ${face}`",
+													"c.textAlign": "=align",
+													"c.textBaseline": "middle"
+												}
+											},
+											["c.fillText", "=text", "=...p"]
+										]
+									}
+								}
+							},
+							{
+								"if": "names",
+								"do": [["wordsAt", "天関", "=from(at, size, [0, -0.17])"]]
+							},
+							{
+								"note": "上が北、左が東。"
+							},
+							{
+								"if": "ways",
+								"do": [
+									{
+										"let": {
+											"[cx, cy]": "=from(at, size, [-0.86, -0.94])",
+											"a": "=size * 0.13"
+										}
+									},
+									["c.beginPath"],
+									["c.moveTo", "=cx", "=cy + a"],
+									["c.lineTo", "=cx", "=cy - a"],
+									["c.moveTo", "=cx - a", "=cy"],
+									["c.lineTo", "=cx + a", "=cy"],
+									["c.stroke"],
+									["wordsAt", "北", ["=cx", "=cy - a * 1.75"]],
+									["wordsAt", "東", ["=cx - a * 1.8", "=cy"]]
+								]
+							},
+							[
+								"faded",
+								"=c",
+								"=star",
+								{
+									"$fn": [],
+									"do": [
+										{
+											"let": {
+												"p": "=from(at, size, SOUTHEAST)"
+											}
+										},
+										["c.beginPath"],
+										["c.arc", "=...p", "=size * 0.075", 0, 7],
+										["c.stroke"],
+										["c.beginPath"],
+										["c.arc", "=...p", "=size * 0.03", 0, 7],
+										["c.fill"],
+										{
+											"if": "names",
+											"do": [
+												["wordsAt", "客星", ["=p[0]", "=p[1] + size * 0.19"]]
+											]
+										},
+										["c.setLineDash", ["=size * 0.03", "=size * 0.03"]],
+										["c.beginPath"],
+										[
+											"c.moveTo",
+											"=...from(at, size, [SOUTHEAST[0] * 0.16, SOUTHEAST[1] * 0.16])"
+										],
+										[
+											"c.lineTo",
+											"=...from(at, size, [SOUTHEAST[0] * 0.8, SOUTHEAST[1] * 0.8])"
+										],
+										["c.stroke"],
+										["c.setLineDash", []]
+									]
+								}
+							]
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "写真のまわりの星。星雲の今の半径を1とした場所。広がっても、動かない。"
+		},
+		{
+			"let": {
+				"rnd": "=rolls(1921)",
+				"field": {
+					"$then": [
+						{
+							"$": [
+								"Array.from",
+								{
+									"length": 150
+								},
+								{
+									"$fn": [],
+									"do": [
+										{
+											"let": {
+												"a": "=rnd() * Math.PI * 2",
+												"far": "=0.95 + 3.4 * rnd()"
+											}
+										},
+										{
+											"give": {
+												"x": "=far * Math.cos(a)",
+												"y": "=far * Math.sin(a) * 0.78",
+												"much": "=0.18 + 0.82 * rnd() ** 4"
+											}
+										}
+									]
+								}
+							]
+						},
+						[
+							".concat",
+							[
+								{
+									"x": 0.032,
+									"y": 0.03,
+									"much": 0.34
+								},
+								{
+									"x": 0.06,
+									"y": -0.02,
+									"much": 0.36
+								},
+								{
+									"x": -0.36,
+									"y": 0.3,
+									"much": 0.3
+								},
+								{
+									"x": 0.42,
+									"y": 0.05,
+									"much": 0.24
+								}
+							]
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "星雲の写真。`radius` は今の大きさの画素、`grown` は広がった割合（1 が今）。"
+		},
+		{
+			"def": "photo",
+			"takes": [
+				"c",
+				"crab",
+				"{ at, radius, grown = 1, alpha = 1, sky = \"#17191e\", stars = 1, tall = 1080, ...look }"
+			],
+			"do": [
+				{
+					"if": "sky",
+					"do": [
+						{
+							"set": {
+								"c.fillStyle": "=sky"
+							}
+						},
+						["c.fillRect", 0, 0, 1920, "=tall"]
+					]
+				},
+				[
+					"crab.paint",
+					"=c",
+					{
+						"at": "=at",
+						"radius": "=radius * grown",
+						"alpha": "=alpha",
+						"...": "=look"
+					}
+				],
+				{
+					"if": "stars > 0",
+					"do": [
+						{
+							"for": "{ x, y, much }",
+							"of": "=field",
+							"do": [
+								{
+									"let": {
+										"p": ["=at[0] + x * radius", "=at[1] + y * radius"]
+									}
+								},
+								{
+									"if": "p[0] < -40 || p[0] > 1960 || p[1] < -40 || p[1] > tall + 40",
+									"do": ["continue"]
+								},
+								[
+									"light",
+									"=c",
+									"=p",
+									"=1.6 + 5.4 * much * Math.min(1.7, radius / 480)",
+									"236,234,228",
+									"=(0.35 + 0.65 * much) * stars * alpha"
+								]
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"note": "Years: 年の目盛り。左が昔、右が今。"
+		},
+		{
+			"let": {
+				"xOf": "=({ from, to, x0 = 190, x1 = 1730 }, year) => x0 + (x1 - x0) * (year - from) / (to - from)"
+			}
+		},
+		{
+			"def": "years",
+			"takes": ["c", "it", "{ now, flag = 0, alpha = 1, mark } = {  }"],
+			"do": [
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"let": {
+									"{ y, from, to }": "=it"
+								}
+							},
+							[
+								"line",
+								"=c",
+								["=xOf(it, from)", "=y"],
+								["=xOf(it, to)", "=y"],
+								"rgba(14,16,22,.6)",
+								12
+							],
+							[
+								"line",
+								"=c",
+								["=xOf(it, from)", "=y"],
+								["=xOf(it, to)", "=y"],
+								"#d8d2c2",
+								5
+							],
+							{
+								"loop": "let v = Math.ceil(from / 50) * 50",
+								"while": "v <= to",
+								"then": "v += 50",
+								"do": [
+									{
+										"let": {
+											"[x, big]": ["=xOf(it, v)", "=v % 100 === 0"]
+										}
+									},
+									[
+										"line",
+										"=c",
+										["=x", "=y"],
+										["=x", "=y + (big ? 24 : 13)"],
+										"#d8d2c2",
+										"=big ? 4 : 2.5"
+									],
+									{
+										"if": "big && v % 200 === 0",
+										"do": [
+											[
+												"words",
+												"=c",
+												"=`${v}年`",
+												["=x", "=y + 56"],
+												32,
+												{
+													"colour": "#cfc9ba"
+												}
+											]
+										]
+									}
+								]
+							},
+							{
+								"if": "flag > 0",
+								"do": [
+									{
+										"let": {
+											"x": "=xOf(it, 1054)",
+											"h": "=128 * flag"
+										}
+									},
+									["line", "=c", ["=x", "=y"], ["=x", "=y - h"], "#e7e0cf", 6],
+									{
+										"let": {
+											"wave": 6
+										}
+									},
+									{
+										"set": {
+											"c.fillStyle": "#b9574a"
+										}
+									},
+									["c.beginPath"],
+									["c.moveTo", "=x", "=y - h"],
+									[
+										"c.quadraticCurveTo",
+										"=x - 70",
+										"=y - h - wave",
+										"=x - 148 * flag",
+										"=y - h + 6"
+									],
+									["c.lineTo", "=x - 148 * flag", "=y - h + 58 * flag"],
+									[
+										"c.quadraticCurveTo",
+										"=x - 70",
+										"=y - h + 46 * flag",
+										"=x",
+										"=y - h + 54 * flag"
+									],
+									["c.closePath"],
+									["c.fill"],
+									{
+										"if": "flag > 0.7",
+										"do": [
+											[
+												"words",
+												"=c",
+												"1054年",
+												["=x - 74", "=y - h + 30"],
+												33,
+												{
+													"edge": false
+												}
+											]
+										]
+									}
+								]
+							},
+							{
+								"if": "now !== undefined",
+								"do": [
+									{
+										"let": {
+											"x": "=xOf(it, now)"
+										}
+									},
+									{
+										"set": {
+											"c.fillStyle": "#f3cf83",
+											"c.strokeStyle": "rgba(14,16,22,.7)",
+											"c.lineWidth": 5
+										}
+									},
+									["c.beginPath"],
+									["c.moveTo", "=x", "=y - 6"],
+									["c.lineTo", "=x - 19", "=y - 42"],
+									["c.lineTo", "=x + 19", "=y - 42"],
+									["c.closePath"],
+									["c.stroke"],
+									["c.fill"],
+									{
+										"if": "mark",
+										"do": [
+											[
+												"words",
+												"=c",
+												"=mark",
+												["=x", "=y - 74"],
+												44,
+												{
+													"colour": "#f3cf83"
+												}
+											]
+										]
+									}
+								]
+							}
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "画の上に出す、机の札と同じ姿の札。"
+		},
+		{
+			"def": "chip",
+			"takes": [
+				"c",
+				"text",
+				"[x, y]",
+				"{ alpha = 1, wide = 330, size = 38 } = {  }"
+			],
+			"do": [
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"let": {
+									"rows": "=text.split(\"\\n\")",
+									"high": "=rows.length > 1 ? size * 3.3 : size * 2.2"
+								}
+							},
+							["c.save"],
+							{
+								"set": {
+									"c.shadowColor": "rgba(0,0,0,.5)",
+									"c.shadowBlur": 18,
+									"c.shadowOffsetY": 6,
+									"c.fillStyle": "#e0d6be"
+								}
+							},
+							["c.beginPath"],
+							[
+								"c.roundRect",
+								"=x - wide / 2",
+								"=y - high / 2",
+								"=wide",
+								"=high",
+								8
+							],
+							["c.fill"],
+							["c.restore"],
+							{
+								"set": {
+									"c.strokeStyle": "rgba(60,48,36,.42)",
+									"c.lineWidth": 2.5
+								}
+							},
+							[
+								"c.strokeRect",
+								"=x - wide / 2 + 9",
+								"=y - high / 2 + 9",
+								"=wide - 18",
+								"=high - 18"
+							],
+							{
+								"for": "[i, row]",
+								"of": "=rows.entries()",
+								"do": [
+									[
+										"words",
+										"=c",
+										"=row",
+										[
+											"=x",
+											"=y + 2 + (i - (rows.length - 1) / 2) * size * 1.24"
+										],
+										"=size",
+										{
+											"colour": "=tones.ink",
+											"edge": false,
+											"heavy": 700
+										}
+									]
+								]
+							}
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "考えた図の地。紺の紙に、うすい升目。"
+		},
+		{
+			"def": "board",
+			"takes": ["c"],
+			"do": [
+				{
+					"set": {
+						"c.fillStyle": "#1c2633"
+					}
+				},
+				["c.fillRect", 0, 0, 1920, 1080],
+				{
+					"set": {
+						"c.strokeStyle": "rgba(150,175,200,.09)",
+						"c.lineWidth": 2
+					}
+				},
+				["c.beginPath"],
+				{
+					"loop": "let x = 0",
+					"while": "x <= 1920",
+					"then": "x += 60",
+					"do": [
+						["c.moveTo", "=x", 0],
+						["c.lineTo", "=x", 1080]
+					]
+				},
+				{
+					"loop": "let y = 0",
+					"while": "y <= 1080",
+					"then": "y += 60",
+					"do": [
+						["c.moveTo", 0, "=y"],
+						["c.lineTo", 1920, "=y"]
+					]
+				},
+				["c.stroke"]
+			]
+		}
+	]
+}

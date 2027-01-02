@@ -1,0 +1,482 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./ink": ["gold", "ice", "white", "faint", "rng", "sat", "smooth", "blend"],
+		"../../src/algorithms/rocket": ["rocket"],
+		"../../src/parts/rockets/three": [
+			"drawRocket",
+			"controlRocket",
+			"disposeRocket"
+		],
+		"../../film/rockets/webb": ["webbPose"],
+		"../../film/solar/earth": ["loadEarth"],
+		"./hardware": ["hardware"],
+		"./wings": ["roller", "payload"],
+		"./pad": ["launchSite"],
+		"./locker": ["locker"],
+		"./instruments": ["instruments"],
+		"./mechanisms": ["sleeve"]
+	},
+	"gives": ["stageOf"],
+	"do": [
+		{
+			"def": "reflections",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement('canvas')"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": 1024,
+						"canvas.height": 512
+					}
+				},
+				{
+					"let": {
+						"ctx": "=canvas.getContext('2d')",
+						"g": "=ctx.createLinearGradient(0,0,0,512)"
+					}
+				},
+				{
+					"for": "pair",
+					"of": [
+						[0, "#7899b6"],
+						[0.32, "#fef3d9"],
+						[0.43, "#ffffff"],
+						[0.46, "#6d7885"],
+						[0.51, "#384154"],
+						[0.56, "#aec6db"],
+						[0.67, "#333245"],
+						[1, "#161620"]
+					],
+					"do": [
+						{
+							"run": "=g.addColorStop(...pair)"
+						}
+					]
+				},
+				{
+					"set": {
+						"ctx.fillStyle": "=g"
+					}
+				},
+				{
+					"run": "=ctx.fillRect(0,0,1024,512)"
+				},
+				{
+					"set": {
+						"ctx.fillStyle": "='#fff4dd'"
+					}
+				},
+				{
+					"run": "=ctx.fillRect(203,94,50,200)"
+				},
+				{
+					"run": "=ctx.fillRect(580,125,120,180)"
+				},
+				{
+					"give": "=new T.CanvasTexture(canvas)"
+				}
+			]
+		},
+		{
+			"async": "stageOf",
+			"takes": ["renderer", "c", "sky"],
+			"do": [
+				{
+					"let": {
+						"h": "=hardware()",
+						"scene": "=new T.Scene()",
+						"camera": "=new T.PerspectiveCamera(36,16/9,0.1,1800)",
+						"build": "=preset=>drawRocket(rocket({preset,detail:1}))",
+						"shuttle": "=build('shuttle')",
+						"hub": "=build('hubble')",
+						"webb": "=build('jwst')",
+						"drive": "=controlRocket(shuttle)",
+						"pose": "=controlRocket(webb)",
+						"roll": "=roller(h,hub,controlRocket(hub),shuttle)",
+						"earth": "=await loadEarth({clouds:0.23,exposure:0.78,fill:0.17,cloudOpacity:0.45})",
+						"fill": "=new T.HemisphereLight(0xfff4de,0x86accd,0.87)",
+						"key": "=new T.DirectionalLight(0xfff1db,3.35)",
+						"rim": "=new T.DirectionalLight(0xb3dfff,2.4)",
+						"env": "=reflections()",
+						"tools": "=await locker(h)",
+						"shotTime": 0,
+						"stars": "=new T.CanvasTexture(sky)",
+						"hood": "=sleeve(h)"
+					}
+				},
+				{
+					"run": "=payload(shuttle)"
+				},
+				{
+					"run": "=scene.add(hood,tools.root,hub,webb,shuttle,earth.object,fill,key,rim)"
+				},
+				{
+					"run": "=key.position.set(6,10,6)"
+				},
+				{
+					"run": "=rim.position.set(-6,2,-4)"
+				},
+				{
+					"for": "texture",
+					"of": "=[stars,env]",
+					"do": [
+						{
+							"set": {
+								"texture.colorSpace": "=T.SRGBColorSpace",
+								"texture.needsUpdate": true
+							}
+						}
+					]
+				},
+				{
+					"set": {
+						"env.mapping": "=T.EquirectangularReflectionMapping",
+						"scene.environment": "=env",
+						"scene.environmentIntensity": 0.81
+					}
+				},
+				{
+					"let": {
+						"extras": "=await instruments(renderer,c,env,stars,h,build)"
+					}
+				},
+				{
+					"let": {
+						"site": "=launchSite(h,shuttle,drive,webb,pose,hub,roll,renderer,scene)"
+					}
+				},
+				{
+					"run": "=key.shadow.mapSize.set(2048,2048)"
+				},
+				{
+					"run": "=Object.assign(key.shadow.camera,{left:-67,right:67,top:82,bottom:-52,near:1,far:320})"
+				},
+				{
+					"run": "=key.shadow.camera.updateProjectionMatrix()"
+				},
+				{
+					"set": {
+						"key.shadow.bias": -0.00023,
+						"key.shadow.normalBias": 0.045
+					}
+				},
+				{
+					"def": "view",
+					"takes": ["eye", "at", "day=0", "globe=0", "roll=0"],
+					"do": [
+						{
+							"set": {
+								"scene.fog": "=day?new T.Fog(day===2?0xb4bdc0:0xb9ced7,67,day===2?409:505):null"
+							}
+						},
+						{
+							"run": "=camera.position.fromArray(eye)"
+						},
+						{
+							"run": "=camera.lookAt(...at)"
+						},
+						{
+							"run": "=camera.rotateZ(roll)"
+						},
+						{
+							"set": {
+								"scene.background": "=day?null:stars",
+								"earth.object.visible": "=globe>0",
+								"key.intensity": "=day===2?2.21:tools.root.visible?0.51:3.48",
+								"rim.intensity": "=day?0.54:tools.root.visible?0.63:2.4",
+								"key.castShadow": "=day>0",
+								"renderer.shadowMap.enabled": "=day>0||tools.root.visible",
+								"scene.environmentIntensity": "=day?0.49:tools.root.visible?0.53:0.81"
+							}
+						},
+						{
+							"if": "day>0",
+							"do": [
+								{
+									"run": "=(day===2?site.csg:site.ksc).lightAt(camera,key,shotTime)"
+								}
+							],
+							"else": [
+								{
+									"run": "=key.position.set(6,10,6)"
+								}
+							]
+						},
+						{
+							"if": "globe>0",
+							"do": [
+								{
+									"run": "=earth.object.scale.setScalar(globe*300)"
+								},
+								{
+									"run": "=earth.object.position.set(58,-373, -450).applyQuaternion(camera.quaternion).add(camera.position)"
+								},
+								{
+									"run": "=earth.sun.set(-0.4,0.7,0.51).applyQuaternion(camera.quaternion).normalize()"
+								}
+							]
+						},
+						{
+							"run": "=renderer.render(scene,camera)"
+						},
+						{
+							"run": "=c.drawImage(renderer.domElement,0,0,1920,1080)"
+						}
+					]
+				},
+				{
+					"def": "reset",
+					"takes": ["t"],
+					"do": [
+						{
+							"set": {
+								"hood.visible": false
+							}
+						},
+						{
+							"set": {
+								"tools.root.visible": false,
+								"shotTime": "=t"
+							}
+						},
+						{
+							"run": "=site.reset()"
+						},
+						{
+							"for": "item",
+							"of": "=[shuttle,hub,webb]",
+							"do": [
+								{
+									"set": {
+										"item.visible": false
+									}
+								},
+								{
+									"run": "=item.position.set(0,0,0)"
+								},
+								{
+									"run": "=item.rotation.set(0,0,0)"
+								}
+							]
+						},
+						{
+							"set": {
+								"earth.object.rotation.y": "=1.3+t*0.002"
+							}
+						}
+					]
+				},
+				{
+					"def": "pair",
+					"takes": ["t"],
+					"do": [
+						{
+							"note": "ポスターで二機を対に見せる。左にウェッブの主鏡、題字の下にハッブルの開口扉と太陽電池翼。共通カメラの焦点距離で、主鏡と鏡筒の中心を画面上の位置に合わせる。"
+						},
+						{
+							"run": "=reset(t)"
+						},
+						{
+							"run": "=roll(1,1,0,12)"
+						},
+						{
+							"run": "=pose.pose(webbPose(20))"
+						},
+						{
+							"let": {
+								"f": "=540/Math.tan(camera.fov*Math.PI/360)",
+								"u": "=t/5"
+							}
+						},
+						{
+							"def": "place",
+							"takes": [
+								"body",
+								"pivot",
+								"x",
+								"y",
+								"depth",
+								"pitch",
+								"yaw",
+								"tilt"
+							],
+							"do": [
+								{
+									"set": {
+										"body.visible": true
+									}
+								},
+								{
+									"run": "=body.rotation.set(pitch,yaw,tilt,'ZXY')"
+								},
+								{
+									"run": "=body.position.set((x-960)*depth/f,(540-y)*depth/f,-depth).sub(new T.Vector3(0,pivot,0).applyQuaternion(body.quaternion))"
+								}
+							]
+						},
+						{
+							"run": "=place(webb,7.2,388,380,19-0.5*u,0.135,0.618+0.016*u,-0.232)"
+						},
+						{
+							"run": "=place(hub,6.8,1312-18*u,655,52-1.1*u,0.65,-0.21,1.28-0.04*u)"
+						},
+						{
+							"run": "=view([0,0,0],[0,0,-1])"
+						}
+					]
+				},
+				{
+					"def": "launch",
+					"takes": ["at"],
+					"do": [
+						{
+							"let": {
+								"{scene:s,t,ch,local}": "=at",
+								"ref": "=ch.lines[0].stop"
+							}
+						},
+						{
+							"run": "=reset(t)"
+						},
+						{
+							"run": "=site.launch(s===9,Math.min(t-ref,31),local,local/(ref-ch.start-2.8),view)"
+						}
+					]
+				},
+				{
+					"def": "hst",
+					"takes": [
+						"t",
+						"a",
+						"b",
+						"arm",
+						"door",
+						"eye",
+						"look",
+						"tilt=0",
+						"packed=false"
+					],
+					"do": [
+						{
+							"run": "=reset(t)"
+						},
+						{
+							"set": {
+								"hub.visible": true
+							}
+						},
+						{
+							"run": "=roll(a,b,arm,door,packed)"
+						},
+						{
+							"run": "=view(eye,look,0,1,tilt)"
+						}
+					]
+				},
+				{
+					"def": "jw",
+					"takes": ["t", "state", "eye", "look", "tilt=0", "globe=0", "wrap=0"],
+					"do": [
+						{
+							"run": "=reset(t)"
+						},
+						{
+							"set": {
+								"hood.visible": "=wrap>0",
+								"hood.position.y": "=-36.17+(1-wrap)*19"
+							}
+						},
+						{
+							"set": {
+								"webb.visible": true
+							}
+						},
+						{
+							"run": "=pose.pose(webbPose(state))"
+						},
+						{
+							"run": "=view(eye,look,0,globe,tilt)"
+						}
+					]
+				},
+				{
+					"def": "dispose",
+					"takes": [],
+					"do": [
+						{
+							"run": "=extras.dispose()"
+						},
+						{
+							"run": "=key.shadow.dispose()"
+						},
+						{
+							"run": "=scene.traverse(o=>o.isInstancedMesh&&o.dispose())"
+						},
+						{
+							"run": "=tools.dispose()"
+						},
+						{
+							"run": "=site.dispose()"
+						},
+						{
+							"run": "=scene.remove(earth.object)"
+						},
+						{
+							"run": "=earth.dispose()"
+						},
+						{
+							"run": "=scene.traverse(o=>o.material?.map?.dispose())"
+						},
+						{
+							"run": "=disposeRocket(scene)"
+						},
+						{
+							"run": "=stars.dispose()"
+						},
+						{
+							"run": "=env.dispose()"
+						}
+					]
+				},
+				{
+					"def": "bay",
+					"takes": ["t", "k"],
+					"do": [
+						{
+							"run": "=reset(t)"
+						},
+						{
+							"run": "=site.launch(false,27.7-6*k,t,0,view)"
+						}
+					]
+				},
+				{
+					"def": "caseView",
+					"takes": ["t", "near"],
+					"do": [
+						{
+							"run": "=reset(t)"
+						},
+						{
+							"set": {
+								"tools.root.visible": true
+							}
+						},
+						{
+							"run": "=view([0.52-0.43*near,0.35-0.18*near,-1.22+0.67*near],[0,-0.027+0.109*near,-0.112*near],0,0,-0.022)"
+						}
+					]
+				},
+				{
+					"give": "={...extras,bay,launch,hst,jw,pair,caseView,dispose}"
+				}
+			]
+		}
+	]
+}

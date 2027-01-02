@@ -1,0 +1,795 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/ancient-greece/look": ["randomFrom", "seeded", "stone"],
+		"./arc": ["SIDE"],
+		"./forms": ["joined", "lump", "mesh", "plainStuff"],
+		"./set": ["setOf"],
+		"./sun": ["HOLE", "R"]
+	},
+	"gives": ["noise", "heightAt", "floorAt", "MOUTH", "cutting", "hill"],
+	"do": [
+		{
+			"note": "岩の丘。x は北、z は東。頂の高さが 0 で、まわりの平地は 21 メートル下。"
+		},
+		{
+			"let": {
+				"LOW": -21,
+				"hash": {
+					"$fn": ["x", "y"],
+					"do": [
+						{
+							"let": {
+								"s": "=Math.sin(x * 127.1 + y * 311.7) * 43758.5453"
+							}
+						},
+						{
+							"give": "=s - Math.floor(s)"
+						}
+					]
+				}
+			}
+		},
+		{
+			"def": "noise",
+			"takes": ["x", "y"],
+			"do": [
+				{
+					"let": {
+						"[i, j]": ["=Math.floor(x)", "=Math.floor(y)"],
+						"[u, v]": "=[x - i, y - j].map((k) => k * k * (3 - 2 * k))",
+						"a": "=hash(i, j) * (1 - u) + hash(i + 1, j) * u",
+						"b": "=hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u"
+					}
+				},
+				{
+					"give": "=a * (1 - v) + b * v"
+				}
+			]
+		},
+		{
+			"let": {
+				"soft": {
+					"$fn": ["a", "b", "t"],
+					"do": [
+						{
+							"let": {
+								"u": "=Math.min(1, Math.max(0, (t - a) / (b - a)))"
+							}
+						},
+						{
+							"give": "=u * u * (3 - 2 * u)"
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "丘の面の高さ。頂は、直径およそ80メートルの、ゆるい岩の台。"
+		},
+		{
+			"def": "heightAt",
+			"takes": ["x", "z"],
+			"do": [
+				{
+					"let": {
+						"far": "=Math.hypot((x - 12) * 0.92, z)",
+						"down": "=soft(30, 105, far)",
+						"near": "=1 - soft(0, 26, Math.max(0, Math.abs(z) - 1.5) + Math.max(0, Math.abs(x - 13) - 16))",
+						"rough": "=0.9 * (noise(x * 0.09, z * 0.09) - 0.5) + 0.34 * (noise(x * 0.42 + 9, z * 0.42) - 0.5)"
+					}
+				},
+				{
+					"give": "=LOW * down + rough * (1 - near * 0.85) * (1 + 1.2 * down) - 0.05 * near"
+				}
+			]
+		},
+		{
+			"note": "坂の面の高さ。x が 0 で、いちばん深い。"
+		},
+		{
+			"let": {
+				"floorAt": "=(x) => x <= 0 ? HOLE - R : HOLE - Math.sqrt(Math.max(0, R * R - x * x))"
+			}
+		},
+		{
+			"note": "坂の面が、地面に出る所。"
+		},
+		{
+			"let": {
+				"MOUTH": "=Math.sqrt(R * R - HOLE * HOLE)"
+			}
+		},
+		{
+			"note": "岩の壁。`edge` は下と上の高さ、`far` は面の奥行きの位置。でこぼこは三角の面で出す。"
+		},
+		{
+			"def": "face",
+			"takes": ["x0", "x1", "edge", "far", "inward", "seed", "step = 0.36"],
+			"do": [
+				{
+					"let": {
+						"many": "=Math.ceil((x1 - x0) / step)",
+						"up": 26,
+						"at": {
+							"$fn": ["i", "j"],
+							"do": [
+								{
+									"let": {
+										"x": "=x0 + (x1 - x0) * i / many",
+										"[a, b]": "=edge(x)",
+										"y": "=a + (b - a) * j / up",
+										"n": "=noise(x * 1.1 + seed, y * 1.3) * 0.2 + noise(x * 3.1, y * 3.7 + seed) * 0.12"
+									}
+								},
+								{
+									"give": [
+										"=x + 0.1 * (noise(i * 1.7, j * 2.3 + seed) - 0.5)",
+										"=y",
+										"=far + inward * (n - 0.14)"
+									]
+								}
+							]
+						},
+						"p": [],
+						"uv": [],
+						"put": {
+							"$fn": ["v"],
+							"do": [
+								["p.push", "=...v"],
+								["uv.push", "=v[0]", "=v[1]"]
+							]
+						}
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=many",
+					"do": [
+						{
+							"for": "j",
+							"from": 0,
+							"below": "=up",
+							"do": [
+								{
+									"let": {
+										"[a, b, c, d]": [
+											"=at(i, j)",
+											"=at(i + 1, j)",
+											"=at(i + 1, j + 1)",
+											"=at(i, j + 1)"
+										]
+									}
+								},
+								{
+									"for": "v",
+									"of": {
+										"$if": "inward > 0",
+										"then": ["=a", "=b", "=c", "=a", "=c", "=d"],
+										"else": ["=a", "=c", "=b", "=a", "=d", "=c"]
+									},
+									"do": [["put", "=v"]]
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"it": "=new T.BufferGeometry()"
+					}
+				},
+				["it.setAttribute", "position", "=new T.Float32BufferAttribute(p, 3)"],
+				["it.setAttribute", "uv", "=new T.Float32BufferAttribute(uv, 2)"],
+				["it.computeVertexNormals"],
+				{
+					"give": "=seeded(it, seed)"
+				}
+			]
+		},
+		{
+			"note": "岩をほった溝。`low` は、溝の底の高さ。"
+		},
+		{
+			"def": "cutting",
+			"takes": [
+				"material",
+				"low = (x) => floorAt(x) - 0.12",
+				"[x0, x1] = [-1.3, MOUTH + 0.3]",
+				"bottom = true"
+			],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"top": "=(x, z) => heightAt(x, z) + 0.05"
+					}
+				},
+				{
+					"for": "s",
+					"of": [-1, 1],
+					"do": [
+						[
+							"root.add",
+							"=mesh(face(x0, x1, (x) => [low(x), Math.max(low(x) + 0.05, top(x, s * SIDE))], s * SIDE, -s, 3 + s), material)"
+						]
+					]
+				},
+				{
+					"let": {
+						"end": "=mesh(face(-SIDE, SIDE, () => [low(x0), top(x0, 0)], 0, 1, 9, 0.3), material)"
+					}
+				},
+				{
+					"set": {
+						"end.rotation.y": "=Math.PI / 2",
+						"end.position.x": "=x0"
+					}
+				},
+				["root.add", "=end"],
+				{
+					"if": "bottom",
+					"do": [
+						{
+							"let": {
+								"p": [],
+								"uv": [],
+								"many": 90,
+								"at": {
+									"$fn": ["i", "j"],
+									"do": [
+										{
+											"let": {
+												"x": "=x0 + (x1 - x0) * i / many",
+												"z": "=-SIDE - 0.1 + (2 * SIDE + 0.2) * j / 8"
+											}
+										},
+										{
+											"give": [
+												"=x",
+												"=low(x) + 0.16 * noise(x * 2.3, z * 2.9)",
+												"=z"
+											]
+										}
+									]
+								}
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=many",
+							"do": [
+								{
+									"for": "j",
+									"from": 0,
+									"below": 8,
+									"do": [
+										{
+											"for": "v",
+											"of": [
+												"=at(i, j)",
+												"=at(i, j + 1)",
+												"=at(i + 1, j + 1)",
+												"=at(i, j)",
+												"=at(i + 1, j + 1)",
+												"=at(i + 1, j)"
+											],
+											"do": [
+												["p.push", "=...v"],
+												["uv.push", "=v[0]", "=v[2]"]
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"let": {
+								"it": "=new T.BufferGeometry()"
+							}
+						},
+						[
+							"it.setAttribute",
+							"position",
+							"=new T.Float32BufferAttribute(p, 3)"
+						],
+						["it.setAttribute", "uv", "=new T.Float32BufferAttribute(uv, 2)"],
+						["it.computeVertexNormals"],
+						["root.add", "=mesh(seeded(it, 0.6), material)"]
+					]
+				},
+				{
+					"give": "=root"
+				}
+			]
+		},
+		{
+			"def": "hill",
+			"takes": ["air", "{ open = true, green = 0 } = {  }"],
+			"do": [
+				{
+					"let": {
+						"place": "=setOf(air)",
+						"{ scene }": "=place",
+						"earth": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"roughness": 1,
+									"vertexColors": true
+								}
+							]
+						},
+						"p": [],
+						"colour": [],
+						"[dust, dry, grass, bare]": "=[\"#b39a75\", \"#a08d62\", \"#7f8558\", \"#8c7c68\"].map((c) => new T.Color(c))",
+						"paint": {
+							"$fn": ["x", "z"],
+							"do": [
+								{
+									"let": {
+										"n": "=noise(x * 0.21 + 5, z * 0.21)",
+										"c": "=dust.clone().lerp(dry, n)"
+									}
+								},
+								[
+									"c.lerp",
+									"=grass",
+									"=Math.min(1, (0.25 + green) * soft(0.45, 0.8, noise(x * 0.13, z * 0.13 + 4)) + green * 0.45)"
+								],
+								[
+									"c.lerp",
+									"=bare",
+									"=0.75 * soft(0.62, 0.8, noise(x * 0.35 + 2, z * 0.35)) * (1 - green * 0.5)"
+								],
+								{
+									"give": "=c.multiplyScalar(0.86 + 0.24 * noise(x * 1.9, z * 1.9))"
+								}
+							]
+						},
+						"tile": {
+							"$fn": ["x0", "z0", "x1", "z1"],
+							"do": [
+								{
+									"let": {
+										"v": [
+											["=x0", "=heightAt(x0, z0)", "=z0"],
+											["=x0", "=heightAt(x0, z1)", "=z1"],
+											["=x1", "=heightAt(x1, z1)", "=z1"],
+											["=x1", "=heightAt(x1, z0)", "=z0"]
+										]
+									}
+								},
+								{
+									"for": "k",
+									"of": [0, 1, 2, 0, 2, 3],
+									"do": [
+										{
+											"let": {
+												"[x, y, z]": "=v[k]"
+											}
+										},
+										["p.push", "=x", "=y", "=z"],
+										{
+											"let": {
+												"c": "=paint(x, z)"
+											}
+										},
+										["colour.push", "=c.r", "=c.g", "=c.b"]
+									]
+								}
+							]
+						},
+						"[gx0, gx1]": [-1.3, "=MOUTH + 0.3"]
+					}
+				},
+				{
+					"note": "溝のへりに合わせた、細かい格子から、遠くの粗い格子へ。"
+				},
+				{
+					"let": {
+						"lines": {
+							"$fn": ["from", "marks", "to"],
+							"do": [
+								{
+									"let": {
+										"all": ["=...marks"]
+									}
+								},
+								{
+									"for": "s",
+									"of": [-1, 1],
+									"do": [
+										{
+											"let": {
+												"at": "=s < 0 ? marks[0] : marks.at(-1)",
+												"step": 0.5
+											}
+										},
+										{
+											"while": "s < 0 ? at > from : at < to",
+											"do": [
+												{
+													"set": {
+														"at +": "=s * step",
+														"step": "=Math.min(16, step * 1.09)"
+													}
+												},
+												["all.push", "=at"]
+											]
+										}
+									]
+								},
+								{
+									"give": "=all.sort((a, b) => a - b)"
+								}
+							]
+						},
+						"xs": {
+							"$": [
+								"lines",
+								-260,
+								{
+									"$": [
+										"Array.from",
+										{
+											"length": 59
+										},
+										"=(_, i) => gx0 + (gx1 - gx0) * i / 58"
+									]
+								},
+								300
+							]
+						},
+						"zs": {
+							"$": ["lines", -280, ["=-SIDE", -0.5, 0, 0.5, "=SIDE"], 280]
+						}
+					}
+				},
+				{
+					"for": "i",
+					"from": 1,
+					"below": "=xs.length",
+					"do": [
+						{
+							"for": "j",
+							"from": 1,
+							"below": "=zs.length",
+							"do": [
+								{
+									"let": {
+										"[x0, x1, z0, z1]": [
+											"=xs[i - 1]",
+											"=xs[i]",
+											"=zs[j - 1]",
+											"=zs[j]"
+										]
+									}
+								},
+								{
+									"if": "open && x0 > gx0 - 0.01 && x1 < gx1 + 0.01 && z0 > -SIDE - 0.01 && z1 < SIDE + 0.01",
+									"do": ["continue"]
+								},
+								["tile", "=x0", "=z0", "=x1", "=z1"]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"land": "=new T.BufferGeometry()"
+					}
+				},
+				[
+					"land.setAttribute",
+					"position",
+					"=new T.Float32BufferAttribute(p, 3)"
+				],
+				[
+					"land.setAttribute",
+					"color",
+					"=new T.Float32BufferAttribute(colour, 3)"
+				],
+				["land.computeVertexNormals"],
+				{
+					"let": {
+						"ground": "=mesh(land, earth)"
+					}
+				},
+				["scene.add", "=ground"],
+				{
+					"let": {
+						"rock": "=stone(\"#8d7a63\", 0.15)",
+						"next": "=randomFrom(1908)",
+						"lumps": []
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 150,
+					"do": [
+						{
+							"let": {
+								"[x, z]": [
+									"=-24 + 74 * next()",
+									"=(next() < 0.5 ? -1 : 1) * (1.9 + 26 * next() ** 1.6)"
+								],
+								"s": "=0.14 + 0.8 * next() ** 3"
+							}
+						},
+						[
+							"lumps.push",
+							"=lump(s * 1.7, s, s * 1.2, next(), 0.36).rotateY(6 * next()).translate(x, heightAt(x, z) + s * 0.12, z)"
+						]
+					]
+				},
+				{
+					"note": "地面から顔を出した、平たい岩。"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 70,
+					"do": [
+						{
+							"let": {
+								"[x, z]": [
+									"=-20 + 66 * next()",
+									"=(next() < 0.5 ? -1 : 1) * (2.6 + 20 * next())"
+								],
+								"s": "=0.8 + 2.2 * next() ** 2"
+							}
+						},
+						[
+							"lumps.push",
+							"=lump(s * 1.8, 0.5 + 0.2 * s, s, next(), 0.42).rotateY(6 * next()).translate(x, heightAt(x, z) - 0.06, z)"
+						]
+					]
+				},
+				{
+					"let": {
+						"rocks": "=mesh(joined(lumps), rock)"
+					}
+				},
+				["scene.add", "=rocks"],
+				{
+					"note": "草。風で、秒だけから決まる向きにゆれる。"
+				},
+				{
+					"let": {
+						"wind": {
+							"value": 0
+						},
+						"blade": "=new T.ConeGeometry(0.012, 0.3, 3).translate(0, 0.15, 0)",
+						"blades": "=plainStuff(green > 0.4 ? \"#80875a\" : \"#a39362\")"
+					}
+				},
+				{
+					"set": {
+						"blades.onBeforeCompile": {
+							"$fn": ["shader"],
+							"do": [
+								{
+									"set": {
+										"shader.uniforms.uWind": "=wind",
+										"shader.vertexShader": "=shader.vertexShader.replace(\"#include <common>\", \"#include <common>\\nuniform float uWind;\").replace(\"#include <project_vertex>\", \"vec4 own=instanceMatrix*vec4(transformed,1.);float up=transformed.y/.3;own.x+=up*up*(.07+.06*sin(uWind*2.1+own.x*.5+own.z*.8));vec4 mvPosition=modelViewMatrix*own;gl_Position=projectionMatrix*mvPosition;\")"
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"let": {
+						"many": 9000,
+						"tufts": "=new T.InstancedMesh(blade, blades, many)"
+					}
+				},
+				{
+					"set": {
+						"tufts.frustumCulled": false,
+						"tufts.receiveShadow": true
+					}
+				},
+				{
+					"let": {
+						"m": "=new T.Matrix4()"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=many",
+					"do": [
+						{
+							"let": {
+								"k": "=Math.floor(i / 9)",
+								"own": "=randomFrom(k * 31 + 5)",
+								"cx": "=-26 + 80 * own()",
+								"cz": "=(own() < 0.5 ? -1 : 1) * (1.7 + 24 * own() ** 1.5)",
+								"[x, z]": [
+									"=cx + 0.35 * (next() - 0.5)",
+									"=cz + 0.35 * (next() - 0.5)"
+								]
+							}
+						},
+						[
+							"m.compose",
+							"=new T.Vector3(x, heightAt(x, z) - 0.02, z)",
+							"=new T.Quaternion().setFromEuler(new T.Euler(0.5 * (next() - 0.5), 6 * next(), 0.5 * (next() - 0.5)))",
+							"=new T.Vector3(1, 0.5 + 0.9 * next(), 1)"
+						],
+						["tufts.setMatrixAt", "=i", "=m"]
+					]
+				},
+				["scene.add", "=tufts"],
+				{
+					"note": "遠くの町と、かすんだ山。"
+				},
+				{
+					"let": {
+						"town": []
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 240,
+					"do": [
+						{
+							"let": {
+								"[x, z]": ["=-250 + 260 * next()", "=-330 - 150 * next()"],
+								"[w, h]": ["=6 + 9 * next()", "=4 + 5 * next()"]
+							}
+						},
+						[
+							"town.push",
+							"=new T.BoxGeometry(w, h, w).translate(x, LOW + h / 2, z)"
+						]
+					]
+				},
+				{
+					"let": {
+						"domes": []
+					}
+				},
+				{
+					"for": "[x, z, s]",
+					"of": [
+						[-150, -360, 9],
+						[-96, -390, 12],
+						[-60, -350, 7],
+						[-190, -410, 10]
+					],
+					"do": [
+						[
+							"domes.push",
+							"=new T.SphereGeometry(s, 20, 12, 0, 2 * Math.PI, 0, Math.PI / 2).scale(1, 1.25, 1).translate(x, LOW + 17, z)",
+							"=new T.CylinderGeometry(s, s, 18, 20).translate(x, LOW + 8, z)",
+							"=new T.CylinderGeometry(1.6, 2.2, 36, 10).translate(x + s * 2.1, LOW + 18, z)"
+						]
+					]
+				},
+				{
+					"let": {
+						"plain": {
+							"$fn": ["list"],
+							"do": [
+								{
+									"for": "it",
+									"of": "=list",
+									"do": [["it.deleteAttribute", "uv"]]
+								},
+								{
+									"give": "=joined(list)"
+								}
+							]
+						}
+					}
+				},
+				[
+					"scene.add",
+					"=new T.Mesh(plain(town), plainStuff(\"#b8a084\"))",
+					"=new T.Mesh(plain(domes), plainStuff(\"#6f97a2\", 0.6))"
+				],
+				{
+					"let": {
+						"ridge": "=new T.Shape()"
+					}
+				},
+				["ridge.moveTo", -900, 0],
+				{
+					"for": "i",
+					"from": 0,
+					"to": 60,
+					"do": [
+						[
+							"ridge.lineTo",
+							"=-900 + 30 * i",
+							"=26 + 62 * noise(i * 0.42, 3) + 22 * noise(i * 1.3, 8)"
+						]
+					]
+				},
+				["ridge.lineTo", 900, 0],
+				{
+					"let": {
+						"far": {
+							"$": [
+								"new T.Mesh",
+								"=new T.ShapeGeometry(ridge)",
+								{
+									"$": [
+										"new T.MeshBasicMaterial",
+										{
+											"color": "#8f9fae",
+											"fog": true,
+											"side": "=T.DoubleSide"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["far.position.set", 0, "=LOW - 4", -640],
+				{
+					"let": {
+						"far2": "=far.clone()"
+					}
+				},
+				{
+					"set": {
+						"far2.rotation.y": "=Math.PI / 2"
+					}
+				},
+				["far2.position.set", -700, "=LOW - 6", 0],
+				{
+					"let": {
+						"far3": "=far.clone()"
+					}
+				},
+				{
+					"set": {
+						"far3.rotation.y": "=-Math.PI / 2"
+					}
+				},
+				["far3.position.set", 760, "=LOW - 6", 0],
+				{
+					"let": {
+						"flat": "=new T.Mesh(new T.CircleGeometry(900, 40).rotateX(-Math.PI / 2), plainStuff(\"#a3946f\", 1))"
+					}
+				},
+				{
+					"set": {
+						"flat.position.y": "=LOW - 0.6"
+					}
+				},
+				["scene.add", "=far", "=far2", "=far3", "=flat"],
+				{
+					"give": {
+						"...": "=place",
+						"rock": "=rock",
+						"rocks": "=rocks",
+						"tufts": "=tufts",
+						"ground": "=ground",
+						"blow": {
+							"$fn": ["second"],
+							"do": [
+								{
+									"set": {
+										"wind.value": "=second"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

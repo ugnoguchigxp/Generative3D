@@ -1,0 +1,701 @@
+{
+	"format": "film",
+	"needs": {
+		"./kit": ["clamp"]
+	},
+	"gives": ["calm", "feelings", "blend", "drawFace"],
+	"do": [
+		{
+			"note": "粒の顔。1枚の透明な絵に、目・まゆ・口を、その時の気持ちで描く。"
+		},
+		{
+			"note": "Look\nopen: まぶたの開き。0 で閉じる、1 でふつう、1.3 で見開く。\nmerry: 閉じた目が、笑っているか。\ngaze: ひとみの向き。-1 から 1。右と上が正。\nbrow: まゆ。-1 で困った八の字、1 でりりしい。\nmouth: 口。開き、広さ、口角（-1 から 1）。\nshaky: 波うつ、ふるえた口。"
+		},
+		{
+			"let": {
+				"calm": {
+					"open": 1,
+					"merry": 0,
+					"gaze": [0, 0],
+					"brow": 0,
+					"browUp": 0,
+					"mouth": 0,
+					"wide": 1,
+					"smile": 0.35,
+					"shaky": 0,
+					"blush": 0.45,
+					"sweat": 0,
+					"tear": 0
+				}
+			}
+		},
+		{
+			"note": "名前のある気持ち。"
+		},
+		{
+			"let": {
+				"feelings": {
+					"calm": "=calm",
+					"glad": {
+						"...": "=calm",
+						"open": 1.05,
+						"brow": 0.05,
+						"browUp": 0.35,
+						"smile": 1,
+						"blush": 0.8
+					},
+					"joy": {
+						"...": "=calm",
+						"open": 0,
+						"merry": 1,
+						"browUp": 0.6,
+						"smile": 1,
+						"blush": 1,
+						"wide": 1.25
+					},
+					"eager": {
+						"...": "=calm",
+						"open": 1.15,
+						"brow": 0.55,
+						"browUp": 0.2,
+						"smile": 0.8
+					},
+					"brave": {
+						"...": "=calm",
+						"open": 0.95,
+						"brow": 1,
+						"browUp": -0.15,
+						"smile": 0.1,
+						"wide": 0.9
+					},
+					"uneasy": {
+						"...": "=calm",
+						"open": 1.02,
+						"brow": -0.7,
+						"browUp": 0.2,
+						"smile": -0.25,
+						"wide": 0.72,
+						"blush": 0.25,
+						"sweat": 0.6
+					},
+					"afraid": {
+						"...": "=calm",
+						"open": 1.22,
+						"brow": -1,
+						"browUp": 0.6,
+						"smile": -0.5,
+						"shaky": 1,
+						"wide": 1,
+						"blush": 0,
+						"sweat": 1
+					},
+					"shock": {
+						"...": "=calm",
+						"open": 1.35,
+						"brow": -0.2,
+						"browUp": 1,
+						"smile": -0.2,
+						"wide": 0.6,
+						"blush": 0.1
+					},
+					"sad": {
+						"...": "=calm",
+						"open": 0.78,
+						"brow": -0.9,
+						"browUp": 0.1,
+						"smile": -0.7,
+						"wide": 0.7,
+						"blush": 0.1
+					},
+					"tired": {
+						"...": "=calm",
+						"open": 0.42,
+						"brow": -0.25,
+						"browUp": -0.1,
+						"smile": -0.1,
+						"wide": 0.7,
+						"blush": 0.15
+					},
+					"wonder": {
+						"...": "=calm",
+						"open": 1.12,
+						"brow": -0.1,
+						"browUp": 0.55,
+						"smile": 0.1,
+						"wide": 0.6
+					},
+					"shut": {
+						"...": "=calm",
+						"open": 0,
+						"smile": 0.1,
+						"wide": 0.7,
+						"blush": 0.3
+					},
+					"wince": {
+						"...": "=calm",
+						"open": 0,
+						"brow": 0.8,
+						"browUp": -0.3,
+						"smile": -0.6,
+						"shaky": 0.8,
+						"wide": 1,
+						"blush": 0,
+						"sweat": 1
+					},
+					"moved": {
+						"...": "=calm",
+						"open": 1.1,
+						"brow": -0.6,
+						"browUp": 0.4,
+						"smile": 0.5,
+						"wide": 0.9,
+						"blush": 0.7,
+						"tear": 0.8
+					}
+				},
+				"between": "=(a, b, k) => a + (b - a) * k"
+			}
+		},
+		{
+			"def": "blend",
+			"takes": ["a", "b", "k"],
+			"do": [
+				{
+					"if": "k <= 0",
+					"do": [
+						{
+							"give": "=a"
+						}
+					]
+				},
+				{
+					"if": "k >= 1",
+					"do": [
+						{
+							"give": "=b"
+						}
+					]
+				},
+				{
+					"let": {
+						"out": {
+							"...": "=a"
+						}
+					}
+				},
+				{
+					"for": "key",
+					"of": "=Object.keys(a)",
+					"do": [
+						{
+							"if": "key === \"gaze\"",
+							"do": [
+								{
+									"set": {
+										"out.gaze": [
+											"=between(a.gaze[0], b.gaze[0], k)",
+											"=between(a.gaze[1], b.gaze[1], k)"
+										]
+									}
+								}
+							],
+							"else": [
+								{
+									"set": {
+										"out[key]": "=between(a[key], b[key], k)"
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=out"
+				}
+			]
+		},
+		{
+			"note": "Make: 顔のつくり。先輩の粒には、口ひげと、下がった目じり。"
+		},
+		{
+			"note": "`x`,`y` を左上とする `size` の四角に描く。"
+		},
+		{
+			"def": "drawFace",
+			"takes": [
+				"c",
+				"x",
+				"y",
+				"size",
+				"look",
+				"{ lashes, whiskers, ink = \"#3a2c25\" } = {  }"
+			],
+			"do": [
+				["c.save"],
+				["c.translate", "=x + size / 2", "=y + size / 2"],
+				["c.scale", "=size / 200", "=size / 200"],
+				{
+					"set": {
+						"c.lineJoin": "round",
+						"c.lineCap": "round"
+					}
+				},
+				{
+					"let": {
+						"{ gaze, merry }": "=look",
+						"eyeX": 42,
+						"eyeY": -8
+					}
+				},
+				{
+					"note": "ほお"
+				},
+				{
+					"if": "look.blush > 0.02",
+					"do": [
+						{
+							"set": {
+								"c.globalAlpha": "=0.5 * clamp(look.blush)",
+								"c.fillStyle": "#cf7a5c"
+							}
+						},
+						{
+							"for": "side",
+							"of": [-1, 1],
+							"do": [
+								["c.beginPath"],
+								["c.ellipse", "=side * 66", 25, 14, 8.5, 0, 0, "=Math.PI * 2"],
+								["c.fill"]
+							]
+						},
+						{
+							"set": {
+								"c.globalAlpha": 1
+							}
+						}
+					]
+				},
+				{
+					"for": "side",
+					"of": [-1, 1],
+					"do": [
+						["c.save"],
+						["c.translate", "=side * eyeX", "=eyeY"],
+						{
+							"let": {
+								"lid": "=clamp(look.open)"
+							}
+						},
+						{
+							"if": "lid < 0.14",
+							"do": [
+								{
+									"note": "閉じた目。笑うと上へ、眠ると下へふくらむ弧。"
+								},
+								{
+									"let": {
+										"bend": "=merry > 0.5 ? -15 : 8"
+									}
+								},
+								{
+									"set": {
+										"c.strokeStyle": "=ink",
+										"c.lineWidth": 7
+									}
+								},
+								["c.beginPath"],
+								["c.moveTo", -19, "=-bend / 3"],
+								["c.quadraticCurveTo", 0, "=bend * 1.2", 19, "=-bend / 3"],
+								["c.stroke"]
+							],
+							"else": [
+								{
+									"let": {
+										"tall": "=27 * Math.max(1, 0.35 + 0.65 * look.open)"
+									}
+								},
+								["c.save"],
+								["c.beginPath"],
+								{
+									"note": "上まぶたが降りてくる。"
+								},
+								["c.rect", -32, "=-tall - 4 + (1 - lid) * tall * 1.5", 64, 90],
+								["c.clip"],
+								{
+									"set": {
+										"c.fillStyle": "#f6efe2"
+									}
+								},
+								["c.beginPath"],
+								["c.ellipse", 0, 0, 21, "=tall", 0, 0, "=Math.PI * 2"],
+								["c.fill"],
+								["c.save"],
+								["c.clip"],
+								{
+									"let": {
+										"[gx, gy]": ["=gaze[0] * 8.5", "=-gaze[1] * 10"]
+									}
+								},
+								{
+									"set": {
+										"c.fillStyle": "#33241f"
+									}
+								},
+								["c.beginPath"],
+								["c.ellipse", "=gx", "=gy", 14.5, 18.5, 0, 0, "=Math.PI * 2"],
+								["c.fill"],
+								{
+									"set": {
+										"c.fillStyle": "#7d5136"
+									}
+								},
+								["c.beginPath"],
+								["c.ellipse", "=gx", "=gy + 8", 9.5, 8, 0, 0, "=Math.PI * 2"],
+								["c.fill"],
+								{
+									"set": {
+										"c.fillStyle": "#fffaf0"
+									}
+								},
+								["c.beginPath"],
+								[
+									"c.ellipse",
+									"=gx - 5",
+									"=gy - 8",
+									5.6,
+									6.8,
+									0,
+									0,
+									"=Math.PI * 2"
+								],
+								[
+									"c.ellipse",
+									"=gx + 6",
+									"=gy + 8",
+									2.6,
+									2.8,
+									0,
+									0,
+									"=Math.PI * 2"
+								],
+								["c.fill"],
+								["c.restore"],
+								["c.restore"],
+								{
+									"note": "まぶたの線"
+								},
+								{
+									"set": {
+										"c.strokeStyle": "=ink",
+										"c.lineWidth": 5.4
+									}
+								},
+								{
+									"let": {
+										"top": "=-tall + (1 - lid) * tall * 1.5"
+									}
+								},
+								["c.beginPath"],
+								{
+									"if": "lid > 0.9",
+									"do": [
+										[
+											"c.ellipse",
+											0,
+											0,
+											21.5,
+											"=tall + 0.5",
+											0,
+											"=Math.PI * 1.1",
+											"=Math.PI * 1.9"
+										]
+									],
+									"else": [
+										["c.moveTo", -21, "=top + 4"],
+										["c.quadraticCurveTo", 0, "=top - 3", 21, "=top + 4"]
+									]
+								},
+								["c.stroke"],
+								{
+									"if": "lashes",
+									"do": [
+										{
+											"set": {
+												"c.lineWidth": 4.4
+											}
+										},
+										{
+											"for": "[dx, dy, ex, ey]",
+											"of": [
+												[18.5, "=-tall * 0.55", 27, "=-tall * 0.78"],
+												[21.5, "=-tall * 0.25", 31, "=-tall * 0.38"]
+											],
+											"do": [
+												["c.beginPath"],
+												["c.moveTo", "=side * dx", "=dy + (1 - lid) * 14"],
+												["c.lineTo", "=side * ex", "=ey + (1 - lid) * 14"],
+												["c.stroke"]
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"note": "まゆ"
+						},
+						{
+							"set": {
+								"c.strokeStyle": "=ink",
+								"c.lineWidth": "=whiskers ? 9 : 6.4"
+							}
+						},
+						{
+							"let": {
+								"up": "=-40 - look.browUp * 9"
+							}
+						},
+						["c.beginPath"],
+						["c.moveTo", "=side * -13", "=up + look.brow * 8"],
+						[
+							"c.quadraticCurveTo",
+							"=side * 3",
+							"=up - 5",
+							"=side * 19",
+							"=up - look.brow * 8 + 1"
+						],
+						["c.stroke"],
+						["c.restore"]
+					]
+				},
+				{
+					"note": "口"
+				},
+				{
+					"let": {
+						"m": "=clamp(look.mouth)",
+						"half": "=15 * look.wide",
+						"corner": "=-look.smile * 9"
+					}
+				},
+				["c.save"],
+				["c.translate", 0, "=whiskers ? 46 : 38"],
+				{
+					"set": {
+						"c.strokeStyle": "=ink",
+						"c.lineWidth": 5.4
+					}
+				},
+				{
+					"if": "m < 0.09",
+					"do": [
+						["c.beginPath"],
+						{
+							"if": "look.shaky > 0.3",
+							"do": [
+								["c.moveTo", "=-half", 1],
+								{
+									"for": "i",
+									"from": 1,
+									"to": 6,
+									"do": [
+										[
+											"c.lineTo",
+											"=-half + i * half / 3",
+											"=i % 2 ? -4 * look.shaky : 4 * look.shaky"
+										]
+									]
+								}
+							],
+							"else": [
+								["c.moveTo", "=-half", "=corner * 0.6"],
+								[
+									"c.quadraticCurveTo",
+									0,
+									"=-corner * 1.25 + 1",
+									"=half",
+									"=corner * 0.6"
+								]
+							]
+						},
+						["c.stroke"]
+					],
+					"else": [
+						{
+							"note": "半月形の口。上は口角につられて反り、下は開いただけ下がる。"
+						},
+						{
+							"let": {
+								"deep": "=8 + 27 * m",
+								"wide": "=half * (1.15 - 0.18 * m)",
+								"shape": "=new Path2D()"
+							}
+						},
+						["shape.moveTo", "=-wide", "=corner * 0.5"],
+						[
+							"shape.quadraticCurveTo",
+							0,
+							"=corner * -0.1 - 2",
+							"=wide",
+							"=corner * 0.5"
+						],
+						[
+							"shape.bezierCurveTo",
+							"=wide * 0.98",
+							"=deep * 0.8",
+							"=wide * 0.6",
+							"=deep",
+							0,
+							"=deep"
+						],
+						[
+							"shape.bezierCurveTo",
+							"=-wide * 0.6",
+							"=deep",
+							"=-wide * 0.98",
+							"=deep * 0.8",
+							"=-wide",
+							"=corner * 0.5"
+						],
+						["shape.closePath"],
+						{
+							"set": {
+								"c.fillStyle": "#6b2f2a"
+							}
+						},
+						["c.fill", "=shape"],
+						["c.save"],
+						["c.clip", "=shape"],
+						{
+							"set": {
+								"c.fillStyle": "#cf7b6c"
+							}
+						},
+						["c.beginPath"],
+						[
+							"c.ellipse",
+							0,
+							"=deep * 1.02",
+							"=wide * 0.7",
+							"=deep * 0.42",
+							0,
+							0,
+							"=Math.PI * 2"
+						],
+						["c.fill"],
+						["c.restore"],
+						{
+							"set": {
+								"c.lineWidth": 4
+							}
+						},
+						["c.stroke", "=shape"]
+					]
+				},
+				["c.restore"],
+				{
+					"if": "whiskers",
+					"do": [
+						{
+							"set": {
+								"c.fillStyle": "=ink"
+							}
+						},
+						{
+							"for": "side",
+							"of": [-1, 1],
+							"do": [
+								["c.beginPath"],
+								["c.moveTo", 0, 27],
+								[
+									"c.bezierCurveTo",
+									"=side * 12",
+									18,
+									"=side * 28",
+									25,
+									"=side * 40",
+									17
+								],
+								["c.bezierCurveTo", "=side * 38", 34, "=side * 15", 43, 0, 34],
+								["c.fill"]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"drop": {
+							"$fn": ["dx", "dy", "r", "color"],
+							"do": [
+								{
+									"set": {
+										"c.fillStyle": "=color"
+									}
+								},
+								["c.beginPath"],
+								["c.moveTo", "=dx", "=dy - r * 1.9"],
+								[
+									"c.bezierCurveTo",
+									"=dx + r * 0.4",
+									"=dy - r",
+									"=dx + r",
+									"=dy - r * 0.4",
+									"=dx + r",
+									"=dy"
+								],
+								["c.arc", "=dx", "=dy", "=r", 0, "=Math.PI"],
+								[
+									"c.bezierCurveTo",
+									"=dx - r",
+									"=dy - r * 0.4",
+									"=dx - r * 0.4",
+									"=dy - r",
+									"=dx",
+									"=dy - r * 1.9"
+								],
+								["c.fill"]
+							]
+						}
+					}
+				},
+				{
+					"if": "look.sweat > 0.05",
+					"do": [
+						{
+							"set": {
+								"c.globalAlpha": "=clamp(look.sweat)"
+							}
+						},
+						["drop", 82, -36, 8, "#dfeceb"],
+						{
+							"set": {
+								"c.globalAlpha": 1
+							}
+						}
+					]
+				},
+				{
+					"if": "look.tear > 0.05",
+					"do": [
+						{
+							"set": {
+								"c.globalAlpha": "=clamp(look.tear)"
+							}
+						},
+						{
+							"for": "side",
+							"of": [-1, 1],
+							"do": [["drop", "=side * 59", 20, 6, "#e4f0ef"]]
+						},
+						{
+							"set": {
+								"c.globalAlpha": 1
+							}
+						}
+					]
+				},
+				["c.restore"]
+			]
+		}
+	]
+}

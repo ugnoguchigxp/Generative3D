@@ -1,0 +1,845 @@
+{
+	"format": "film",
+	"needs": {
+		"./towers": ["lantern", "tower"],
+		"three": ["* as T"],
+		"./models": ["iron", "wood", "brass"],
+		"./paths": [
+			"leverZ",
+			"bookStand",
+			"phase",
+			"inside",
+			"outside",
+			"distance"
+		],
+		"./timing": ["turn", "ease", "on", "off", "say", "race", "finish", "tally"]
+	},
+	"gives": ["lighthouse"],
+	"do": [
+		{
+			"def": "lighthouse",
+			"takes": ["scene", "k", "journal"],
+			"do": [
+				{
+					"let": {
+						"{ node, shape, post, box, rod, gleam, paper, batch }": "=k",
+						"structure": "=node(scene)",
+						"deck": "=node(scene)",
+						"r": 4.48,
+						"around": "=(a, r, y) => [r * Math.sin(a), y, r * Math.cos(a)]"
+					}
+				},
+				["tower", "=k", "=structure", true],
+				{
+					"let": {
+						"floor": {
+							"$": [
+								"paper",
+								1536,
+								1536,
+								{
+									"$fn": ["c"],
+									"do": [
+										{
+											"set": {
+												"c.fillStyle": "#704737"
+											}
+										},
+										["c.fillRect", 0, 0, 1536, 1536],
+										{
+											"for": "j",
+											"from": 0,
+											"below": 42,
+											"do": [
+												{
+													"let": {
+														"y": "=37 * j"
+													}
+												},
+												{
+													"set": {
+														"c.fillStyle": "=[\"#bd8b5e\", \"#ba8157\", \"#b68055\", \"#cb9564\"][j % 4]"
+													}
+												},
+												["c.fillRect", 0, "=y", 1536, 35],
+												{
+													"for": "z",
+													"from": 0,
+													"below": 9,
+													"do": [
+														{
+															"set": {
+																"c.strokeStyle": "#54362524",
+																"c.lineWidth": 1
+															}
+														},
+														["c.beginPath"],
+														["c.moveTo", 0, "=y + z * 4"],
+														[
+															"c.bezierCurveTo",
+															441,
+															"=y + z * 4 + 13 * Math.sin(j + z)",
+															920,
+															"=y + z * 4 - 7",
+															1536,
+															"=y + z * 4"
+														],
+														["c.stroke"]
+													]
+												},
+												{
+													"for": "i",
+													"from": 0,
+													"below": 5,
+													"do": [
+														{
+															"let": {
+																"x": "=i * 366 + 131 * (j % 2)"
+															}
+														},
+														{
+															"set": {
+																"c.fillStyle": "#59392e"
+															}
+														},
+														["c.fillRect", "=x", "=y", 2, 36],
+														{
+															"for": "d",
+															"of": [-8, 8],
+															"do": [
+																{
+																	"for": "h",
+																	"of": [6, 30],
+																	"do": [
+																		["c.fillRect", "=x + d", "=y + h", 3, 3]
+																	]
+																}
+															]
+														}
+													]
+												}
+											]
+										},
+										["c.translate", 768, 768],
+										{
+											"for": "radius",
+											"of": [215, 240, 710, 745],
+											"do": [
+												{
+													"set": {
+														"c.strokeStyle": "#70472f",
+														"c.lineWidth": 5
+													}
+												},
+												["c.beginPath"],
+												["c.arc", 0, 0, "=radius", 0, "=turn"],
+												["c.stroke"]
+											]
+										},
+										{
+											"for": "i",
+											"from": 0,
+											"below": 32,
+											"do": [
+												["c.rotate", "=turn / 32"],
+												{
+													"set": {
+														"c.fillStyle": "#944f31"
+													}
+												},
+												["c.beginPath"],
+												["c.moveTo", -8, 710],
+												["c.lineTo", 0, "=i % 4 === 3 ? 618 : 680"],
+												["c.lineTo", 8, 710],
+												["c.fill"]
+											]
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"of": {
+						"$then": [
+							{
+								"$": [
+									"shape",
+									"=deck",
+									"=new T.CircleGeometry(r, 96)",
+									{
+										"$": [
+											"new T.MeshStandardMaterial",
+											{
+												"map": "=floor"
+											}
+										]
+									},
+									[0, 0, 0]
+								]
+							},
+							".rotation"
+						]
+					},
+					"set": {
+						"x": "=-Math.PI / 2"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 36,
+					"do": [
+						{
+							"let": {
+								"a": "=i * turn / 36",
+								"b": "=(i + 1) * turn / 36"
+							}
+						},
+						[
+							"post",
+							"=deck",
+							"=iron",
+							"=around(a, r - 0.08, 0.54)",
+							0.034,
+							1.075
+						],
+						[
+							"post",
+							"=deck",
+							"=brass",
+							"=around(a, r - 0.08, 1.04)",
+							0.056,
+							0.076
+						],
+						{
+							"for": "h",
+							"of": [0.17, 0.57, 1.08],
+							"do": [
+								[
+									"rod",
+									"=deck",
+									"=h > 1 ? wood : iron",
+									"=around(a, r - 0.08, h)",
+									"=around(b, r - 0.08, h)",
+									"=h > 1 ? 0.052 : 0.017"
+								]
+							]
+						}
+					]
+				},
+				{
+					"note": "A hatch behind the keeper leads down to the stair."
+				},
+				{
+					"let": {
+						"hatch": "=node(deck, [-0.07, 0.018, 2.14])"
+					}
+				},
+				{
+					"set": {
+						"hatch.rotation.y": 0.03
+					}
+				},
+				["box", "=hatch", "=iron", [0, 0, 0], [1.04, 0.034, 1.4]],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 6,
+					"do": [
+						[
+							"box",
+							"=hatch",
+							"=wood",
+							["=i * 0.15 - 0.375", 0.029, 0],
+							[0.144, 0.032, 1.27]
+						]
+					]
+				},
+				{
+					"for": "z",
+					"of": [-0.44, 0.44],
+					"do": [
+						["box", "=hatch", "=brass", [0, 0.05, "=z"], [0.94, 0.018, 0.06]],
+						{
+							"for": "i",
+							"from": 0,
+							"below": 6,
+							"do": [
+								[
+									"post",
+									"=hatch",
+									"=iron",
+									["=i * 0.15 - 0.375", 0.062, "=z"],
+									0.013,
+									0.012
+								]
+							]
+						},
+						[
+							"rod",
+							"=hatch",
+							"=iron",
+							[-0.47, 0.05, "=z - 0.096"],
+							[-0.47, 0.05, "=z + 0.096"],
+							0.034
+						]
+					]
+				},
+				["box", "=hatch", "=iron", [0.28, 0.053, 0], [0.165, 0.025, 0.229]],
+				{
+					"set": {
+						"shape(hatch, new T.TorusGeometry(0.067, 0.011, 8, 24), brass, [0.28, 0.077, 0]).rotation.x": "=-Math.PI / 2"
+					}
+				},
+				["batch", "=hatch"],
+				{
+					"let": {
+						"[x, y, z]": "=bookStand"
+					}
+				},
+				["post", "=deck", "=iron", ["=x", 0.42, "=z"], 0.052, 0.84],
+				["post", "=deck", "=iron", ["=x", 0.035, "=z"], 0.193, 0.07],
+				[
+					"box",
+					"=deck",
+					"=wood",
+					["=x", "=y - 0.075", "=z"],
+					[0.61, 0.087, 0.375]
+				],
+				[
+					"box",
+					"=deck",
+					"=brass",
+					["=x", "=y - 0.135", "=z"],
+					[0.56, 0.045, 0.345]
+				],
+				[
+					"box",
+					"=deck",
+					"=0x2d504c",
+					["=x", "=y - 0.031", "=z"],
+					[0.532, 0.002, 0.311]
+				],
+				{
+					"for": "d",
+					"of": [-1, 1],
+					"do": [
+						[
+							"box",
+							"=deck",
+							"=brass",
+							["=x + d * 0.272", "=y - 0.032", "=z"],
+							[0.007, 0.005, 0.33]
+						],
+						[
+							"box",
+							"=deck",
+							"=brass",
+							["=x", "=y - 0.032", "=z + d * 0.164"],
+							[0.55, 0.005, 0.007]
+						],
+						[
+							"rod",
+							"=deck",
+							"=iron",
+							["=x", 0.55, "=z"],
+							["=x + 0.23 * d", "=y - 0.154", "=z"],
+							0.019
+						]
+					]
+				},
+				{
+					"for": "h",
+					"of": [0.087, 0.119, 0.627, 0.78],
+					"do": [
+						[
+							"post",
+							"=deck",
+							"=brass",
+							["=x", "=h", "=z"],
+							"=h < 0.15 ? 0.103 : 0.067",
+							0.027
+						]
+					]
+				},
+				{
+					"let": {
+						"shadow": {
+							"$": [
+								"paper",
+								512,
+								512,
+								{
+									"$fn": ["c"],
+									"do": [
+										{
+											"let": {
+												"tone": "=c.createRadialGradient(256, 256, 0, 256, 256, 256)"
+											}
+										},
+										["tone.addColorStop", 0, "#301709bc"],
+										["tone.addColorStop", 0.65, "#3017097c"],
+										["tone.addColorStop", 1, "#31190a00"],
+										{
+											"set": {
+												"c.fillStyle": "=tone"
+											}
+										},
+										["c.fillRect", 0, 0, 512, 512]
+									]
+								}
+							]
+						},
+						"shade": {
+							"$": [
+								"new T.MeshBasicMaterial",
+								{
+									"map": "=shadow",
+									"transparent": true,
+									"depthWrite": false
+								}
+							]
+						}
+					}
+				},
+				{
+					"for": "[px, pz, size]",
+					"of": [
+						[0, 0, 3.58],
+						["=x", "=z", 0.68],
+						[-0.47, "=leverZ", 0.53],
+						[0.47, "=leverZ", 0.53]
+					],
+					"do": [
+						{
+							"set": {
+								"shape(deck, new T.PlaneGeometry(size, size), shade, [px, 0.004, pz]).rotation.x": "=-Math.PI / 2"
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"lamp": "=node(scene)",
+						"lens": "=node(lamp)",
+						"light": "=lantern(k, lamp, lens)",
+						"hot": "=gleam(lens, [-0.95, 1.54, 0], 3.45, 0xffb04b)",
+						"glow": "=new T.PointLight(0xffad55, 0, 7, 1.37)"
+					}
+				},
+				{
+					"set": {
+						"glow.position.y": 1.51
+					}
+				},
+				["lamp.add", "=glow"],
+				{
+					"let": {
+						"beam": "=new T.SpotLight(0xffdf86, 0, 31, 0.29, 0.48, 1)"
+					}
+				},
+				["beam.position.set", -0.57, 1.58, 0],
+				["beam.target.position.set", -7, 1.21, 0],
+				["lens.add", "=beam", "=beam.target"],
+				{
+					"let": {
+						"ray": {
+							"$": [
+								"new T.ShaderMaterial",
+								{
+									"side": "=T.DoubleSide",
+									"transparent": true,
+									"depthWrite": false,
+									"blending": "=T.AdditiveBlending",
+									"uniforms": {
+										"strength": {
+											"value": 1
+										}
+									},
+									"vertexShader": "=`varying float s;void main(){s=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`",
+									"fragmentShader": "=`varying float s;uniform float strength;void main(){gl_FragColor=vec4(1.,.73,.34,strength*(.08+.32*pow(s,10.))*s);}`"
+								}
+							]
+						},
+						"shaft": "=shape(lens, new T.CylinderGeometry(0.34, 3.8, 34, 44, 1, true), ray, [-17.7, 1.57, 0])"
+					}
+				},
+				{
+					"set": {
+						"shaft.rotation.z": "=-Math.PI / 2"
+					}
+				},
+				{
+					"let": {
+						"wake": {
+							"$": [
+								"new T.MeshBasicMaterial",
+								{
+									"color": "=0xffd36b",
+									"transparent": true,
+									"opacity": 0.56,
+									"depthWrite": false,
+									"side": "=T.DoubleSide",
+									"blending": "=T.AdditiveBlending"
+								}
+							]
+						},
+						"streak": "=shape(lens, new T.CircleGeometry(4.415, 36, Math.PI - 0.11, 0.22), wake, [0, 0.022, 0])"
+					}
+				},
+				{
+					"set": {
+						"streak.rotation.x": "=-Math.PI / 2"
+					}
+				},
+				{
+					"let": {
+						"circles": {
+							"$": [
+								"[outside, inside].map",
+								{
+									"$fn": ["radius", "i"],
+									"do": [
+										{
+											"let": {
+												"circle": "=node(scene, [-radius, 0.013, 0])",
+												"ink": {
+													"$": [
+														"new T.MeshBasicMaterial",
+														{
+															"color": "=i ? 0xed9758 : 0x63bfd0",
+															"side": "=T.DoubleSide"
+														}
+													]
+												}
+											}
+										},
+										{
+											"for": "rad",
+											"of": [0.365, 0.407],
+											"do": [
+												{
+													"set": {
+														"shape(circle, new T.RingGeometry(rad - 0.035, rad, 40), ink, [0, 0, 0]).rotation.x": "=-Math.PI / 2"
+													}
+												}
+											]
+										},
+										{
+											"give": "=circle"
+										}
+									]
+								}
+							]
+						},
+						"path": "=new T.RingGeometry(outside - 0.046, outside + 0.046, 360, 1, Math.PI, turn)",
+						"trace": {
+							"$": [
+								"shape",
+								"=scene",
+								"=path",
+								{
+									"$": [
+										"new T.MeshBasicMaterial",
+										{
+											"color": "=0x64b3c8",
+											"side": "=T.DoubleSide",
+											"transparent": true,
+											"opacity": 0.73
+										}
+									]
+								},
+								[0, 0.016, 0]
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"trace.rotation.x": "=-Math.PI / 2"
+					}
+				},
+				{
+					"let": {
+						"rail": "=node(deck, [0, 0.91, leverZ])"
+					}
+				},
+				{
+					"for": "d",
+					"of": [-1, 1],
+					"do": [["post", "=rail", "=iron", ["=d * 0.47", -0.45, 0], 0.04, 0.9]]
+				},
+				["box", "=rail", "=wood", [0, -0.064, 0], [1.37, 0.138, 0.255]],
+				["box", "=rail", "=iron", [0, -0.074, 0.129], [1.264, 0.084, 0.009]],
+				["box", "=rail", "=brass", [0, -0.126, 0], [1.39, 0.016, 0.26]],
+				["box", "=rail", "=brass", [0, -0.007, 0], [1.382, 0.012, 0.265]],
+				["box", "=rail", "=iron", [0, 0.004, 0], [1.35, 0.012, 0.244]],
+				{
+					"for": "i",
+					"from": -4,
+					"to": 4,
+					"do": [
+						[
+							"rod",
+							"=rail",
+							"=brass",
+							["=0.146 * i", -0.074, 0.134],
+							["=0.146 * i", -0.074, 0.145],
+							0.012
+						]
+					]
+				},
+				{
+					"for": "d",
+					"of": [-1, 1],
+					"do": [
+						["post", "=rail", "=iron", ["=d * 0.47", -0.875, 0], 0.115, 0.068],
+						["post", "=rail", "=brass", ["=d * 0.47", -0.828, 0], 0.073, 0.035],
+						[
+							"rod",
+							"=rail",
+							"=iron",
+							["=d * 0.47", -0.41, 0],
+							["=d * 0.21", -0.126, 0],
+							0.021
+						]
+					]
+				},
+				{
+					"let": {
+						"handles": {
+							"$": [
+								"[-1, 1].map",
+								{
+									"$fn": ["d"],
+									"do": [
+										{
+											"let": {
+												"x": "=d * 0.48",
+												"y": 0.99
+											}
+										},
+										["post", "=rail", "=brass", ["=x", 0.023, 0], 0.105, 0.03],
+										["post", "=rail", "=iron", ["=x", 0.041, 0], 0.082, 0.016],
+										{
+											"for": "i",
+											"from": 0,
+											"below": 8,
+											"do": [
+												{
+													"let": {
+														"a": "=turn * (i + 0.5) / 8"
+													}
+												},
+												[
+													"post",
+													"=rail",
+													"=wood",
+													[
+														"=x + Math.sin(a) * 0.093",
+														0.041,
+														"=Math.cos(a) * 0.093"
+													],
+													0.006,
+													0.007
+												]
+											]
+										},
+										{
+											"let": {
+												"key": "=post(scene, 0x9c4733, [x, y - 0.016, leverZ], 0.072, 0.034)"
+											}
+										},
+										{
+											"set": {
+												"shape(key, new T.TorusGeometry(0.784, 0.035, 6, 36), brass, [0, 0.51, 0]).rotation.x": "=Math.PI / 2"
+											}
+										},
+										{
+											"let": {
+												"at": ["=x", "=leverZ"],
+												"prop": {
+													"object": "=key",
+													"grips": {},
+													"floats": 0,
+													"lies": 0,
+													"bulks": "=() => []",
+													"dispose": {
+														"$fn": [],
+														"do": [],
+														"method": true
+													},
+													"works": {
+														"$fn": ["much"],
+														"give": {
+															"palm": [0, "=-0.018 * much", 0],
+															"into": [0, -1, 0],
+															"along": ["=-0.12 * d", 0, 0.993],
+															"tips": true
+														}
+													}
+												}
+											}
+										},
+										{
+											"give": {
+												"prop": "=prop",
+												"target": "=new T.Vector3(x, y, leverZ)",
+												"lies": {
+													"at": "=at",
+													"high": "=y",
+													"afloat": false,
+													"yaw": 0
+												},
+												"key": "=key"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["batch", "=rail"],
+				{
+					"let": {
+						"link": "=box(scene, brass, [0, 0.957, leverZ], [0.95, 0.026, 0.06])"
+					}
+				},
+				["batch", "=deck"],
+				{
+					"note": "One physical diary is shared by all three actors."
+				},
+				{
+					"let": {
+						"diary": {
+							"object": "=journal",
+							"grips": {
+								"right": {
+									"palm": [-0.193, 0, -0.02],
+									"into": [1, 0, 0]
+								},
+								"left": {
+									"palm": [0.193, 0, -0.02],
+									"into": [-1, 0, 0]
+								},
+								"thick": 0.127,
+								"tilt": 0.32
+							},
+							"floats": 0,
+							"lies": 0.03,
+							"bulks": "=() => []",
+							"dispose": {
+								"$fn": [],
+								"do": [],
+								"method": true
+							}
+						},
+						"press": {
+							"$fn": ["t", "i"],
+							"do": [
+								{
+									"let": {
+										"at": "=t < say(\"late\") ? on : off"
+									}
+								},
+								{
+									"if": "at === on && i === 0",
+									"do": [
+										{
+											"give": 0
+										}
+									]
+								},
+								{
+									"give": "=ease((t - at + 0.17) / 0.17) * ease((at + 0.37 - t) / 0.21)"
+								}
+							]
+						}
+					}
+				},
+				{
+					"def": "set",
+					"takes": ["f", "night"],
+					"do": [
+						{
+							"let": {
+								"t": "=f.time",
+								"amount": "=ease((t - on) / 0.26) * ease((off + 0.38 - t) / 0.38)",
+								"teaser": "=f.view === \"title\"",
+								"power": "=teaser ? 1 : amount"
+							}
+						},
+						["light", "=power"],
+						{
+							"set": {
+								"hot.material.opacity": "=0.61 * power",
+								"glow.intensity": "=power * 4.1",
+								"beam.intensity": "=power * 13",
+								"ray.uniforms.strength.value": "=power * 0.75",
+								"wake.opacity": "=power * 0.41",
+								"lens.rotation.y": "=teaser ? 2.2 + t * 0.36 : phase(t)"
+							}
+						},
+						{
+							"for": "[i, h]",
+							"of": "=handles.entries()",
+							"do": [
+								{
+									"set": {
+										"h.key.position.y": "=0.974 - 0.018 * press(t, i)"
+									}
+								}
+							]
+						},
+						{
+							"set": {
+								"link.position.y": "=0.957 - 0.018 * press(t, 1)",
+								"trace.visible": "=t >= race && t < finish + 3"
+							}
+						},
+						{
+							"let": {
+								"u": "=Math.min(1, Math.max(0, (t - race) / (finish - race)))",
+								"lap": "=distance(u)"
+							}
+						},
+						["path.setDrawRange", 0, "=6 * Math.floor(360 * lap)"],
+						{
+							"for": "[i, c]",
+							"of": "=circles.entries()",
+							"do": [
+								{
+									"set": {
+										"c.visible": "=t > race - 0.58 && t < finish + 1.4"
+									}
+								},
+								[
+									"c.scale.setScalar",
+									"=1 + 0.07 * tally(Math.min(finish, t), i ? \"lia\" : \"nico\")"
+								]
+							]
+						},
+						{
+							"give": {
+								"power": "=power",
+								"night": "=night",
+								"angle": "=lens.rotation.y"
+							}
+						}
+					]
+				},
+				{
+					"give": {
+						"handles": "=handles",
+						"diary": "=diary",
+						"set": "=set",
+						"press": "=press"
+					}
+				}
+			]
+		}
+	]
+}

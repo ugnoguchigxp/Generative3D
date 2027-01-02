@@ -1,0 +1,494 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/cast": ["cast"],
+		"../../film/arm/place": ["place"],
+		"../../film/reach": ["reach"],
+		"../../src/play/speech": ["speechAt"],
+		"../../src/play/ways": ["stepAt", "walked"],
+		"./cast.json": ["default as roles"],
+		"./timing": ["beats", "clamp", "ease"]
+	},
+	"gives": ["company"],
+	"do": [
+		{
+			"note": "出る人たち。秒と指示だけから、姿勢、目線、顔、手の届く所が決まる。"
+		},
+		{
+			"let": {
+				"names": {
+					"kashi": "カーシー",
+					"ulugh": "ウルグ・ベク"
+				}
+			}
+		},
+		{
+			"note": "Act: 秒は、どれも、そのカットの始まりから。\nfrom: その前に見ていた所と、目を移し始める秒。\nspeaks: この人の声の行のあいだ、口が動く。\nsits: 足もとからの、すわる所の高さ。0なら、床にすわる。\ntilt: 体を足もとから前へ倒す角。\nstrides: 足のうらを、その点へ運ぶ。\nspread: 右手の指を、いっぱいに広げる。\nreaches: 手のひらか、指先を運ぶ所。姿勢が決まった後の関節の場所を読める。先の手を置いてから、次を決められる。\nwrites: 机の紙に、字を書く。体は `tilt` で傾けない。紙から手がはなれるため。"
+		},
+		{
+			"note": "ももと、すねの二本の骨で、足を運ぶ。ひざは、体の前へ出る。"
+		},
+		{
+			"def": "footTo",
+			"takes": ["root", "side", "to", "yaw"],
+			"do": [
+				{
+					"let": {
+						"[leg, knee, foot]": "=[\"leg\", \"knee\", \"foot\"].map((name) => root.getObjectByName(`${side}_${name}`))",
+						"at": "=(o) => o.getWorldPosition(new T.Vector3())",
+						"turned": "=(o) => o.getWorldQuaternion(new T.Quaternion())",
+						"flat": "=turned(foot)",
+						"hip": "=at(leg)",
+						"[upper, lower]": [
+							"=hip.distanceTo(at(knee))",
+							"=at(knee).distanceTo(at(foot))"
+						],
+						"line": "=new T.Vector3(to[0], to[1] + 0.085, to[2]).sub(hip)",
+						"far": "=Math.min((upper + lower) * 0.999, line.length())"
+					}
+				},
+				["line.normalize"],
+				{
+					"let": {
+						"along": "=(far * far + upper * upper - lower * lower) / (2 * far)",
+						"out": "=new T.Vector3(Math.sin(yaw), 0, Math.cos(yaw))"
+					}
+				},
+				["out.addScaledVector(line, -out.dot(line)).normalize"],
+				{
+					"let": {
+						"joint": "=hip.clone().addScaledVector(line, along).addScaledVector(out, Math.sqrt(Math.max(0, upper * upper - along * along)))",
+						"end": "=hip.clone().addScaledVector(line, far)",
+						"set": {
+							"$fn": ["o", "q"],
+							"do": [
+								["o.quaternion.copy", "=turned(o.parent).invert().multiply(q)"],
+								["o.updateMatrixWorld", true]
+							]
+						}
+					}
+				},
+				{
+					"for": "[bone, next, target]",
+					"of": [
+						["=leg", "=knee", "=joint"],
+						["=knee", "=foot", "=end"]
+					],
+					"do": [
+						[
+							"set",
+							"=bone",
+							"=new T.Quaternion().setFromUnitVectors(at(next).sub(at(bone)).normalize(), target.clone().sub(at(bone)).normalize()).multiply(turned(bone))"
+						]
+					]
+				},
+				["set", "=foot", "=flat"]
+			]
+		},
+		{
+			"async": "company",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"hire": "=await cast()",
+						"people": "=new Map()",
+						"seen": "=new Set()",
+						"holder": "=new T.Group()",
+						"ways": "=new Map()",
+						"person": {
+							"$fn": ["role"],
+							"do": [
+								{
+									"let": {
+										"it": "=people.get(role)"
+									}
+								},
+								{
+									"if": "it",
+									"do": [
+										{
+											"give": "=it"
+										}
+									]
+								},
+								{
+									"set": {
+										"it": "=hire(roles[role])"
+									}
+								},
+								[
+									"it.actor.object.traverse",
+									{
+										"$fn": ["o"],
+										"do": [
+											{
+												"if": "!(o instanceof T.Mesh)",
+												"do": [
+													{
+														"give": "=undefined"
+													}
+												]
+											},
+											{
+												"set": {
+													"o.receiveShadow": true,
+													"o.castShadow": true,
+													"o.frustumCulled": false
+												}
+											}
+										]
+									}
+								],
+								["people.set", "=role", "=it"],
+								["holder.add", "=it.actor.object"],
+								{
+									"give": "=it"
+								}
+							]
+						},
+						"bone": "=(role, name) => person(role).actor.object.getObjectByName(name).getWorldPosition(new T.Vector3())"
+					}
+				},
+				{
+					"give": {
+						"holder": "=holder",
+						"clear": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "role",
+									"of": "=seen",
+									"do": [
+										{
+											"set": {
+												"people.get(role).actor.object.visible": false
+											}
+										}
+									]
+								},
+								["seen.clear"]
+							],
+							"method": true
+						},
+						"bone": "=bone",
+						"pose": {
+							"$fn": ["role", "act", "s", "time"],
+							"do": [
+								{
+									"note": "`s` はそのカットの始まりからの秒、`time` は通しの秒。頭の場所を返す。"
+								},
+								{
+									"let": {
+										"it": "=person(role)",
+										"{ object }": "=it.actor",
+										"{ look, from = look, turn = 0.4, feel = \"calm\", before = feel, react = 0.4, walk, gesture }": "=act",
+										"way": "=undefined"
+									}
+								},
+								{
+									"if": "walk",
+									"do": [
+										{
+											"let": {
+												"{ line, at, pace = 1 }": "=walk",
+												"key": {
+													"$": [
+														"JSON.stringify",
+														["=role", "=line", "=at", "=pace", "=act.yaw"]
+													]
+												}
+											}
+										},
+										{
+											"set": {
+												"way": "=ways.get(key)"
+											}
+										},
+										{
+											"if": "!way",
+											"do": [
+												{
+													"let": {
+														"[a, b]": ["=line[0]", "=line[1]"]
+													}
+												},
+												{
+													"set": {
+														"way": {
+															"$": [
+																"walked",
+																["=...line"],
+																"=at",
+																"=Math.atan2(b[0] - a[0], b[1] - a[1])",
+																"=walk.end ?? act.yaw",
+																{
+																	"speed": "=1.2 * pace",
+																	"quickening": "=1.5 * pace",
+																	"turning": 2.4
+																}
+															]
+														}
+													}
+												},
+												["ways.set", "=key", "=way"]
+											]
+										}
+									]
+								},
+								{
+									"let": {
+										"step": "=way && stepAt(way, s)",
+										"said": "=act.speaks && beats.find((b) => b.who === names[role] && b.from <= time && time < b.to)",
+										"since": "=gesture ? s - gesture.at : -1",
+										"long": "=gesture?.long ?? 2.6",
+										"at": "=step?.at ?? act.at",
+										"ground": "=typeof act.ground === \"function\" ? act.ground(at) : act.ground ?? 0",
+										"now": {
+											"at": "=at",
+											"yaw": "=step?.yaw ?? act.yaw",
+											"looks": {
+												"at": "look",
+												"before": "from",
+												"how": "=ease(s, turn, turn + 0.5)"
+											},
+											"feels": {
+												"mood": "=feel",
+												"before": "=before",
+												"how": "=ease(s, react, react + 0.55)",
+												"since": "=Math.max(0, s - react)",
+												"was": 5
+											},
+											"...": {
+												"$&&": [
+													"=way && step && s > way[0].when && s < way.at(-1).when",
+													{
+														"walk": {
+															"way": "=way",
+															"gone": "=step.gone",
+															"pace": "=step.pace",
+															"mood": "=feel"
+														}
+													}
+												]
+											},
+											"...1": {
+												"$&&": [
+													"=said",
+													{
+														"says": "=speechAt(time - said.from, said.to - said.from, said.levels, said.shapes)"
+													}
+												]
+											},
+											"...2": {
+												"$&&": [
+													"=gesture && since >= 0 && since < long",
+													{
+														"gesture": {
+															"how": "=gesture.how",
+															"since": "=since",
+															"long": "=long",
+															"...": {
+																"$&&": [
+																	"=gesture.to",
+																	{
+																		"to": "goal"
+																	}
+																]
+															}
+														}
+													}
+												]
+											},
+											"...3": {
+												"$&&": [
+													"=act.nod !== undefined && s >= act.nod && s < act.nod + 0.9",
+													{
+														"nods": "=(s - act.nod) / 0.9"
+													}
+												]
+											},
+											"...4": {
+												"$&&": [
+													"=act.sits !== undefined",
+													{
+														"sits": {
+															"on": "seat",
+															"kind": "=act.sits ? \"chair\" : \"floor\"",
+															"high": "=act.sits",
+															"back": 0.1,
+															"how": 1,
+															"draws": 0,
+															"drawn": 0
+														}
+													}
+												]
+											},
+											"...5": "=act.writes?.with.now(act.writes.page)"
+										}
+									}
+								},
+								["object.position.set", 0, 0, 0],
+								["object.rotation.set", 0, 0, 0],
+								[
+									"it.pose",
+									"=now",
+									"=act.still ? 0 : way ? s : time",
+									{
+										"look": "=new T.Vector3(...look)",
+										"from": "=new T.Vector3(...from)",
+										"goal": "=new T.Vector3(...gesture?.to ?? look)",
+										"seat": "=new T.Vector3(at[0], ground + (act.sits ?? 0), at[1])",
+										"...": "=act.writes?.with.seen(act.writes.page)"
+									},
+									{
+										"groundAt": "=() => ground",
+										"...": {
+											"$&&": [
+												"=act.still",
+												{
+													"still": true
+												}
+											]
+										},
+										"...1": "=act.writes?.with.around"
+									}
+								],
+								{
+									"set": {
+										"object.visible": true
+									}
+								},
+								["seen.add", "=role"],
+								["object.updateMatrixWorld", true],
+								["act.writes?.with.held", "=it.actor"],
+								{
+									"if": "act.tilt",
+									"do": [
+										{
+											"let": {
+												"axis": "=new T.Vector3(Math.cos(now.yaw), 0, -Math.sin(now.yaw))"
+											}
+										},
+										[
+											"object.applyMatrix4",
+											"=new T.Matrix4().makeTranslation(at[0], ground, at[1]).multiply(new T.Matrix4().makeRotationAxis(axis, act.tilt)).multiply(new T.Matrix4().makeTranslation(-at[0], -ground, -at[1]))"
+										],
+										["object.updateMatrixWorld", true]
+									]
+								},
+								{
+									"if": "act.strides",
+									"do": [
+										{
+											"for": "side",
+											"of": ["left", "right"],
+											"do": [
+												[
+													"footTo",
+													"=object",
+													"=side",
+													"=act.strides[side]",
+													"=now.yaw"
+												]
+											]
+										}
+									]
+								},
+								{
+									"if": "act.reaches",
+									"do": [
+										{
+											"for": "how",
+											"of": "=act.reaches((name) => bone(role, name))",
+											"do": [
+												{
+													"let": {
+														"power": "=clamp(how.power ?? 1)"
+													}
+												},
+												{
+													"if": "\"to\" in how",
+													"do": [
+														[
+															"reach",
+															"=object",
+															{
+																"...": "=how",
+																"power": "=power"
+															}
+														]
+													],
+													"else": [
+														[
+															"place",
+															"=object",
+															{
+																"...": "=how",
+																"power": "=power"
+															}
+														]
+													]
+												}
+											]
+										}
+									]
+								},
+								{
+									"if": "act.spread",
+									"do": [
+										{
+											"let": {
+												"wrist": "=object.getObjectByName(\"right_hand\")",
+												"root": "=(name) => object.getObjectByName(`right_hand_${name}_1`)",
+												"ahead": "=root(\"middle\").position.clone().normalize()",
+												"over": "=root(\"index\").position.clone().sub(root(\"pinky\").position).cross(ahead).normalize()"
+											}
+										},
+										{
+											"for": "[name, by]",
+											"of": [
+												["thumb", -0.62],
+												["index", -0.26],
+												["ring", 0.24],
+												["pinky", 0.5]
+											],
+											"do": [
+												{
+													"let": {
+														"finger": "=root(name)"
+													}
+												},
+												[
+													"finger.quaternion.premultiply",
+													"=new T.Quaternion().setFromAxisAngle(over, by * act.spread)"
+												]
+											]
+										},
+										["wrist.updateMatrixWorld", true]
+									]
+								},
+								{
+									"give": ["=...it.actor.head().at"]
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "it",
+									"of": "=people.values()",
+									"do": [["it.actor.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

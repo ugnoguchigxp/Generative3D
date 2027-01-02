@@ -1,0 +1,238 @@
+{
+	"format": "film",
+	"needs": {
+		"./light": ["soft"],
+		"../../film/caption": ["drawCaption", "drawDialogue"],
+		"./script": ["credit"],
+		"./timing": ["chapters", "here"]
+	},
+	"gives": ["finish"],
+	"do": [
+		{
+			"note": "現地と時代、画面内の水租の札。話者と本文は共通字幕に渡し、声のない時間は黙って絵だけ残す。"
+		},
+		{
+			"def": "finish",
+			"takes": ["c", "t", "shot"],
+			"do": [
+				{
+					"let": {
+						"{width,height}": "=c.canvas",
+						"b": "=here(t)",
+						"k": "=b.key"
+					}
+				},
+				["c.save"],
+				{
+					"run": "=c.setTransform(width/1920,0,0,height/1080,0,0)"
+				},
+				{
+					"let": {
+						"shade": "=c.createRadialGradient(960,515,306,960,515,1226)"
+					}
+				},
+				{
+					"run": "=shade.addColorStop(0,'rgba(16,23,20,0)')"
+				},
+				{
+					"run": "=shade.addColorStop(1,'rgba(12,21,20,.46)')"
+				},
+				{
+					"set": {
+						"c.fillStyle": "=shade"
+					}
+				},
+				{
+					"run": "=c.fillRect(0,0,1920,1080)"
+				},
+				{
+					"if": "shot.place==='end'",
+					"do": [
+						{
+							"set": {
+								"c.fillStyle": "#12242a"
+							}
+						},
+						{
+							"run": "=c.fillRect(0,0,1920,1080)"
+						},
+						{
+							"set": {
+								"c.fillStyle": "#d9be89"
+							}
+						},
+						{
+							"run": "=c.fillRect(893,348,134,4)"
+						},
+						{
+							"run": "=drawCaption(c,credit,{centerY:537,widthRatio:.85})"
+						}
+					],
+					"else": [
+						{
+							"if": "shot.label&&t-shot.at<5.2",
+							"do": [
+								{
+									"set": {
+										"c.font": "600 39px \"Hiragino Mincho ProN\",serif"
+									}
+								},
+								{
+									"let": {
+										"wide": "=c.measureText(shot.label).width"
+									}
+								},
+								{
+									"set": {
+										"c.fillStyle": "#0c2024da"
+									}
+								},
+								{
+									"run": "=c.fillRect(76,67,wide+63,76)"
+								},
+								{
+									"set": {
+										"c.fillStyle": "#e7c88c"
+									}
+								},
+								{
+									"run": "=c.fillRect(76,67,6,76)"
+								},
+								{
+									"set": {
+										"c.textAlign": "left",
+										"c.fillStyle": "#fff5d8"
+									}
+								},
+								{
+									"run": "=c.fillText(shot.label,106,119)"
+								}
+							]
+						},
+						{
+							"if": "k===916||k===1012&&['two','third'].includes(shot.mode)",
+							"do": [
+								["c.save"],
+								{
+									"set": {
+										"c.textAlign": "center",
+										"c.font": "600 48px \"Hiragino Mincho ProN\",serif"
+									}
+								},
+								{
+									"let": {
+										"names": "=k===916?['陳油　水租を納めず','楊深江　水租を納める']:shot.mode==='two'?['1920年　水路を願い出る','1930年　支払いの猶予を求める']:['2月14日　陳油','3月21日　楊深江']"
+									}
+								},
+								{
+									"for": "[i,text]",
+									"of": "=names.entries()",
+									"do": [
+										{
+											"let": {
+												"px": "=491+i*931",
+												"wide": "=c.measureText(text).width"
+											}
+										},
+										{
+											"set": {
+												"c.fillStyle": "#0d2326e5"
+											}
+										},
+										{
+											"run": "=c.fillRect(px-wide/2-27,126,wide+54,83)"
+										},
+										{
+											"set": {
+												"c.fillStyle": "#fbe7bf"
+											}
+										},
+										{
+											"run": "=c.fillText(text,px,184)"
+										}
+									]
+								},
+								{
+									"if": "shot.mode==='third'",
+									"do": [
+										{
+											"set": {
+												"c.globalAlpha": "=soft(t-shot.at,.43,1.31)",
+												"c.font": "600 57px \"Hiragino Mincho ProN\",serif",
+												"c.fillStyle": "#0d2326ee"
+											}
+										},
+										{
+											"run": "=c.fillRect(296,856,1328,108)"
+										},
+										{
+											"set": {
+												"c.fillStyle": "#ffebc1"
+											}
+										},
+										{
+											"run": "=c.fillText('1931年　給水を地元で決められるように',960,928)"
+										}
+									]
+								},
+								["c.restore"]
+							]
+						},
+						{
+							"if": "k>=506&&k<=510&&shot.place==='f'",
+							"do": [
+								{
+									"loop": "let i=0",
+									"while": "i<Math.min(k-505,k>=509?3:2)",
+									"then": "i++",
+									"do": [
+										{
+											"set": {
+												"c.fillStyle": "#e7d3a8"
+											}
+										},
+										{
+											"run": "=c.fillRect(152+i*179,729,161,84)"
+										},
+										{
+											"set": {
+												"c.fillStyle": "#754329"
+											}
+										},
+										{
+											"run": "=c.fillRect(156+i*179,735,151,4)"
+										},
+										{
+											"set": {
+												"c.textAlign": "center",
+												"c.fillStyle": "#332f21",
+												"c.font": "600 39px serif"
+											}
+										},
+										{
+											"run": "=c.fillText('水 租',233+i*179,788)"
+										}
+									]
+								}
+							]
+						},
+						{
+							"let": {
+								"line": "=chapters[b.scene].lines[k%100-1]"
+							}
+						},
+						{
+							"if": "t>=b.from&&t<b.to",
+							"do": [
+								{
+									"run": "=drawDialogue(c,line.text,{speaker:line.who})"
+								}
+							]
+						}
+					]
+				},
+				["c.restore"]
+			]
+		}
+	]
+}

@@ -1,0 +1,175 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/caption": ["drawDialogue"],
+		"../../film/poster": ["poster"],
+		"./acting": ["performers"],
+		"./camera": ["frame"],
+		"./cast.json": ["default as roles"],
+		"./cuts": ["sceneAt"],
+		"./models": ["models"],
+		"./plates": ["expose"],
+		"./room": ["room"],
+		"./script": ["announced"],
+		"./timing": ["duration", "fps", "wordsAt"],
+		"./track": ["track"],
+		"./print": ["inserts", "finish"]
+	},
+	"do": [],
+	"film": {
+		"fps": "=fps",
+		"size": [1920, 1080],
+		"seed": 1895,
+		"duration": "=duration",
+		"create": {
+			"$async": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=width",
+						"canvas.height": "=height"
+					}
+				},
+				{
+					"let": {
+						"c": {
+							"$": [
+								"canvas.getContext",
+								"2d",
+								{
+									"alpha": false
+								}
+							]
+						}
+					}
+				},
+				["c.scale", "=width / 1920", "=height / 1080"],
+				{
+					"set": {
+						"c.lineCap": "round"
+					}
+				},
+				{
+					"let": {
+						"scene": "=new T.Scene()",
+						"camera": "=new T.PerspectiveCamera(30, width / height, 0.018, 24)",
+						"[people, props]": "=await Promise.all([performers(scene), models(scene)])",
+						"set": "=await room(scene)",
+						"front": {
+							"$await": {
+								"$": [
+									"poster",
+									"=renderer",
+									{
+										"...": "=announced",
+										"who": "=roles.yui",
+										"feels": "surprised"
+									}
+								]
+							}
+						},
+						"s": "=sceneAt(0)",
+						"insert": false
+					}
+				},
+				{
+					"give": {
+						"canvas": "=canvas",
+						"audio": "=track()",
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								{
+									"set": {
+										"s": "=sceneAt(time)"
+									}
+								},
+								["c.save"],
+								{
+									"set": {
+										"insert": "=inserts(c, s)"
+									}
+								},
+								{
+									"if": "!insert",
+									"do": [
+										{
+											"let": {
+												"setup": "=props.arrange(s)"
+											}
+										},
+										["expose", "=props", "=s", "=setup"],
+										["people.act", "=s", "=props"],
+										["set.light", "=s", "=setup"],
+										["frame", "=camera", "=s", "=setup", "=people.eyes"],
+										["renderer.render", "=scene", "=camera"],
+										["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080],
+										["finish", "=c", "=s"]
+									]
+								},
+								["c.restore"],
+								{
+									"if": "s.lens === \"title\"",
+									"do": [["front.over", "=c", "=s.local", "=s.local / 5"]]
+								},
+								[
+									"drawDialogue",
+									"=c",
+									"=wordsAt(s)",
+									{
+										"speaker": "=s.voice"
+									}
+								]
+							],
+							"method": true
+						},
+						"inspect": {
+							"$fn": [],
+							"do": [
+								{
+									"let": {
+										"plate": "=props.lead.object",
+										"visible": "=!insert && plate.visible"
+									}
+								},
+								{
+									"give": {
+										"...": "=s",
+										"faces": "=insert ? [] : people.faces(camera)",
+										"leadPlate": {
+											"$if": "visible",
+											"then": {
+												"world": "=plate.position.toArray()",
+												"bottom": "=new T.Box3().setFromObject(plate, true).min.y",
+												"ndc": "=plate.position.clone().project(camera).toArray()"
+											},
+											"else": "=undefined"
+										}
+									}
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["front.dispose"],
+								["people.dispose"],
+								["props.dispose"],
+								["set.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

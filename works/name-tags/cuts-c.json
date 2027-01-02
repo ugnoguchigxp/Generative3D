@@ -1,0 +1,1010 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/arm/place": ["place as hand"],
+		"./hands": ["pinch"],
+		"./ink": ["place as label"],
+		"./kinds": ["once", "shoot"],
+		"./market": ["AT", "market", "TOP"],
+		"./pane": ["pane"],
+		"./set": ["dolly"],
+		"./tags": ["breeze", "slipsAt"],
+		"./timing": ["during", "ease", "mix", "off", "on"]
+	},
+	"gives": [
+		"stalls",
+		"LOVED",
+		"STALL",
+		"SOUR",
+		"SWEET",
+		"LIKED",
+		"WHITE",
+		"SNAP",
+		"PASSES",
+		"TAKES",
+		"RENAMED",
+		"SWAPS",
+		"BOTH",
+		"takes",
+		"cutsC"
+	],
+	"do": [
+		{
+			"note": "第3場。アテナイの市場。いちじくが好きな人が、焼き菓子を選ぶ。"
+		},
+		{
+			"let": {
+				"v": "=(x, y, z) => new T.Vector3(x, y, z)",
+				"stalls": "=once(() => market())",
+				"C1": "=on(\"3-1\") - 1"
+			}
+		},
+		{
+			"note": "名札「好き」が、下りてくる。"
+		},
+		{
+			"let": {
+				"LOVED": "=off(\"3-1\") - 0.75",
+				"C4": "=off(\"3-2\") + 0.55"
+			}
+		},
+		{
+			"note": "市場の場面の始まり。"
+		},
+		{
+			"let": {
+				"STALL": "=C4",
+				"C5": "=on(\"3-4\") - 0.35"
+			}
+		},
+		{
+			"note": "「この前」のいちじくと、「その次」の焼き菓子。"
+		},
+		{
+			"let": {
+				"SOUR": "=on(\"3-4\") + 0.7",
+				"SWEET": "=mix(on(\"3-4\"), off(\"3-4\"), 0.4)",
+				"C8": "=off(\"3-4\") + 0.12",
+				"LIKED": "=on(\"3-3\") + 2.2",
+				"WHITE": "=off(\"3-5\") + 1.1",
+				"SNAP": "=off(\"3-5\") + 3.0",
+				"C9": "=SNAP - 0.95",
+				"C10": "=SNAP + 0.75",
+				"PASSES": "=C10 + 0.35",
+				"C11": "=off(\"3-6\") + 0.4",
+				"TAKES": "=C11 + 1.7",
+				"RENAMED": "=on(\"3-7\") + 1.5",
+				"C12": "=on(\"3-8\") - 0.3",
+				"C13": "=on(\"3-9\") - 0.25",
+				"SWAPS": "=C12 + 3.7"
+			}
+		},
+		{
+			"note": "食べる人の、二つめの「ぱりっ」。"
+		},
+		{
+			"let": {
+				"BOTH": "=off(\"3-9\") + 0.35"
+			}
+		},
+		{
+			"note": "よく使う名札、「好き」。市場の通りから、売り物の台へ。"
+		},
+		{
+			"let": {
+				"NAMED": {
+					"$async": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=await stalls(kit)",
+								"s": "=t - C1"
+							}
+						},
+						["it.live", "=t"],
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [4.4, 1.9, 1.4],
+										"to": [-1.2, 1.2, -1.2],
+										"fov": 42
+									},
+									{
+										"eye": [1.15, 1.5, -0.2],
+										"to": [0.08, 1.02, -1.52],
+										"fov": 38
+									},
+									"=ease(s, 0, 8)"
+								]
+							},
+							{
+								"seller": {
+									"$": [
+										"seller",
+										"=it",
+										{
+											"look": [1.2, 1.4, 1.5],
+											"feel": "calm"
+										}
+									]
+								}
+							},
+							"=s",
+							"=t",
+							{
+								"near": [[0, 1, -1.2], "=mix(5, 2.6, ease(s, 0, 6))"],
+								"over": [
+									{
+										"$": [
+											"kit.plates.tag",
+											"好き",
+											{
+												"x": 1.45,
+												"y": "=mix(2.6, 1.12, ease(t, LOVED - 0.6, LOVED + 0.1))",
+												"size": 1.5,
+												"sway": "=breeze(t, LOVED, 0.3)"
+											}
+										]
+									}
+								]
+							}
+						]
+					]
+				},
+				"[FIGGY, CAKEY]": ["いちじくが好き", "焼き菓子が好き"]
+			}
+		},
+		{
+			"note": "台をはさんで、買う人と売る人。"
+		},
+		{
+			"let": {
+				"BUYER": [0.12, -0.78],
+				"buyer": {
+					"$fn": ["it", "more = {  }"],
+					"give": {
+						"at": "=BUYER",
+						"yaw": "=Math.PI",
+						"look": [0, 0.95, "=AT[2]"],
+						"ground": "=([x, z]) => it.floor(x, z)",
+						"feel": "calm",
+						"...": "=more"
+					}
+				},
+				"seller": {
+					"$fn": ["it", "more = {  }"],
+					"give": {
+						"at": [0.05, -2.22],
+						"yaw": 0,
+						"look": [0.1, 1.5, -0.8],
+						"ground": "=([x, z]) => it.floor(x, z)",
+						"feel": "glad",
+						"...": "=more"
+					}
+				},
+				"SIDE": {
+					"eye": [2.75, 1.5, -1.35],
+					"to": [0, 1.16, -1.47],
+					"fov": 36
+				}
+			}
+		},
+		{
+			"note": "右手で、小さな物をつまむ。体の向きのまま。"
+		},
+		{
+			"let": {
+				"holds": {
+					"$fn": ["kit", "role", "at", "yaw", "power = 1"],
+					"do": [
+						{
+							"let": {
+								"turn": "=(x, y, z) => v(x, y, z).applyAxisAngle(v(0, 1, 0), yaw)"
+							}
+						},
+						[
+							"hand",
+							"=kit.crew.person(role).actor.object",
+							{
+								"side": "right",
+								"at": "=at",
+								"by": "pinch",
+								"shape": "pinch",
+								"fingers": "=turn(0.55, 0.45, 0.7)",
+								"palm": "=turn(0.5, -0.2, -0.6)",
+								"power": "=power"
+							}
+						]
+					]
+				},
+				"MARKET": {
+					"$async": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=await stalls(kit)",
+								"s": "=t - C4"
+							}
+						},
+						["it.live", "=t"],
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [4.6, 1.75, 3],
+										"to": [-0.6, 1.25, -1.4],
+										"fov": 42
+									},
+									{
+										"eye": [3.3, 1.65, 1],
+										"to": [-0.1, 1.25, -1.4],
+										"fov": 40
+									},
+									"=ease(s, 0, 7)"
+								]
+							},
+							{
+								"buyer": {
+									"$": [
+										"buyer",
+										"=it",
+										{
+											"look": "=s > 3.4 ? [-0.2, 0.95, -1.5] : [0.1, 1.5, -2.2]",
+											"from": [0.1, 1.5, -2.2],
+											"turn": 3.4,
+											"walk": {
+												"line": [
+													[-4.2, 0.5],
+													[-1, -0.2],
+													["=BUYER[0]", "=BUYER[1]"]
+												],
+												"at": -0.6,
+												"pace": 1.05
+											}
+										}
+									]
+								},
+								"seller": {
+									"$": [
+										"seller",
+										"=it",
+										{
+											"look": "=s > 1.2 ? [-0.4, 1.5, -0.4] : [0.6, 1.4, 1.5]",
+											"nod": 4.4
+										}
+									]
+								}
+							},
+							"=s",
+							"=t",
+							{
+								"near": [[0, 1, -1], 5],
+								"over": [
+									{
+										"$": [
+											"kit.plates.tag",
+											"=FIGGY",
+											{
+												"x": 1.72,
+												"y": "=mix(3.2, 1.02, ease(t, LIKED - 0.5, LIKED + 0.2))",
+												"size": 1.12,
+												"sway": "=breeze(t, LIKED, 0.3)"
+											}
+										]
+									}
+								]
+							}
+						],
+						[
+							"label",
+							"=kit.c",
+							"アテナイの市場",
+							"=during(t, C4 + 0.5, LIKED + 1.6)",
+							"この買い物は、説明のための作り話"
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "思い出。すっぱいいちじくと、あまい焼き菓子。どちらも、前に、この人が食べた物。"
+		},
+		{
+			"let": {
+				"PAST": [-4.6, 0.75],
+				"recall": {
+					"$fn": ["kit", "it", "t", "at", "sour"],
+					"do": [
+						{
+							"let": {
+								"s": "=t - at",
+								"item": "=sour ? it.bite : it.cake.object"
+							}
+						},
+						{
+							"set": {
+								"item.visible": true
+							}
+						},
+						["it.cake.part", 0],
+						{
+							"let": {
+								"y": "=it.floor(...PAST)",
+								"down": "=ease(s, 0.9, 1.7)",
+								"mouth": "=v(PAST[0] - 0.02, y + 1.5, PAST[1] + 0.17)",
+								"away": "=v(PAST[0] - 0.13, y + 1.26, PAST[1] + 0.31)",
+								"spot": "=mouth.lerp(away, sour ? down : 0.75 * down)"
+							}
+						},
+						["item.position.copy", "=spot"],
+						{
+							"if": "sour",
+							"do": [["item.rotation.set", 0.3, 0, 0.25]],
+							"else": [["item.rotation.set", 1.15, 0.2, 0.1]]
+						},
+						{
+							"let": {
+								"x": "=PAST[0]"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"eye": ["=x - 0.42", "=y + 1.52", "=PAST[1] + 1.75"],
+								"to": ["=x - 0.02", "=y + 1.4", "=PAST[1]"],
+								"fov": 27
+							},
+							{
+								"buyer": {
+									"$": [
+										"buyer",
+										"=it",
+										{
+											"at": "=PAST",
+											"yaw": 0,
+											"look": [
+												"=x - (sour ? 0.35 : 0.1)",
+												"=y + mix(1.5, sour ? 1.1 : 1.45, down)",
+												"=PAST[1] + 1.5"
+											],
+											"feel": "=sour ? \"troubled\" : \"glad\"",
+											"before": "calm",
+											"react": 0.75,
+											"...": {
+												"$&&": [
+													"=!sour",
+													{
+														"nod": 2.1
+													}
+												]
+											}
+										}
+									]
+								}
+							},
+							"=s",
+							"=t",
+							{
+								"near": [["=x", 1.4, "=PAST[1]"], 1.1],
+								"last": {
+									"$fn": [],
+									"do": [
+										{
+											"let": {
+												"pinched": "=spot.clone()"
+											}
+										},
+										{
+											"if": "!sour",
+											"do": [
+												{
+													"set": {
+														"pinched.y -": 0.028
+													}
+												}
+											]
+										},
+										["holds", "=kit", "buyer", "=pinched", 0]
+									]
+								}
+							}
+						],
+						{
+							"set": {
+								"item.visible": false
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "二枚の思い出を、写真のように並べる。"
+		},
+		{
+			"let": {
+				"FRAMES": [
+					[84, 96, 848, 720],
+					[988, 96, 848, 720]
+				],
+				"PAST_PAIR": {
+					"$fn": ["from"],
+					"give": {
+						"$async": ["kit", "t"],
+						"do": [
+							{
+								"let": {
+									"it": "=await stalls(kit)"
+								}
+							},
+							["it.live", "=t"],
+							{
+								"let": {
+									"{ c }": "=kit"
+								}
+							},
+							{
+								"set": {
+									"c.fillStyle": "#2a2622"
+								}
+							},
+							["c.fillRect", 0, 0, 1920, 1080],
+							{
+								"let": {
+									"again": "=from === C12",
+									"pair": [
+										{
+											"at": "=again ? C12 - 3 : SOUR - 0.6",
+											"sour": true
+										},
+										{
+											"at": "=again ? C12 - 3 : SWEET - 0.2",
+											"sour": false
+										}
+									]
+								}
+							},
+							{
+								"for": "[i, { at, sour }]",
+								"of": "=pair.entries()",
+								"do": [
+									{
+										"let": {
+											"seen": "=again ? 1 : ease(t, at, at + 0.5)"
+										}
+									},
+									{
+										"if": "!seen",
+										"do": ["continue"]
+									},
+									{
+										"let": {
+											"[x, y, w, h]": "=FRAMES[i]"
+										}
+									},
+									["c.save"],
+									{
+										"set": {
+											"c.globalAlpha": "=seen",
+											"c.fillStyle": "#e9dfc8"
+										}
+									},
+									["c.fillRect", "=x - 16", "=y - 16", "=w + 32", "=h + 32"],
+									["c.restore"],
+									[
+										"await pane",
+										"=kit",
+										"=FRAMES[i]",
+										"=() => recall(kit, it, t, at, sour)"
+									],
+									{
+										"note": "今と見分けられるように、少し古い写真の色を、かける。"
+									},
+									["c.save"],
+									{
+										"set": {
+											"c.globalAlpha": "=1 - seen + 0.16",
+											"c.fillStyle": "=seen < 1 ? \"#2a2622\" : \"#d9b98a\""
+										}
+									},
+									["c.fillRect", "=x", "=y", "=w", "=h"],
+									["c.restore"]
+								]
+							},
+							{
+								"if": "again",
+								"do": [
+									[
+										"kit.eye.lay",
+										"=c",
+										[
+											{
+												"$": [
+													"kit.plates.board",
+													"=slipsAt(remembered, t)",
+													{
+														"x": "=mix(5.6, 0, ease(t, C12 + 2.0, C12 + 2.8))",
+														"y": -0.62,
+														"size": 1.05,
+														"turn": 0,
+														"rows": 2
+													}
+												]
+											}
+										]
+									]
+								]
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "字幕の上を通らないよう、横から。"
+		},
+		{
+			"let": {
+				"[FIG, CAKE]": ["いちじくを買う", "焼き菓子を買う"],
+				"choice": [
+					{
+						"at": 0,
+						"slips": ["", "=FIG", "=CAKE"]
+					},
+					{
+						"at": "=WHITE",
+						"slips": ["=FIG", "=CAKE"],
+						"takes": 0.8
+					},
+					{
+						"at": "=PASSES",
+						"slips": ["=CAKE", "=FIG"],
+						"takes": 0.6
+					}
+				],
+				"remembered": [
+					{
+						"at": 0,
+						"slips": ["=FIG", "=CAKE"]
+					},
+					{
+						"at": "=SWAPS",
+						"slips": ["=CAKE", "=FIG"],
+						"takes": 0.8
+					}
+				],
+				"CHOOSE": {
+					"$fn": ["from"],
+					"give": {
+						"$async": ["kit", "t"],
+						"do": [
+							{
+								"let": {
+									"it": "=await stalls(kit)",
+									"s": "=t - from"
+								}
+							},
+							["it.live", "=t"],
+							{
+								"let": {
+									"eyes": "=t > PASSES ? [TOP[0], 0.95, TOP[2]] : t % 3 < 1.5 ? [-0.45, 1, -1.5] : [0.4, 0.95, -1.5]"
+								}
+							},
+							[
+								"shoot",
+								"=kit",
+								"=it",
+								{
+									"eye": [2.6, 1.55, -1.05],
+									"to": [0.1, 1.28, -1.35],
+									"fov": 40
+								},
+								{
+									"buyer": {
+										"$": [
+											"buyer",
+											"=it",
+											{
+												"look": "=eyes",
+												"feel": "calm"
+											}
+										]
+									},
+									"seller": {
+										"$": [
+											"seller",
+											"=it",
+											{
+												"feel": "calm",
+												"look": [0.12, 1.5, -0.8]
+											}
+										]
+									}
+								},
+								"=s",
+								"=t",
+								{
+									"near": [[0, 1.2, -1.4], 2.6],
+									"over": [
+										{
+											"$": [
+												"kit.plates.board",
+												"=slipsAt(choice, t).filter(({ text }) => text)",
+												{
+													"x": -1.86,
+													"y": "=mix(2.8, 0.42, from === C8 ? ease(s, 0, 0.7) : 1)",
+													"size": 1.08,
+													"turn": 0.1,
+													"rows": 3
+												}
+											]
+										}
+									]
+								}
+							]
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "思い出の音。両手で、焼き菓子が割れる。"
+		},
+		{
+			"let": {
+				"CRACKS": {
+					"$async": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=await stalls(kit)",
+								"s": "=t - C9"
+							}
+						},
+						["it.live", "=t"],
+						{
+							"let": {
+								"y": "=it.floor(...PAST)",
+								"at": ["=PAST[0]", "=y + 1.22", "=PAST[1] + 0.34"],
+								"u": "=ease(t, SNAP - 0.05, SNAP + 0.16)",
+								"{ object }": "=it.cake"
+							}
+						},
+						{
+							"set": {
+								"object.visible": true
+							}
+						},
+						["object.position.set", "=...at"],
+						["object.rotation.set", 0.7, 0, 0],
+						["it.cake.part", "=u"],
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": ["=at[0] + 0.06", "=y + 1.56", "=at[2] + 0.62"],
+										"to": "=at",
+										"fov": 26
+									},
+									{
+										"eye": ["=at[0] + 0.05", "=y + 1.54", "=at[2] + 0.56"],
+										"to": "=at",
+										"fov": 25
+									},
+									"=ease(s, 0, 2)"
+								]
+							},
+							{
+								"buyer": {
+									"$": [
+										"buyer",
+										"=it",
+										{
+											"at": "=PAST",
+											"yaw": 0,
+											"look": "=at",
+											"still": true,
+											"reaches": "=() => pinch([at[0], at[1], at[2] - 0.03], 0.084 + 0.05 * u, 1, u)"
+										}
+									]
+								}
+							},
+							"=s",
+							"=t",
+							{
+								"near": ["=at", 0.9]
+							}
+						],
+						{
+							"set": {
+								"object.visible": false
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "台の上の焼き菓子を、手に取る。売る人が、見ている。第7場の、四つの動きの一つにもなる。"
+		},
+		{
+			"async": "takes",
+			"takes": ["kit", "t", "from", "at", "over = []"],
+			"do": [
+				{
+					"let": {
+						"it": "=await stalls(kit)",
+						"s": "=t - from"
+					}
+				},
+				["it.live", "=t"],
+				{
+					"let": {
+						"{ object }": "=it.cake"
+					}
+				},
+				{
+					"set": {
+						"object.visible": true
+					}
+				},
+				["it.cake.part", 0],
+				{
+					"let": {
+						"go": "=ease(t, at - 1.1, at)",
+						"lift": "=ease(t, at + 0.25, at + 1.5)",
+						"spot": "=v(...TOP)",
+						"up": "=v(0.18, it.floor(...BUYER) + 1.24, BUYER[1] - 0.3)",
+						"held": "=spot.clone().lerp(up, lift)"
+					}
+				},
+				["object.position.copy", "=held"],
+				{
+					"note": "広い面を、見る人の方へ。"
+				},
+				["object.rotation.set", 0, "=0.3 * (1 - lift)", "=-1.2 * lift"],
+				{
+					"let": {
+						"reach": "=lift > 0 ? held.clone() : spot.clone().add(v(-0.02, 0.22 * (1 - go), 0.24 * (1 - go)))"
+					}
+				},
+				[
+					"shoot",
+					"=kit",
+					"=it",
+					"=SIDE",
+					{
+						"buyer": {
+							"$": [
+								"buyer",
+								"=it",
+								{
+									"look": "=lift > 0.4 ? [up.x, up.y, up.z] : TOP",
+									"feel": "=lift > 0.5 ? \"glad\" : \"calm\"",
+									"before": "calm",
+									"react": "=at + 1 - from"
+								}
+							]
+						},
+						"seller": {
+							"$": [
+								"seller",
+								"=it",
+								{
+									"look": "=lift > 0.4 ? [0.15, 1.45, -0.8] : TOP",
+									"nod": "=at + 1.8 - from"
+								}
+							]
+						}
+					},
+					"=s",
+					"=t",
+					{
+						"near": [[0.1, 1.1, -1.3], 2.2],
+						"over": "=over",
+						"last": "=() => holds(kit, \"buyer\", reach.add(v(0, mix(0.012, -0.034, lift), 0.03 - 0.02 * lift)), Math.PI, ease(t, at - 1.2, at - 0.5))"
+					}
+				],
+				{
+					"set": {
+						"object.visible": false
+					}
+				}
+			]
+		},
+		{
+			"note": "名札が、裏返って、書きかわる。"
+		},
+		{
+			"let": {
+				"CHOSEN": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"u": "=ease(t, RENAMED - 0.35, RENAMED + 0.35)",
+								"old": "=u < 0.5"
+							}
+						},
+						{
+							"give": {
+								"$": [
+									"takes",
+									"=kit",
+									"=t",
+									"=C11",
+									"=TAKES",
+									[
+										{
+											"$": [
+												"kit.plates.tag",
+												"=old ? FIGGY : CAKEY",
+												{
+													"x": -1.82,
+													"y": 0.95,
+													"size": 1.1,
+													"flip": "=old ? u : 1 - u",
+													"sway": "=breeze(t, C11, 0.22)"
+												}
+											]
+										}
+									]
+								]
+							}
+						}
+					]
+				},
+				"LIKES": {
+					"$async": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=await stalls(kit)",
+								"s": "=t - C13"
+							}
+						},
+						["it.live", "=t"],
+						{
+							"let": {
+								"{ object }": "=it.cake"
+							}
+						},
+						{
+							"set": {
+								"object.visible": true
+							}
+						},
+						["it.cake.part", 0],
+						{
+							"let": {
+								"eat": "=ease(t, BOTH - 0.6, BOTH - 0.05)",
+								"y": "=it.floor(...BUYER)",
+								"at": "=v(mix(0.24, 0.14, eat), y + mix(1.28, 1.5, eat), BUYER[1] - mix(0.32, 0.2, eat))"
+							}
+						},
+						["object.position.copy", "=at"],
+						["object.rotation.set", -1.15, 0.1, 0],
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [0.75, 1.52, -2.55],
+										"to": [0.14, 1.42, "=BUYER[1]"],
+										"fov": 32
+									},
+									{
+										"eye": [0.68, 1.52, -2.3],
+										"to": [0.14, 1.43, "=BUYER[1]"],
+										"fov": 31
+									},
+									"=ease(s, 0, 6)"
+								]
+							},
+							{
+								"buyer": {
+									"$": [
+										"buyer",
+										"=it",
+										{
+											"look": "=s > 1.4 ? [0.3, 1.35, -1.6] : [at.x, at.y, at.z]",
+											"feel": "glad"
+										}
+									]
+								}
+							},
+							"=s",
+							"=t",
+							{
+								"near": [[0.1, 1.3, "=BUYER[1]"], 1.4],
+								"over": [
+									{
+										"$": [
+											"kit.plates.tag",
+											"好き",
+											{
+												"x": -1.7,
+												"y": "=mix(2.6, 1.05, ease(s, 0, 0.7))",
+												"size": 1.05,
+												"sway": "=breeze(t, C13 + 0.4, 0.26)"
+											}
+										]
+									}
+								],
+								"last": "=() => holds(kit, \"buyer\", at.clone().add(v(0, -0.028, 0)), Math.PI)"
+							}
+						],
+						{
+							"set": {
+								"object.visible": false
+							}
+						}
+					]
+				},
+				"cutsC": [
+					{
+						"at": "=C1",
+						"draw": "=NAMED",
+						"fade": 0.9
+					},
+					{
+						"at": "=C4",
+						"draw": "=MARKET",
+						"fade": 0.6
+					},
+					{
+						"at": "=C5",
+						"draw": "=PAST_PAIR(C5)",
+						"fade": 0.35
+					},
+					{
+						"at": "=C8",
+						"draw": "=CHOOSE(C8)",
+						"fade": 0.35
+					},
+					{
+						"at": "=C9",
+						"draw": "=CRACKS"
+					},
+					{
+						"at": "=C10",
+						"draw": "=CHOOSE(C10)"
+					},
+					{
+						"at": "=C11",
+						"draw": "=CHOSEN"
+					},
+					{
+						"at": "=C12",
+						"draw": "=PAST_PAIR(C12)",
+						"fade": 0.35
+					},
+					{
+						"at": "=C13",
+						"draw": "=LIKES",
+						"fade": 0.35
+					}
+				]
+			}
+		}
+	]
+}

@@ -1,0 +1,390 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/workshop": ["group"],
+		"./light": [
+			"stage",
+			"batch",
+			"soft",
+			"canvasOf",
+			"scuff",
+			"board",
+			"shadow"
+		],
+		"../../src/algorithms/random": ["randomOf"],
+		"./landscape": ["plantShadeTrees", "haze", "grasses", "terraces"],
+		"./timing": ["cue"]
+	},
+	"gives": ["memorial"],
+	"do": [
+		{
+			"note": "烏山頭の殉工碑。玉石積み、角柱、下段の銅板四面。文末の年月と署名に寄る。名簿は遠景の彫りとして扱い、氏名や面ごとの人数を推定して刻まない。"
+		},
+		{
+			"def": "memorial",
+			"takes": ["w"],
+			"do": [
+				{
+					"let": {
+						"frame": "=stage(9)",
+						"{scene,view,key}": "=frame",
+						"grove": "=group(scene)",
+						"g": "=group(scene)",
+						"rnd": "=randomOf(134,3)",
+						"trees": "=[]"
+					}
+				},
+				{
+					"run": "=haze(scene,0xe7dbb3,47)"
+				},
+				{
+					"run": "=key.position.set(-6,12,7)"
+				},
+				{
+					"run": "=terraces(w,grove)"
+				},
+				{
+					"run": "=w.box(grove,0x87934e,0,-.134,0,79,.24,66)"
+				},
+				{
+					"run": "=w.box(grove,0xb79d78,0,-.068,0,10,.138,11)"
+				},
+				{
+					"loop": "let i=0",
+					"while": "i<22",
+					"then": "i++",
+					"do": [
+						{
+							"let": {
+								"a": "=(i+1)*2.39996",
+								"d": "=7.6+rnd()*5.18"
+							}
+						},
+						{
+							"run": "=trees.push([Math.cos(a)>.52?Math.sign(Math.sin(a))*(8.4+Math.abs(Math.sin(a))*4):d*Math.sin(a),0,d*Math.cos(a),6+rnd()*4.62,36+i])"
+						}
+					]
+				},
+				["plantShadeTrees", "=grove", "=trees"],
+				{
+					"run": "=grasses(grove,4500,(i,r)=>[r()*22-11,0,(i%2===0?-1:1)*(5.52+r()*4.7),.15+r()*.48],112,0x6a713a,[0xa0ac51,0x8b9952,0xe1cb82])"
+				},
+				{
+					"run": "=shadow(w,grove,0,.009,0,3.8,3.8,.76)"
+				},
+				{
+					"let": {
+						"rock": "=new T.DodecahedronGeometry(1,1)"
+					}
+				},
+				{
+					"def": "plinth",
+					"takes": ["y", "r", "b", "h", "m"],
+					"do": [
+						{
+							"let": {
+								"geo": "=new T.CylinderGeometry(r*Math.SQRT2,b*Math.SQRT2,h,4,1,false,Math.PI*.25)"
+							}
+						},
+						{
+							"run": "=w.mesh(g,geo,m,0,y+h*.5,0)"
+						}
+					]
+				},
+				{
+					"run": "=plinth(0,1.62,2.82,1.26,0xa6987d)"
+				},
+				{
+					"run": "=plinth(1.26,1.44,1.62,.34,0x817869)"
+				},
+				{
+					"run": "=plinth(1.6,.98,1.44,.216,0xb4a58a)"
+				},
+				{
+					"run": "=w.box(g,0x908575,0,1.87,0,1.71,.149,1.71)"
+				},
+				{
+					"run": "=w.box(g,0x6e6a61,0,2.23,0,1.48,.59,1.48)"
+				},
+				{
+					"run": "=w.box(g,0xb8aa96,0,2.586,0,1.72,.154,1.72)"
+				},
+				{
+					"run": "=plinth(2.65,.304,.445,4.91,0xbcb5a2)"
+				},
+				{
+					"let": {
+						"title": "=canvasOf(304,1776)",
+						"c": "=title.getContext('2d')"
+					}
+				},
+				{
+					"set": {
+						"c.fillStyle": "#b4af9f"
+					}
+				},
+				{
+					"run": "=c.fillRect(0,0,304,1776)"
+				},
+				{
+					"set": {
+						"c.font": "bold 216px serif",
+						"c.textAlign": "center",
+						"c.fillStyle": "#2c3029"
+					}
+				},
+				{
+					"for": "[i,ch]",
+					"of": "=[...'殉工碑'].entries()",
+					"do": [
+						{
+							"run": "=c.fillText(ch,152,495+i*422)"
+						}
+					]
+				},
+				{
+					"run": "=scuff(c,304,1776,616,18400)"
+				},
+				{
+					"set": {
+						"board(w,g,title,0,5.1,.383,.574,4.69).rotation.x": "=-.02871"
+					}
+				},
+				{
+					"loop": "let n=0",
+					"while": "n<4",
+					"then": "n++",
+					"do": [
+						{
+							"let": {
+								"face": "=group(g)"
+							}
+						},
+						{
+							"set": {
+								"face.rotation.y": "=n*Math.PI*.5"
+							}
+						},
+						{
+							"loop": "let j=0",
+							"while": "j<6",
+							"then": "j++",
+							"do": [
+								{
+									"let": {
+										"y": "=.119+j*.204",
+										"radius": "=2.84-.96*y"
+									}
+								},
+								{
+									"loop": "let i=-13+j",
+									"while": "i<=13-j",
+									"then": "i++",
+									"do": [
+										{
+											"let": {
+												"p": "=w.mesh(face,rock,[0x5d594d,0x736b57,0x98856a,0x837966][Math.floor(rnd()*4)],i*.205+rnd()*.054,y+.044*rnd(),radius)"
+											}
+										},
+										{
+											"run": "=p.scale.set(.088+rnd()*.03,.102+rnd()*.052,.074)"
+										},
+										{
+											"set": {
+												"p.rotation.x": "=-.8+rnd()*.24",
+												"p.rotation.z": "=rnd()*1.76"
+											}
+										}
+									]
+								}
+							]
+						},
+						{
+							"let": {
+								"tab": "=canvasOf(1194,464)",
+								"ctx": "=tab.getContext('2d')"
+							}
+						},
+						{
+							"set": {
+								"ctx.fillStyle": "#35473f"
+							}
+						},
+						{
+							"run": "=ctx.fillRect(0,0,1194,464)"
+						},
+						{
+							"set": {
+								"ctx.strokeStyle": "#ac9569",
+								"ctx.lineWidth": 7
+							}
+						},
+						{
+							"run": "=ctx.strokeRect(14,14,1166,436)"
+						},
+						{
+							"set": {
+								"ctx.fillStyle": "#d1bc93"
+							}
+						},
+						{
+							"let": {
+								"col": {
+									"$fn": ["x", "y", "words", "size"],
+									"do": [
+										{
+											"set": {
+												"ctx.font": "='bold '+size+'px serif'",
+												"ctx.textAlign": "center"
+											}
+										},
+										{
+											"for": "[i,v]",
+											"of": "=[...words].entries()",
+											"do": [
+												{
+													"run": "=ctx.fillText(v,x,y+i*size*1.1)"
+												}
+											]
+										}
+									]
+								}
+							}
+						},
+						{
+							"if": "n===0",
+							"do": [
+								{
+									"run": "=col(105,199,'八田與一',61)"
+								},
+								{
+									"run": "=col(190,121,'烏山頭交友會長',37)"
+								},
+								{
+									"run": "=col(256,154,'昭和五年三月',32)"
+								}
+							]
+						},
+						{
+							"let": {
+								"count": "=n===0?29:25"
+							}
+						},
+						{
+							"loop": "let k=0",
+							"while": "k<count",
+							"then": "k++",
+							"do": [
+								{
+									"loop": "let j=0",
+									"while": "j<(n===0?18:14)",
+									"then": "j++",
+									"do": [
+										{
+											"if": "n>0&&(j===4||j===9)",
+											"do": ["continue"]
+										},
+										{
+											"let": {
+												"x": "=1135-k*(n?44:29)",
+												"y": "=44+j*(n?26:21)"
+											}
+										},
+										{
+											"loop": "let h=0",
+											"while": "h<14",
+											"then": "h++",
+											"do": [
+												{
+													"run": "=ctx.fillRect(x+rnd()*16,y+rnd()*15,h%2?2:5,h%2?5:2)"
+												}
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"run": "=scuff(ctx,1194,464,99+n,25600)"
+						},
+						{
+							"run": "=board(w,face,tab,0,2.235,.747,1.36,.531)"
+						}
+					]
+				},
+				{
+					"run": "=batch(grove)"
+				},
+				{
+					"run": "=batch(g)"
+				},
+				{
+					"def": "draw",
+					"takes": ["mode", "pct", "t", "b"],
+					"do": [
+						{
+							"let": {
+								"p": "=soft(pct)"
+							}
+						},
+						{
+							"if": "mode==='signed'",
+							"do": [
+								{
+									"run": "=view([-.68-.065*p,2.246,1.78-.32*p],[-.438,2.19,.75],34)"
+								}
+							],
+							"else": [
+								{
+									"if": "mode==='names'",
+									"do": [
+										{
+											"let": {
+												"u": "=soft(t,cue(1008).to,cue(1009).from+2.3)",
+												"stay": "=soft(t,cue(1009).from+2.3,cue(1010).end)",
+												"a": "=-.466+5.153*u+.27*stay",
+												"d": "=2.35+.524*Math.sin(u*3.14)+.61*stay"
+											}
+										},
+										{
+											"run": "=view([Math.sin(a)*d,2.29+.118*Math.sin(3.14*u),Math.cos(a)*d],[-.157*(1-u),2.228,.38*(1-u)],32)"
+										}
+									],
+									"else": [
+										{
+											"if": "mode==='back'",
+											"do": [
+												{
+													"run": "=view([-3.51-2.9*p,2.72+1.3*p,1.51],[0,2.19+p*1.07,0],30+p*6)"
+												}
+											],
+											"else": [
+												{
+													"if": "mode==='letters'",
+													"do": [
+														{
+															"run": "=view([1.46-p*.93,4.04,5.8],[0,4.81,0],43)"
+														}
+													],
+													"else": [
+														{
+															"run": "=view([2.24-p*1.94,3.14+p*.47,12.72-p*.61],[0,3.916,0],39)"
+														}
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "={...frame,draw}"
+				}
+			]
+		}
+	]
+}

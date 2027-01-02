@@ -1,0 +1,1325 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/tabletop": ["openBook", "painted", "printOn"],
+		"../../film/umbrella": ["openingUmbrella"],
+		"./garden": ["fields"],
+		"./library": ["DESK", "reading"],
+		"./pane": ["pane"],
+		"./hands": ["grasp"],
+		"./ink": ["place as label"],
+		"./kinds": ["once", "shoot"],
+		"./set": ["dolly"],
+		"./shelter": ["shelter"],
+		"./machine": ["machine"],
+		"./tags": ["breeze", "nameTag", "slipsAt"],
+		"./timing": ["during", "ease", "mix", "off", "on", "ramp"],
+		"./town": ["CLOUDY", "FINE", "RAIN", "town"]
+	},
+	"gives": [
+		"wetTown",
+		"DROP",
+		"POURS",
+		"OPENS",
+		"CLEARS",
+		"drench",
+		"leave",
+		"hold",
+		"LEND",
+		"OLD",
+		"KEEP",
+		"waiting",
+		"RISEN",
+		"mine",
+		"LOVE",
+		"raise",
+		"tome",
+		"BOOK",
+		"handing",
+		"cutsD"
+	],
+	"do": [
+		{
+			"note": "第4場。軒の下の雨やどり、傘、町の全部に降る雨、古い本の言葉。"
+		},
+		{
+			"note": "いまの町に、雨やどりの人と、傘を足す。"
+		},
+		{
+			"let": {
+				"wetTown": {
+					"$": [
+						"once",
+						{
+							"$async": ["kit"],
+							"do": [
+								{
+									"let": {
+										"it": "=await town(kit)",
+										"them": "=await shelter()",
+										"shade": {
+											"$": [
+												"openingUmbrella",
+												{
+													"stuff": "clay-red",
+													"trim": "cotton"
+												}
+											]
+										},
+										"robot": "=machine()",
+										"tag": "=nameTag(\"愛\", 0.2, 0.3)"
+									}
+								},
+								[
+									"it.lay",
+									"=them.object",
+									{
+										"bulks": "=them.bulks"
+									}
+								],
+								[
+									"it.lay",
+									"=shade.object",
+									{
+										"shelter": "=shade.shelter"
+									}
+								],
+								[
+									"it.lay",
+									"=robot.object",
+									{
+										"bulks": {
+											"$fn": [],
+											"do": [
+												{
+													"let": {
+														"{ x, y, z }": "=robot.object.position"
+													}
+												},
+												{
+													"give": [
+														{
+															"from": ["=x", "=y + 0.1", "=z"],
+															"to": ["=x", "=y + 0.6", "=z"],
+															"round": 0.26
+														}
+													]
+												}
+											]
+										}
+									}
+								],
+								["it.scene.add", "=tag.object"],
+								{
+									"let": {
+										"all": {
+											"...": "=it",
+											"them": "=them",
+											"shade": "=shade",
+											"robot": "=robot",
+											"tag": "=tag"
+										}
+									}
+								},
+								["leave", "=all"],
+								{
+									"give": "=all"
+								}
+							]
+						}
+					]
+				},
+				"D1": "=off(\"3-9\") + 0.55",
+				"DROP": "=D1 + 1.6",
+				"D2": "=on(\"4-1\") - 0.5",
+				"POURS": "=D2 - 0.9",
+				"D3": "=on(\"4-2\") - 0.5",
+				"D4": "=on(\"4-5\") - 0.3",
+				"D5": "=off(\"4-5\") + 0.5",
+				"D6": "=off(\"4-8\") + 0.35",
+				"OPENS": "=D6 + 0.6",
+				"D7": "=on(\"4-10\") + 1.6",
+				"D8": "=on(\"4-11\") + 1.2",
+				"D9": "=on(\"4-13\") - 0.15",
+				"D10": "=on(\"4-14\") - 0.2",
+				"CLEARS": "=D10 + 1.2",
+				"D11": "=on(\"4-15\") - 0.4"
+			}
+		},
+		{
+			"note": "雨の町を写す前の、支度。写したあとは `leave`。"
+		},
+		{
+			"def": "drench",
+			"takes": ["it", "t", "{ sky = RAIN, crowd = true } = {  }"],
+			"do": [
+				["it.sky", "=sky"],
+				{
+					"set": {
+						"it.them.object.visible": "=crowd"
+					}
+				},
+				{
+					"if": "crowd",
+					"do": [["it.them.stand", "=t"]]
+				}
+			]
+		},
+		{
+			"def": "leave",
+			"takes": ["it"],
+			"do": [
+				{
+					"for": "{ object }",
+					"of": ["=it.them", "=it.shade", "=it.robot", "=it.tag"],
+					"do": [
+						{
+							"set": {
+								"object.visible": false
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"note": "傘を、手の所に立てる。`lean` は、前へのかたむき。"
+		},
+		{
+			"def": "hold",
+			"takes": ["it", "at", "{ open = 0, lean = 0, roll = 0, yaw = 0 } = {  }"],
+			"do": [
+				{
+					"set": {
+						"it.shade.object.visible": true
+					}
+				},
+				["it.shade.object.position.set", "=...at"],
+				["it.shade.object.rotation.set", "=lean", "=yaw", "=roll", "YXZ"],
+				["it.shade.open", "=open"]
+			]
+		},
+		{
+			"note": "いまの町。晴れた石だたみに、急な雨。"
+		},
+		{
+			"let": {
+				"DROPS": {
+					"$async": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=await wetTown(kit)",
+								"s": "=t - D1",
+								"clouds": "=ease(s, 0.3, 1.5)",
+								"pour": "=ease(t, DROP, DROP + 0.7)"
+							}
+						},
+						[
+							"drench",
+							"=it",
+							"=t",
+							{
+								"sky": "=pour > 0 ? [CLOUDY, RAIN, pour] : [FINE, CLOUDY, clouds]"
+							}
+						],
+						{
+							"set": {
+								"it.them.object.visible": false
+							}
+						},
+						{
+							"let": {
+								"view": {
+									"$": [
+										"dolly",
+										{
+											"eye": [-5.2, 0.62, 3.6],
+											"to": [1.5, 1.35, -0.4],
+											"fov": 46
+										},
+										{
+											"eye": [-4.8, 0.66, 3.4],
+											"to": [1.5, 1.35, -0.4],
+											"fov": 46
+										},
+										"=ease(s, 0, 4)"
+									]
+								},
+								"runs": "=DROP + 0.45 - D1"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							"=view",
+							{
+								"elder": {
+									"at": "=OLD",
+									"yaw": 0,
+									"look": "=s > runs - 0.3 ? [1, 3.5, 3] : [-3, 1.5, 2.6]",
+									"feel": "=s > runs - 0.3 ? \"surprised\" : \"calm\"",
+									"walk": {
+										"line": [
+											[5.2, 2.6],
+											[1.2, 1.9],
+											["=OLD[0]", "=OLD[1]"]
+										],
+										"at": -0.4,
+										"pace": 1.15
+									}
+								},
+								"writer": {
+									"$": [
+										"waiting",
+										"=KEEP",
+										{
+											"look": [1, 2.6, 5]
+										}
+									]
+								}
+							},
+							"=s",
+							"=t"
+						],
+						["leave", "=it"]
+					]
+				}
+			}
+		},
+		{
+			"note": "名前のある三人の、日よけの下の立ち所。"
+		},
+		{
+			"let": {
+				"[LEND, OLD, KEEP]": [
+					[-2.75, -1.02],
+					[-1.6, -1.05],
+					[1.75, -1.1]
+				],
+				"waiting": {
+					"$fn": ["at", "more = {  }"],
+					"give": {
+						"at": "=at",
+						"yaw": 0,
+						"look": ["=at[0] * 0.8", 1.5, 6],
+						"feel": "calm",
+						"...": "=more"
+					}
+				},
+				"RUNS": {
+					"$async": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=await wetTown(kit)",
+								"s": "=t - D2"
+							}
+						},
+						["drench", "=it", "=t"],
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [-1.6, 1.8, 6.2],
+										"to": [-0.2, 1.5, -1],
+										"fov": 44
+									},
+									{
+										"eye": [-1.2, 1.7, 5],
+										"to": [-0.1, 1.4, -1],
+										"fov": 42
+									},
+									"=ease(s, 0, 6)"
+								]
+							},
+							{
+								"elder": {
+									"$": [
+										"waiting",
+										"=OLD",
+										{
+											"look": [0, 2.6, 5],
+											"feel": "troubled"
+										}
+									]
+								},
+								"giver": {
+									"$": [
+										"waiting",
+										"=LEND",
+										{
+											"look": [0, 2.8, 5],
+											"feel": "surprised"
+										}
+									]
+								},
+								"writer": {
+									"$": [
+										"waiting",
+										"=KEEP",
+										{
+											"look": [1, 2.8, 5]
+										}
+									]
+								}
+							},
+							"=s",
+							"=t"
+						],
+						["leave", "=it"]
+					]
+				}
+			}
+		},
+		{
+			"note": "自分の目。日よけの下を、横に見る。手には、傘が一本。となりには、傘のない人たち。"
+		},
+		{
+			"let": {
+				"GRIP": [-2.5, 1.34, -0.86],
+				"row": {
+					"$fn": [],
+					"give": {
+						"elder": {
+							"$": [
+								"waiting",
+								[-1.2, -1.12],
+								{
+									"look": [0.4, 2.4, 5],
+									"feel": "troubled",
+									"yaw": 0.1
+								}
+							]
+						},
+						"giver": {
+							"$": [
+								"waiting",
+								[0.15, -1.05],
+								{
+									"look": [-0.5, 1.8, 6],
+									"yaw": -0.1
+								}
+							]
+						},
+						"writer": {
+							"$": [
+								"waiting",
+								"=KEEP",
+								{
+									"look": [1, 2.2, 6]
+								}
+							]
+						}
+					}
+				},
+				"named": [
+					{
+						"at": 0,
+						"slips": ["自分が、ぬれない"]
+					},
+					{
+						"at": "=on(\"4-4\") - 0.9",
+						"slips": ["自分が、ぬれない", "　　　に、わたす"]
+					},
+					{
+						"at": "=on(\"4-4\") + 0.7",
+						"slips": ["　　　に、わたす", "自分が、ぬれない"],
+						"takes": 1.1
+					}
+				],
+				"RISEN": "=on(\"4-4\") + 0.7"
+			}
+		},
+		{
+			"async": "mine",
+			"takes": ["kit", "t", "s", "over", "push = 0"],
+			"do": [
+				{
+					"let": {
+						"it": "=await wetTown(kit)"
+					}
+				},
+				["drench", "=it", "=t"],
+				{
+					"let": {
+						"grip": [
+							"=GRIP[0]",
+							"=GRIP[1] + 0.004 * Math.sin(t * 1.4)",
+							"=GRIP[2]"
+						]
+					}
+				},
+				[
+					"hold",
+					"=it",
+					"=grip",
+					{
+						"lean": 0.85,
+						"yaw": 1.05,
+						"roll": -0.1
+					}
+				],
+				[
+					"shoot",
+					"=kit",
+					"=it",
+					{
+						"$": [
+							"dolly",
+							{
+								"eye": [-2.9, 1.6, -1.08],
+								"to": [-1, 1.24, -0.55],
+								"fov": 58
+							},
+							{
+								"eye": [-2.87, 1.6, -1.08],
+								"to": [-1, 1.26, -0.6],
+								"fov": 55
+							},
+							"=push"
+						]
+					},
+					{
+						"you": {
+							"at": [-3.08, -1.1],
+							"yaw": 1.35,
+							"look": [-1, 1.4, -0.6],
+							"still": true,
+							"reaches": "=() => [grasp(new T.Vector3(...grip), 1.35)]"
+						},
+						"...": "=row()"
+					},
+					"=s",
+					"=t",
+					{
+						"over": "=over"
+					}
+				],
+				["leave", "=it"]
+			]
+		},
+		{
+			"let": {
+				"HOLDS": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"s": "=t - D3",
+								"show": "=ease(t, on(\"4-4\") - 1.6, on(\"4-4\") - 0.9)"
+							}
+						},
+						{
+							"give": {
+								"$": [
+									"mine",
+									"=kit",
+									"=t",
+									"=s",
+									{
+										"$if": "show > 0",
+										"then": [
+											{
+												"$": [
+													"kit.plates.board",
+													"=slipsAt(named, t)",
+													{
+														"x": 1.62,
+														"y": "=mix(2.7, 0.62, show)",
+														"size": 1.25,
+														"rows": 2
+													}
+												]
+											}
+										],
+										"else": []
+									},
+									"=ease(s, 0, 9)"
+								]
+							}
+						}
+					]
+				},
+				"FIRST": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"s": "=t - D4"
+							}
+						},
+						{
+							"give": {
+								"$": [
+									"mine",
+									"=kit",
+									"=t",
+									"=s",
+									[
+										{
+											"$": [
+												"kit.plates.board",
+												"=slipsAt(named, t)",
+												{
+													"x": "=mix(1.62, 0, ease(s, 0, 0.9))",
+													"y": "=mix(0.62, 0.42, ease(s, 0, 0.9))",
+													"size": "=mix(1.25, 1.95, ease(s, 0, 0.9))",
+													"turn": "=mix(-0.16, 0, ease(s, 0, 0.9))",
+													"rows": 2
+												}
+											]
+										}
+									],
+									1
+								]
+							}
+						}
+					]
+				},
+				"LOVE": "=on(\"4-7\") - 0.2",
+				"TAGGED": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"s": "=t - D5"
+							}
+						},
+						{
+							"give": {
+								"$": [
+									"mine",
+									"=kit",
+									"=t",
+									"=s",
+									[
+										{
+											"$": [
+												"kit.plates.tag",
+												"愛",
+												{
+													"y": "=mix(2.6, 0.98, ease(s, 0, 0.7))",
+													"size": 1.75,
+													"write": "=ramp(t, LOVE, LOVE + 0.6)",
+													"sway": "=breeze(t, D5 + 0.5, 0.28)"
+												}
+											]
+										}
+									],
+									1
+								]
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "傘をさす。前へ倒して開き、手もとを中心に起こして、頭の上へ。布は、どの時も頭にふれない（試験で確かめる）。\n`x` と `z` は、さす人の足もと。`way` は、向き。`head` は、頭のまん中の高さ。返すのは、にぎる所。"
+		},
+		{
+			"def": "raise",
+			"takes": ["it", "[x, z]", "way", "open", "over", "head = 1.82"],
+			"do": [
+				{
+					"let": {
+						"ahead": "=mix(0.42, 0.22, over)",
+						"grip": [
+							"=x + Math.sin(way) * ahead",
+							"=head - 0.4",
+							"=z + Math.cos(way) * ahead"
+						]
+					}
+				},
+				[
+					"hold",
+					"=it",
+					"=grip",
+					{
+						"open": "=open",
+						"yaw": "=way",
+						"lean": "=mix(0.95, 0, over)"
+					}
+				],
+				{
+					"give": "=grip"
+				}
+			]
+		},
+		{
+			"note": "わたされた人が、傘をさす。そこから空へ。町にも、畑にも、森にも、同じ雨。"
+		},
+		{
+			"let": {
+				"OUT": [0.4, 1.3],
+				"RISES": {
+					"$async": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=await wetTown(kit)",
+								"s": "=t - D6",
+								"up": "=ease(t, OPENS + 2.2, D7 + 0.9) ** 1.4",
+								"view": {
+									"eye": [
+										"=mix(1.5, 26, up)",
+										"=mix(2.5, 46, up)",
+										"=mix(4.6, 40, up)"
+									],
+									"to": [
+										"=mix(0.4, -4, up)",
+										"=mix(1.25, 0, up)",
+										"=mix(1.3, -26, up)"
+									],
+									"fov": "=mix(40, 48, up)"
+								}
+							}
+						},
+						["drench", "=it", "=t"],
+						{
+							"let": {
+								"grip": "=raise(it, OUT, 0.5, ease(t, OPENS, OPENS + 0.55), ease(t, OPENS + 0.6, OPENS + 1.5))"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							"=view",
+							{
+								"elder": {
+									"at": "=OUT",
+									"yaw": 0.5,
+									"look": [2, 2, 6],
+									"feel": "glad",
+									"reaches": "=() => [grasp(new T.Vector3(...grip), 0.5)]"
+								},
+								"giver": {
+									"$": [
+										"waiting",
+										"=LEND",
+										{
+											"look": [0.4, 1.5, 1.3],
+											"feel": "glad"
+										}
+									]
+								},
+								"writer": {
+									"$": [
+										"waiting",
+										"=KEEP",
+										{
+											"look": [1, 2, 6]
+										}
+									]
+								}
+							},
+							"=s",
+							"=t"
+						],
+						["leave", "=it"]
+					]
+				}
+			}
+		},
+		{
+			"note": "畑にも、同じ雨。"
+		},
+		{
+			"let": {
+				"FIELDS": {
+					"$async": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=await fields(kit)",
+								"s": "=t - D7"
+							}
+						},
+						["it.sky", "=RAIN"],
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [0.4, 1.7, 9],
+										"to": [0, 1.9, -6],
+										"fov": 50
+									},
+									{
+										"eye": [-0.6, 2.4, 9.4],
+										"to": [0, 1.9, -6],
+										"fov": 50
+									},
+									"=ease(s, 0, 7)"
+								]
+							},
+							{},
+							"=s",
+							"=t"
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "欽定訳聖書の、マタイによる福音書5章44節と45節。"
+		},
+		{
+			"let": {
+				"verses": [
+					"44 But I say unto you, Love your enemies, bless them that curse you, do good to them that hate you, and pray for them which despitefully use you, and persecute you;",
+					"45 That ye may be the children of your Father which is in heaven: for he maketh his sun to rise on the evil and on the good, and sendeth rain on the just and on the unjust."
+				],
+				"leaf": {
+					"$fn": ["i"],
+					"give": {
+						"$fn": ["c", "w", "h"],
+						"do": [
+							{
+								"set": {
+									"c.fillStyle": "#e6d8b6"
+								}
+							},
+							["c.fillRect", 0, 0, "=w", "=h"],
+							{
+								"let": {
+									"g": "=c.createRadialGradient(w / 2, h / 2, h * 0.25, w / 2, h / 2, h * 0.75)"
+								}
+							},
+							["g.addColorStop", 0, "rgba(120,84,40,0)"],
+							["g.addColorStop", 1, "rgba(120,84,40,.38)"],
+							{
+								"set": {
+									"c.fillStyle": "=g"
+								}
+							},
+							["c.fillRect", 0, 0, "=w", "=h"],
+							{
+								"set": {
+									"c.fillStyle": "#3b2c20",
+									"c.textAlign": "center",
+									"c.font": "600 58px Baskerville,\"Times New Roman\",serif"
+								}
+							},
+							[
+								"c.fillText",
+								"=i ? \"CHAP.  V.\" : \"S. MATTHEW.\"",
+								"=w / 2",
+								170
+							],
+							["c.fillRect", 130, 205, "=w - 260", 4],
+							{
+								"set": {
+									"c.textAlign": "left",
+									"c.font": "500 72px Baskerville,\"Times New Roman\",serif"
+								}
+							},
+							{
+								"let": {
+									"[line, y]": ["", 340]
+								}
+							},
+							{
+								"for": "part",
+								"of": "=verses[i].split(\" \")",
+								"do": [
+									{
+										"let": {
+											"next": "=line ? `${line} ${part}` : part"
+										}
+									},
+									{
+										"if": "c.measureText(next).width > w - 270",
+										"do": [
+											["c.fillText", "=line", 135, "=y"],
+											{
+												"set": {
+													"[line, y]": ["=part", "=y + 98"]
+												}
+											}
+										],
+										"else": [
+											{
+												"set": {
+													"line": "=next"
+												}
+											}
+										]
+									}
+								]
+							},
+							["c.fillText", "=line", 135, "=y"]
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "古い本。図書館の机の上で開く。"
+		},
+		{
+			"let": {
+				"tome": {
+					"$": [
+						"once",
+						{
+							"$async": ["kit"],
+							"do": [
+								{
+									"let": {
+										"it": "=await reading(kit)",
+										"book": "=await openBook()"
+									}
+								},
+								{
+									"for": "[i, name]",
+									"of": "=[\"left-page\", \"right-page\"].entries()",
+									"do": [
+										[
+											"printOn",
+											"=book",
+											"=name",
+											"=painted(1024, 1448, leaf(i))"
+										]
+									]
+								},
+								{
+									"let": {
+										"group": "=new T.Group()"
+									}
+								},
+								["group.add", "=book"],
+								{
+									"set": {
+										"group.rotation.y": "=Math.PI + 0.12"
+									}
+								},
+								{
+									"let": {
+										"box": "=new T.Box3().setFromObject(book)",
+										"size": "=box.getSize(new T.Vector3())",
+										"mid": "=box.getCenter(new T.Vector3())"
+									}
+								},
+								[
+									"book.position.sub",
+									"=new T.Vector3(mid.x, box.min.y, mid.z)"
+								],
+								["group.scale.setScalar", "=0.46 / Math.max(size.x, size.z)"],
+								["group.position.set", "=...BOOK"],
+								{
+									"set": {
+										"group.visible": false
+									}
+								},
+								["it.scene.add", "=group"],
+								{
+									"give": "=group"
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "本の、机の上の場所。"
+		},
+		{
+			"let": {
+				"BOOK": [0, "=DESK + 0.002", 0.18],
+				"READS": {
+					"$async": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"book": "=await tome(kit)",
+								"it": "=await reading(kit)",
+								"s": "=t - D8"
+							}
+						},
+						["it.only", "book"],
+						{
+							"set": {
+								"book.visible": true
+							}
+						},
+						{
+							"let": {
+								"[x, y, z]": "=BOOK"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": ["=x + 0.16", "=y + 0.72", "=z - 0.46"],
+										"to": ["=x + 0.02", "=y", "=z"],
+										"fov": 36
+									},
+									{
+										"eye": ["=x + 0.1", "=y + 0.6", "=z - 0.38"],
+										"to": ["=x + 0.02", "=y", "=z"],
+										"fov": 34
+									},
+									"=ease(s, 0, 7)"
+								]
+							},
+							{},
+							"=s",
+							"=t"
+						],
+						{
+							"set": {
+								"book.visible": false
+							}
+						},
+						[
+							"label",
+							"=kit.c",
+							"新約聖書　マタイによる福音書",
+							"=during(t, D8 + 0.4, D9)"
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "雨は、日よけの人の前にも、道にも、同じに降る。雲が切れると、同じ光。"
+		},
+		{
+			"let": {
+				"EQUAL": {
+					"$async": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=await wetTown(kit)",
+								"s": "=t - D9",
+								"clear": "=ease(t, CLEARS, CLEARS + 2.6)"
+							}
+						},
+						[
+							"drench",
+							"=it",
+							"=t",
+							{
+								"sky": "=clear > 0 ? [RAIN, FINE, clear] : RAIN"
+							}
+						],
+						{
+							"let": {
+								"glad": {
+									"$fn": ["role"],
+									"give": {
+										"look": [0, 4.5, 6],
+										"feel": "=role === 1 ? \"relieved\" : \"glad\"",
+										"before": "=role === 1 ? \"troubled\" : \"calm\"",
+										"react": "=CLEARS + 1 + 0.2 * role - D9"
+									}
+								}
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [-2.8, 1.8, 5.9],
+										"to": [0, 1.7, -1],
+										"fov": 48
+									},
+									{
+										"eye": [-1, 1.7, 5.2],
+										"to": [0, 1.6, -1],
+										"fov": 46
+									},
+									"=ease(s, 0, 12)"
+								]
+							},
+							{
+								"giver": "=waiting(LEND, glad(0))",
+								"elder": "=waiting(OLD, glad(1))",
+								"writer": "=waiting(KEEP, glad(2))"
+							},
+							"=s",
+							"=t"
+						],
+						["leave", "=it"]
+					]
+				}
+			}
+		},
+		{
+			"note": "傘を、わたす。渡す人は、たたんだ傘の先の方を持って、持ち手を相手に向ける。`u` は、手から手へ。"
+		},
+		{
+			"def": "handing",
+			"takes": ["kit", "it", "view", "s", "t", "u", "more = {  }"],
+			"do": [
+				{
+					"let": {
+						"grip": "=new T.Vector3(mix(-2.2, -1.95, u), 1.1 + 0.05 * Math.sin(Math.PI * u), -0.74)",
+						"roll": "=Math.PI + mix(-0.5, 0.06, u)"
+					}
+				},
+				[
+					"hold",
+					"=it",
+					["=grip.x", "=grip.y", "=grip.z"],
+					{
+						"roll": "=roll"
+					}
+				],
+				{
+					"note": "持ち手の少し先、たたんだ布の、にぎる所。"
+				},
+				{
+					"let": {
+						"shaft": "=grip.clone().add(new T.Vector3(-Math.sin(roll), Math.cos(roll), 0).multiplyScalar(0.2))",
+						"takes": "=ease(u, 0.35, 0.75)",
+						"lets": "=1 - ease(u, 0.75, 1)"
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"shoot",
+							"=kit",
+							"=it",
+							"=view",
+							{
+								"giver": {
+									"$": [
+										"waiting",
+										"=LEND",
+										{
+											"yaw": 1.05,
+											"look": [-1.6, 1.55, -0.9],
+											"feel": "glad",
+											"before": "calm",
+											"react": 0.8,
+											"reaches": "=() => [grasp(shaft, 1.05, lets, \"right\")]"
+										}
+									]
+								},
+								"elder": {
+									"$": [
+										"waiting",
+										"=OLD",
+										{
+											"yaw": -1,
+											"look": "=u > 0.3 ? [-2.75, 1.5, -0.9] : [-2.05, 1.1, -0.7]",
+											"feel": "=u > 0.45 ? \"glad\" : \"surprised\"",
+											"reaches": "=() => [grasp(grip, -1.0, takes, \"left\")]"
+										}
+									]
+								},
+								"writer": {
+									"$": [
+										"waiting",
+										"=KEEP",
+										{
+											"yaw": -1.1,
+											"look": [-2, 1.3, -0.8],
+											"...": "=more.writer"
+										}
+									]
+								}
+							},
+							"=s",
+							"=t",
+							{
+								"over": "=more.over ?? []"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "左と右に、同じ名札。していることは、反対。"
+		},
+		{
+			"let": {
+				"BOTH_LOVE": {
+					"$async": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=await wetTown(kit)",
+								"s": "=t - D11",
+								"{ c }": "=kit",
+								"second": "=ease(t, on(\"4-15\") + 2.0, on(\"4-15\") + 2.6)",
+								"close": {
+									"eye": [-2.14, 1.45, 2.4],
+									"to": [-2.15, 1.3, -1],
+									"fov": 38
+								}
+							}
+						},
+						[
+							"drench",
+							"=it",
+							"=t",
+							{
+								"crowd": false
+							}
+						],
+						[
+							"await pane",
+							"=kit",
+							[0, 0, 956, 1080],
+							{
+								"$fn": [],
+								"do": [
+									[
+										"handing",
+										"=kit",
+										"=it",
+										"=close",
+										"=s",
+										"=t",
+										"=ease(s, 1, 4.6)"
+									]
+								]
+							}
+						],
+						{
+							"let": {
+								"wide": {
+									"eye": [26, "=46 - s * 0.3", 40],
+									"to": [-4, 0, -26],
+									"fov": 48
+								}
+							}
+						},
+						["leave", "=it"],
+						["drench", "=it", "=t"],
+						[
+							"await pane",
+							"=kit",
+							[964, 0, 956, 1080],
+							{
+								"$fn": [],
+								"do": [["shoot", "=kit", "=it", "=wide", {}, "=s", "=t"]]
+							}
+						],
+						["leave", "=it"],
+						{
+							"set": {
+								"c.fillStyle": "#15161b"
+							}
+						},
+						["c.fillRect", 956, 0, 8, 1080],
+						{
+							"set": {
+								"c.globalAlpha": "=1 - second"
+							}
+						},
+						["c.fillRect", 964, 0, 956, 1080],
+						{
+							"set": {
+								"c.globalAlpha": 1
+							}
+						},
+						{
+							"let": {
+								"tag": {
+									"$fn": ["x", "down"],
+									"give": {
+										"$": [
+											"kit.eye.lay",
+											"=c",
+											[
+												{
+													"$": [
+														"kit.plates.tag",
+														"愛",
+														{
+															"x": "=x",
+															"y": "=mix(2.6, 1.28, down)",
+															"size": 0.92,
+															"sway": "=breeze(t, x < 0 ? D11 + 0.6 : on(\"4-15\") + 2.6, 0.24)"
+														}
+													]
+												}
+											]
+										]
+									}
+								}
+							}
+						},
+						["tag", -1.33, "=ease(s, 0.1, 0.7)"],
+						["tag", 1.33, "=second"]
+					]
+				},
+				"cutsD": [
+					{
+						"at": "=D1",
+						"draw": "=DROPS",
+						"fade": 0.4
+					},
+					{
+						"at": "=D2",
+						"draw": "=RUNS"
+					},
+					{
+						"at": "=D3",
+						"draw": "=HOLDS"
+					},
+					{
+						"at": "=D4",
+						"draw": "=FIRST"
+					},
+					{
+						"at": "=D5",
+						"draw": "=TAGGED"
+					},
+					{
+						"at": "=D6",
+						"draw": "=RISES"
+					},
+					{
+						"at": "=D7",
+						"draw": "=FIELDS",
+						"fade": 0.7
+					},
+					{
+						"at": "=D8",
+						"draw": "=READS",
+						"fade": 0.8
+					},
+					{
+						"at": "=D9",
+						"draw": "=EQUAL",
+						"fade": 0.6
+					},
+					{
+						"at": "=D11",
+						"draw": "=BOTH_LOVE",
+						"fade": 0.4
+					}
+				]
+			}
+		}
+	]
+}

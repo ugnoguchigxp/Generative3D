@@ -1,0 +1,874 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/counting/machine": ["pressing as pressed"],
+		"../../film/counting/reckoning": ["reckoning"],
+		"./acts": ["along", "pressing", "seated"],
+		"./clank": ["EVERY", "morning", "nextClank"],
+		"./cuts-1": ["table"],
+		"./cuts-2": ["room"],
+		"./desk": ["TOP"],
+		"./garden": ["beds", "garden"],
+		"./ink": ["note", "pane", "sum"],
+		"./kinds": ["once", "shoot"],
+		"./set": ["airs", "dolly", "mix3"],
+		"./timing": ["clamp", "ease", "mix", "off", "on", "opens", "ramp", "word"]
+	},
+	"gives": [
+		"yard",
+		"row",
+		"inside",
+		"hop",
+		"SIX",
+		"TURNS_LAMP",
+		"CALC",
+		"third",
+		"pocketed"
+	],
+	"do": [
+		{
+			"note": "第3場。6わる2は三回で止まり、朝の機械は止まらない。"
+		},
+		{
+			"let": {
+				"yard": "=once(garden)"
+			}
+		},
+		{
+			"note": "三つのかごの場所。ガシャンのたびに一つ、右へ。"
+		},
+		{
+			"let": {
+				"row": "=(i, many = 3) => [(i - (many - 1) / 2) * 0.43 + 0.47, 0.008, 0.28]"
+			}
+		},
+		{
+			"note": "かごに入った花。二本が、ふちに寄りかかる。"
+		},
+		{
+			"let": {
+				"inside": {
+					"$fn": ["[x, y, z]", "nth"],
+					"give": {
+						"$if": "nth",
+						"then": {
+							"at": ["=x + 0.022", "=y + 0.065", "=z - 0.02"],
+							"turn": 2.5,
+							"roll": 0.42
+						},
+						"else": {
+							"at": ["=x - 0.022", "=y + 0.065", "=z + 0.03"],
+							"turn": 0.6,
+							"roll": 0.4
+						}
+					}
+				}
+			}
+		},
+		{
+			"note": "a から b へ、弧を描いて移る。"
+		},
+		{
+			"def": "hop",
+			"takes": ["a", "b", "u", "up = 0.26"],
+			"do": [
+				{
+					"let": {
+						"v": "=u * u * (3 - 2 * u)",
+						"[x, y, z]": "=mix3(a.at, b.at, v)"
+					}
+				},
+				{
+					"give": {
+						"at": ["=x", "=y + up * 4 * v * (1 - v)", "=z"],
+						"turn": "=mix(a.turn ?? 0, b.turn ?? 0, v)",
+						"lean": "=mix(a.lean ?? 0, b.lean ?? 0, v)",
+						"roll": "=mix(a.roll ?? 0, b.roll ?? 0, v)"
+					}
+				}
+			]
+		},
+		{
+			"note": "6わる2の、割り算の始まり。"
+		},
+		{
+			"let": {
+				"SIX": "=off(\"3-1\") + 2.6"
+			}
+		},
+		{
+			"note": "花へ寄る秒と、いくつかを聞く秒。"
+		},
+		{
+			"let": {
+				"LOOKS": "=word(\"3-1\", \"花が\") - 0.15",
+				"ASKS": "=word(\"3-1\", \"かごは\") - 0.2"
+			}
+		},
+		{
+			"note": "夜から朝へ移る秒。"
+		},
+		{
+			"let": {
+				"ALLNIGHT": "=word(\"3-5\", \"それを\") - 0.15",
+				"modelled": ["しくみの模型"]
+			}
+		},
+		{
+			"note": "手がランプの首を回す秒。"
+		},
+		{
+			"let": {
+				"TURNS_LAMP": ["=off(\"3-4\") + 2.0", "=off(\"3-4\") + 3.0"]
+			}
+		},
+		{
+			"note": "電卓の＝を押す秒。"
+		},
+		{
+			"let": {
+				"CALC": "=off(\"3-5\") + 2.4",
+				"wide": {
+					"eye": [0.05, 1.32, 2.55],
+					"to": [0.04, 0.12, 0.02],
+					"fov": 34
+				},
+				"near": {
+					"eye": [0.12, 0.98, 2.02],
+					"to": [0.12, 0.14, 0.02],
+					"fov": 34
+				}
+			}
+		},
+		{
+			"note": "6わる2。引くたびに、かごが一つ置かれ、花が二本入る。"
+		},
+		{
+			"def": "sharing",
+			"takes": ["kit", "t", "view", "inset = 0"],
+			"do": [
+				{
+					"let": {
+						"yard_": "=yard(0)",
+						"now": {
+							"$": [
+								"reckoning",
+								6,
+								2,
+								"=t - SIX",
+								{
+									"every": "=EVERY"
+								}
+							]
+						},
+						"flowers": {
+							"$": [
+								"beds.map",
+								{
+									"$fn": ["bed", "i"],
+									"do": [
+										{
+											"let": {
+												"k": "=2 - Math.floor(i / 2)",
+												"from": "=SIX + (k + 0.42) * EVERY",
+												"u": "=clamp((t - from - i % 2 * 0.09) / 0.55)"
+											}
+										},
+										{
+											"give": "=u > 0 ? hop(bed, inside(row(k), i % 2), u) : bed"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "使う前のかごは、右の奥に重ねてある。三つで足りると、先に見せない。"
+				},
+				{
+					"let": {
+						"pile": "=(k) => [1.12, 0.008 + 0.055 * (5 - k), -0.42]",
+						"baskets": {
+							"$": [
+								"[0, 1, 2].map",
+								{
+									"$fn": ["k"],
+									"do": [
+										{
+											"let": {
+												"u": "=clamp((t - SIX - (k + 0.02) * EVERY) / 0.5)",
+												"v": "=1 - (1 - u) ** 2",
+												"[x, y, z]": "=row(k)",
+												"[a, b, d]": "=mix3(pile(k), [x, y, z], v)"
+											}
+										},
+										{
+											"give": {
+												"at": ["=a", "=b + 0.42 * v * (1 - v)", "=d"],
+												"turn": "=0.4 * k"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"for": "k",
+					"of": [3, 4, 5],
+					"do": [
+						[
+							"baskets.push",
+							{
+								"at": "=pile(k)",
+								"turn": "=0.4 * k"
+							}
+						]
+					]
+				},
+				{
+					"let": {
+						"machine": {
+							"entry": 2,
+							"main": "=now.left",
+							"count": "=now.times",
+							"beat": "=now.beat"
+						}
+					}
+				},
+				[
+					"yard_.set",
+					{
+						"flowers": "=flowers",
+						"baskets": "=baskets",
+						"machine": "=machine"
+					}
+				],
+				["shoot", "=kit", "=yard_", "=view", {}, 0, "=t", [[0.2, 0, 0], 2.2]],
+				{
+					"if": "inset > 0",
+					"do": [
+						{
+							"let": {
+								"at": "=yard_.spot(\"main-3\")"
+							}
+						},
+						[
+							"pane",
+							"=kit.c",
+							[1270, 70, 560, 236],
+							"=inset",
+							{
+								"$fn": [],
+								"give": {
+									"$": [
+										"kit.eye.shoot",
+										"=kit.c",
+										"=yard_",
+										{
+											"eye": ["=at[0]", "=at[1] + 0.115", "=at[2] + 0.19"],
+											"to": "=at",
+											"fov": 21
+										},
+										[1270, 70, 560, 236]
+									]
+								}
+							},
+							"計算機の数字"
+						]
+					]
+				},
+				{
+					"give": "=now"
+				}
+			]
+		},
+		{
+			"let": {
+				"third": [
+					{
+						"at": "=opens(3)",
+						"fade": 0.6,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								[
+									"sharing",
+									"=kit",
+									"=t",
+									"=dolly(wide, near, 0.35 * ease(t, opens(3), LOOKS))"
+								],
+								[
+									"sum",
+									"=kit.c",
+									"6÷2",
+									"=ease(t, on(\"3-1\") + 1.6, on(\"3-1\") + 2)",
+									[560, 150]
+								],
+								[
+									"note",
+									"=kit.c",
+									"=modelled",
+									"=ease(t, opens(3) + 0.3, opens(3) + 0.8)"
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=LOOKS",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "6本の花。"
+								},
+								[
+									"sharing",
+									"=kit",
+									"=t",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [-0.4, 0.62, 1.42],
+												"to": [-0.4, 0.05, 0.3],
+												"fov": 36
+											},
+											{
+												"eye": [-0.3, 0.52, 1.24],
+												"to": [-0.38, 0.04, 0.32],
+												"fov": 34
+											},
+											"=ramp(t, LOOKS, ASKS)"
+										]
+									}
+								],
+								["sum", "=kit.c", "6÷2", 1, [560, 150]]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=ASKS",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								[
+									"sharing",
+									"=kit",
+									"=t",
+									"=near",
+									"=ease(t, SIX - 0.9, SIX - 0.4)"
+								],
+								["note", "=kit.c", "=modelled"]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=word(\"3-2\", \"もう一\") - 0.1",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "花を数えた時と、同じ枠。もう、一本も残っていない。"
+								},
+								[
+									"sharing",
+									"=kit",
+									"=t",
+									{
+										"eye": [-0.3, 0.52, 1.24],
+										"to": [-0.38, 0.04, 0.32],
+										"fov": 38
+									},
+									1
+								],
+								["note", "=kit.c", "=modelled"]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=word(\"3-2\", \"かごは\") - 0.3",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								[
+									"sharing",
+									"=kit",
+									"=t",
+									{
+										"eye": [0.47, 0.66, 1.42],
+										"to": [0.47, 0.1, 0.24],
+										"fov": 38
+									}
+								],
+								["note", "=kit.c", "=modelled"],
+								[
+									"sum",
+									"=kit.c",
+									"6÷2＝3",
+									"=ease(t, off(\"3-2\") - 1.6, off(\"3-2\") - 1.2)",
+									[1110, 100]
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=on(\"3-3\") - 1.45",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "朝の機械。残りの数の窓は、ガシャンのたびに回っても、5のまま。"
+								},
+								[
+									"reading",
+									"=kit",
+									"=t",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [0.86, 1.13, -1.12],
+												"to": [0.5, 0.9, -1.78],
+												"fov": 27
+											},
+											{
+												"eye": [0.72, 1.1, -1.3],
+												"to": [0.53, 0.905, -1.79],
+												"fov": 24
+											},
+											"=ease(t, on(\"3-3\") - 1.45, off(\"3-3\"))"
+										]
+									},
+									0
+								],
+								[
+									"note",
+									"=kit.c",
+									[
+										"もとの数は、伝わっていない。5は、例",
+										"数字の動きは、しくみの模型"
+									],
+									"=ease(t, on(\"3-3\") + 0.2, on(\"3-3\") + 0.7)"
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=on(\"3-4\") - 0.5",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "残りの数の窓だけを、寄りで。回数の窓は、枠の外。"
+								},
+								{
+									"let": {
+										"it": "=room(kit.models)"
+									}
+								},
+								[
+									"it.set",
+									{
+										"machine": "=morning(t)",
+										"aimed": 0,
+										"lit": 1
+									}
+								],
+								{
+									"let": {
+										"[x, y, z]": "=it.spot(\"main-0\")"
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=it",
+									{
+										"eye": ["=x + 0.03", "=y + 0.085", "=z + 0.2"],
+										"to": ["=x - 0.03", "=y - 0.032", "=z"],
+										"fov": 21
+									},
+									{},
+									0,
+									"=t",
+									[["=x", "=y", "=z"], 0.5]
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=TURNS_LAMP[0] - 0.7",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "見ている人の手がのびて、ランプの光を、機械へ向ける。"
+								},
+								{
+									"let": {
+										"it": "=room(kit.models)",
+										"u": "=ease(t, TURNS_LAMP[0], TURNS_LAMP[1])"
+									}
+								},
+								[
+									"it.set",
+									{
+										"machine": "=morning(t)",
+										"aimed": "=u",
+										"lit": 1
+									}
+								],
+								{
+									"let": {
+										"grip": "=it.shade(u)",
+										"from": [0.72, 1, -1.3],
+										"at": "=along([[TURNS_LAMP[0] - 0.7, from], [TURNS_LAMP[0] - 0.05, it.shade(0)]], t)",
+										"back": "=ease(t, TURNS_LAMP[1] + 0.15, TURNS_LAMP[1] + 0.9)"
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=it",
+									{
+										"eye": [0.4, 1.5, -1.17],
+										"to": [0.3, 0.98, -1.78],
+										"fov": 56
+									},
+									{
+										"you": {
+											"...": {
+												"$": [
+													"seated",
+													[
+														{
+															"side": "right",
+															"at": "=mix3(t < TURNS_LAMP[0] ? at : grip, from, back)",
+															"by": "pinch",
+															"fingers": [-0.35, 0.1, -0.95],
+															"palm": [-0.8, -0.4, 0.25],
+															"pose": "rim"
+														}
+													],
+													{
+														"x": 0.36,
+														"z": -0.96
+													}
+												]
+											},
+											"sits": "=undefined",
+											"tilt": 0.12
+										}
+									},
+									0,
+									"=t",
+									[[0.4, 0.9, -1.7], 1]
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=TURNS_LAMP[1] + 0.75",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								[
+									"reading",
+									"=kit",
+									"=t",
+									{
+										"eye": [0.44, 1.05, -1.52],
+										"to": [0.448, 0.888, -1.79],
+										"fov": 17
+									},
+									1
+								],
+								[
+									"note",
+									"=kit.c",
+									["一回に引く数"],
+									"=ease(t, TURNS_LAMP[1] + 1, TURNS_LAMP[1] + 1.4)"
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=on(\"3-5\") + 1.1",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								[
+									"reading",
+									"=kit",
+									"=t",
+									{
+										"eye": [0.74, 1.14, -1.32],
+										"to": [0.6, 0.905, -1.8],
+										"fov": 31
+									},
+									1
+								],
+								{
+									"note": "ガシャンのたびに、「5－0＝5」が、もう一行。"
+								},
+								{
+									"let": {
+										"first": "=nextClank(on(\"3-5\") + 1.6)"
+									}
+								},
+								{
+									"for": "k",
+									"from": 0,
+									"below": 4,
+									"do": [
+										[
+											"sum",
+											"=kit.c",
+											"5－0＝5",
+											"=ease(t, first + k * EVERY, first + k * EVERY + 0.18)",
+											[1590, "=200 + k * 132"],
+											92
+										]
+									]
+								}
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=ALLNIGHT",
+						"draw": "=(kit, t) => still(kit, t, airs.lamp)"
+					},
+					{
+						"at": "=ALLNIGHT + 1.3",
+						"fade": 1.3,
+						"draw": "=(kit, t) => still(kit, t)"
+					},
+					{
+						"at": "=CALC - 1.3",
+						"fade": 0.3,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "「それを、朝まで」。夜の部屋が、そのまま朝になる。"
+								},
+								["pocketed", "=kit", "=t", "=CALC"],
+								[
+									"sum",
+									"=kit.c",
+									"5÷0",
+									"=ease(t, CALC - 1.2, CALC - 0.9)",
+									[1500, 210],
+									120
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=word(\"3-6\", \"でも、どう\") - 0.15",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"give": {
+								"$": [
+									"pocketed",
+									"=kit",
+									"=t",
+									"=CALC",
+									{
+										"eye": [0.03, 0.9, 0.09],
+										"to": [0.005, "=TOP + 0.008", -0.045],
+										"fov": 27
+									}
+								]
+							}
+						}
+					}
+				]
+			}
+		},
+		{
+			"note": "実験室の全体。灯りの下で、機械だけが動いている。"
+		},
+		{
+			"def": "still",
+			"takes": ["kit", "t", "air"],
+			"do": [
+				{
+					"let": {
+						"it": "=room(kit.models)"
+					}
+				},
+				[
+					"it.set",
+					{
+						"...": {
+							"$&&": [
+								"=air",
+								{
+									"air": "=air"
+								}
+							]
+						},
+						"machine": "=morning(t)",
+						"aimed": 1,
+						"lit": 1
+					}
+				],
+				[
+					"shoot",
+					"=kit",
+					"=it",
+					{
+						"$": [
+							"dolly",
+							{
+								"eye": [1.62, 1.36, 0.75],
+								"to": [0.34, 1.05, -1.8],
+								"fov": 36
+							},
+							{
+								"eye": [1.5, 1.33, 0.55],
+								"to": [0.34, 1.05, -1.8],
+								"fov": 36
+							},
+							"=ramp(t, ALLNIGHT, CALC - 1)"
+						]
+					},
+					{},
+					0,
+					"=t",
+					[[0.3, 0.6, -1.2], 3.6]
+				]
+			]
+		},
+		{
+			"note": "今の電卓で「5÷0」。＝を押すと、「エラー」。`at` は押す秒。"
+		},
+		{
+			"def": "pocketed",
+			"takes": ["kit", "t", "at", "view"],
+			"do": [
+				{
+					"let": {
+						"it": "=table(kit.models)",
+						"down": "=pressed(t, at, at + 0.18)",
+						"[x, z]": [0, 0]
+					}
+				},
+				[
+					"it.set",
+					{
+						"calc": {
+							"at": ["=x", "=TOP", "=z"],
+							"turn": -0.12,
+							"sum": "5÷0",
+							"answer": "=t >= at + 0.06 ? \"エラー\" : \"\""
+						},
+						"over": ["=x", "=TOP", "=z"]
+					}
+				],
+				{
+					"let": {
+						"key": ["=x + 0.0267", "=TOP + 0.014", "=z + 0.0646"],
+						"away": "=Math.max(1 - ease(t, at - 0.75, at - 0.12), ease(t, at + 0.35, at + 1.2))"
+					}
+				},
+				[
+					"shoot",
+					"=kit",
+					"=it",
+					{
+						"$??": [
+							"=view",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [0.05, 1.05, 0.24],
+										"to": [0.018, "=TOP + 0.005", 0],
+										"fov": 34
+									},
+									{
+										"eye": [0.035, 0.98, 0.19],
+										"to": [0.01, "=TOP + 0.005", -0.012],
+										"fov": 34
+									},
+									"=ease(t, at + 0.8, at + 8)"
+								]
+							}
+						]
+					},
+					{
+						"you": {
+							"$": [
+								"seated",
+								[
+									{
+										"$": [
+											"pressing",
+											"right",
+											[
+												"=key[0] + 0.1 * away",
+												"=key[1] + 0.006 * (1 - down) + 0.05 * away",
+												"=key[2] + 0.13 * away"
+											],
+											{
+												"fingers": [-0.34, -0.66, -0.66]
+											}
+										]
+									}
+								],
+								{
+									"x": 0.06
+								}
+							]
+						}
+					},
+					0,
+					"=t",
+					[["=x", "=TOP", "=z"], 0.4]
+				]
+			]
+		},
+		{
+			"note": "朝の機械を、灯りの向きを決めて写す。"
+		},
+		{
+			"def": "reading",
+			"takes": ["kit", "t", "view", "aimed"],
+			"do": [
+				{
+					"let": {
+						"it": "=room(kit.models)"
+					}
+				},
+				[
+					"it.set",
+					{
+						"machine": {
+							"...": "=morning(t)",
+							"glow": 0
+						},
+						"aimed": "=aimed",
+						"lit": 1
+					}
+				],
+				["shoot", "=kit", "=it", "=view", {}, 0, "=t", [[0.5, 0.9, -1.75], 0.8]]
+			]
+		}
+	]
+}

@@ -1,0 +1,251 @@
+{
+	"format": "film",
+	"needs": {
+		"../../src/algorithms/boat/ocean": ["cableLead"],
+		"../../src/stages/ship/effects": ["trail"],
+		"../../src/algorithms/boat/ship": ["planned"],
+		"../../src/algorithms/boat/shaped": ["shaped"],
+		"../../src/parts/ship/three": ["made", "mounted"],
+		"three": ["* as T"]
+	},
+	"gives": ["ships", "planOf", "vessels"],
+	"do": [
+		{
+			"let": {
+				"ships": ["eastern", "medway", "albany"],
+				"hullLength": 4.16
+			}
+		},
+		{
+			"note": "作中の縮尺は各カットで決める。実寸の甲板と全景は同じ共通船型から取る。"
+		},
+		{
+			"def": "planOf",
+			"takes": ["name"],
+			"do": [
+				{
+					"if": "name === \"eastern\"",
+					"do": [
+						{
+							"give": {
+								"$": [
+									"planned",
+									{
+										"kind": "cable-steamer"
+									},
+									1865
+								]
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"own": {
+							"medway": {
+								"long": 70,
+								"wide": 9.6,
+								"paint": "dark",
+								"seed": 902
+							},
+							"albany": {
+								"long": 64,
+								"wide": 9.2,
+								"paint": "light",
+								"seed": 817
+							}
+						},
+						"{ seed, ...hull }": "=own[name]"
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"planned",
+							{
+								"kind": "steamer",
+								"...": "=hull"
+							},
+							"=seed"
+						]
+					}
+				}
+			]
+		},
+		{
+			"def": "vessels",
+			"takes": ["renderer", "material"],
+			"do": [
+				{
+					"let": {
+						"fleet": {
+							"$": [
+								"ships.map",
+								{
+									"$fn": ["name"],
+									"do": [
+										{
+											"let": {
+												"plan": "=planOf(name)",
+												"{ long, draught, freeboard }": "=plan.asked",
+												"body": "=made(shaped(plan), material, draught)"
+											}
+										},
+										{
+											"note": "船橋内部には入らない。外から見える軸受だけを取り付ける。"
+										},
+										{
+											"let": {
+												"gear": "=mounted(renderer, material, plan.fittings.filter((f) => f.gear === \"bearing\"), draught)",
+												"ship": "=new T.Group()"
+											}
+										},
+										["ship.add", "=...body.meshes", "=...gear.meshes"],
+										{
+											"set": {
+												"ship.rotation.y": "=-Math.PI / 2"
+											}
+										},
+										{
+											"let": {
+												"model": "=new T.Group()"
+											}
+										},
+										["model.add", "=ship"],
+										{
+											"let": {
+												"deck": "=name === \"eastern\" ? ship.clone() : undefined"
+											}
+										},
+										{
+											"if": "deck",
+											"do": [
+												{
+													"note": "船首側の舷が絞られる手前に作業場所を取る。中央の外輪覆いを画角から外す。"
+												},
+												[
+													"deck.position.set",
+													"=plan.shoulder - 1.2",
+													"=-freeboard",
+													"=0.76 - plan.deck.rail"
+												]
+											]
+										},
+										["ship.scale.setScalar", "=hullLength / long"],
+										{
+											"let": {
+												"bow": "=plan.ocean?.cable ? cableLead(plan, \"bow\") : undefined",
+												"uNight": {
+													"value": 0
+												},
+												"wake": {
+													"$": [
+														"trail",
+														"=plan",
+														{
+															"uNight": "=uNight"
+														}
+													]
+												}
+											}
+										},
+										{
+											"set": {
+												"wake.points.material.uniforms.uSoot.value": 0.12
+											}
+										},
+										["ship.add", "=wake.points"],
+										{
+											"give": {
+												"name": "=name",
+												"model": "=model",
+												"deck": "=deck",
+												"bowLine": {
+													"$fn": [],
+													"do": [
+														{
+															"if": "!bow",
+															"do": [
+																{
+																	"fail": "=Error(\"no cable sheave\")"
+																}
+															]
+														},
+														{
+															"let": {
+																"[x, y, z]": "=bow.centre",
+																"at": "=ship.localToWorld(new T.Vector3(x, y - draught + bow.radius, z))"
+															}
+														},
+														{
+															"give": ["=at.x", "=1080 - at.y", "=at.z"]
+														}
+													],
+													"method": true
+												},
+												"rotate": {
+													"$fn": ["angle"],
+													"do": [
+														["body.rotate", "=angle"],
+														{
+															"for": "{ f, set }",
+															"of": "=gear.joints",
+															"do": [["set", "=angle * Math.cos(f.yaw)"]]
+														}
+													],
+													"method": true
+												},
+												"sail": {
+													"$fn": ["t", "moving", "night", "height", "distance"],
+													"do": [
+														{
+															"set": {
+																"wake.points.visible": "=moving",
+																"uNight.value": "=night"
+															}
+														},
+														{
+															"note": "共通の航跡は透視投影用。正投影の画素密度に合わせ、奥行きによる縮小を相殺。"
+														},
+														{
+															"if": "moving",
+															"do": [
+																[
+																	"wake.update",
+																	"=t",
+																	"=height * distance * model.scale.x * ship.scale.x"
+																]
+															]
+														}
+													],
+													"method": true
+												},
+												"dispose": {
+													"$fn": [],
+													"do": [
+														["wake.dispose"],
+														["body.dispose"],
+														["gear.dispose"]
+													],
+													"method": true
+												}
+											}
+										}
+									]
+								}
+							]
+						},
+						"eastern": "=fleet.find((f) => f.deck)"
+					}
+				},
+				{
+					"give": {
+						"fleet": "=fleet",
+						"deck": "=eastern.deck",
+						"bowLine": "=eastern.bowLine"
+					}
+				}
+			]
+		}
+	]
+}

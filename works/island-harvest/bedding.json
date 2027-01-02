@@ -1,0 +1,291 @@
+{
+	"format": "film",
+	"needs": {
+		"./kit": ["G", "V", "ease", "jitter"],
+		"./library": ["put"],
+		"./surface": ["skin", "surface", "pigment"]
+	},
+	"gives": ["bunk"],
+	"do": [
+		{
+			"note": "避難小屋のベッド。長手を X 軸、手前を +Z とする。共用の木枠のすのこは高さ 0.25 × 0.83 m。"
+		},
+		{
+			"def": "sack",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"s": "=surface()",
+						"rd": "=jitter(208)"
+					}
+				},
+				{
+					"def": "cloth",
+					"takes": ["u", "v"],
+					"do": [
+						{
+							"let": {
+								"t": "=v*2*Math.PI",
+								"a": "=Math.sin(t)",
+								"b": "=Math.cos(t)",
+								"x": "=.378*(u-.5)",
+								"q": "=Math.sin(Math.PI*u)**.135",
+								"seam": "=Math.abs(a)<.06",
+								"y": "=.06+.06*q*Math.sign(a)*Math.abs(a)**.32",
+								"z": "=(.394+.017*q)*Math.sign(b)*Math.abs(b)**.24",
+								"wrinkle": "=.003*Math.cos(61*u+5*v)*Math.abs(b)**3"
+							}
+						},
+						{
+							"give": "=[V(x,y+wrinkle*q,z+.003*Math.sin(33*u+7*v)),pigment(seam?'#825331':u<.055||u>.945?'#ac7d44':'#d1aa70',.87+.19*rd()+.07*Math.cos(61*u+5*v))]"
+						}
+					]
+				},
+				["s.grid", 36, 48, "=cloth"],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 17,
+					"do": [
+						{
+							"let": {
+								"x": "=(i-8)*.02",
+								"z": "=.398+.017*Math.sin(Math.PI*(x/.378+.5))**.135+.003*Math.sin(33*(x/.378+.5))"
+							}
+						},
+						[
+							"s.fibre",
+							"=V(x-.006,.06,z)",
+							"=V(x+.007,.061,z)",
+							0.0019,
+							"=pigment('#f3dca7')"
+						]
+					]
+				},
+				{
+					"give": "=s.finish()"
+				}
+			]
+		},
+		{
+			"note": "横から中身を見せるときだけ、袋の手前の面に葉の断面を重ねる。枠とマットの模型、枕と掛け布団は引きと共通。"
+		},
+		{
+			"def": "filling",
+			"takes": ["k"],
+			"do": [
+				{
+					"let": {
+						"s": "=surface()",
+						"rd": "=jitter(340+k)"
+					}
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": 83,
+					"do": [
+						{
+							"let": {
+								"ax": "=.298*(rd()-.5)",
+								"ay": "=.036+.048*rd()",
+								"dz": "=.416+.006*rd()",
+								"a": "=rd()*3.14",
+								"cr": "=Math.cos(a)",
+								"sr": "=Math.sin(a)",
+								"col": "=['#a35b2d','#e4a952','#a07637','#d0ab61','#8f4723','#df8642'][j%6]"
+							}
+						},
+						{
+							"def": "blade",
+							"takes": ["u", "v"],
+							"do": [
+								{
+									"let": {
+										"len": "=.049*(v-.5)",
+										"w": "=.027*(u-.5)*Math.sin(v*Math.PI)"
+									}
+								},
+								{
+									"give": "=[V(ax+len*cr-w*sr,ay+len*sr+w*cr,dz+.003*Math.sin(Math.PI*v)+.004*Math.abs(2*u-1)),pigment(col,u===.5?1.24:.71+.37*u)]"
+								}
+							]
+						},
+						["s.grid", 4, 5, "=blade"]
+					]
+				},
+				{
+					"give": "=s.finish()"
+				}
+			]
+		},
+		{
+			"def": "bunk",
+			"takes": ["g", "front=false"],
+			"do": [
+				{
+					"let": {
+						"bed": "=G(g)",
+						"deck": "=.25*.83",
+						"top": "=G(bed,0,deck,0,0,Math.PI/2)",
+						"packs": "=[]",
+						"under": "=[]"
+					}
+				},
+				{
+					"run": "=put(bed,'frame',0,0,0,[.61,.83,1],Math.PI/2)"
+				},
+				{
+					"run": "=put(top,'mattress',0,0,0,[.6,.56,1])"
+				},
+				{
+					"run": "=put(top,'pillow',0,.124,-.654,.9,.07)"
+				},
+				{
+					"run": "=put(top,'duvet',0,.126,.27,[.6,.51,.89])"
+				},
+				{
+					"note": "手前の一台だけ断面を描く。縫い目のある袋は共通。床の四袋は中央の脚と両端の脚をよけ、木枠の下端（床から 12.45 cm）に収める。"
+				},
+				{
+					"def": "filled",
+					"takes": ["x", "k"],
+					"do": [
+						{
+							"let": {
+								"bag": "=G(bed,x,0,0)"
+							}
+						},
+						{
+							"run": "=skin(bag,'leaf-sack',sack,.94)"
+						},
+						{
+							"let": {
+								"leaves": "=front?skin(bag,'leaf-section-'+k,()=>filling(k),.91):null"
+							}
+						},
+						{
+							"give": "={bag,leaves}"
+						}
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 4,
+					"do": [
+						{
+							"let": {
+								"pack": "=filled([-.664,-.248,.248,.664][i],i+5)"
+							}
+						},
+						["pack.bag.scale.set", 1.09, 0.98, 0.974],
+						["under.push", "=pack"]
+					]
+				},
+				{
+					"for": "k",
+					"from": 0,
+					"below": 5,
+					"do": [["packs.push", "=filled((k-2)*.38,k)"]]
+				},
+				{
+					"def": "dress",
+					"takes": ["winter=false", "t=0", "section=false"],
+					"do": [
+						{
+							"let": {
+								"cut": "=front&&winter&&section",
+								"rise": "=cut?ease(3.85,4.82,t):0",
+								"down": "=cut?ease(6.01,6.69,t):1",
+								"press": "=cut?ease(6.69,7.02,t):1",
+								"rustle": "=cut?ease(7.65,8.06,t)*(1-ease(8.06,8.67,t)):0",
+								"thick": "=.12-.028*press-.018*rustle",
+								"angle": "=.543*rise*(1-down)",
+								"prop": "=cut?ease(4.6,5.12,t):1",
+								"reveal": "=cut?1-ease(8.65,9.04,t):0"
+							}
+						},
+						{
+							"set": {
+								"top.position.y": "=deck+(winter?.42*Math.sin(angle)+thick*prop:0)",
+								"top.position.z": "=.42*(Math.cos(angle)-1)",
+								"top.rotation.z": "=-angle"
+							}
+						},
+						{
+							"note": "床の四袋をベッドの奥へ滑らせる。すのこの下の袋は寝返りで潰れない。木枠の上に載せた分だけがマットと一緒に沈む。"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=under.length",
+							"do": [
+								{
+									"let": {
+										"{bag,leaves}": "=under[i]",
+										"slide": "=cut?ease(.32+.77*i,1.19+.77*i,t):1"
+									}
+								},
+								{
+									"set": {
+										"bag.visible": "=winter",
+										"bag.position.z": "=.89*(1-slide)"
+									}
+								},
+								{
+									"if": "leaves",
+									"do": [
+										{
+											"set": {
+												"leaves.visible": "=reveal>0",
+												"leaves.position.z": "=-.055*(1-reveal*ease(.61,.99,slide))"
+											}
+										}
+									]
+								}
+							]
+						},
+						{
+							"for": "k",
+							"from": 0,
+							"below": "=packs.length",
+							"do": [
+								{
+									"let": {
+										"{bag,leaves}": "=packs[k]",
+										"slide": "=cut?ease(4.42+.218*k,5.10+.218*k,t):1"
+									}
+								},
+								{
+									"set": {
+										"bag.visible": "=winter&&slide>0",
+										"bag.position.z": "=1.42*(1-ease(.22,1,slide))",
+										"bag.scale.y": "=thick/.12",
+										"bag.position.y": "=deck*ease(0,.46,slide)"
+									}
+								},
+								{
+									"if": "leaves",
+									"do": [
+										{
+											"set": {
+												"leaves.visible": "=reveal>0&&slide===1",
+												"leaves.position.z": "=-.055*(1-reveal*ease(5.58,6.12,t))"
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				["dress"],
+				{
+					"give": "=dress"
+				}
+			]
+		}
+	]
+}

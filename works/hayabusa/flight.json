@@ -1,0 +1,861 @@
+{
+	"format": "film",
+	"needs": {
+		"../../src/player/poster": ["drawTitle"],
+		"./script": ["announced"],
+		"./models": ["outletRadius"],
+		"./paint": ["blue", "cream", "gold", "ink", "muted", "Pen", "tau"],
+		"./timing": ["at", "clamp", "cue", "ease"]
+	},
+	"gives": ["flight"],
+	"do": [
+		{
+			"def": "clock",
+			"takes": ["p", "x", "y", "minutes"],
+			"do": [
+				["p.disk", "=x", "=y", 123, "#0f1b2fee"],
+				["p.ring", "=x", "=y", 124, "=muted", 4],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 60,
+					"do": [
+						[
+							"p.move",
+							"=x",
+							"=y",
+							"=tau * i / 60",
+							"=() => p.line([0, -111, 0, i % 5 ? -104 : -91], cream, i % 5 ? 2 : 5)"
+						]
+					]
+				},
+				[
+					"p.move",
+					"=x",
+					"=y",
+					"=tau * minutes / 60",
+					"=() => p.line([0, 14, 0, -88], gold, 7)"
+				],
+				["p.disk", "=x", "=y", 9, "=gold"]
+			]
+		},
+		{
+			"def": "orbit",
+			"takes": ["p", "w", "m"],
+			"do": [
+				{
+					"let": {
+						"{ time, scene }": "=m",
+						"miss": "=scene === 2",
+						"a": "=miss ? 0.69 * (1 - ease(m.part * 2)) : ease((time - cue(\"1-2\").stop + 0.25) / 3.6) * 0.65",
+						"x": "=287 + 673 * Math.cos(a)",
+						"y": "=540 - 673 * Math.sin(a)"
+					}
+				},
+				["w.earth", "=x", "=y", 112, "=136 + time * 1.6"],
+				["w.draw", "=p.c"],
+				["p.glow", 287, 540, 349, "#ffaf3599"],
+				["p.disk", 287, 540, 95, "#ffca6a"],
+				["p.glow", 268, 509, 83, "#fffadd"],
+				["p.fade", 0.35, "=() => p.ring(287, 540, 673, blue, 3)"],
+				[
+					"p.disk",
+					"=x + 162 * Math.cos(time * 0.36)",
+					"=y + 162 * Math.sin(time * 0.36)",
+					16,
+					"#dfdacb"
+				],
+				{
+					"let": {
+						"move": "=ease((time - at(\"1-6\")) / 2.2)"
+					}
+				},
+				[
+					"p.ring",
+					"=miss ? 960 : 960 + move * 184",
+					"=miss ? 540 : 540 - move * 242",
+					131,
+					"=cream",
+					6,
+					"=miss ? 1 : ease((time - cue(\"1-1\").stop) / 2)"
+				],
+				{
+					"if": "miss",
+					"do": [
+						["p.tag", "このままなら　2010年6月"],
+						["p.dot", "=1785 - 420 * ease(m.part)", 741, 24],
+						["p.text", 1441, 814, "はやぶさ", 44, "=gold"]
+					],
+					"else": [
+						{
+							"if": "m.line >= 4",
+							"do": [
+								{
+									"let": {
+										"d": "=ease(m.segment(\"1-4\", \"1-6\") * 1.15)"
+									}
+								},
+								["p.dot", "=1820 - 1190 * d", "=842 - 418 * d", 21]
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "identify",
+			"takes": ["p", "w", "s"],
+			"do": [
+				{
+					"for": "name",
+					"of": ["A", "B"],
+					"do": [
+						{
+							"let": {
+								"[x, y]": "=w.outlet(name)",
+								"a": "=name === \"A\"",
+								"radius": "=outletRadius(name, s)",
+								"dir": "=a ? -1 : 1",
+								"anchor": "=a ? 437 : 1483"
+							}
+						},
+						["p.ring", "=x", "=y", "=radius", "=ink", 14],
+						["p.ring", "=x", "=y", "=radius", "=cream", 7],
+						[
+							"p.line",
+							["=x + radius * dir", "=y", "=anchor", "=y"],
+							"=ink",
+							10
+						],
+						[
+							"p.line",
+							["=x + radius * dir", "=y", "=anchor", "=y"],
+							"=cream",
+							4
+						],
+						[
+							"p.box",
+							"=anchor + (a ? -337 : 0)",
+							"=y - 52",
+							337,
+							104,
+							"#07192bec",
+							17
+						],
+						[
+							"p.text",
+							"=anchor + dir * 167",
+							"=y",
+							"=a ? \"Aの中和器\" : \"Bのイオン源\"",
+							44,
+							"=a ? blue : gold"
+						]
+					]
+				}
+			]
+		},
+		{
+			"def": "signal",
+			"takes": ["p", "w", "m"],
+			"do": [
+				{
+					"let": {
+						"{ scene, line, time, segment }": "=m",
+						"leave": "=scene === 6 ? ease((segment(\"6-2\", \"6-4\") - 0.31) * 1.63) : 1",
+						"x": "=960 + leave * 670",
+						"y": "=493 - leave * 41",
+						"s": "=456 * (1 - leave) + 33"
+					}
+				},
+				[
+					"w.ship",
+					"=x",
+					"=y",
+					"=s",
+					"=0.08 + 0.39 * leave",
+					"=-0.52 * leave",
+					"=0.22 * leave"
+				],
+				["w.earth", 275, 570, "=228 * leave + 0.01"],
+				["w.draw", "=p.c"],
+				{
+					"if": "leave < 1",
+					"do": [
+						["p.fade", "=1 - ease(leave * 3)", "=() => identify(p, w, s)"],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				[
+					"p.tag",
+					"=scene === 8 ? \"電波の旅　時間を縮めた模型\" : \"地球から、約1億5000万キロ\""
+				],
+				{
+					"let": {
+						"t": "=scene === 6 ? line > 3 ? 1 : 0 : line < 4 ? segment(\"8-1\", \"8-3\") * 5 : 5 + 12 * ease(m.part)",
+						"r": "=t / 17",
+						"d": "=r < 0.5 ? 2 * r : 2 - 2 * r"
+					}
+				},
+				["p.line", [503, 560, "=x - 120", "=y"], "=muted", 3, 14],
+				{
+					"if": "scene === 8 || line >= 4",
+					"do": [
+						{
+							"let": {
+								"travel": "=scene === 6 ? ease((time - at(\"6-4\")) / 3) : d",
+								"pos": "=503 + (x - 623) * travel"
+							}
+						},
+						["p.dot", "=pos", "=560 - 108 * travel", 16, "=blue"],
+						[
+							"p.move",
+							"=pos",
+							"=560 - 108 * travel",
+							"=r > 0.5 ? Math.PI : 0",
+							{
+								"$fn": [],
+								"do": [
+									{
+										"for": "i",
+										"from": 0,
+										"below": 3,
+										"do": [
+											{
+												"let": {
+													"radius": "=44 + i * 19"
+												}
+											},
+											["p.c.beginPath"],
+											["p.c.arc", -22, 0, "=radius", -1, 1],
+											{
+												"set": {
+													"p.c.strokeStyle": "=blue",
+													"p.c.lineWidth": 5
+												}
+											},
+											["p.c.stroke"]
+										]
+									}
+								]
+							}
+						]
+					]
+				},
+				{
+					"if": "scene === 8",
+					"do": [
+						["clock", "=p", 960, 277, "=t"],
+						["p.text", 963, 704, "=\"約 \" + Math.round(t) + \" 分\"", 58],
+						[
+							"p.text",
+							963,
+							782,
+							"=t > 16.95 ? \"地球に到着\" : t > 8.5 ? \"帰り\" : \"行き\"",
+							41,
+							"=blue"
+						]
+					],
+					"else": [
+						{
+							"if": "line === 5",
+							"do": [
+								[
+									"p.line",
+									[550, 680, 774, 680, 800, 715, 835, 687],
+									"#c68257",
+									13
+								],
+								["p.text", 1000, 705, "電線", 46]
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "race",
+			"takes": ["p", "m"],
+			"do": [
+				{
+					"let": {
+						"first": "=m.scene === 8",
+						"elapsed": "=m.time - cue(\"8-7\").stop",
+						"d": "=first ? m.segment(\"8-7\", \"8-9\") : m.segment(\"9-6\", \"9-9\")",
+						"months": "=!first && m.line === 9 ? m.part : 0",
+						"x": "=first ? 386 + 694 * d : 335 + 587 * d + 350 * months",
+						"gap": "=first ? 303 * ease((elapsed - 1.7) / 3.2) : 64 * ease(d * 2) + 280 * Math.max(0, d - 0.45) + 210 * months"
+					}
+				},
+				["p.tag", "速さの変化を大きくした模型"],
+				["p.ring", 201, 276, 23],
+				["p.text", 419, 276, "押さなかったら", 44],
+				[
+					"p.fade",
+					"=first && m.line === 7 ? ease((m.spoken - 0.5) * 5) : 1",
+					{
+						"$fn": [],
+						"do": [
+							["p.text", 1584, 277, "はやぶさ", 44, "=gold"],
+							["p.dot", 1428, 276, 20]
+						]
+					}
+				],
+				{
+					"for": "j",
+					"from": 0,
+					"below": 18,
+					"do": [
+						[
+							"p.line",
+							["=138 + 96 * j", 688, "=138 + 96 * j", 710],
+							"=muted",
+							3
+						]
+					]
+				},
+				["p.line", [128, 552, "=x", 552], "=cream", 4, 14],
+				{
+					"let": {
+						"y": "=552 - months ** 2 * 184"
+					}
+				},
+				{
+					"if": "months > 0",
+					"do": [["p.line", [128, 552, 930, 552, "=x + gap", "=y"], "=gold", 5]]
+				},
+				["p.ring", "=x", 552, 25, "=cream", 6],
+				[
+					"p.fade",
+					"=first ? ease((m.time - at(\"8-7\") - 1) / 0.5) : 1",
+					"=() => p.dot(x + gap, y, 19)"
+				],
+				{
+					"if": "!first && (m.line === 6 || m.line === 9)",
+					"do": [
+						["p.arrow", "=x + gap - 220", "=y - 68", 175, 0, "=gold"],
+						["p.text", "=x + gap - 158", "=y - 128", "押す", 39, "=gold"]
+					]
+				},
+				{
+					"if": "months > 0",
+					"do": [
+						[
+							"p.text",
+							960,
+							233,
+							"=[\"11月\", \"12月\", \"1月\", \"2月\"][Math.min(3, Math.floor(months * 4))]",
+							68
+						]
+					]
+				}
+			]
+		},
+		{
+			"def": "goal",
+			"takes": ["p", "w", "m"],
+			"do": [
+				{
+					"let": {
+						"{ line, part }": "=m",
+						"approach": "=line === 6 ? ease(part * 1.38) : 0",
+						"x": "=1180 - 220 * approach",
+						"y": "=550 - 10 * approach",
+						"r": "=174 + 212 * approach"
+					}
+				},
+				["w.earth", "=x", "=y", "=r", "=97 + 39 * approach"],
+				["w.draw", "=p.c"],
+				[
+					"p.tag",
+					"=line <= 3 ? \"2010年3月27日　六月の予想図\" : line < 6 ? \"5月初め\" : \"6月　ウーメラ砂漠へ\""
+				],
+				{
+					"let": {
+						"aim": "=252 + 288 * approach"
+					}
+				},
+				["p.line", [0, 696, 600, 396, "=x", "=aim"], "=gold", 5],
+				[
+					"p.fade",
+					"=1 - approach",
+					"=() => p.line([x, aim, 1980, aim - 132], gold, 5)"
+				],
+				{
+					"if": "line === 3",
+					"do": [
+						{
+							"let": {
+								"shrink": "=ease(part)",
+								"range": "=315 - 255 * shrink"
+							}
+						},
+						[
+							"p.fade",
+							"=1 - shrink",
+							{
+								"$fn": [],
+								"do": [
+									[
+										"p.polygon",
+										[600, 396, "=x", "=aim - range", "=x", "=aim + range"],
+										"#ffc77b24"
+									],
+									["p.line", [600, 396, "=x", "=aim - range"], "=gold", 3, 14],
+									["p.line", [600, 396, "=x", "=aim + range"], "=gold", 3, 14]
+								]
+							}
+						],
+						["p.dot", "=600 + 490 * shrink", "=396 - 122 * shrink"]
+					]
+				},
+				{
+					"if": "line < 3",
+					"do": [
+						{
+							"let": {
+								"a": "=ease(m.segment(\"10-1\", \"10-2\") * 1.3)",
+								"x1": "=1980 * a"
+							}
+						},
+						[
+							"p.dot",
+							"=x1",
+							"=x1 < 600 ? 696 - x1 / 2 : x1 < x ? 396 - (x1 - 600) * 144 / 580 : 252 - (x1 - x) * 0.165",
+							20
+						]
+					]
+				},
+				{
+					"if": "line >= 2",
+					"do": [
+						["p.ring", "=x", "=aim", "=51 - 24 * approach", "=cream", 6],
+						{
+							"if": "line < 4",
+							"do": [["p.text", "=x + 64", "=aim - 95", "三月の目標", 42]]
+						}
+					]
+				},
+				{
+					"if": "line === 4 || line === 5",
+					"do": [
+						{
+							"let": {
+								"d": "=ease(m.segment(\"10-4\", \"10-6\") * 1.21)"
+							}
+						},
+						["clock", "=p", 457, 567, "=46 + 14 * d"],
+						["p.disk", 457, 432, 11, "=cream"],
+						{
+							"if": "line === 5",
+							"do": [["p.text", 457, 781, "着く時刻", 52, "=gold"]]
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "flight",
+			"takes": ["p", "w", "m"],
+			"do": [
+				{
+					"let": {
+						"{ time: t, scene: s, line: l, part, segment }": "=m"
+					}
+				},
+				{
+					"if": "t < 5",
+					"do": [
+						{
+							"note": "題では、左に大きく探査機、その先の右下に、帰る先の地球。人の出ない話なので、顔は置かない。"
+						},
+						["w.earth", "=1370 - 6 * t", 690, "=176 + 2 * t", "=136 + t * 1.6"],
+						["w.ship", "=405 - 2 * t", 618, "=224 + 2 * t", 0.2, 1.04, 0.045],
+						["w.draw", "=p.c"],
+						["drawTitle", "=p.c", "=announced"],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "s === 1 && l <= 6 || s === 2 && l === 5",
+					"do": [
+						["orbit", "=p", "=w", "=m"],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "s === 1 && l === 7",
+					"do": [
+						{
+							"if": "part < 0.58",
+							"do": [
+								[
+									"w.ship",
+									"=544 + part * 848",
+									449,
+									"=154 + 111 * part",
+									0.62,
+									"=-0.6 + part",
+									0.13
+								],
+								["w.draw", "=p.c"],
+								["p.tag", "2009年11月　地球への帰り道"]
+							],
+							"else": [
+								[
+									"w.rock",
+									960,
+									462,
+									"=295 + 269 * (part - 0.58)",
+									"=0.33 * part"
+								],
+								["w.draw", "=p.c"],
+								["p.tag", "小惑星イトカワ"]
+							]
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "s === 1 && l === 8",
+					"do": [
+						{
+							"let": {
+								"j": "=ease(part)"
+							}
+						},
+						[
+							"w.ship",
+							"=873 - 250 * j",
+							"=235 - 312 * j",
+							"=327 + 531 * j",
+							-0.36,
+							0.24,
+							-0.08
+						],
+						["w.draw", "=p.c"],
+						[
+							"p.ring",
+							"=...w.capsule()",
+							"=111 + 162 * j",
+							"=cream",
+							5,
+							"=ease((part - 0.25) * 3)"
+						],
+						["p.tag", "帰還カプセル"],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "s === 1 && l === 10 || s === 2 && l <= 4",
+					"do": [
+						{
+							"let": {
+								"d": "=s === 1 ? 0 : segment(\"2-1\", \"2-5\")"
+							}
+						},
+						[
+							"w.ship",
+							"=914 + 531 * d",
+							"=446 - 103 * d",
+							"=396 / (1 + d * 8)",
+							"=0.23 + 0.34 * d",
+							"=-0.45 + (s === 1 ? 0.98 * (1 - part) : -0.6 * d)",
+							-0.09,
+							"=s === 1 ? \"D\" : false"
+						],
+						["w.draw", "=p.c"],
+						{
+							"if": "s === 2",
+							"do": [["p.tag", "2009年11月4日"]]
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "s === 3 && l === 1",
+					"do": [
+						["w.earth", 1473, 357, 279, "=99 + t * 0.26"],
+						[
+							"w.ship",
+							"=613 + part * 400",
+							"=547 - part * 125",
+							"=141 - part * 64",
+							0.58,
+							-0.36,
+							0.18
+						],
+						["w.draw", "=p.c"],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "s === 6 && l >= 2 && l <= 5 || s === 8 && (l <= 3 || l === 6)",
+					"do": [
+						["signal", "=p", "=w", "=m"],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "s === 8 && l === 5",
+					"do": [
+						["w.dish", 784, 615, 303, "=0.51 - 0.31 * part"],
+						["w.draw", "=p.c"],
+						{
+							"let": {
+								"wave": []
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"to": 540,
+							"do": [
+								[
+									"wave.push",
+									"=1222 + i",
+									"=320 + Math.sin(i * 0.11 + t * 7) * (34 + 20 * Math.sin(i * 0.03))"
+								]
+							]
+						},
+						["p.line", "=wave", "=blue", 4],
+						["p.tag", "地球で受け取る電波"],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "s === 8 && [7, 8].includes(l) || s === 9 && l >= 6",
+					"do": [
+						["w.draw", "=p.c"],
+						["race", "=p", "=m"],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "s === 9 && l <= 5",
+					"do": [
+						{
+							"let": {
+								"fall": "=l === 1 ? ease((part - 0.45) / 0.55) : 1",
+								"lift": "=l === 4 ? ease(part * 2.25) : l === 5 ? 1 - ease(part * 3) : 0"
+							}
+						},
+						{
+							"if": "l === 1 && fall < 1",
+							"do": [
+								["w.ship", "=650 - 1740 * fall", 380, 236, 0.56, 0.48, 0.25]
+							]
+						},
+						[
+							"w.coin",
+							997,
+							"=320 + 328 * fall - 193 * lift",
+							276,
+							"=1.32 + fall * (tau - 1.29)"
+						],
+						["w.draw", "=p.c"],
+						[
+							"p.fade",
+							"=fall",
+							{
+								"$fn": [],
+								"do": [
+									[
+										"p.box",
+										0,
+										676,
+										1920,
+										404,
+										"=p.gradient(0, 676, 0, 1058, \"#916145\", \"#492e26\")"
+									],
+									{
+										"for": "i",
+										"from": 0,
+										"below": 34,
+										"do": [
+											[
+												"p.line",
+												[0, "=686 + i * 14", 1920, "=705 + i * 14"],
+												"#d4a37635",
+												3
+											]
+										]
+									},
+									["p.disk", 997, 680, "=276 - 46 * lift", "#251e228c", 8],
+									["p.tag", "地球の上で力を比べる模型"],
+									{
+										"if": "l > 1",
+										"do": [
+											[
+												"p.arrow",
+												997,
+												"=866 - 193 * lift",
+												0,
+												-174,
+												"=gold",
+												13
+											],
+											[
+												"p.text",
+												1260,
+												"=779 - 193 * lift",
+												"=l === 4 || lift > 0.5 ? \"三台分\" : \"一台分\"",
+												54,
+												"=gold"
+											]
+										]
+									},
+									{
+										"if": "l === 4",
+										"do": [
+											{
+												"for": "i",
+												"from": 0,
+												"below": 3,
+												"do": [
+													{
+														"let": {
+															"h": "=clamp(lift * 2.5 - i)"
+														}
+													},
+													["p.ring", 419, "=693 - 184 * i", 80, "=muted", 4],
+													[
+														"p.save",
+														{
+															"$fn": [],
+															"do": [
+																["p.c.clip"],
+																[
+																	"p.box",
+																	324,
+																	"=773 - 184 * i - 160 * h",
+																	190,
+																	163,
+																	"=cream"
+																]
+															]
+														}
+													],
+													["p.text", 419, "=696 - 184 * i", "1", 78, "=ink"]
+												]
+											},
+											[
+												"p.fade",
+												"=ease((part - 0.41) * 5)",
+												"=() => p.text(1350, 280, \"約 2 枚半\", 69)"
+											]
+										]
+									}
+								]
+							}
+						],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "s === 10 && l <= 6",
+					"do": [
+						["goal", "=p", "=w", "=m"],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "s === 10",
+					"do": [
+						{
+							"let": {
+								"u": "=clamp((t - at(\"10-7\")) / (at(\"11-1\") - at(\"10-7\")))",
+								"split": "=ease((u - 0.24) / 0.76)"
+							}
+						},
+						["w.earth", 1472, "=1704 - 411 * split", 919, 130],
+						[
+							"w.ship",
+							"=838 - 263 * u",
+							"=272 - 158 * u",
+							"=313 - 97 * u",
+							-0.29,
+							0.28,
+							0.08,
+							false,
+							"=1.8 * split"
+						],
+						["w.draw", "=p.c"],
+						["p.tag", "6月13日　午後7時51分"],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "s === 12 && l === 9",
+					"do": [
+						["w.sample", 960, 482, 398, "=ease(part) * 1.32"],
+						["w.draw", "=p.c"],
+						["p.tag", "日本　カプセルの中を調べる"],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"let": {
+						"u": "=s === 8 ? segment(\"8-14\", \"9-1\") : part",
+						"size": "=112 + 344 * (1 - ease(u * 1.53))"
+					}
+				},
+				[
+					"w.ship",
+					"=910 + u * 267",
+					419,
+					"=size",
+					"=0.08 + 0.49 * u",
+					"=-0.8 * u",
+					"=0.14 * u",
+					"AB"
+				],
+				["w.draw", "=p.c"],
+				["p.glow", "=...w.outlet(\"A\")", "=size * 0.14", "#78d9ffde"],
+				["p.fade", "=1 - ease(u * 3)", "=() => identify(p, w, size)"],
+				{
+					"if": "l === 15",
+					"do": [
+						{
+							"let": {
+								"day": "=4 + Math.floor(8 * ease(m.spoken * 1.56))"
+							}
+						},
+						[
+							"p.tag",
+							"=\"2009年11月\" + day + \"日\" + (day === 12 ? \"　動力航行を再開\" : \"\")"
+						]
+					],
+					"else": [["p.tag", "二台で、一台分"]]
+				}
+			]
+		}
+	]
+}

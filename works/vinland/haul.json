@@ -1,0 +1,195 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["Quaternion", "Vector3"],
+		"../../film/open-sea/ocean": ["ease", "mix"]
+	},
+	"gives": ["haulAt", "haul"],
+	"do": [
+		{
+			"note": "One pull per second. Both hands hold for an instant at each change."
+		},
+		{
+			"note": "The free hand opens before travelling up the outside of its own arm."
+		},
+		{
+			"def": "haulAt",
+			"takes": ["seconds"],
+			"do": [
+				{
+					"let": {
+						"beat": "=Math.floor(seconds)",
+						"u": "=seconds - beat",
+						"stroke": 0.296,
+						"tilt": 0.21,
+						"dx": "=Math.sin(tilt)",
+						"dy": "=Math.cos(tilt)",
+						"along": "=(d, side = 0, z = 0) => [dx * d + dy * side, 1.307 + dy * d - dx * side, 0.446 + z]",
+						"pull": "=ease((u - 0.12) / 0.76)",
+						"lift": "=ease((u - 0.19) / 0.62)",
+						"open": "=ease(u / 0.14) - ease((u - 0.86) / 0.14)",
+						"reach": "=ease((u - 0.07) / 0.26) - ease((u - 0.67) / 0.26)",
+						"hand": {
+							"$fn": ["sign"],
+							"do": [
+								{
+									"let": {
+										"held": "=beat % 2 === (sign < 0 ? 0 : 1)",
+										"out": "=held ? 0 : reach",
+										"slide": "=stroke * (held ? 0.5 - pull : lift - 0.5)",
+										"contact": "=along(slide)",
+										"to": "=along(slide, sign * (0.028 + 0.149 * out), -0.018 - 0.067 * out)",
+										"fingers": ["=-sign * dy * 0.39", "=sign * dx * 0.39", 1],
+										"palm": ["=-sign * dy", "=sign * dx", -0.39],
+										"elbow": ["=sign * 0.87", -1, -0.12]
+									}
+								},
+								{
+									"give": {
+										"held": "=held",
+										"contact": "=contact",
+										"to": "=to",
+										"fingers": "=fingers",
+										"palm": "=palm",
+										"elbow": "=elbow",
+										"curl": "=held ? 1 : 1 - open"
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"tilt": "=tilt",
+						"anchor": "=along(stroke * (2 - beat - pull))",
+						"right": "=hand(-1)",
+						"left": "=hand(1)"
+					}
+				}
+			]
+		},
+		{
+			"note": "Phalanx directions, measured round the line from forward towards the"
+		},
+		{
+			"note": "opposite palm. The short fifth finger starts further back. The thumb"
+		},
+		{
+			"note": "comes round the near side, above the index finger."
+		},
+		{
+			"let": {
+				"wrap": {
+					"index": [77, 130, 176],
+					"middle": [74, 131, 181],
+					"ring": [63, 112, 166],
+					"pinky": [41, 81, 126],
+					"thumb": [57, 79, 19]
+				}
+			}
+		},
+		{
+			"def": "grasp",
+			"takes": ["actor", "side", "tilt", "closed"],
+			"do": [
+				{
+					"let": {
+						"wrist": "=actor.getObjectByName(side + \"_hand\")",
+						"sign": "=side === \"right\" ? 1 : -1",
+						"local": "=new Quaternion()",
+						"q": "=new Vector3()"
+					}
+				},
+				{
+					"for": "[finger, angles]",
+					"of": "=Object.entries(wrap)",
+					"do": [
+						{
+							"let": {
+								"thumb": "=finger === \"thumb\"",
+								"joint": "=(k) => wrist.getObjectByName(side + \"_hand_\" + finger + \"_\" + k)"
+							}
+						},
+						{
+							"for": "[i, angle]",
+							"of": "=angles.entries()",
+							"do": [
+								{
+									"let": {
+										"bone": "=joint(i + 1)",
+										"loose": "=thumb ? [72, 108, 118][i] : 23 + i * 15",
+										"a": "=mix(loose, angle, closed) * Math.PI / 180",
+										"x": "=sign * Math.sin(a)",
+										"y": "=thumb ? i === 0 ? 0.55 : i === 1 ? 0.08 : -0.12 : -0.074"
+									}
+								},
+								[
+									"q.set",
+									"=x * Math.cos(tilt) + y * Math.sin(tilt)",
+									"=y * Math.cos(tilt) - x * Math.sin(tilt)",
+									"=Math.cos(a)"
+								],
+								[
+									"q.normalize().applyQuaternion",
+									"=bone.parent.getWorldQuaternion(local).invert()"
+								],
+								[
+									"bone.quaternion.setFromUnitVectors",
+									"=joint(i + 2).position.clone().normalize()",
+									"=q"
+								]
+							]
+						}
+					]
+				},
+				["wrist.updateMatrixWorld", true]
+			]
+		},
+		{
+			"def": "haul",
+			"takes": ["f", "roll"],
+			"do": [
+				{
+					"let": {
+						"{ pose, aim, put, actors, things, i, u }": "=f",
+						"movement": "=haulAt(u)"
+					}
+				},
+				{
+					"set": {
+						"put(things.halyard, ...movement.anchor).rotation.z": "=-movement.tilt"
+					}
+				},
+				[
+					"pose",
+					"bjarni",
+					0,
+					0.014,
+					0,
+					{
+						"look": [0, 1.32, 0.46]
+					}
+				],
+				{
+					"for": "side",
+					"of": ["right", "left"],
+					"do": [
+						{
+							"let": {
+								"{ to, curl, fingers, palm, elbow }": "=movement[side]",
+								"actor": "=actors.touch(\"bjarni\", side, to, curl, 1, fingers, palm, elbow)"
+							}
+						},
+						["grasp", "=actor", "=side", "=movement.tilt", "=curl"]
+					]
+				},
+				{
+					"if": "i === 28",
+					"do": [["aim", [0.46, 1.642, 1.221], [0, 1.242, 0.43], "=roll"]],
+					"else": [["aim", [-0.66, 1.43, 1.716], [0, 1.366, 0.41], "=roll"]]
+				}
+			]
+		}
+	]
+}

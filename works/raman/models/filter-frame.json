@@ -1,0 +1,153 @@
+{
+	"format": "film",
+	"needs": { "three": ["Group", "MeshPhysicalMaterial"] },
+	"gives": ["filterFrame", "filterStand", "seatedHeight", "handleHeight"],
+	"do": [
+		{
+			"note": "枠の光軸は X。机を原点とする受け台に枠を落とし込むと、ガラスの中心は机から 0.378 m。"
+		},
+		{
+			"let": {
+				"seatedHeight": 0.378,
+				"handleHeight": 0.133,
+				"rim": 0.105,
+				"rail": 0.119,
+				"iron": 3026988,
+				"brass": 12098658
+			}
+		},
+		{
+			"def": "filterFrame",
+			"takes": ["kit", "kind = 'green'"],
+			"do": [
+				{
+					"let": {
+						"filter": "=new Group()",
+						"glass": "=new MeshPhysicalMaterial({color:kind==='green'?0x9eab55:0x4b4599,roughness:.22,transparent:true,opacity:.74,depthWrite:false})"
+					}
+				},
+				{
+					"for": "side",
+					"of": [-1, 1],
+					"do": [
+						[
+							"kit.box",
+							"=filter",
+							"=iron",
+							0,
+							"=side*(rim-.01)",
+							0,
+							0.026,
+							0.02,
+							"=2*rim"
+						],
+						[
+							"kit.box",
+							"=filter",
+							"=iron",
+							0,
+							0,
+							"=side*(rim-.01)",
+							0.026,
+							0.17,
+							0.02
+						],
+						[
+							"kit.box",
+							"=filter",
+							"=brass",
+							"=side*.014",
+							0.087,
+							0,
+							0.003,
+							0.006,
+							0.176
+						]
+					]
+				},
+				["kit.box", "=filter", "=glass", 0, 0, 0, 0.009, 0.174, 0.174],
+				["kit.disc", "=filter", "=brass", 0, 0.113, 0, 0.008, 0.025],
+				["kit.disc", "=filter", "=brass", 0, "=handleHeight", 0, 0.017, 0.017],
+				{ "give": "=filter" }
+			]
+		},
+		{
+			"def": "filterStand",
+			"takes": ["kit"],
+			"do": [
+				{ "let": { "stand": "=new Group()" } },
+				{
+					"for": "side",
+					"of": [-1, 1],
+					"do": [
+						[
+							"kit.disc",
+							"=stand",
+							"=iron",
+							0,
+							0.011,
+							"=side*rail",
+							0.035,
+							0.022
+						],
+						[
+							"kit.disc",
+							"=stand",
+							"=brass",
+							0,
+							0.143,
+							"=side*rail",
+							0.011,
+							0.246
+						],
+						[
+							"kit.box",
+							"=stand",
+							"=brass",
+							0,
+							0.399,
+							"=side*rail",
+							0.051,
+							0.263,
+							0.027
+						],
+						[
+							"kit.box",
+							"=stand",
+							"=iron",
+							-0.02,
+							0.399,
+							"=side*(rail-.016)",
+							0.012,
+							0.263,
+							0.017
+						],
+						[
+							"kit.box",
+							"=stand",
+							"=iron",
+							0.02,
+							0.399,
+							"=side*(rail-.016)",
+							0.012,
+							0.263,
+							0.017
+						]
+					]
+				},
+				[
+					"kit.box",
+					"=stand",
+					"=iron",
+					0,
+					"=seatedHeight-rim-.01",
+					0,
+					0.045,
+					0.02,
+					0.242
+				],
+				{ "give": "=stand" }
+			]
+		}
+	]
+}

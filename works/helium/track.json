@@ -1,0 +1,259 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/audio": ["sound"],
+		"./timing": ["beats", "chapters", "fps", "line", "marks", "moment"]
+	},
+	"gives": ["soundtrack", "track"],
+	"do": [
+		{
+			"let": {
+				"music": [
+					{
+						"$asset": "./music/1.mp3"
+					},
+					{
+						"$asset": "./music/2.mp3"
+					},
+					{
+						"$asset": "./music/3.mp3"
+					},
+					{
+						"$asset": "./music/4.mp3"
+					},
+					{
+						"$asset": "./music/5.mp3"
+					},
+					{
+						"$asset": "./music/6.mp3"
+					},
+					{
+						"$asset": "./music/7.mp3"
+					},
+					{
+						"$asset": "./music/8.mp3"
+					},
+					{
+						"$asset": "./music/9.mp3"
+					}
+				],
+				"fx": {
+					"footA": {
+						"$asset": "./fx/footA.mp3"
+					},
+					"footB": {
+						"$asset": "./fx/footB.mp3"
+					},
+					"flap": {
+						"$asset": "./fx/flap.mp3"
+					},
+					"letter": {
+						"$asset": "./fx/letter.mp3"
+					},
+					"glass": {
+						"$asset": "./fx/glass.mp3"
+					},
+					"shadow": {
+						"$asset": "./fx/shadow.mp3"
+					},
+					"flame": {
+						"$asset": "./fx/flame.mp3"
+					},
+					"tube": {
+						"$asset": "./fx/tube.mp3"
+					},
+					"line": {
+						"$asset": "./fx/line.mp3"
+					},
+					"match": {
+						"$asset": "./fx/match.mp3"
+					}
+				}
+			}
+		},
+		{
+			"def": "soundtrack",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"voices": []
+					}
+				},
+				{
+					"for": "{ speech }",
+					"of": "=beats",
+					"do": [
+						{
+							"if": "!speech",
+							"do": ["continue"]
+						},
+						{
+							"let": {
+								"{ start, take: { url, offset, seconds, gain } }": "=speech"
+							}
+						},
+						[
+							"voices.push",
+							{
+								"url": "=url",
+								"start": "=start",
+								"offset": "=offset",
+								"duration": "=seconds",
+								"gain": "=gain",
+								"fades": [0.004, 0.012]
+							}
+						]
+					]
+				},
+				{
+					"let": {
+						"bed": {
+							"$": [
+								"chapters.map",
+								{
+									"$fn": ["{ start, end }", "i"],
+									"give": {
+										"url": "=music[i]",
+										"start": "=start",
+										"duration": "=end - start",
+										"fades": [0.25, 1.05]
+									}
+								}
+							]
+						},
+						"cue": {
+							"$fn": ["name", "start", "gain", "rate = 1"],
+							"do": [
+								[
+									"bed.push",
+									{
+										"url": "=fx[name]",
+										"start": "=start",
+										"gain": "=gain",
+										"rate": "=rate"
+									}
+								]
+							]
+						}
+					}
+				},
+				["cue", "letter", "=moment(\"headline\") + 0.22", 0.55, 0.82],
+				["cue", "letter", "=moment(\"wonder\") + 0.22", 0.55, 0.82],
+				["cue", "letter", "=moment(\"interval\", 0.22)", 0.6],
+				["cue", "flap", "=moment(\"done\", 0.68)", 0.53],
+				["cue", "letter", "=moment(\"bonus\", 0.63)", 0.45],
+				["cue", "flap", "=moment(\"telegram\", 0.53)", 0.57],
+				["cue", "letter", "=moment(\"return\", 0.03)", 0.61],
+				["cue", "letter", "=moment(\"pattern\", 0.39)", 0.51],
+				["cue", "letter", "=moment(\"blue\", 0.7)", 0.42],
+				[
+					"cue",
+					"shadow",
+					"=moment(\"eclipse\", marks.eclipse) - 1.05",
+					0.68,
+					0.82
+				],
+				["cue", "line", "=moment(\"bright\", marks.yellow)", 0.55],
+				{
+					"note": "長机へ歩く二人の靴底が床に着く秒。リツが先に出て、ミナが続く。"
+				},
+				{
+					"for": "[foot, after]",
+					"of": [
+						["footA", 0.716],
+						["footB", 1.229],
+						["footA", 1.744],
+						["footB", 2.346],
+						["footA", 2.618],
+						["footB", 2.826]
+					],
+					"do": [["cue", "=foot", "=moment(\"scope\") + after", 0.63, 0.93]]
+				},
+				{
+					"for": "[foot, after]",
+					"of": [
+						["footB", 1.133],
+						["footA", 1.605],
+						["footB", 2.074],
+						["footA", 2.659],
+						["footB", 2.938]
+					],
+					"do": [["cue", "=foot", "=moment(\"scope\") + after", 0.56, 1.08]]
+				},
+				["cue", "glass", "=moment(\"prism\") + 0.1", 0.82],
+				{
+					"for": "[view, mark]",
+					"of": [
+						["hydrogen", "=marks.light"],
+						["gas", "=marks.gas"],
+						["argon", "=marks.argon"]
+					],
+					"do": [
+						{
+							"let": {
+								"start": "=moment(view, mark)"
+							}
+						},
+						[
+							"bed.push",
+							{
+								"url": "=fx.tube",
+								"start": "=start",
+								"duration": "=line(view).end / fps - start",
+								"fades": [0.15, 0.25]
+							}
+						]
+					]
+				},
+				["cue", "flame", "=moment(\"salt\", 0.51)", 0.58],
+				["cue", "shadow", "=moment(\"zoom\", 0.23)", 0.38, 1.35],
+				["cue", "flap", "=moment(\"letter\", marks.flap)", 0.88],
+				["cue", "letter", "=moment(\"letter\", marks.letter)", 1],
+				["cue", "line", "=moment(\"third\", marks.again)", 0.66],
+				["cue", "glass", "=moment(\"tubes\", marks.firstTube)", 0.57, 1.17],
+				["cue", "glass", "=moment(\"tubes\", marks.secondTube)", 0.48, 1.04],
+				["cue", "flap", "=moment(\"bet\", marks.withdraw)", 0.54, 1.35],
+				{
+					"note": "もう一本見えたところで、太陽で聞いたのと同じ音。線の一致で二つの楽器が重なる。"
+				},
+				["cue", "line", "=moment(\"show\", marks.third)", 1.1],
+				["cue", "match", "=moment(\"join\", marks.match)", 1.08],
+				[
+					"cue",
+					"line",
+					"=moment(\"blue\", marks.firstBlue)",
+					0.51,
+					"=2 ** (5 / 12)"
+				],
+				[
+					"cue",
+					"line",
+					"=moment(\"blue\", marks.secondBlue)",
+					0.5,
+					"=2 ** (2 / 12)"
+				],
+				{
+					"give": {
+						"voices": "=voices",
+						"bed": "=bed"
+					}
+				}
+			]
+		},
+		{
+			"def": "track",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"{ voices, bed }": "=soundtrack()"
+					}
+				},
+				{
+					"give": "=sound([...voices, ...bed])"
+				}
+			]
+		}
+	]
+}

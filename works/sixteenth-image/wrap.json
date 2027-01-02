@@ -1,0 +1,208 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/algorithms/rocket/kit": ["Kit"],
+		"../../src/algorithms/rocket/exterior": ["blanket"],
+		"../../src/parts/rockets/three": ["drawRocket"]
+	},
+	"gives": ["wrapped"],
+	"do": [
+		{
+			"note": "日よけの巻き取りを説明する側面の拡大模型。ウェッブの前方の台座を横から見せる。布の厚さと層の間隔は拡大。"
+		},
+		{
+			"def": "wrapped",
+			"takes": ["h", "scope"],
+			"do": [
+				{
+					"let": {
+						"{g,bar,v}": "=h",
+						"root": "=g()",
+						"base": "=scope.getObjectByName('jwst-fore').clone()",
+						"roller": "=g()",
+						"spool": "=g()",
+						"insulation": "=new Kit(2)",
+						"steel": "='#8f9fa9'",
+						"char": "='#324050'",
+						"honey": "='#bc9359'"
+					}
+				},
+				{
+					"run": "=root.add(base,roller)"
+				},
+				{
+					"run": "=roller.add(spool)"
+				},
+				{
+					"run": "=base.position.set(-322,-65,0)"
+				},
+				{
+					"set": {
+						"base.rotation.y": "=Math.PI/2"
+					}
+				},
+				{
+					"run": "=base.scale.set(92,129,70.4)"
+				},
+				{
+					"for": "s",
+					"of": [-1, 1],
+					"do": [
+						{
+							"run": "=bar(root,v(-324,-92,s*62),v(324,-92,s*62),7,char)"
+						},
+						{
+							"run": "=bar(root,v(-324,-64,s*62),v(324,-64,s*62),4.6,steel)"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 6,
+							"do": [
+								{
+									"let": {
+										"x": "=-322+107.3*i"
+									}
+								},
+								{
+									"run": "=bar(root,v(x,-92,s*62),v(x+107,-64,s*62),2.5,steel)"
+								},
+								{
+									"run": "=bar(root,v(x,-92,s*62),v(x,-64,s*62),3,steel)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 5,
+					"do": [
+						{
+							"let": {
+								"layer": "=scope.getObjectByName('jwst-film-'+(i+1)+'-left-fore').clone()",
+								"y": "=-56+11*i",
+								"m": "=i%2?'#99b1c6':'#dee2e2'"
+							}
+						},
+						{
+							"run": "=layer.position.set(-309,y,-54)"
+						},
+						{
+							"run": "=layer.scale.set(16,3,67)"
+						},
+						{
+							"set": {
+								"layer.rotation.y": "=Math.PI/2"
+							}
+						},
+						{
+							"run": "=root.add(layer)"
+						},
+						{
+							"run": "=bar(root,v(-305,y,53),v(302,y,53),3.76,m)"
+						},
+						{
+							"run": "=bar(root,v(-305,y,-52),v(302,y,-52),3.76,m)"
+						},
+						{
+							"run": "=bar(root,v(305,y,-52),v(305,y,53),3.8,m)"
+						}
+					]
+				},
+				{
+					"run": "=blanket(insulation,[0,-1,56],[576,0,0],[0,0,-112],3.2,131,true)"
+				},
+				{
+					"let": {
+						"sheet": "=drawRocket({units:[{name:'wrap',point:[0,0,0],yaw:0,surfaces:insulation.surfaces()}]})"
+					}
+				},
+				{
+					"run": "=sheet.position.set(-314,-1,0)"
+				},
+				{
+					"run": "=root.add(sheet)"
+				},
+				{
+					"def": "drum",
+					"takes": ["z", "length", "radius", "finish"],
+					"do": [
+						{
+							"let": {
+								"wheel": "=h.can(spool,0,0,z,radius,length,finish)"
+							}
+						},
+						{
+							"set": {
+								"wheel.rotation.x": "=Math.PI/2"
+							}
+						}
+					]
+				},
+				{
+					"run": "=drum(0,118,38,honey)"
+				},
+				{
+					"for": "s",
+					"of": [-1, 1],
+					"do": [
+						{
+							"for": "j",
+							"from": 0,
+							"below": 7,
+							"do": [
+								{
+									"let": {
+										"r": "=38-4.56*j"
+									}
+								},
+								{
+									"run": "=drum(s*(59.17+j*0.36),0.34,r,j%2?steel:'#d7c195')"
+								}
+							]
+						},
+						{
+							"run": "=bar(roller,v(0,0,60*s),v(0,0,73*s),10,char)"
+						},
+						{
+							"run": "=bar(roller,v(0,0,73*s),v(0,0,77*s),6,steel)"
+						}
+					]
+				},
+				{
+					"run": "=bar(spool,v(23,0,60),v(23,0,66),4.5,char)"
+				},
+				{
+					"def": "roll",
+					"takes": ["amount"],
+					"do": [
+						{
+							"let": {
+								"x": "=262-520*amount",
+								"r": "=Math.sqrt(36*36+2800*amount)"
+							}
+						},
+						{
+							"run": "=roller.position.set(x,r-1,0)"
+						},
+						{
+							"run": "=spool.scale.set(r/38,r/38,1)"
+						},
+						{
+							"set": {
+								"spool.rotation.z": "=2*(r-36)*520/2800",
+								"sheet.scale.x": "=(x+314)/576"
+							}
+						}
+					]
+				},
+				{
+					"give": "={root,roll}"
+				}
+			]
+		}
+	]
+}

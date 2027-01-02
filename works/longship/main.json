@@ -1,0 +1,244 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./fjord": ["fjord", "period", "progress"],
+		"./vessel": ["vessel"]
+	},
+	"do": [],
+	"film": {
+		"duration": 18,
+		"fps": 24,
+		"size": [1920, 1080],
+		"seed": 1030,
+		"create": {
+			"$async": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"ship": "=await vessel()",
+						"scene": "=new T.Scene()",
+						"camera": "=new T.PerspectiveCamera(36, width / height, 0.045, 635)",
+						"sea": "=fjord(scene, ship)"
+					}
+				},
+				["scene.add", "=ship.body"],
+				{
+					"let": {
+						"light": "=scene.children.find((o) => o instanceof T.DirectionalLight)",
+						"shadow": "=renderer.shadowMap.enabled"
+					}
+				},
+				{
+					"set": {
+						"light.castShadow": true,
+						"renderer.shadowMap.enabled": true
+					}
+				},
+				["light.shadow.mapSize.set", 2048, 2048],
+				[
+					"Object.assign",
+					"=light.shadow.camera",
+					{
+						"left": -11,
+						"right": 11,
+						"bottom": -11,
+						"top": 11,
+						"near": 1,
+						"far": 49
+					}
+				],
+				{
+					"set": {
+						"light.shadow.normalBias": 0.013,
+						"light.shadow.bias": -0.00024
+					}
+				},
+				["scene.add", "=light.target"],
+				{
+					"let": {
+						"count": 0,
+						"distance": 0
+					}
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["{ time: t }"],
+							"do": [
+								{
+									"let": {
+										"z": "=progress(t)"
+									}
+								},
+								{
+									"set": {
+										"distance": "=z - progress(0)"
+									}
+								},
+								[
+									"ship.body.position.set",
+									0,
+									"=-ship.rig.draught + 0.017 * Math.sin(2.35 * t)",
+									"=z"
+								],
+								[
+									"ship.body.rotation.set",
+									"=0.004 * Math.sin(1.6 * t)",
+									0,
+									"=0.008 * Math.cos(2.2 * t)"
+								],
+								{
+									"set": {
+										"count": "=ship.draw(t / period).length"
+									}
+								},
+								["sea", "=t"],
+								["light.position.set", -11, 17, "=z - 8"],
+								["light.target.position.set", 0, 0, "=z"],
+								{
+									"let": {
+										"aim": {
+											"$fn": ["x", "h", "ahead", "y", "at", "fov"],
+											"do": [
+												["camera.position.set", "=x", "=h", "=z + ahead"],
+												{
+													"set": {
+														"camera.fov": "=fov"
+													}
+												},
+												["camera.lookAt", 0, "=y", "=z + at"],
+												["camera.updateProjectionMatrix"]
+											]
+										}
+									}
+								},
+								["camera.up.set", 0, 1, 0],
+								{
+									"if": "t < 4.5",
+									"do": [
+										[
+											"aim",
+											-17.2,
+											"=5.45 + 0.7 * t",
+											"=10.5 - 1.85 * t",
+											3.53,
+											0.56,
+											36
+										]
+									],
+									"else": [
+										{
+											"if": "t < 9",
+											"do": [
+												{
+													"let": {
+														"s": "=t - 4.5"
+													}
+												},
+												[
+													"aim",
+													"=-4.95 + 0.19 * s",
+													"=2.91 - 0.11 * s",
+													"=-5.88 + 0.68 * s",
+													1.06,
+													"=-3.26 + 0.41 * s",
+													31
+												]
+											],
+											"else": [
+												{
+													"if": "t < 13",
+													"do": [
+														{
+															"let": {
+																"s": "=t - 9"
+															}
+														},
+														["camera.up.set", 1, 0, 0],
+														[
+															"aim",
+															"=-3.3 + s * 1.26",
+															20.3,
+															"=-2.85 + s * 0.3",
+															0.5,
+															0,
+															35
+														]
+													],
+													"else": [
+														{
+															"let": {
+																"s": "=t - 13"
+															}
+														},
+														[
+															"aim",
+															"=-15.55 - 0.9 * s",
+															"=2.88 + 0.82 * s",
+															"=-8.95 - 1.02 * s",
+															3.33,
+															0,
+															35
+														]
+													]
+												}
+											]
+										}
+									]
+								},
+								["renderer.render", "=scene", "=camera"]
+							],
+							"method": true
+						},
+						"inspect": {
+							"$fn": [],
+							"do": [
+								{
+									"give": {
+										"rowers": "=count",
+										"distance": "=distance"
+									}
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"set": {
+										"renderer.shadowMap.enabled": "=shadow"
+									}
+								},
+								["light.shadow.dispose"],
+								["ship.dispose"],
+								[
+									"scene.traverse",
+									{
+										"$fn": ["o"],
+										"do": [
+											{
+												"if": "o instanceof T.Mesh",
+												"do": [
+													["o.geometry.dispose"],
+													["o.material.dispose"],
+													{
+														"if": "o instanceof T.InstancedMesh",
+														"do": [["o.dispose"]]
+													}
+												]
+											}
+										]
+									}
+								]
+							],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

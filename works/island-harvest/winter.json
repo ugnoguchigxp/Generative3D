@@ -1,0 +1,106 @@
+{
+	"format": "film",
+	"needs": {
+		"./kit": ["G", "R", "V", "jitter", "ease"],
+		"./surface": ["surface", "pigment", "skin"]
+	},
+	"gives": ["boiling", "slice"],
+	"do": [
+		{
+			"def": "boiling",
+			"takes": ["p", "jobs"],
+			"do": [
+				{
+					"let": {
+						"r": "=jitter(927)"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 94,
+					"do": [
+						{
+							"let": {
+								"a": "=i*2.4",
+								"d": "=.168*Math.sqrt(r())",
+								"phase": "=r()",
+								"speed": "=1.4+2.75*r()",
+								"w": "=.002+.008*r()",
+								"ring": "=R(p,d*Math.cos(a),.804,d*Math.sin(a),w,.0011,'#dae4d7')"
+							}
+						},
+						[
+							"jobs.push",
+							{
+								"$fn": ["f"],
+								"do": [
+									{
+										"let": {
+											"q": "=(f.t*speed+phase)%1"
+										}
+									},
+									["ring.scale.setScalar", "=w*(.14+1.06*Math.sqrt(q))"],
+									{
+										"set": {
+											"ring.position.y": "=.803+.004*Math.sin(a+5*f.t)",
+											"ring.visible": "=q<.76&&i<24+70*ease(0,.18,f.u)"
+										}
+									}
+								]
+							}
+						]
+					]
+				}
+			]
+		},
+		{
+			"def": "slice",
+			"takes": ["parent", "id", "x", "y", "z", "yaw", "len", "w", "h", "color"],
+			"do": [
+				{
+					"let": {
+						"g": "=G(parent,x,y,z,0,yaw)"
+					}
+				},
+				{
+					"def": "build",
+					"takes": [],
+					"do": [
+						{
+							"let": {
+								"s": "=surface()",
+								"r": "=jitter(801+id)"
+							}
+						},
+						{
+							"def": "point",
+							"takes": ["u", "v"],
+							"do": [
+								{
+									"let": {
+										"a": "=u*Math.PI*2",
+										"b": "=v-.5",
+										"round": "=Math.sin(Math.PI*v)**.23",
+										"side": "=Math.cos(a)",
+										"rise": "=Math.sin(a)",
+										"fibre": "=Math.sin(u*69+Math.sin(v*7+id)*.5)",
+										"shade": "=.71+.26*Math.cos(b*4.7)+.108*fibre+.14*r()"
+									}
+								},
+								{
+									"give": "=[V(b*len,round*h*rise+.12*h*fibre+.23*h*Math.cos(7*b),w*(side*round*(1+.083*Math.cos(19*v+id))+.094*Math.sin(v*7))),pigment(side>.94?'#d7a57d':color,shade)]"
+								}
+							]
+						},
+						["s.grid", 27, 24, "=point"],
+						{
+							"give": "=s.finish()"
+						}
+					]
+				},
+				["skin", "=g", "='game-meat-'+id", "=build", 0.73]
+			]
+		}
+	]
+}

@@ -1,0 +1,257 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../../film/strata/kit": [
+			"mesh",
+			"painted",
+			"plain",
+			"skinned",
+			"tube",
+			"turned",
+			"wooden"
+		],
+		"../../../film/workbench/kit": ["box", "pin"],
+		"../build": ["group", "v"]
+	},
+	"gives": ["pitcherPump", "outlet"],
+	"do": [
+		{
+			"let": {
+				"outlet": "=v(0, 1.2, -0.234)"
+			}
+		},
+		{
+			"def": "skyMap",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"sky": {
+							"$": [
+								"painted",
+								256,
+								128,
+								{
+									"$fn": ["c", "w", "h"],
+									"do": [
+										{
+											"let": {
+												"wash": "=c.createLinearGradient(0, 0, 0, h)",
+												"opening": "=c.createRadialGradient(72, 37, 4, 72, 37, 67)"
+											}
+										},
+										["wash.addColorStop", 0, "#b8c6bc"],
+										["wash.addColorStop", 0.37, "#9eaa91"],
+										["wash.addColorStop", 0.5, "#42503c"],
+										["wash.addColorStop", 0.67, "#29392d"],
+										["wash.addColorStop", 1, "#644e39"],
+										{ "set": { "c.fillStyle": "=wash" } },
+										["c.fillRect", 0, 0, "=w", "=h"],
+										["opening.addColorStop", 0, "#fff9e7"],
+										["opening.addColorStop", 0.55, "#e4eaddaa"],
+										["opening.addColorStop", 1, "#dce2cd00"],
+										{ "set": { "c.fillStyle": "=opening" } },
+										["c.fillRect", 0, 0, "=w", "=h"]
+									]
+								}
+							]
+						}
+					}
+				},
+				{ "set": { "sky.mapping": "=T.EquirectangularReflectionMapping" } },
+				{ "give": "=sky" }
+			]
+		},
+		{
+			"def": "castIron",
+			"takes": ["sky", "wear"],
+			"do": [
+				{
+					"let": {
+						"material": {
+							"$": [
+								"skinned",
+								{
+									"color": "#446356",
+									"roughness": 0.42,
+									"metalness": 0.14,
+									"envMap": "=sky",
+									"envMapIntensity": 0.75,
+									"bump": 0.00023,
+									"own": true,
+									"uniforms": {
+										"wear": { "value": "=wear" },
+										"oxide": { "value": "=new T.Color('#704936')" },
+										"bare": { "value": "=new T.Color('#576361')" }
+									},
+									"paint": "vec3 q=p+vec3(3.7,1.5,5.1);\nfloat sand=n3(q*320.);\nfloat mottle=f3(q*19.);\nfloat rim=max(1.-smoothstep(.003,.028,abs(p.y-1.409)),1.-smoothstep(.003,.021,abs(p.y-1.177)));\nfloat foot=1.-smoothstep(.07,.21,p.y);\nfloat drip=smoothstep(.5,.7,n3(q*vec3(66.,6.,59.)))*smoothstep(.84,1.03,p.y)*(1.-smoothstep(1.24,1.29,p.y))*smoothstep(.035,.10,p.z);\nfloat strain=clamp(.48*rim+.47*foot+.44*drip+wear,0.,1.);\nfloat worn=mottle*.54+n3(q*109.)*.29+n3(q*181.)*.17+strain*.34;\nfloat chips=smoothstep(.77,.88,worn);\nfloat rust=chips*smoothstep(.26,.7,.58*mottle+.37*foot+.35*drip);\nfloat polished=chips*(1.-rust);\nc*=.89+.25*f3(q*10.)+.11*(sand-.5)-.14*drip;\nc=mix(c,c*vec3(.73,.82,.78),smoothstep(.63,.77,worn)*.47);\nc=mix(c,bare,polished*.9);c=mix(c,oxide*(.65+.62*mottle),rust*.95);\npumpMetal=mix(.12,.58,polished);pumpRough=clamp(.40+.20*mottle+.23*rust-.16*polished-.14*drip,.24,.82);\nb=.23*sand+.61*mottle+.3*chips;"
+								}
+							]
+						}
+					}
+				},
+				{
+					"let": {
+						"skin": "=material.onBeforeCompile",
+						"cacheKey": "=material.customProgramCacheKey"
+					}
+				},
+				{
+					"set": {
+						"material.onBeforeCompile": {
+							"$fn": ["shader", "renderer"],
+							"do": [
+								["skin.call", "=material", "=shader", "=renderer"],
+								{
+									"set": {
+										"shader.fragmentShader": "=shader.fragmentShader.replace('float bumped=0.;', 'float bumped=0.; float pumpMetal; float pumpRough;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\\nroughnessFactor=pumpRough;').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\\nmetalnessFactor=pumpMetal;')"
+									}
+								}
+							]
+						},
+						"material.customProgramCacheKey": "=() => cacheKey.call(material) + ':cast-iron'"
+					}
+				},
+				{ "give": "=material" }
+			]
+		},
+		{
+			"def": "pitcherPump",
+			"takes": ["root"],
+			"do": [
+				{
+					"let": {
+						"body": "=group(root, outlet.x, 0, outlet.z - 0.378)",
+						"sky": "=skyMap()",
+						"profile": [
+							[0, 0.022],
+							[0.136, 0.022],
+							[0.154, 0.033],
+							[0.154, 0.067],
+							[0.144, 0.081],
+							[0.112, 0.091],
+							[0.097, 0.139],
+							[0.086, 0.29],
+							[0.087, 0.311],
+							[0.098, 0.323],
+							[0.102, 0.333],
+							[0.099, 0.348],
+							[0.088, 0.359],
+							[0.083, 0.4],
+							[0.081, 0.82],
+							[0.088, 0.849],
+							[0.101, 0.859],
+							[0.102, 0.883],
+							[0.095, 0.894],
+							[0.087, 0.908],
+							[0.092, 1.127],
+							[0.101, 1.144],
+							[0.107, 1.157],
+							[0.107, 1.177],
+							[0.1, 1.19],
+							[0.093, 1.2],
+							[0.092, 1.382],
+							[0.101, 1.39],
+							[0.106, 1.398],
+							[0.106, 1.407],
+							[0.098, 1.416],
+							[0.089, 1.448],
+							[0.071, 1.475],
+							[0.046, 1.491],
+							[0.024, 1.505],
+							[0, 1.505]
+						],
+						"spout": [
+							[0, 1.286, 0.068],
+							[0, 1.296, 0.157],
+							[0, 1.303, 0.264],
+							[0, 1.287, 0.334],
+							[0, 1.25, 0.372],
+							[0, 1.215, 0.378]
+						],
+						"lip": [
+							[0.024, 0.026],
+							[0.024, 0.004],
+							[0.027, 0],
+							[0.035, 0],
+							[0.038, 0.004],
+							[0.039, 0.012],
+							[0.036, 0.018],
+							[0.031, 0.024]
+						]
+					}
+				},
+				{
+					"let": {
+						"paint": "=castIron(sky, 0.015)",
+						"rubbed": "=castIron(sky, 0.36)",
+						"steel": "=plain('#5c5b4c', 0.42, {metalness: 0.55, envMap: sky, envMapIntensity: 0.8})",
+						"joint": "=plain('#29352e', 0.69)",
+						"pivot": "=group(body, 0, 1.523, -0.029)",
+						"lever": "=group(pivot)"
+					}
+				},
+				["body.add", "=mesh(turned(profile, 64), paint)"],
+				[
+					"body.add",
+					"=mesh(turned([[0.092, 0], [0.096, 0], [0.097, 0.003], [0.093, 0.005]], 64).translate(0, 1.381, 0), joint)"
+				],
+				[
+					"body.add",
+					"=mesh(turned([[0.02, 0], [0.058, 0], [0.063, 0.009], [0.059, 0.023], [0.045, 0.034], [0.034, 0.038]], 40).rotateX(Math.PI / 2).translate(0, 1.284, 0.076), paint)"
+				],
+				["body.add", "=mesh(tube(spout, u => 0.041 - 0.011 * u), paint)"],
+				[
+					"body.add",
+					"=mesh(turned(lip, 48).translate(0, outlet.y, 0.378), rubbed)"
+				],
+				[
+					"body.add",
+					"=mesh(tube([[0,1.277,0.259],[0,1.257,0.279],[0,1.232,0.286],[0,1.229,0.265],[0,1.242,0.254]], u => 0.0055 - 0.001 * u), rubbed)"
+				],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 4,
+					"do": [
+						{ "let": { "a": "=(i + 0.5) * Math.PI / 2" } },
+						[
+							"body.add",
+							"=mesh(turned([[0,0],[0.019,0],[0.02,0.004],[0.015,0.006],[0.013,0.012],[0,0.014]], 6).translate(0.125 * Math.cos(a), 0.076, 0.125 * Math.sin(a)), rubbed)"
+						]
+					]
+				},
+				{ "set": { "pivot.rotation.y": 1.29 } },
+				{
+					"for": "z",
+					"of": [-0.028, 0.028],
+					"do": [
+						[
+							"pivot.add",
+							"=mesh(box(0.077, 0.083, 0.016, 0.006).translate(-0.012,-0.005,z), paint)"
+						]
+					]
+				},
+				["pivot.add", "=mesh(pin(0.014, 0.082, 12), steel)"],
+				[
+					"pivot.add",
+					"=mesh(pin(0.017, 0.009, 6).translate(0,0,0.042), rubbed)"
+				],
+				[
+					"lever.add",
+					"=mesh(tube([[-0.062,-0.012,0],[0.066,0.017,0],[0.23,0.092,0],[0.39,0.167,0],[0.55,0.18,0]], u => 0.022 - 0.009 * u), paint)"
+				],
+				[
+					"lever.add",
+					"=mesh(turned([[0,0],[0.018,0],[0.024,0.017],[0.024,0.129],[0.019,0.153],[0,0.156]], 24).rotateZ(-Math.PI / 2).translate(0.402, 0.169, 0), wooden('#6e5039', 'x', 0.58))"
+				],
+				[
+					"lever.add",
+					"=mesh(turned([[0.019,0],[0.024,0],[0.024,0.007],[0.021,0.009]], 24).rotateZ(-Math.PI / 2).translate(0.411,0.169,0), steel)"
+				],
+				{ "give": { "lever": "=lever", "dispose": "=() => sky.dispose()" } }
+			]
+		}
+	]
+}

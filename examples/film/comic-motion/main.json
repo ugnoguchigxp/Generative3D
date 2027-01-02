@@ -1,0 +1,66 @@
+{
+	"format": "film",
+	"needs": {
+		"../comic/motion": ["takes as motion"],
+		"../comic/marks": ["takes as marks"]
+	},
+	"do": [
+		{
+			"note": "同じ球の動きを、効果なし、固定、追従、回り込みの順に見る。最後に漫符を見比べる。"
+		}
+	],
+	"film": {
+		"fps": 24,
+		"duration": 23,
+		"size": [1920, 1080],
+		"seed": 73,
+		"create": {
+			"$fn": ["{ width, height, seed }"],
+			"do": [
+				{
+					"let": {
+						"takes": [
+							"=motion.off",
+							"=motion.soft",
+							"=motion.follow",
+							"=motion.orbit",
+							"=marks.standard"
+						],
+						"shots": "=takes.map(take => take.create({width, height, seed}))",
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{ "set": { "canvas.width": "=width", "canvas.height": "=height" } },
+				{ "let": { "c": "=canvas.getContext(\"2d\")" } },
+				{
+					"give": {
+						"canvas": "=canvas",
+						"draw": {
+							"$fn": ["{ frame }"],
+							"method": true,
+							"do": [
+								{
+									"let": {
+										"i": "=Math.min(4, Math.floor(frame / 120))",
+										"local": "=frame % 120"
+									}
+								},
+								["shots[i].draw", { "frame": "=local", "time": "=local / 24" }],
+								["c.drawImage", "=shots[i].canvas", 0, 0]
+							]
+						},
+						"dispose": {
+							"$fn": [],
+							"method": true,
+							"do": [
+								{ "for": "shot", "of": "=shots", "do": [["shot.dispose"]] },
+								{ "set": { "canvas.width": 0 } }
+							]
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

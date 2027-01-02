@@ -1,0 +1,406 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/counting/kit": ["built"],
+		"../../film/shifting": ["shifting"],
+		"../../scripts/play/made": ["made"],
+		"../../src/props/made-drawn": ["drawnBy"],
+		"../../src/stages/rooms": ["createRoom"],
+		"../../src/things/curtain": ["curtain"],
+		"../../src/things/pillar": ["pillar"],
+		"./machine": ["machine"],
+		"./stages": ["staged"],
+		"./tags": ["board", "nameTag"],
+		"./timing": ["clamp"]
+	},
+	"gives": ["studio"],
+	"do": [
+		{
+			"note": "幕と、箱と、板と、機械の部屋。第1場と第6場。煉瓦の部屋の舞台に、共通の幕と箱を置く。"
+		},
+		{
+			"let": {
+				"DAY": {
+					"time": "day",
+					"weather": "clear"
+				}
+			}
+		},
+		{
+			"note": "Box\nhere: 0で見えない。1で、置かれている。"
+		},
+		{
+			"note": "箱の大きさと、幕の大きさ。"
+		},
+		{
+			"let": {
+				"CHEST": {
+					"wide": 0.46,
+					"deep": 0.36,
+					"high": 0.34,
+					"stuff": "oak"
+				},
+				"VEIL": {
+					"wide": 2.3,
+					"high": 2.05
+				}
+			}
+		},
+		{
+			"note": "名札の、結び目の所。"
+		},
+		{
+			"let": {
+				"TIED": [0.05, "=VEIL.high - 0.38", 0.12]
+			}
+		},
+		{
+			"async": "studio",
+			"takes": ["{ renderer }"],
+			"do": [
+				{
+					"let": {
+						"place": {
+							"$await": {
+								"$": [
+									"staged",
+									"=renderer",
+									"=createRoom",
+									{
+										"name": "name-tags-studio",
+										"values": {
+											"style": "loft",
+											"wide": 8.4,
+											"deep": 6.4,
+											"high": 3.5,
+											"windows": 0,
+											"doors": 0,
+											"lamps": 2,
+											"table": "none",
+											"switch": "none"
+										},
+										"hours": ["=DAY"]
+									}
+								]
+							}
+						},
+						"{ scene }": "=place",
+						"stand": "=new T.Group()"
+					}
+				},
+				["stand.position.set", -0.75, 0, 0],
+				{
+					"let": {
+						"drapes": {
+							"kind": "pair",
+							"...": "=VEIL",
+							"stuff": "wool-cream",
+							"rod": "walnut"
+						},
+						"veil": {
+							"$": [
+								"shifting",
+								"=curtain",
+								{
+									"...": "=drapes",
+									"open": 0
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"veil.object.position.y": 0.06
+					}
+				},
+				["stand.add", "=veil.object"],
+				{
+					"note": "幕の棒を支える、左右の柱。"
+				},
+				{
+					"for": "s",
+					"of": [-1, 1],
+					"do": [
+						{
+							"let": {
+								"post": {
+									"$": [
+										"built",
+										{
+											"$": [
+												"pillar",
+												{
+													"kind": "slender",
+													"wide": 0.12,
+													"high": 2.2,
+													"stuff": "walnut"
+												}
+											]
+										}
+									]
+								}
+							}
+						},
+						["post.position.set", "=s * (VEIL.wide / 2 + 0.07)", 0, 0],
+						["stand.add", "=post"]
+					]
+				},
+				{
+					"let": {
+						"tag": "=nameTag(\"好奇心\", 0.5)"
+					}
+				},
+				["tag.object.position.set", "=...TIED"],
+				["stand.add", "=tag.object"],
+				{
+					"note": "幕が開いても名札が下がっているように、棒から結び目までの、ひも。"
+				},
+				{
+					"let": {
+						"cord": {
+							"$": [
+								"new T.Mesh",
+								"=new T.CylinderGeometry(0.004, 0.004, 0.44, 6)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": "#a48a62",
+											"roughness": 1
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["cord.position.set", 0, 0.21, -0.05],
+				{
+					"set": {
+						"cord.rotation.x": -0.22
+					}
+				},
+				["tag.object.add", "=cord"],
+				{
+					"let": {
+						"slate": "=board(3)"
+					}
+				},
+				["slate.object.position.set", 1.22, 0.62, 0.1],
+				{
+					"set": {
+						"slate.object.rotation.y": -0.2
+					}
+				},
+				["scene.add", "=stand", "=slate.object"],
+				{
+					"let": {
+						"boxes": {
+							"$": [
+								"[0, 1, 2].map",
+								{
+									"$fn": [],
+									"do": [
+										{
+											"let": {
+												"it": "=drawnBy(made[\"chest\"].make)(CHEST)",
+												"object": "=new T.Group()"
+											}
+										},
+										["it.object.matrix.makeTranslation", 0, "=it.lies", 0],
+										{
+											"set": {
+												"it.object.matrixAutoUpdate": false
+											}
+										},
+										{
+											"let": {
+												"ball": {
+													"$": [
+														"new T.Mesh",
+														"=new T.SphereGeometry(0.115, 40, 28)",
+														{
+															"$": [
+																"new T.MeshStandardMaterial",
+																{
+																	"roughness": 0.35
+																}
+															]
+														}
+													]
+												}
+											}
+										},
+										{
+											"set": {
+												"ball.position.y": "=it.lies + it.opens.inside[1] + ball.geometry.parameters.radius",
+												"ball.receiveShadow": true,
+												"ball.castShadow": true
+											}
+										},
+										["object.add", "=it.object", "=ball"],
+										[
+											"place.lay",
+											"=object",
+											{
+												"bulks": {
+													"$fn": [],
+													"do": [
+														{
+															"let": {
+																"{ x, y, z }": "=object.position"
+															}
+														},
+														{
+															"give": [
+																{
+																	"from": ["=x", "=y + 0.1", "=z"],
+																	"to": ["=x", "=y + 0.2", "=z"],
+																	"round": 0.24
+																}
+															]
+														}
+													]
+												}
+											}
+										],
+										{
+											"give": {
+												"it": "=it",
+												"object": "=object",
+												"ball": "=ball"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["await Promise.all", "=boxes.map(({ it }) => it.ready)"],
+				{
+					"let": {
+						"robot": "=machine()"
+					}
+				},
+				["scene.add", "=robot.object"],
+				{
+					"give": {
+						"...": "=place",
+						"slate": "=slate",
+						"tag": "=tag",
+						"robot": "=robot",
+						"peel": {
+							"$fn": ["u"],
+							"do": [
+								{
+									"note": "名札が、ほどけて、床へ落ちる。0で結ばれていて、1で床の上。"
+								},
+								{
+									"let": {
+										"[x, y, z]": "=TIED"
+									}
+								},
+								["tag.loose", "=clamp(u * 4)"],
+								[
+									"tag.object.position.set",
+									"=x + 0.12 * u",
+									"=y + (0.015 - y) * u * u",
+									"=z + 0.22 * u"
+								],
+								[
+									"tag.object.rotation.set",
+									"=-Math.PI / 2 * u * u",
+									0,
+									"=0.25 * Math.sin(Math.PI * u)"
+								],
+								{
+									"if": "u",
+									"do": [["tag.sway", 0]]
+								},
+								{
+									"set": {
+										"cord.visible": "=u < 0.02"
+									}
+								}
+							],
+							"method": true
+						},
+						"curtain": {
+							"$fn": ["much", "t", "push = 0"],
+							"do": [
+								{
+									"note": "幕を、左右へ開ける。0で閉じて、1で開ききる。"
+								},
+								[
+									"veil.shift",
+									{
+										"...": "=drapes",
+										"open": "=clamp(much + 0.035 * push + 0.003 * Math.sin(t * 1.1))"
+									}
+								]
+							],
+							"method": true
+						},
+						"boxes": {
+							"$fn": ["all"],
+							"do": [
+								[
+									"boxes.forEach",
+									{
+										"$fn": ["{ it: chest, object, ball }", "i"],
+										"do": [
+											{
+												"let": {
+													"it": "=all[i]"
+												}
+											},
+											{
+												"set": {
+													"object.visible": "=! !it && (it.here ?? 1) > 0.01"
+												}
+											},
+											{
+												"if": "!it",
+												"do": [
+													{
+														"give": "=undefined"
+													}
+												]
+											},
+											{
+												"let": {
+													"here": "=clamp(it.here ?? 1)"
+												}
+											},
+											[
+												"object.position.set",
+												"=it.at[0]",
+												"=it.at[1] + 0.5 * (1 - here) ** 2",
+												"=it.at[2]"
+											],
+											{
+												"note": "手に持つ向きの箱を、幕の手前にいる観客へ向ける。"
+											},
+											{
+												"set": {
+													"object.rotation.y": "=Math.PI + (it.yaw ?? 0)"
+												}
+											},
+											["chest.turns?.", "=it.open"],
+											["chest.opens?.set", "=it.open"],
+											["ball.material.color.set", "=it.ball"]
+										]
+									}
+								]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

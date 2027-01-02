@@ -1,0 +1,545 @@
+{
+	"format": "film",
+	"needs": {
+		"./script": ["scenes"]
+	},
+	"gives": ["fps", "REST", "DARK", "spoken", "sequence", "limit", "ease"],
+	"do": [
+		{
+			"note": "When each line is heard: from the lengths of the recordings, and the pauses in which the picture answers."
+		},
+		{
+			"let": {
+				"fps": 24,
+				"TITLE": 5
+			}
+		},
+		{
+			"note": "How long the last picture stands after the last word, and in how many seconds of that it goes dark."
+		},
+		{
+			"let": {
+				"REST": 12,
+				"DARK": 2
+			}
+		},
+		{
+			"note": "Seconds after a line before the next begins, where the picture has something to do or whoever watches has to think."
+		},
+		{
+			"let": {
+				"holds": {
+					"1-2": 1,
+					"1-4": 0.8,
+					"1-5": 2,
+					"1-6": 1,
+					"1-7": 1.1,
+					"1-8": 0.8,
+					"1-10": 0.9,
+					"2-2": 0.7,
+					"2-4": 0.7,
+					"2-5": 1,
+					"3-1": 1.2,
+					"3-2": 1.4,
+					"3-3": 1.1,
+					"3-4": 1.3,
+					"3-5": 2,
+					"4-1": 0.9,
+					"4-2": 1.4,
+					"4-5": 1.8,
+					"5-4": 1.3,
+					"6-2": 0.5,
+					"6-3": 1.4,
+					"7-3": 1.2,
+					"7-4": 1.4,
+					"7-5": 1.9,
+					"7-6": 1.4,
+					"8-2": 0.7,
+					"8-4": 0.8,
+					"8-5": 1.3,
+					"8-6": 2,
+					"8-7": 1.4,
+					"8-8": 0.7,
+					"8-9": 1.4,
+					"8-10": 1.6,
+					"8-11": 0.6,
+					"9-1": 0.7,
+					"9-2": 0.9,
+					"9-3": 1.8,
+					"9-4": 1,
+					"10-3": 1.2,
+					"10-5": 1.4,
+					"10-6": 1.6,
+					"11-1": 1.4,
+					"11-4": 1.2,
+					"11-6": 1,
+					"11-7": 1.6,
+					"12-1": 1,
+					"12-2": 1.5,
+					"12-3": 2,
+					"12-4": 1.1,
+					"12-5": 1.8,
+					"12-6": 1.2,
+					"13-2": 1.5,
+					"13-3": 1.4,
+					"13-4": 0.7,
+					"13-5": 1.2,
+					"14-1": 0.7,
+					"14-2": 1.4,
+					"15-1": 0.9,
+					"15-2": 0.6,
+					"15-3": 1.7,
+					"15-4": 1.6,
+					"15-5": 1.2,
+					"15-6": 2,
+					"15-7": 1.8,
+					"15-8": 1,
+					"15-9": 1.8,
+					"16-1": 1.1,
+					"16-2": 1.2,
+					"16-4": 2,
+					"16-5": 1.1
+				},
+				"LAST": 1.6,
+				"NEXT": 0.36,
+				"OTHER": 0.5,
+				"MARK": "=/[、。？！　」』…]/"
+			}
+		},
+		{
+			"note": "How long a sign is in the mouth, more or less, with the rest that a mark is: most of what is Chinese in it takes two."
+		},
+		{
+			"let": {
+				"weighs": "=(sign) => /[ゃゅょャュョぁぃぅぇぉァィェ「『　」』]/.test(sign) ? 0 : /[。？！]/.test(sign) ? 4 : sign === \"、\" ? 2.5 : /\\p{Script=Han}/u.test(sign) ? 1.8 : 1",
+				"laid": "=new WeakMap()"
+			}
+		},
+		{
+			"note": "When in a recording each sign of its line is said. Where the voice rests is known, and where the line has its marks:\nboth are laid beside each other in their order, as far apart as they are to be, and between two that belong together\nall is said as fast."
+		},
+		{
+			"def": "spoken",
+			"takes": ["text", "take"],
+			"do": [
+				{
+					"let": {
+						"before": "=laid.get(take)"
+					}
+				},
+				{
+					"if": "before",
+					"do": [
+						{
+							"give": "=before"
+						}
+					]
+				},
+				{
+					"let": {
+						"{ seconds, rests }": "=take",
+						"upTo": [0]
+					}
+				},
+				{
+					"for": "sign",
+					"of": "=text",
+					"do": [["upTo.push", "=upTo.at(-1) + weighs(sign)"]]
+				},
+				{
+					"let": {
+						"pace": "=seconds / upTo.at(-1)",
+						"marks": [
+							0,
+							"=...[...upTo.keys()].filter((i) => i > 0 && i < text.length && MARK.test(text[i - 1]) && !MARK.test(text[i]))",
+							"=text.length"
+						],
+						"times": [0, "=...rests", "=seconds"],
+						"[NO_REST, NO_MARK]": [0.5, 0.35],
+						"best": [
+							[
+								{
+									"mark": 0,
+									"time": 0,
+									"cost": 0
+								}
+							]
+						]
+					}
+				},
+				{
+					"for": "m",
+					"from": 1,
+					"below": "=marks.length",
+					"do": [
+						["best.push", []],
+						{
+							"for": "r",
+							"from": 1,
+							"below": "=times.length",
+							"do": [
+								{
+									"note": "(The end of the line is the end of the recording.)"
+								},
+								{
+									"if": "m === marks.length - 1 !== (r === times.length - 1)",
+									"do": ["continue"]
+								},
+								{
+									"let": {
+										"now": {
+											"mark": "=marks[m]",
+											"time": "=times[r]",
+											"cost": "=Infinity"
+										}
+									}
+								},
+								{
+									"for": "a",
+									"from": 0,
+									"below": "=m",
+									"do": [
+										{
+											"for": "b",
+											"from": 0,
+											"below": "=r",
+											"do": [
+												{
+													"let": {
+														"last": "=best[a][b]"
+													}
+												},
+												{
+													"if": "!last",
+													"do": ["continue"]
+												},
+												{
+													"let": {
+														"long": "=(upTo[now.mark] - upTo[last.mark]) * pace",
+														"cost": "=last.cost + Math.abs(now.time - last.time - long) + (m - a - 1) * NO_REST + (r - b - 1) * NO_MARK"
+													}
+												},
+												{
+													"if": "cost < now.cost",
+													"do": [
+														[
+															"Object.assign",
+															"=now",
+															{
+																"cost": "=cost",
+																"last": "=last"
+															}
+														]
+													]
+												}
+											]
+										}
+									]
+								},
+								{
+									"set": {
+										"best[m][r]": "=now"
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"known": []
+					}
+				},
+				{
+					"loop": "let it = best.at(-1).at(-1)",
+					"while": "it",
+					"then": "it = it.last",
+					"do": [["known.unshift", "=it"]]
+				},
+				{
+					"let": {
+						"when": {
+							"$fn": ["index"],
+							"do": [
+								{
+									"let": {
+										"n": "=Math.max(1, known.findIndex(({ mark }) => mark >= index))",
+										"[from, to]": ["=known[n - 1]", "=known[n]"],
+										"part": "=(upTo[index] - upTo[from.mark]) / (upTo[to.mark] - upTo[from.mark] || 1)"
+									}
+								},
+								{
+									"give": "=from.time + (to.time - from.time) * part"
+								}
+							]
+						}
+					}
+				},
+				["laid.set", "=take", "=when"],
+				{
+					"give": "=when"
+				}
+			]
+		},
+		{
+			"def": "sequence",
+			"takes": ["takes"],
+			"do": [
+				{
+					"let": {
+						"chapters": [
+							{
+								"name": "題名",
+								"scene": 0,
+								"start": 0,
+								"end": "=TITLE"
+							}
+						],
+						"beats": [
+							{
+								"id": "title",
+								"scene": 0,
+								"row": 0,
+								"start": 0,
+								"end": "=TITLE",
+								"text": "",
+								"role": ""
+							}
+						],
+						"all": {
+							"$": [
+								"scenes.flatMap",
+								{
+									"$fn": ["{ lines }", "s"],
+									"give": {
+										"$": [
+											"lines.map",
+											{
+												"$fn": ["line", "j"],
+												"give": {
+													"...": "=line",
+													"scene": "=s + 1",
+													"row": "=j + 1",
+													"id": "=`${s + 1}-${j + 1}`"
+												}
+											}
+										]
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"if": "takes.length !== all.length",
+					"do": [
+						{
+							"fail": "=new Error(\"録音の本数を確認してください\")"
+						}
+					]
+				},
+				{
+					"let": {
+						"frame": "=TITLE * fps"
+					}
+				},
+				{
+					"for": "[k, { id, role, text, scene, row }]",
+					"of": "=all.entries()",
+					"do": [
+						{
+							"let": {
+								"take": "=takes[k]"
+							}
+						},
+						{
+							"if": "take.id !== id",
+							"do": [
+								{
+									"fail": "=new Error(`台本と録音の順番が違います ${id}`)"
+								}
+							]
+						},
+						{
+							"let": {
+								"next": "=all[k + 1]",
+								"start": "=frame / fps",
+								"lead": "=row === 1 ? 8 : 3",
+								"speech": {
+									"start": "=(frame + lead) / fps",
+									"take": "=take"
+								},
+								"wait": "=!next ? 0 : holds[id] ?? (next.scene !== scene ? LAST : next.role === role ? NEXT : OTHER)"
+							}
+						},
+						{
+							"set": {
+								"frame +": "=lead + Math.ceil((take.seconds + wait) * fps)"
+							}
+						},
+						{
+							"note": "(The film lasts whole seconds.)"
+						},
+						{
+							"if": "!next",
+							"do": [
+								{
+									"set": {
+										"frame": "=Math.ceil(frame / fps) * fps"
+									}
+								}
+							]
+						},
+						[
+							"beats.push",
+							{
+								"id": "=id",
+								"scene": "=scene",
+								"row": "=row",
+								"start": "=start",
+								"end": "=frame / fps",
+								"text": "=text",
+								"role": "=role",
+								"speech": "=speech"
+							}
+						],
+						{
+							"if": "row === 1",
+							"do": [
+								[
+									"chapters.push",
+									{
+										"name": "=scenes[scene - 1].title",
+										"scene": "=scene",
+										"start": "=start",
+										"end": 0
+									}
+								]
+							]
+						},
+						{
+							"set": {
+								"chapters.at(-1).end": "=frame / fps"
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"ending": "=frame / fps",
+						"duration": "=ending + REST"
+					}
+				},
+				{
+					"set": {
+						"chapters.at(-1).end": "=duration"
+					}
+				},
+				{
+					"let": {
+						"end": {
+							"id": "end",
+							"scene": "=scenes.length",
+							"row": 0,
+							"start": "=ending",
+							"end": "=duration",
+							"text": "",
+							"role": ""
+						}
+					}
+				},
+				["beats.push", "=end"],
+				{
+					"let": {
+						"ids": "=new Map(beats.map((beat) => [beat.id, beat]))"
+					}
+				},
+				{
+					"def": "cue",
+					"takes": ["id"],
+					"do": [
+						{
+							"let": {
+								"beat": "=ids.get(id)"
+							}
+						},
+						{
+							"if": "!beat",
+							"do": [
+								{
+									"fail": "=new Error(`演出の位置がありません ${id}`)"
+								}
+							]
+						},
+						{
+							"give": "=beat"
+						}
+					]
+				},
+				{
+					"let": {
+						"voice": "=(id) => cue(id).speech?.start ?? cue(id).start",
+						"long": "=(id) => cue(id).speech?.take.seconds ?? 0"
+					}
+				},
+				{
+					"give": {
+						"chapters": "=chapters",
+						"beats": "=beats",
+						"duration": "=duration",
+						"ending": "=ending",
+						"cue": "=cue",
+						"voice": "=voice",
+						"stop": "=(id) => voice(id) + long(id)",
+						"at": "=(time) => beats.find((beat) => time < beat.end) ?? end",
+						"word": {
+							"$fn": ["id", "said"],
+							"do": [
+								{
+									"note": "When a word of a line is heard."
+								},
+								{
+									"let": {
+										"{ text, speech }": "=cue(id)",
+										"from": "=text.indexOf(said)"
+									}
+								},
+								{
+									"if": "from < 0 || !speech",
+									"do": [
+										{
+											"fail": "=new Error(`${id} に「${said}」がありません`)"
+										}
+									]
+								},
+								{
+									"give": "=speech.start + spoken(text, speech.take)(from)"
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"limit": "=(x) => Math.min(1, Math.max(0, x))"
+			}
+		},
+		{
+			"def": "ease",
+			"takes": ["t", "from", "to"],
+			"do": [
+				{
+					"let": {
+						"v": "=limit((t - from) / (to - from))"
+					}
+				},
+				{
+					"give": "=v * v * (3 - 2 * v)"
+				}
+			]
+		}
+	]
+}

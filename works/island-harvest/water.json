@@ -1,0 +1,295 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./solids": ["geometry", "maps"],
+		"./kit": ["jitter"]
+	},
+	"gives": ["stream", "liquid", "drop", "renderWet"],
+	"do": [
+		{
+			"note": " 屈折に使う背景をその時刻の光で描き、透明な物体だけ二度目に足す。"
+		},
+		{
+			"let": {
+				"back": "=undefined"
+			}
+		},
+		{
+			"let": {
+				"lineVS": "=\"varying vec3 point;\\nvarying vec3 face;\\nvarying vec2 coord;\\nuniform float seconds;\\nuniform float height;\\nuniform float radius;\\nuniform float mode;\\nvoid main(){\\n  vec3 p=position;\\n  coord=uv;\\n  if(mode==1.){\\n    float v=uv.y;\\n    float d=height*(1.-v);\\n    float theta=uv.x*6.2831853;\\n    float whorl=sin(d*79.-seconds*15.)+0.4*sin(121.*d-seconds*26.);\\n    float surface=1.+.035*sin(6.*theta+whorl)+(.02+.035*(1.-v))*sin(105.*d-17.*seconds+2.*theta);\\n    float r=radius*surface*pow(1.+d*12.,-.24);\\n    vec2 path=vec2(.0012*sin(seconds*7.+14.*d),.00065*cos(32.*d-seconds*11.))*(1.-v);\\n    p=vec3(sin(theta)*r+path.x,-d,cos(theta)*r+path.y);\\n  }\\n  vec4 q=modelViewMatrix*vec4(p,1.);\\n  face=normalize(normalMatrix*normal);\\n  point=q.xyz;\\n  gl_Position=projectionMatrix*q;\\n}\""
+			}
+		},
+		{
+			"let": {
+				"lineFS": "=\"uniform sampler2D dry;\\nuniform vec2 frame;\\nuniform float seconds;\\nuniform float mode;\\nuniform float amber;\\nvarying vec3 point;\\nvarying vec3 face;\\nvarying vec2 coord;\\nfloat hash(vec2 p){return fract(sin(dot(p,vec2(23.23,41.19)))*41451.);}\\nvoid main(){\\n  vec2 screen=gl_FragCoord.xy/frame;\\n  float t=seconds;\\n  vec3 N=normalize(face);\\n  vec3 V=normalize(-point);\\n  float alpha=1.;\\n  vec2 u=coord-.5;\\n  float l=length(u);\\n  float flecks=0.;\\n  if(mode==1.){\\n    vec3 norm=normalize(cross(dFdx(point),dFdy(point)));\\n    N=norm;\\n    float a=coord.x*62.+.68*sin(coord.y*28.+t*18.);\\n    float b=coord.y*180.+t*90.;\\n    flecks=smoothstep(.82,1.,sin(a)*cos(b+a))*0.27;\\n    N=normalize(N+vec3(.09*sin(a+b*.22),.12*sin(a+b*.44),.005));\\n  }\\n  if(mode==2.||mode==3.){\\n    float w=sin(117.*l-11.*t)*exp(-4.*l)+.21*sin(79.*l-t*6.+u.x*22.);\\n    float wave=sin(62.*u.x+4.*t)*cos(75.*u.y-5.*t);\\n    N=normalize(N+vec3((w*.36+wave*.054)*u/max(l,.025),0.));\\n    if(mode==2.){\\n      alpha=1.-smoothstep(.13,.5,l+.012*wave);\\n      flecks=.37*smoothstep(.7,.98,wave)*exp(-14.*l);\\n    }else{\\n      alpha=1.-smoothstep(.477,.486,l);\\n      flecks=.29*smoothstep(.73,.91,wave)*smoothstep(.35,.49,l);\\n    }\\n  }\\n  float f=pow(1.-clamp(dot(N,V),0.,1.),2.5);\\n  vec3 R=reflect(-V,N);\\n  float sky=smoothstep(-.27,.3,R.y+.15*sin(12.*R.x));\\n  vec3 reflection=mix(vec3(.027,.037,.026),vec3(.71,.88,1.),sky);\\n  float shine=pow(max(0.,dot(R,normalize(vec3(-.34,.73,.53)))),36.)*1.63;\\n  float side=exp(-67.*abs(R.x+.515))+.58*exp(-47.*abs(R.x-.36));\\n  float amount=mode==1.?.021:mode==3.?.004:.009;\\n  vec3 base=texture2D(dry,screen+N.xy*amount).rgb;\\n  base=mix(base*vec3(.73,.91,1.),vec3(.26,.101,.027)+base*.38,amber);\\n  vec3 col=mix(base,reflection,(mode==1.?.32:.08)+.58*f);\\n  col+=vec3(shine+side*(mode==1.?.84:.23)+flecks);\\n  if(mode==1.) col+=vec3(.037,.083,.11);\\n  gl_FragColor=vec4(col,alpha);\\n  #include <colorspace_fragment>\\n}\""
+			}
+		},
+		{
+			"def": "wet",
+			"takes": ["group", "form", "mode", "radius=.006", "amber=0"],
+			"do": [
+				{
+					"let": {
+						"params": "={seconds:{value:0},dry:{value:null},frame:{value:new T.Vector2()},height:{value:1},radius:{value:radius},mode:{value:mode},amber:{value:amber}}"
+					}
+				},
+				{
+					"let": {
+						"m": "=new T.ShaderMaterial({vertexShader:lineVS,fragmentShader:lineFS,uniforms:params,transparent:true,depthWrite:false,side:T.DoubleSide})"
+					}
+				},
+				{
+					"let": {
+						"o": "=new T.Mesh(form,m)"
+					}
+				},
+				{
+					"set": {
+						"o.frustumCulled": "=false"
+					}
+				},
+				{
+					"set": {
+						"o.userData.river": "=params"
+					}
+				},
+				{
+					"set": {
+						"o.renderOrder": "=mode===1?4:2"
+					}
+				},
+				{
+					"set": {
+						"m.forceSinglePass": "=true"
+					}
+				},
+				{
+					"run": "=maps.push(m)"
+				},
+				{
+					"run": "=group.add(o)"
+				},
+				{
+					"give": "=o"
+				}
+			]
+		},
+		{
+			"def": "renderWet",
+			"takes": ["renderer", "scene", "camera", "time"],
+			"do": [
+				{
+					"let": {
+						"surfaces": "=[]"
+					}
+				},
+				{
+					"run": "=scene.traverseVisible(o=>o.userData.river&&surfaces.push(o))"
+				},
+				{
+					"if": "surfaces.length",
+					"do": [
+						{
+							"let": {
+								"size": "=renderer.getDrawingBufferSize(new T.Vector2())"
+							}
+						},
+						{
+							"if": "!back",
+							"do": [
+								{
+									"set": {
+										"back": "=new T.WebGLRenderTarget(size.x,size.y)"
+									}
+								},
+								{
+									"run": "=maps.push(back)"
+								}
+							]
+						},
+						{
+							"run": "=back.setSize(size.x,size.y)"
+						},
+						{
+							"let": {
+								"prev": "=renderer.getRenderTarget()"
+							}
+						},
+						{
+							"for": "m",
+							"of": "=surfaces",
+							"do": [
+								{
+									"set": {
+										"m.visible": "=false"
+									}
+								}
+							]
+						},
+						{
+							"run": "=renderer.setRenderTarget(back)"
+						},
+						{
+							"run": "=renderer.render(scene,camera)"
+						},
+						{
+							"run": "=renderer.setRenderTarget(prev)"
+						},
+						{
+							"for": "m",
+							"of": "=surfaces",
+							"do": [
+								{
+									"set": {
+										"m.visible": "=true"
+									}
+								},
+								{
+									"let": {
+										"u": "=m.userData.river"
+									}
+								},
+								{
+									"set": {
+										"u.dry.value": "=back.texture"
+									}
+								},
+								{
+									"set": {
+										"u.seconds.value": "=time"
+									}
+								},
+								{
+									"run": "=u.frame.value.copy(size)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"run": "=renderer.render(scene,camera)"
+				}
+			]
+		},
+		{
+			"def": "liquid",
+			"takes": ["g", "x", "y", "z", "d", "mode=3", "amber=0"],
+			"do": [
+				{
+					"let": {
+						"m": "=wet(g,geometry('wash',()=>new T.PlaneGeometry(1,1).rotateX(-Math.PI/2)),mode,.006,amber)"
+					}
+				},
+				{
+					"run": "=m.scale.set(d,1,d)"
+				},
+				{
+					"run": "=m.position.set(x,y,z)"
+				},
+				{
+					"give": "=m"
+				}
+			]
+		},
+		{
+			"def": "drop",
+			"takes": ["g", "x", "y", "z", "r"],
+			"do": [
+				{
+					"let": {
+						"dot": "=wet(g,geometry('drops',()=>new T.SphereGeometry(1,14,10)),0)"
+					}
+				},
+				{
+					"run": "=dot.scale.set(r,r*1.38,r)"
+				},
+				{
+					"run": "=dot.position.set(x,y,z)"
+				},
+				{
+					"give": "=dot"
+				}
+			]
+		},
+		{
+			"def": "stream",
+			"takes": ["g", "jobs", "x", "top", "z", "bottom", "width", "mist=true"],
+			"do": [
+				{
+					"let": {
+						"jet": "=wet(g,geometry('sheet',()=>new T.PlaneGeometry(1,1,30,90)),1,width)"
+					}
+				},
+				{
+					"run": "=jet.position.set(x,top,z)"
+				},
+				{
+					"set": {
+						"jet.userData.river.height.value": "=top-bottom"
+					}
+				},
+				{
+					"if": "mist",
+					"do": [
+						{
+							"run": "=liquid(g,x,bottom+.001,z,.234,2)"
+						},
+						{
+							"let": {
+								"r": "=jitter(416)"
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=32",
+							"do": [
+								{
+									"let": {
+										"a": "=r()*Math.PI*2"
+									}
+								},
+								{
+									"let": {
+										"h": "=.06+.127*r()"
+									}
+								},
+								{
+									"let": {
+										"speed": "=.28+r()*.32"
+									}
+								},
+								{
+									"let": {
+										"ball": "=drop(g,x,bottom,z,.0005+r()*.0011)"
+									}
+								},
+								{
+									"def": "spray",
+									"takes": ["f"],
+									"do": [
+										{
+											"let": {
+												"s": "=(f.time+i*.618)%h"
+											}
+										},
+										{
+											"run": "=ball.position.set(x+Math.cos(a)*(.005+s*speed),bottom+4.9*s*(h-s),z+Math.sin(a)*(.005+s*speed))"
+										}
+									]
+								},
+								{
+									"run": "=jobs.push(spray)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=jet"
+				}
+			]
+		}
+	]
+}

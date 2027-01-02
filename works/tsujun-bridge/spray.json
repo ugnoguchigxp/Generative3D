@@ -1,0 +1,195 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/ease": ["ease", "clamp"],
+		"../../src/algorithms/random": ["randomOf"],
+		"../../film/strata/set": ["halo"]
+	},
+	"gives": ["waterfall"],
+	"do": [
+		{
+			"note": "栓の位置と飛び出す速さから、一粒ごとの水平位置と重力による落下距離を決める。放水の始まりと終わりが奥から手前に伝わる。漏水は壁に沿う別の流れ。"
+		},
+		{
+			"def": "waterfall",
+			"takes": ["scene"],
+			"do": [
+				{
+					"let": {
+						"rand": "=randomOf(187,93)",
+						"total": "=5200",
+						"dots": "=new Float32Array(total*6)",
+						"colours": "=new Float32Array(total*6)",
+						"geo": "=new T.BufferGeometry()",
+						"cloud": "=new T.Group()"
+					}
+				},
+				{ "let": { "grain": "=[]" } },
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=total",
+					"do": [
+						{
+							"let": {
+								"far": "=i>3300",
+								"axis": "=i>4500?-1.4:i>3300?1.4:0",
+								"dir": "=far?-1:1",
+								"luminous": "=.66+rand()*.34",
+								"white": "=new T.Color('#e3fcff').multiplyScalar(luminous)"
+							}
+						},
+						{
+							"run": "=colours.set([...white.toArray(),...white.toArray()],i*6)"
+						},
+						{
+							"run": "=grain.push([rand(),(rand()-.5)*.42,(rand()-.5)*.35,rand()-.5,rand()-.5,rand()-.5,rand()**3,.009+rand()*.024,axis,dir])"
+						}
+					]
+				},
+				{ "let": { "pos": "=new T.BufferAttribute(dots,3)" } },
+				{ "run": "=geo.setAttribute('position',pos)" },
+				{
+					"run": "=geo.setAttribute('color',new T.BufferAttribute(colours,3))"
+				},
+				{ "let": { "falls": "=[]" } },
+				{
+					"for": "[x,d]",
+					"of": "=[[0,1],[-1.4,-1],[1.4,-1]]",
+					"do": [
+						{
+							"let": {
+								"curve": "=new T.CatmullRomCurve3(Array.from({length:42},(_,j)=>[j*2.04/41].map(h=>new T.Vector3(x,19.28-4.903*h*h,d*(3.44+10.34*h)))[0]))",
+								"g": "=new T.TubeGeometry(curve,120,.186,10,false)",
+								"body": "=new T.Mesh(g,new T.MeshBasicMaterial({color:'#c1e4ed',transparent:true,opacity:.79,depthWrite:false}))"
+							}
+						},
+						{ "run": "=scene.add(body)" },
+						{ "run": "=falls.push(body)" }
+					]
+				},
+				{
+					"let": {
+						"stream": "=new T.LineSegments(geo,new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.79,depthWrite:false}))"
+					}
+				},
+				{
+					"set": {
+						"stream.frustumCulled": "=false",
+						"stream.renderOrder": "=5"
+					}
+				},
+				{ "run": "=scene.add(stream,cloud)" },
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=42",
+					"do": [
+						{ "let": { "mist": "=halo('#e1f7f9',3)" } },
+						{ "run": "=cloud.add(mist)" }
+					]
+				},
+				{
+					"def": "draw",
+					"takes": ["t", "begin", "endAt", "leak"],
+					"do": [
+						{ "let": { "alive": "=t>begin&&t<endAt+2.65" } },
+						{
+							"set": {
+								"stream.visible": "=alive",
+								"cloud.visible": "=alive&&!leak&&t>begin+1.9"
+							}
+						},
+						{
+							"for": "tube",
+							"of": "=falls",
+							"do": [{ "set": { "tube.visible": "=alive&&!leak" } }]
+						},
+						{
+							"if": "alive",
+							"do": [
+								{
+									"for": "body",
+									"of": "=falls",
+									"do": [
+										{
+											"let": {
+												"early": "=Math.floor(120*clamp((t-endAt)/2.04))",
+												"late": "=Math.ceil(120*clamp((t-begin)/2.04))"
+											}
+										},
+										{
+											"run": "=body.geometry.setDrawRange(early*60,Math.max(0,late-early)*60)"
+										}
+									]
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": "=total",
+									"do": [
+										{
+											"let": {
+												"[p,x,y,a,b,v,bias,len,axis,d]": "=grain[i]",
+												"age": "=(p*2.27+t)%2.27",
+												"emit": "=t-age",
+												"good": "=emit>=begin&&emit<endAt&&(!leak||i<820)",
+												"w": "=leak?.33:.22+1.1*bias",
+												"rate": "=leak?.34:10.34+v*3*w",
+												"orig": "=leak?(-7.7+Math.floor((i%10)*.79)*.92+Math.sin(i*7)*.26):axis",
+												"base": "=leak?18.04+.67*Math.sin(i*19)+(i%7)*.23:19.28"
+											}
+										},
+										{
+											"for": "j",
+											"from": 0,
+											"below": "=2",
+											"do": [
+												{
+													"let": {
+														"h": "=age+j*len",
+														"sink": "=base+y+b*w*h-4.903*h*h",
+														"left": "=orig+x+a*w*h",
+														"over": "=leak?3.3+Math.max(0,15-sink)*.071+age*(.18+b*.08):3.5+rate*h"
+													}
+												},
+												{ "let": { "n": "=i*6+j*3" } },
+												{
+													"set": {
+														"dots[n]": "=left",
+														"dots[n+1]": "=good?sink:-5",
+														"dots[n+2]": "=d*over"
+													}
+												}
+											]
+										}
+									]
+								},
+								{ "set": { "pos.needsUpdate": "=true" } },
+								{
+									"for": "[i,mist]",
+									"of": "=cloud.children.entries()",
+									"do": [
+										{
+											"let": {
+												"u": "=(t*.99+i*.174)%1",
+												"power": "=ease(t-begin,1.93,2.17)*(1-ease(t-endAt,1.95,2.54))"
+											}
+										},
+										{ "set": { "mist.material.opacity": "=.27*(1-u)*power" } },
+										{
+											"run": "=mist.position.set(Math.sin(8*i)*u*2.3,.24+u*2,23.7+Math.cos(i*4)*2.8)"
+										},
+										{ "run": "=mist.scale.setScalar(1.4+5*u)" }
+									]
+								}
+							]
+						}
+					]
+				},
+				{ "give": "=draw" }
+			]
+		}
+	]
+}

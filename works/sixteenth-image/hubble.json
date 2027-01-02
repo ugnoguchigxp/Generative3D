@@ -1,0 +1,308 @@
+{
+	"format": "film",
+	"needs": {
+		"./ink": ["gold", "ice", "white", "faint", "rng", "sat", "smooth", "blend"]
+	},
+	"gives": ["correction", "starPlate", "rays"],
+	"do": [
+		{
+			"def": "starPlate",
+			"takes": ["p", "im", "x", "y", "size", "fraction"],
+			"do": [
+				{
+					"let": {
+						"c": "=p.c",
+						"left": "=x-size/2",
+						"top": "=y-size/2"
+					}
+				},
+				{
+					"run": "=c.drawImage(im.point,79,228,405,405,left,top,size,size)"
+				},
+				{
+					"if": "fraction>0",
+					"do": [
+						{
+							"run": "=c.save()"
+						},
+						{
+							"run": "=c.beginPath()"
+						},
+						{
+							"run": "=c.rect(left,top,size*fraction,size)"
+						},
+						{
+							"run": "=c.clip()"
+						},
+						{
+							"run": "=c.drawImage(im.point,526,228,405,405,left,top,size,size)"
+						},
+						{
+							"run": "=c.restore()"
+						},
+						{
+							"if": "fraction<1",
+							"do": [
+								{
+									"run": "=p.line(left+size*fraction,top,left+size*fraction,top+size,gold,3)"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "rays",
+			"takes": ["p", "t", "fix"],
+			"do": [
+				{
+					"let": {
+						"{c,box,dot,shine,line,text,source,label}": "=p"
+					}
+				},
+				{
+					"run": "=label('鏡で光を集める','光の通り道　／　ずれを大きくした説明図')"
+				},
+				{
+					"run": "=c.beginPath()"
+				},
+				{
+					"run": "=c.moveTo(1491,192)"
+				},
+				{
+					"run": "=c.quadraticCurveTo(1668,485,1491,778)"
+				},
+				{
+					"set": {
+						"c.lineWidth": 32,
+						"c.strokeStyle": "='#afc0cc'"
+					}
+				},
+				{
+					"run": "=c.stroke()"
+				},
+				{
+					"for": "d",
+					"of": [-1, 1],
+					"do": [
+						{
+							"for": "i",
+							"of": [0, 1],
+							"do": [
+								{
+									"let": {
+										"y": "=485+d*(i?246:93)",
+										"x": "=i?1514:1570",
+										"dest": "=i?976:632",
+										"mid": "=485+(y-485)*(1165-dest)/(x-dest)",
+										"end": "=blend(dest,636,fix)",
+										"col": "=i?gold:ice",
+										"g": "=(t*0.51)%1"
+									}
+								},
+								{
+									"run": "=line(211,y,x,y,col+'65',2.8)"
+								},
+								{
+									"run": "=line(x,y,1165,mid,col,3.5)"
+								},
+								{
+									"run": "=line(1165,mid,end,485,col,3.5)"
+								},
+								{
+									"run": "=shine(end,485,69,col,0.35)"
+								},
+								{
+									"run": "=dot(end,485,8,col)"
+								},
+								{
+									"if": "fix>0",
+									"do": [
+										{
+											"run": "=line(1165-6*d,mid-31,1165+6*d,mid+31,white,12)"
+										}
+									]
+								},
+								{
+									"if": "g<0.58",
+									"do": [
+										{
+											"run": "=dot(blend(211,x,g/0.58),y,6,white)"
+										}
+									],
+									"else": [
+										{
+											"let": {
+												"u": "=(g-0.58)/0.42",
+												"span": "=(x-1165)/(x-end)",
+												"v": "=u<span?u/span:(u-span)/(1-span)"
+											}
+										},
+										{
+											"run": "=dot(blend(x,end,u),u<span?blend(y,mid,v):blend(mid,485,v),5,white)"
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"run": "=text('主鏡',1680,484,34)"
+				},
+				{
+					"run": "=text(fix>0.96?'一つの焦点':'',634,572,34,white)"
+				},
+				{
+					"if": "fix>0",
+					"do": [
+						{
+							"run": "=text('補正光学系',1165,817,33,ice)"
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "correction",
+			"takes": ["p", "at", "im", "stage"],
+			"do": [
+				{
+					"let": {
+						"{c,box,dot,shine,line,text,label,source,star,frame,fit}": "=p",
+						"{t,scene:s,q,local,b,left,ch}": "=at"
+					}
+				},
+				{
+					"if": "q<1.59",
+					"do": [
+						{
+							"run": "=stage.hst(t,1,1,0,9.5+2.5*smooth(1,1.55,q),[5,26,11-14*(q-1)],[0,10,0],-0.28)"
+						},
+						{
+							"run": "=source('模型で再現')"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "q<3",
+					"do": [
+						{
+							"run": "=starPlate(p,im,960,503,693,0)"
+						},
+						{
+							"run": "=label('ハッブルが撮った星')"
+						},
+						{
+							"run": "=source('NASA / ESA / STScI')"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "q<4||q>=4.8&&q<6",
+					"do": [
+						{
+							"run": "=rays(p,t,smooth(4.9,5.73,q))"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "q<4.8 || q>=7&&q<8",
+					"do": [
+						{
+							"run": "=c.drawImage(im.principal,503,153,540,620,220,117,642,737)"
+						},
+						{
+							"run": "=text('リー・ファインバーグ',1304,267,50,white,'center',600,true)"
+						},
+						{
+							"run": "=text(q<5?'光学技術者　／　写真は後年':'2021年の回想',1304,344,34,ice)"
+						},
+						{
+							"run": "=starPlate(p,im,1304,607,384,q>=7?1:0)"
+						},
+						{
+							"run": "=source('NASA / ESA / STScI')"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "q<6.5",
+					"do": [
+						{
+							"run": "=fit(im.repair,960,474,1376,803)"
+						},
+						{
+							"run": "=label('1993年12月','補正装置 COSTAR を取り付ける')"
+						},
+						{
+							"run": "=source('NASA')"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "q<7",
+					"do": [
+						{
+							"run": "=starPlate(p,im,960,504,726,smooth(6.53,6.81,q))"
+						},
+						{
+							"run": "=label('同じ星',q>6.81?'補正後':'')"
+						},
+						{
+							"run": "=source('NASA / ESA / STScI')"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"run": "=fit(im.roman,591,483,822,633)"
+				},
+				{
+					"run": "=label('1994年1月','修理後の画像を発表')"
+				},
+				{
+					"run": "=text('ナンシー・ローマン',1417,318,49)"
+				},
+				{
+					"if": "q<9.18",
+					"do": [
+						{
+							"run": "=source('NASA')"
+						},
+						{
+							"run": "=starPlate(p,im,1417,597,368,1)"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"run": "=fit(stage.fabric,1417,603,690,469)"
+				},
+				{
+					"run": "=source('NASA　／　編み物はイメージ')"
+				}
+			]
+		}
+	]
+}

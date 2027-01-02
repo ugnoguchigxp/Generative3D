@@ -1,0 +1,161 @@
+{
+	"format": "film",
+	"needs": {
+		"three": [
+			"BufferAttribute",
+			"BufferGeometry",
+			"Color",
+			"DoubleSide",
+			"Mesh"
+		],
+		"../../src/algorithms/boat/ship": ["beagle", "planned"],
+		"../../src/algorithms/boat/shaped": ["shaped"],
+		"../../src/props/cel": ["celledPieces"]
+	},
+	"gives": ["SHIP", "ship"],
+	"do": [
+		{
+			"note": "The survey barque during the second voyage, 1831–36."
+		},
+		{
+			"let": {
+				"voyage": {
+					"$fn": ["canvas"],
+					"give": {
+						"$": [
+							"planned",
+							{
+								"...": "=beagle",
+								"canvas": "=canvas"
+							},
+							0
+						]
+					}
+				},
+				"SHIP": "=voyage(\"set\").asked.long"
+			}
+		},
+		{
+			"def": "ship",
+			"takes": ["{ canvas = \"set\" } = {  }"],
+			"do": [
+				{
+					"let": {
+						"plan": "=voyage(canvas)",
+						"pieces": {
+							"$": [
+								"shaped(plan).map",
+								{
+									"$fn": ["{ id, at, surface }"],
+									"do": [
+										{
+											"let": {
+												"geometry": "=new BufferGeometry()"
+											}
+										},
+										{
+											"for": "[name, of]",
+											"of": [
+												["position", "=surface.position"],
+												["normal", "=surface.normal"],
+												["color", "=surface.tint"]
+											],
+											"do": [
+												[
+													"geometry.setAttribute",
+													"=name",
+													"=new BufferAttribute(Float32Array.from(of), 3)"
+												]
+											]
+										},
+										["geometry.setIndex", "=surface.index"],
+										{
+											"note": "(What is before her is at +x, and 0 is where she floats.)"
+										},
+										[
+											"geometry.translate(at[0], at[1] - plan.asked.draught, at[2]).rotateY(Math.PI / 2).scale",
+											"=1 / plan.asked.long",
+											"=1 / plan.asked.long",
+											"=1 / plan.asked.long"
+										],
+										{
+											"give": {
+												"geometry": "=geometry",
+												"colour": "=new Color(1, 1, 1)",
+												"metal": 0,
+												"...": {
+													"$&&": [
+														"=id === \"spars\"",
+														{
+															"soft": true
+														}
+													]
+												},
+												"...1": {
+													"$&&": [
+														"=id === \"canvas\"",
+														{
+															"glows": 1.1,
+															"soft": true
+														}
+													]
+												}
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "(The sun shines through her sails.)"
+				},
+				{
+					"let": {
+						"{ object, dispose }": "=celledPieces(pieces)"
+					}
+				},
+				{
+					"note": "(A sail is one sheet, seen from before and from behind.)"
+				},
+				{
+					"let": {
+						"sheet": "=pieces.find(({ glows }) => glows).geometry"
+					}
+				},
+				[
+					"object.traverse",
+					{
+						"$fn": ["it"],
+						"do": [
+							{
+								"if": "it instanceof Mesh && it.geometry === sheet",
+								"do": [
+									{
+										"set": {
+											"it.material.side": "=DoubleSide"
+										}
+									}
+								]
+							}
+						]
+					}
+				],
+				{
+					"set": {
+						"object.matrixAutoUpdate": false
+					}
+				},
+				{
+					"give": {
+						"object": "=object",
+						"lies": 0,
+						"bulks": "=() => []",
+						"dispose": "=dispose"
+					}
+				}
+			]
+		}
+	]
+}

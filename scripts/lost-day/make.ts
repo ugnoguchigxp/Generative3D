@@ -1,0 +1,63 @@
+/** bun scripts/lost-day/make.ts [victoria boat ...] */
+import { copyFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { NodeIO } from "@gltf-transform/core";
+import {
+	EXTMeshoptCompression,
+	KHRMeshQuantization,
+} from "@gltf-transform/extensions";
+import { meshopt, prune, weld } from "@gltf-transform/functions";
+import { validateBytes } from "gltf-validator";
+import { MeshoptEncoder } from "meshoptimizer";
+import { originals } from "./originals";
+import { keep } from "../models/keep";
+import { buildProps } from "../workshop";
+
+const dir = import.meta.dir;
+const work = join(dir, "../../verification-reports/film/lost-day/blender");
+const names =
+	process.argv.length > 2 ? process.argv.slice(2) : Object.keys(originals);
+for (const name of names)
+	if (!Object.hasOwn(originals, name)) throw new Error(name);
+mkdirSync(work, { recursive: true });
+await buildProps(join(dir, "build.py"), work, ...names);
+await MeshoptEncoder.ready;
+const io = new NodeIO()
+	.registerExtensions([EXTMeshoptCompression, KHRMeshQuantization])
+	.registerDependencies({ "meshopt.encoder": MeshoptEncoder });
+for (const name of names) {
+	const doc = await io.read(join(work, name + ".glb"));
+	doc.setLogger({
+		debug() {},
+		info() {},
+		warn: console.warn,
+		error: console.error,
+	});
+	// Flat-shaded tabletop miniatures: normals are computed by the shader.
+	for (const mesh of doc.getRoot().listMeshes())
+		for (const primitive of mesh.listPrimitives())
+			primitive.setAttribute("NORMAL", null);
+	await doc.transform(
+		weld(),
+		prune({ keepAttributes: true }),
+		meshopt({ encoder: MeshoptEncoder, level: "high", quantizePosition: 13 }),
+	);
+	const bytes = await io.writeBinary(doc);
+	const { issues } = await validateBytes(bytes);
+	const faults = issues.messages
+		.filter((m) => m.severity === 0)
+		.map((m) => [m.code, m.pointer].filter(Boolean).join(" "));
+	if (bytes.length > 20_000)
+		faults.push(bytes.length + " bytes, exceeds 20,000");
+	if (
+		!keep(name, bytes, faults, {
+			assets: join(dir, "../../works/lost-day"),
+			aside: join(work, "faulty"),
+		})
+	) {
+		process.exitCode = 1;
+		continue;
+	}
+	copyFileSync(join(work, name + ".blend"), join(dir, name + ".blend"));
+	console.log(name, bytes.length);
+}

@@ -1,0 +1,191 @@
+{
+	"format": "film",
+	"needs": {
+		"./lengths.json": ["default as lengths"],
+		"./script": ["cues", "names"]
+	},
+	"gives": [
+		"fps",
+		"chapters",
+		"beats",
+		"speaking",
+		"duration",
+		"beatAt",
+		"moment"
+	],
+	"do": [
+		{
+			"let": {
+				"fps": 24,
+				"chapters": [],
+				"beats": [],
+				"frame": 0
+			}
+		},
+		{
+			"for": "[scene, { name, lines }]",
+			"of": "=cues.entries()",
+			"do": [
+				{
+					"let": {
+						"start": "=frame / fps"
+					}
+				},
+				{
+					"for": "[i, line]",
+					"of": "=lines.entries()",
+					"do": [
+						{
+							"let": {
+								"{ id, text, speaker, minimum }": "=line",
+								"delay": "=i === 0 ? 0.62 : id === \"answer\" ? 0.38 : 0.23",
+								"end": {
+									"$if": "id === \"last\"",
+									"then": 2.1,
+									"else": {
+										"$if": "i === lines.length - 1",
+										"then": 0.89,
+										"else": {
+											"$if": {
+												"$then": [
+													[
+														"more",
+														"blast",
+														"shuffle",
+														"guess",
+														"slab",
+														"one",
+														"lost",
+														"track"
+													],
+													[".includes", "=id"]
+												]
+											},
+											"then": 1.55,
+											"else": 0.28
+										}
+									}
+								},
+								"take": {
+									"$??": [
+										"=lengths[id]",
+										{
+											"seconds": "=Math.max(1.8, text.length / 6.65)"
+										}
+									]
+								},
+								"from": "=frame / fps"
+							}
+						},
+						{
+							"set": {
+								"frame +": "=Math.ceil(fps * Math.max(minimum, text ? delay + take.seconds + end : 0))"
+							}
+						},
+						[
+							"beats.push",
+							{
+								"id": "=id",
+								"text": "=text",
+								"scene": "=scene",
+								"start": "=from",
+								"end": "=frame / fps",
+								"voice": "=names[speaker]",
+								"...": {
+									"$if": "text",
+									"then": {
+										"speech": {
+											"start": "=from + delay",
+											"take": "=take"
+										}
+									},
+									"else": {}
+								}
+							}
+						]
+					]
+				},
+				[
+					"chapters.push",
+					{
+						"scene": "=scene",
+						"name": "=name",
+						"start": "=start",
+						"end": "=frame / fps"
+					}
+				]
+			]
+		},
+		{
+			"note": "Keep the mouth closed in recorded gaps, including the pause before a second thought."
+		},
+		{
+			"def": "speaking",
+			"takes": ["b", "time"],
+			"do": [
+				{
+					"if": "!b.speech",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"let": {
+						"{ start, take }": "=b.speech",
+						"at": "=time - start"
+					}
+				},
+				{
+					"if": "at < 0 || at >= take.seconds",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "!take.phrases",
+					"do": [
+						{
+							"give": {
+								"since": "=at",
+								"long": "=take.seconds"
+							}
+						}
+					]
+				},
+				{
+					"for": "span",
+					"of": "=take.phrases",
+					"do": [
+						{
+							"let": {
+								"[a, z]": "=span"
+							}
+						},
+						{
+							"if": "at >= a && at < z",
+							"do": [
+								{
+									"give": {
+										"since": "=at - a",
+										"long": "=z - a"
+									}
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"let": {
+				"duration": "=frame / fps",
+				"beatAt": "=(at) => beats.find((b) => at < b.end) ?? beats.at(-1)",
+				"moment": "=(id) => beats.find((b) => b.id === id).start"
+			}
+		}
+	]
+}

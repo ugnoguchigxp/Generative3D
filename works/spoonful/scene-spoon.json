@@ -1,0 +1,1064 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./kit": [
+			"add",
+			"ball",
+			"box",
+			"chance",
+			"clamp",
+			"group",
+			"liquid",
+			"matte",
+			"mix",
+			"over",
+			"pop",
+			"post",
+			"turned"
+		],
+		"./props": ["spoon"],
+		"./stage": ["dolly"],
+		"./timing": ["cover", "share"],
+		"./vessel": ["flask", "vial"],
+		"./ward": ["CHART", "CLOCK", "VIAL"],
+		"./world": ["near", "spots"]
+	},
+	"gives": ["mixing", "spoonful"],
+	"do": [
+		{
+			"note": "1 大さじ一杯。"
+		},
+		{
+			"note": "粉のついた、大さじを水へあけて、こして、小びんへ。"
+		},
+		{
+			"def": "mixing",
+			"takes": ["w"],
+			"do": [
+				{
+					"let": {
+						"set": "=w.top.dress()",
+						"scoop": "=spoon(w.utensil)",
+						"cup": "=flask(\"beaker\", 0.085, 0xc9b98f, 0.55)",
+						"small": "=vial(26, false)"
+					}
+				},
+				["set.add", "=scoop.root", "=cup.root", "=small.root"],
+				["small.root.position.set", 0.1, 0, 0],
+				["cup.root.position.set", -0.07, 0, 0],
+				{
+					"let": {
+						"tint": "=cup.water",
+						"crumbs": {
+							"$": [
+								"Array.from",
+								{
+									"length": 34
+								},
+								"=() => add(set, ball(0.0011, 6), matte(0x9a6a44, 1))"
+							]
+						},
+						"next": "=chance(5)",
+						"ways": "=crumbs.map(() => [next(), next() - 0.5, next() - 0.5])",
+						"funnel": "=group(set, [0.1, 0.075, 0])",
+						"paper": "=add(funnel, turned([[0.004, 0.004], [0.033, 0.05]]), matte(0xddd6c4, 0.95))"
+					}
+				},
+				{
+					"set": {
+						"paper.material.side": "=T.DoubleSide"
+					}
+				},
+				[
+					"add",
+					"=funnel",
+					"=turned([[0.0035, -0.022], [0.0035, 0], [0.036, 0.05], [0.038, 0.052]])",
+					"=liquid(0xd3dcd8, 0.4)"
+				],
+				[
+					"add",
+					"=funnel",
+					"=new T.CylinderGeometry(0.026, 0.004, 0.033, 32)",
+					"=matte(0xa8793f, 0.3)",
+					[0, 0.024, 0]
+				],
+				{
+					"let": {
+						"stream": "=add(set, post(0.0012, 0.0009, 1, 8), liquid(0xc7974f, 0.9))"
+					}
+				},
+				{
+					"give": {
+						"$fn": ["t"],
+						"do": [
+							["w.top.use", "=set"],
+							{
+								"let": {
+									"tips": "=over(t, 0.9, 0.7)"
+								}
+							},
+							["scoop.root.position.set", -0.07, "=mix(0.14, 0.122, tips)", 0],
+							["scoop.root.rotation.set", "=1.9 * tips", 0, 0],
+							{
+								"set": {
+									"scoop.powder.visible": "=t < 1.7"
+								}
+							},
+							["scoop.powder.scale.set", 1, "=1 - over(t, 1.1, 0.6)", 0.8],
+							{
+								"for": "[i, it]",
+								"of": "=crumbs.entries()",
+								"do": [
+									{
+										"let": {
+											"[late, x, z]": "=ways[i]",
+											"k": "=(t - 1.05 - late * 0.6) / 0.24"
+										}
+									},
+									{
+										"set": {
+											"it.visible": "=k > 0 && k < 1"
+										}
+									},
+									[
+										"it.position.set",
+										"=-0.07 + x * 0.03",
+										"=0.118 - 0.07 * k * k",
+										"=0.012 + z * 0.012"
+									]
+								]
+							},
+							[
+								"tint.color.set(0xc7ccc0).lerp",
+								"=new T.Color(0xb07c3e)",
+								"=over(t, 1.3, 1)"
+							],
+							{
+								"set": {
+									"tint.opacity": "=mix(0.35, 0.72, over(t, 1.3, 1))"
+								}
+							},
+							["cup.set", "=cup.size * cup.share", "=t"],
+							{
+								"set": {
+									"scoop.root.visible": "=t < 2.5"
+								}
+							},
+							{
+								"let": {
+									"run": "=over(t, 2.9, 0.3) * (1 - over(t, 5, 0.3))",
+									"full": "=over(t, 2.9, 2.2)",
+									"to": "=small.set(full, t, full)",
+									"from": 0.053
+								}
+							},
+							{
+								"set": {
+									"stream.visible": "=run > 0.05"
+								}
+							},
+							["stream.scale.set", "=run", "=from - to", "=run"],
+							["stream.position.set", 0.1, "=(from + to) / 2", 0],
+							{
+								"let": {
+									"a": [[-0.07, 0.19, 0.36], [-0.065, 0.07, 0], 28],
+									"b": [[0.12, 0.13, 0.36], [0.1, 0.062, 0], 25]
+								}
+							},
+							[
+								"w.top.shoot",
+								"=t < 2.6 ? dolly(a, [[-0.05, 0.17, 0.33], a[1], 28], t / 2.6) : dolly(b, [[0.1, 0.115, 0.31], b[1], 24], (t - 2.6) / 2.6)"
+							]
+						]
+					}
+				}
+			]
+		},
+		{
+			"def": "spoonful",
+			"takes": ["w"],
+			"do": [
+				{
+					"let": {
+						"{ s, bed, people }": "=w",
+						"mixes": "=mixing(w)",
+						"halves": "=w.top.dress()",
+						"spoons": {
+							"$": [
+								"[0, 1].map",
+								{
+									"$fn": [],
+									"do": [
+										{
+											"let": {
+												"it": "=spoon(w.utensil)"
+											}
+										},
+										{
+											"set": {
+												"it.root.rotation.y": 0.32
+											}
+										},
+										["halves.add", "=it.root"],
+										{
+											"give": "=it.root"
+										}
+									]
+								}
+							]
+						},
+						"cloth": "=add(halves, box(0.44, 0.003, 0.2, 0.001), matte(0xb8b09b, 0.95), [0, 0.0015, 0])"
+					}
+				},
+				{
+					"set": {
+						"cloth.receiveShadow": true
+					}
+				},
+				{
+					"let": {
+						"staff": {
+							"$fn": ["t", "now"],
+							"do": [
+								[
+									"people.act",
+									"=bed.scene",
+									"doctor",
+									{
+										"at": [-2.2, 0.55],
+										"yaw": 1.2,
+										"looks": [-1.6, 0.9, 0]
+									},
+									"=t"
+								],
+								[
+									"people.act",
+									"=bed.scene",
+									"elderDoctor",
+									{
+										"at": [1.5, 0.15],
+										"yaw": -1.2,
+										"looks": [-0.8, 0.9, 0],
+										"mood": "grave",
+										"...": "=w.says(now, \"年上の医者\")"
+									},
+									"=t"
+								]
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["now"],
+							"do": [
+								{
+									"let": {
+										"{ row, time: t, since, said, after }": "=now",
+										"spot": "=spots(1)",
+										"lit": {
+											"time": "=t",
+											"share": 1
+										},
+										"y": "=spot.rin[1]"
+									}
+								},
+								{
+									"if": "row === 1",
+									"do": [
+										{
+											"let": {
+												"start": "=(since - cover) * 1.3"
+											}
+										},
+										{
+											"if": "start < 4.8",
+											"do": [
+												[
+													"bed.hour",
+													{
+														"night": 0
+													},
+													15.35
+												],
+												["bed.lies", "=t"],
+												["bed.left", 1, "=t"],
+												["bed.sheet.draw", 28.6],
+												{
+													"set": {
+														"w.small.root.visible": false
+													}
+												},
+												["staff", "=t", "=now"],
+												[
+													"bed.shoot",
+													"=dolly([[0.35, 1.55, 4.9], [-0.05, 1.32, 0], 34], [[0.1, 1.5, 4.2], [-0.12, 1.32, 0], 34], over(start, 0, 5.4))"
+												],
+												{
+													"set": {
+														"w.small.root.visible": true
+													}
+												},
+												[
+													"s.place",
+													"=start",
+													0.5,
+													4,
+													"アメリカ　ニューヘイブンの病院",
+													"1942年3月14日　土曜日"
+												],
+												{
+													"give": "=undefined"
+												}
+											]
+										},
+										{
+											"if": "start < 10",
+											"do": [
+												{
+													"give": "=mixes(start - 4.8)"
+												}
+											]
+										},
+										{
+											"let": {
+												"into": "=start - 10",
+												"bedside": {
+													"$fn": [],
+													"do": [
+														[
+															"bed.hour",
+															{
+																"night": 0
+															},
+															15.4
+														],
+														["w.small.set", 15.4],
+														["bed.lies", "=t"],
+														[
+															"bed.left",
+															1,
+															"=t",
+															"=0.6 + 0.4 * over(into, 0.2, 1)"
+														],
+														[
+															"bed.shoot",
+															"=dolly([[-1.42, 1.0, 0.62], [-1.6, 0.89, 0], 30], [[-1.615, 0.88, 0.1], [-1.62, 0.866, 0.02], 30], over(into, 0.7, 1.9))"
+														]
+													]
+												},
+												"among": {
+													"$fn": [],
+													"do": [
+														[
+															"w.inside",
+															"=lit",
+															"=dolly([[0, 4.8, 21], [0, 4.6, 0], 34], near(y, 5.4), over(into, 1.8, 1.7))",
+															[
+																{
+																	"$": [
+																		"w.play",
+																		"=now",
+																		"tsubu",
+																		{
+																			"at": "=spot.tsubu",
+																			"turn": 0.35,
+																			"gaze": [0.5, 0.35]
+																		}
+																	]
+																},
+																{
+																	"$": [
+																		"w.play",
+																		"=now",
+																		"rin",
+																		{
+																			"at": "=spot.rin",
+																			"turn": 0.1,
+																			"feels": "wonder",
+																			"hands": "right",
+																			"held": "rest",
+																			"moves": "=now.beat.spoken + 0.3",
+																			"gaze": [0.6, 0.5]
+																		}
+																	]
+																}
+															]
+														]
+													]
+												}
+											}
+										},
+										["s.melt", "=over(into, 1.5, 0.7)", "=bedside", "=among"],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"if": "row === 2",
+									"do": [
+										[
+											"bed.hour",
+											{
+												"night": 0
+											},
+											15.4
+										],
+										{
+											"let": {
+												"peak": "=over(t, share(\"1-2\", 0.58), 0.4)"
+											}
+										},
+										[
+											"bed.sheet.draw",
+											28.6,
+											{
+												"peak": "=peak",
+												"usual": "=1 - 0.6 * peak"
+											}
+										],
+										[
+											"bed.shoot",
+											"=dolly([[CHART[0], CHART[1], 0.72], [...CHART], 27], [[CHART[0] - 0.22, CHART[1] + 0.12, 0.05], [CHART[0] - 0.22, CHART[1] + 0.1, CHART[2]], 27], over(t, share(\"1-2\", 0.5), 1.2))"
+										],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"if": "row === 3 || row === 4 && t < share(\"1-4\", 0.44)",
+									"do": [
+										[
+											"bed.hour",
+											{
+												"night": 0
+											},
+											15.4
+										],
+										["bed.lies", "=t"],
+										["bed.sheet.draw", 28.6],
+										{
+											"let": {
+												"k": "=clamp((t - share(\"1-3\", 0)) / 6)"
+											}
+										},
+										[
+											"bed.shoot",
+											"=dolly([[-0.35, 1.5, 1.75], [-0.72, 0.86, 0], 26], [[-0.5, 1.4, 1.45], [-0.74, 0.86, 0], 26], k)"
+										],
+										[
+											"w.duo",
+											"=now",
+											1,
+											[1610, 790, 215],
+											{
+												"feels": "uneasy",
+												"turn": 0.25
+											},
+											{
+												"feels": "=row === 3 ? \"wonder\" : \"uneasy\"",
+												"turn": -0.2
+											},
+											1
+										],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"if": "row === 4",
+									"do": [
+										[
+											"bed.hour",
+											{
+												"night": 0
+											},
+											15.4
+										],
+										{
+											"let": {
+												"tried": "=[0.46, 0.57, 0.7].reduce((sum, k) => sum + clamp((t - share(\"1-4\", k)) / 0.9), 0)"
+											}
+										},
+										[
+											"bed.sheet.draw",
+											28.6,
+											{
+												"tried": "=tried"
+											}
+										],
+										[
+											"bed.shoot",
+											[
+												["=CHART[0] + 0.12", "=CHART[1]", 0.35],
+												["=CHART[0] + 0.12", "=CHART[1] - 0.02", "=CHART[2]"],
+												27
+											]
+										],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"if": "row === 5 || row === 6",
+									"do": [
+										{
+											"let": {
+												"close": "=row === 6",
+												"back": "=over(after, 0.5, 2.2) * (close ? 1 : 0)"
+											}
+										},
+										[
+											"w.inside",
+											{
+												"...": "=lit",
+												"each": {
+													"$fn": ["i", "one"],
+													"give": {
+														"...": "=one",
+														"turn": "=one.turn * (1 - back) - one.at[0] * 0.05 * back"
+													}
+												}
+											},
+											"=close ? dolly(near(y, 3.6, spot.tsubu[0], 0.05), [[0, 4.6, 17.5], [0, 4.5, 0], 34], back) : near(y, 4.6, 0.25)",
+											[
+												{
+													"$": [
+														"w.play",
+														"=now",
+														"tsubu",
+														{
+															"at": "=spot.tsubu",
+															"turn": "=close ? 0.05 : 0.4",
+															"feels": "=close ? \"brave\" : \"uneasy\"",
+															"was": "uneasy",
+															"hands": "rest"
+														}
+													]
+												},
+												{
+													"$": [
+														"w.play",
+														"=now",
+														"rin",
+														{
+															"at": "=spot.rin",
+															"turn": -0.3,
+															"feels": "=close ? \"shock\" : \"uneasy\"",
+															"was": "uneasy",
+															"hands": "gasp"
+														}
+													]
+												}
+											]
+										],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"if": "row === 7",
+									"do": [
+										{
+											"let": {
+												"off": "=over(t, share(\"1-7\", 0.36), 0.5)"
+											}
+										},
+										{
+											"if": "t < share(\"1-7\", 0.66)",
+											"do": [
+												[
+													"w.inside",
+													{
+														"...": "=lit",
+														"glow": "=1 - off",
+														"each": {
+															"$fn": ["_", "one"],
+															"give": {
+																"...": "=one",
+																"...1": {
+																	"$&&": [
+																		"=off > 0.5",
+																		{
+																			"cell": 7
+																		}
+																	]
+																}
+															}
+														}
+													},
+													"=dolly([[0, 4.6, 17.5], [0, 4.5, 0], 34], [[0, 4.6, 15.5], [0, 4.5, 0], 34], over(since, 0, 7))",
+													[
+														{
+															"$": [
+																"w.play",
+																"=now",
+																"tsubu",
+																{
+																	"at": "=spot.tsubu",
+																	"glow": "=1 - off",
+																	"feels": "shut",
+																	"was": "calm",
+																	"when": "=share(\"1-7\", 0.4)",
+																	"mouth": 0
+																}
+															]
+														},
+														{
+															"$": [
+																"w.play",
+																"=now",
+																"rin",
+																{
+																	"at": "=spot.rin",
+																	"glow": "=1 - off",
+																	"feels": "shut",
+																	"was": "calm",
+																	"when": "=share(\"1-7\", 0.42)",
+																	"mouth": 0
+																}
+															]
+														}
+													]
+												],
+												[
+													"s.words",
+													"ペニシリン",
+													[960, 900],
+													74,
+													"=over(t, share(\"1-7\", 0.16), 0.4) * (1 - off)"
+												],
+												{
+													"give": "=undefined"
+												}
+											]
+										},
+										[
+											"bed.hour",
+											{
+												"night": 0
+											},
+											15.45
+										],
+										["w.small.set", 15.45],
+										["bed.left", 1, "=t", "=over(after, 0.5, 0.8)"],
+										[
+											"bed.shoot",
+											"=dolly([[-1.62, 0.92, 0.34], [-1.62, 0.878, 0.02], 26], [[-1.6, 0.92, 0.29], [-1.62, 0.878, 0.02], 26], over(since, 4, 6))"
+										],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"if": "row === 9",
+									"do": [
+										["w.top.use", "=halves"],
+										{
+											"let": {
+												"gap": "=0.066 * over(t, share(\"1-9\", 0.36), 0.7)"
+											}
+										},
+										["spoons[0].position.set", "=-0.03 - gap", 0.018, 0.012],
+										[
+											"spoons[1].position.set",
+											"=0.22 - 2.5 * gap",
+											0.018,
+											0.012
+										],
+										{
+											"set": {
+												"spoons[1].visible": "=gap > 0.002"
+											}
+										},
+										[
+											"w.top.shoot",
+											[[0.01, 0.27, 0.35], [0.02, 0.012, 0.004], 32]
+										],
+										{
+											"let": {
+												"wide": "=over(t, share(\"1-9\", 0.45), 0.5)"
+											}
+										},
+										[
+											"s.brace",
+											[330, 1590],
+											236,
+											"アメリカじゅうの　ペニシリン",
+											"=wide"
+										],
+										[
+											"s.words",
+											"ここ",
+											[610, 850],
+											64,
+											"=pop(t, share(\"1-9\", 0.84), 0.5)",
+											"#f3d28a"
+										],
+										[
+											"s.words",
+											"ほか",
+											[1360, 850],
+											52,
+											"=over(t, share(\"1-9\", 0.88), 0.5)",
+											"#c9bfae"
+										],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"if": "row === 8 || row === 10 || row === 11",
+									"do": [
+										{
+											"let": {
+												"shock": "=row === 10",
+												"whom": "=row === 11",
+												"asks": "=shock && t > share(\"1-10\", 0.4)"
+											}
+										},
+										[
+											"w.inside",
+											"=lit",
+											"=shock ? near(y, 3.7, spot.rin[0] - 0.15) : whom ? near(y, 4.1, -0.35) : dolly(near(y, 5), near(y, 5.6), over(since, 0, 3))",
+											[
+												{
+													"$": [
+														"w.play",
+														"=now",
+														"tsubu",
+														{
+															"at": "=spot.tsubu",
+															"turn": "=whom ? 0.05 : 0.45",
+															"feels": "uneasy",
+															"gaze": "=whom ? [0.1, 0.5] : [0.4, 0]"
+														}
+													]
+												},
+												{
+													"$": [
+														"w.play",
+														"=now",
+														"rin",
+														{
+															"at": "=spot.rin",
+															"turn": "=shock ? -0.35 : row === 8 ? 0.5 * Math.sin(since * 1.7) : -0.45",
+															"feels": "=asks ? \"uneasy\" : shock ? \"shock\" : whom ? \"uneasy\" : \"wonder\"",
+															"was": "=shock ? asks ? \"shock\" : \"wonder\" : \"wonder\"",
+															"when": "=asks ? share(\"1-10\", 0.42) : now.beat.start",
+															"hands": "=shock ? asks ? \"rest\" : \"gasp\" : \"rest\"",
+															"stretch": "=shock && !asks ? 0.12 * pop(said, 0, 0.4) : 0"
+														}
+													]
+												}
+											]
+										],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"if": "row === 12 || row === 13",
+									"do": [
+										{
+											"let": {
+												"start": "=row === 12 ? since : 99"
+											}
+										},
+										{
+											"if": "start < 2.3",
+											"do": [
+												[
+													"bed.hour",
+													{
+														"night": 0
+													},
+													15.5
+												],
+												["bed.lies", "=t"],
+												["bed.left", 1, "=t"],
+												["bed.sheet.draw", 28.6],
+												[
+													"people.act",
+													"=bed.scene",
+													"doctor",
+													{
+														"at": [-1.98, 0.62],
+														"yaw": 0.9,
+														"looks": ["=...VIAL"],
+														"does": "handle",
+														"since": 0.4
+													},
+													"=start"
+												],
+												[
+													"people.act",
+													"=bed.scene",
+													"young",
+													{
+														"at": [-2.62, 0.05],
+														"yaw": 1.2,
+														"looks": ["=...VIAL"]
+													},
+													"=start"
+												],
+												[
+													"bed.shoot",
+													"=dolly([[-0.7, 1.75, 2.9], [-1.5, 1.6, -0.6], 34], [[-0.8, 1.75, 2.5], [-1.5, 1.6, -0.6], 34], over(start, 0, 2.4))"
+												],
+												{
+													"give": "=undefined"
+												}
+											]
+										},
+										{
+											"if": "start < 4",
+											"do": [
+												[
+													"bed.hour",
+													{
+														"night": 0
+													},
+													15.5
+												],
+												["w.small.set", 15.5],
+												{
+													"let": {
+														"down": "=over(start, 2.4, 1)"
+													}
+												},
+												["w.needle", "bed", "=down", 0.02],
+												["bed.left", 1, "=t"],
+												[
+													"bed.shoot",
+													[[-1.53, 0.955, 0.4], [-1.6, 0.905, 0.02], 25]
+												],
+												{
+													"give": "=undefined"
+												}
+											]
+										},
+										{
+											"if": "row === 13 && after > 0.7",
+											"do": [
+												[
+													"bed.hour",
+													{
+														"night": 0
+													},
+													15.52
+												],
+												["bed.lies", "=t"],
+												["bed.sheet.draw", 28.6],
+												["bed.line.flow", "=(after - 0.7) / 2.6"],
+												[
+													"bed.shoot",
+													"=dolly([[-0.75, 1.55, 1.75], [-0.75, 1.12, 0], 30], [[-0.35, 1.2, 1.35], [-0.5, 0.95, 0.15], 30], over(after, 0.8, 2.8))"
+												],
+												{
+													"give": "=undefined"
+												}
+											]
+										},
+										{
+											"let": {
+												"from": "=now.row === 12 ? now.beat.spoken - 0.5 : share(\"1-12\", 0) - 0.5",
+												"chosen": "=(i) => i % 9 === 4",
+												"flies": "=row === 13 ? 1 : 0"
+											}
+										},
+										[
+											"w.inside",
+											{
+												"...": "=lit",
+												"needle": "=row === 12 ? over(start, 3.9, 1.5) : 1",
+												"sucks": {
+													"from": "=from",
+													"which": "=chosen",
+													"long": 1.5
+												},
+												"each": {
+													"$fn": ["i", "one"],
+													"give": {
+														"$if": "t < from && !chosen(i)",
+														"then": "=one",
+														"else": {
+															"$if": "t < from",
+															"then": {
+																"...": "=one",
+																"cell": 3,
+																"hands": "=over(start, 4.6, 0.5)"
+															},
+															"else": "=one"
+														}
+													}
+												}
+											},
+											"=row === 12 ? [[0.6, 4.2, 14], [0.9, 5.4, 0], 36] : near(y + 0.35, 4.4, 0.35, -0.3, 34)",
+											[
+												{
+													"$": [
+														"w.play",
+														"=now",
+														"tsubu",
+														{
+															"at": "=spot.tsubu",
+															"turn": 0.35,
+															"nod": -0.25,
+															"feels": "=row === 13 ? \"uneasy\" : \"wonder\"",
+															"gaze": [0.4, 0.8],
+															"hands": "=flies ? \"guard\" : \"rest\""
+														}
+													]
+												},
+												{
+													"$": [
+														"w.play",
+														"=now",
+														"rin",
+														{
+															"at": "=spot.rin",
+															"turn": 0.35,
+															"nod": -0.25,
+															"feels": "=flies ? \"joy\" : \"eager\"",
+															"was": "eager",
+															"hands": "=flies ? \"wave\" : \"rest\"",
+															"hops": "=flies * 0.12"
+														}
+													]
+												}
+											]
+										],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"if": "row === 14",
+									"do": [
+										{
+											"let": {
+												"at": "=CLOCK"
+											}
+										},
+										[
+											"bed.hour",
+											{
+												"night": 0
+											},
+											15.55
+										],
+										[
+											"bed.shoot",
+											[
+												["=at[0]", "=at[1] - 0.05", -0.55],
+												["=at[0]", "=at[1] - 0.05", "=at[2]"],
+												33
+											]
+										],
+										{
+											"let": {
+												"four": "=share(\"1-14\", 0.5)"
+											}
+										},
+										{
+											"for": "[i, hour]",
+											"of": "=[3.5, 7.5, 11.5].entries()",
+											"do": [
+												{
+													"let": {
+														"a": "=hour / 12 * Math.PI * 2",
+														"[x, py]": "=s.spot([at[0] + 0.243 * Math.sin(a), at[1] + 0.243 * Math.cos(a), at[2]])"
+													}
+												},
+												[
+													"s.mark",
+													["=x", "=py"],
+													"=[\"ためし\", \"次\", \"その次\"][i]",
+													"=pop(t, i ? four + 0.6 * i : share(\"1-14\", 0.12), 0.45)"
+												]
+											]
+										},
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"note": "15〜19 二人の、やりとり。"
+								},
+								{
+									"let": {
+										"scared": "=row >= 16",
+										"face": "=row === 17 || row === 19 ? \"rin\" : row === 18 ? \"tsubu\" : null",
+										"eye": "=face ? near(y, face === \"tsubu\" ? 3.9 : 3.7, spot[face][0] * 0.75) : near(y, 4.7)",
+										"back": "=scared ? 0.22 * over(t, share(\"1-16\", 0) - 0.3, 0.5) : 0"
+									}
+								},
+								[
+									"w.inside",
+									{
+										"...": "=lit",
+										"share": 0.97
+									},
+									"=eye",
+									[
+										{
+											"$": [
+												"w.play",
+												"=now",
+												"tsubu",
+												{
+													"at": ["=spot.tsubu[0] - back", "=y", 2.5],
+													"turn": "=row === 18 ? 0.12 : row === 16 ? -0.15 : 0.4",
+													"feels": "=row === 15 ? \"shock\" : row === 16 ? \"uneasy\" : \"afraid\"",
+													"was": "=row === 16 ? \"shock\" : row === 17 ? \"uneasy\" : \"afraid\"",
+													"hands": "=row === 16 ? \"yield\" : row >= 17 ? \"guard\" : \"rest\"",
+													"held": "rest",
+													"moves": "=row === 17 ? now.beat.start : now.beat.spoken",
+													"shivers": "=row >= 18 ? 0.7 : row === 16 ? 0.4 : 0"
+												}
+											]
+										},
+										{
+											"$": [
+												"w.play",
+												"=now",
+												"rin",
+												{
+													"at": [
+														"=spot.rin[0] - (row === 17 ? 0.12 : 0)",
+														"=y",
+														2.5
+													],
+													"turn": "=row === 19 ? -0.1 : -0.45",
+													"feels": "=row === 15 ? \"glad\" : row === 19 ? \"uneasy\" : \"wonder\"",
+													"was": "=row === 16 ? \"glad\" : \"wonder\"",
+													"nod": "=row === 19 ? 0.32 : 0",
+													"gaze": "=row === 19 ? [0, -0.9] : [-0.4, 0]",
+													"hands": "=row === 15 ? \"reach\" : \"rest\""
+												}
+											]
+										}
+									]
+								]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

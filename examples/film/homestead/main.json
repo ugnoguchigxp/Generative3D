@@ -1,0 +1,417 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../../film/open-sea/ocean": ["ocean"],
+		"../../../src/algorithms/terrain": ["terrain"],
+		"../../../src/algorithms/jetty": ["jetty"],
+		"../../../src/algorithms/norse-house": ["norseHouse"],
+		"../../../src/parts/terrain/growth": ["growthOf"],
+		"../../../src/parts/terrain/standard": ["createTerrain"],
+		"../../../src/parts/works/standard": ["standardWorks", "workMaterial"]
+	},
+	"do": [
+		{
+			"note": "地面の種類、桟橋、北欧の家を、1秒ごとに1つずつ見る。"
+		},
+		{
+			"let": {
+				"views": [
+					{
+						"place": "farm",
+						"from": [4.9, 1.5, 9.34],
+						"to": [1.74, 1.08, 4],
+						"sky": "sun"
+					},
+					{
+						"place": "farm",
+						"from": [0.6, 1.5, 4.2],
+						"to": [0, 1.4, 0],
+						"sky": "sun"
+					},
+					{
+						"place": "farm",
+						"from": [17, 12, 24],
+						"to": [-2, 0, -1],
+						"sky": "day"
+					},
+					{
+						"place": "strand",
+						"from": [1, 1.6, 9],
+						"to": [0, 1.5, 0],
+						"sky": "dusk"
+					},
+					{
+						"place": "harbour",
+						"from": [0, 34, 34],
+						"to": [0, 0, 9],
+						"sky": "day"
+					},
+					{
+						"place": "harbour",
+						"from": [13, 3, 29],
+						"to": [0, 1, 9],
+						"sky": "day"
+					},
+					{
+						"place": "harbour",
+						"from": [0.9, 3.1, 21],
+						"to": [0, 1.6, 8],
+						"sky": "day"
+					},
+					{
+						"place": "inside",
+						"from": [0.11, 1.43, -4.85],
+						"to": [0, 1.15, -0.43],
+						"sky": "inside"
+					},
+					{
+						"place": "inside",
+						"from": [0.8, 1.5, -5.4],
+						"to": [-4, 1.4, -2.2],
+						"sky": "inside"
+					}
+				]
+			}
+		},
+		{
+			"note": "地面と、その上に建てる物。家は戸口が原点。"
+		},
+		{
+			"let": {
+				"lands": {
+					"farm": {
+						"kind": "fjord-farm",
+						"seed": 7,
+						"house": {
+							"style": "turf-hall",
+							"long": 13,
+							"doorAt": 0.78,
+							"wide": 4.8
+						},
+						"beside": {
+							"style": "pit-hut"
+						}
+					},
+					"strand": {
+						"kind": "strand",
+						"seed": 5,
+						"house": {
+							"style": "turf-hall"
+						}
+					},
+					"harbour": {
+						"kind": "skerry",
+						"seed": 3,
+						"house": {
+							"style": "daub-house",
+							"long": 9
+						}
+					},
+					"inside": {
+						"kind": "strand",
+						"seed": 5,
+						"house": {
+							"style": "turf-hall",
+							"bay": 3.6
+						}
+					}
+				}
+			}
+		}
+	],
+	"film": {
+		"size": [1920, 1080],
+		"fps": 24,
+		"duration": "=views.length",
+		"seed": 1,
+		"create": {
+			"$fn": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"scene": "=new T.Scene()",
+						"camera": "=new T.PerspectiveCamera(45, width / height, 0.05, 680)",
+						"sea": "=ocean(scene, renderer)",
+						"wood": "=workMaterial()",
+						"made": "=new Map()",
+						"placeOf": {
+							"$fn": ["name"],
+							"do": [
+								{
+									"let": {
+										"it": "=made.get(name)"
+									}
+								},
+								{
+									"if": "it",
+									"do": [
+										{
+											"give": "=it"
+										}
+									]
+								},
+								{
+									"let": {
+										"{ kind, seed, house, ...more }": "=lands[name]",
+										"own": "=norseHouse(house, seed)",
+										"small": "=kind === \"skerry\"",
+										"[hx, hz]": "=small ? [0, -2] : [0, 0]",
+										"land": {
+											"$": [
+												"terrain",
+												{
+													"kind": "=kind",
+													"...": {
+														"$&&": [
+															"=small",
+															{
+																"across": 26
+															}
+														]
+													},
+													"keep": {
+														"$": [
+															"own.keep.map",
+															{
+																"$fn": ["k"],
+																"give": {
+																	"...": "=k",
+																	"at": ["=k.at[0] + hx", "=k.at[1] + hz"],
+																	"high": "=small ? 2 : name === \"inside\" ? -0.1 : 0"
+																}
+															}
+														]
+													}
+												},
+												"=seed"
+											]
+										},
+										"ground": {
+											"$": [
+												"createTerrain",
+												"=land",
+												{
+													"wide": "=small ? 44 : 110",
+													"deep": "=small ? 44 : 56",
+													"step": "=small ? 0.16 : 0.36",
+													"near": {
+														"$if": "small",
+														"then": {
+															"wide": 20,
+															"deep": 20
+														},
+														"else": {
+															"wide": 30,
+															"deep": 24
+														}
+													},
+													"seen": {
+														"$if": "small",
+														"then": {
+															"from": [0, 0],
+															"full": 3
+														},
+														"else": {
+															"from": [0.5, 5],
+															"full": 5
+														}
+													},
+													"zero": "=land.water",
+													"seed": "=seed"
+												}
+											]
+										},
+										"{ object }": "=ground",
+										"second": {
+											"value": 0
+										},
+										"stand": {
+											"$fn": ["of", "x", "z", "turn"],
+											"do": [
+												{
+													"let": {
+														"group": "=new T.Group()",
+														"parts": "=name === \"inside\" ? [of.inside(), of.frame] : [of.walls, of.roof, of.door]"
+													}
+												},
+												{
+													"for": "part",
+													"of": "=parts",
+													"do": [["group.add", "=standardWorks(part, wood)"]]
+												},
+												{
+													"if": "name !== \"inside\"",
+													"do": [
+														{
+															"for": "tuft",
+															"of": "=growthOf([...of.plants.walls, ...of.plants.roof], second)",
+															"do": [["group.add", "=tuft"]]
+														}
+													]
+												},
+												[
+													"group.position.set",
+													"=x",
+													"=(small ? 2 : 0) - land.water",
+													"=z"
+												],
+												{
+													"set": {
+														"group.rotation.y": "=turn"
+													}
+												},
+												["object.add", "=group"]
+											]
+										}
+									}
+								},
+								["stand", "=own", "=hx", "=hz", 0],
+								{
+									"if": "\"beside\" in more",
+									"do": [
+										["stand", "=norseHouse(more.beside, 11)", 9.5, -2, -0.7]
+									]
+								},
+								{
+									"if": "small",
+									"do": [
+										{
+											"let": {
+												"pier": {
+													"$": [
+														"jetty",
+														{
+															"path": [
+																[0, 6.5],
+																[0, 21]
+															],
+															"wide": 2.6,
+															"ground": "=land.height",
+															"water": 0,
+															"deck": 0.9,
+															"mooring": "dolphins"
+														},
+														4
+													]
+												}
+											}
+										},
+										["object.add", "=standardWorks(pier.built, wood)"]
+									]
+								},
+								{
+									"set": {
+										"object.position.y": "=land.water"
+									}
+								},
+								["scene.add", "=object"],
+								{
+									"set": {
+										"it": {
+											"object": "=object",
+											"at": {
+												"$fn": ["time"],
+												"do": [
+													{
+														"set": {
+															"second.value": "=time"
+														}
+													},
+													["ground.at", "=time"]
+												],
+												"method": true
+											},
+											"dispose": {
+												"$fn": [],
+												"do": [
+													["ground.dispose"],
+													[
+														"object.traverse",
+														{
+															"$fn": ["o"],
+															"do": [
+																{
+																	"if": "o instanceof T.Mesh",
+																	"do": [["o.geometry.dispose"]]
+																}
+															]
+														}
+													]
+												],
+												"method": true
+											}
+										}
+									}
+								},
+								["made.set", "=name", "=it"],
+								{
+									"give": "=it"
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								{
+									"let": {
+										"view": "=views[Math.min(views.length - 1, Math.floor(time))]",
+										"place": "=placeOf(view.place)"
+									}
+								},
+								{
+									"for": "it",
+									"of": "=made.values()",
+									"do": [
+										{
+											"set": {
+												"it.object.visible": "=it === place"
+											}
+										}
+									]
+								},
+								["sea.light", "=view.sky ?? \"day\"", "=time"],
+								{
+									"set": {
+										"sea.water.position.y": "=place.object.position.y"
+									}
+								},
+								["sea.coast.follow", ["=place.object"]],
+								["place.at", "=time"],
+								{
+									"set": {
+										"camera.fov": "=view.fov ?? 45"
+									}
+								},
+								["camera.position.set", "=...view.from"],
+								["camera.lookAt", "=...view.to"],
+								["camera.updateProjectionMatrix"],
+								["sea.move"],
+								["renderer.render", "=scene", "=camera"]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "it",
+									"of": "=made.values()",
+									"do": [["it.dispose"]]
+								},
+								["wood.dispose"],
+								["sea.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

@@ -1,0 +1,471 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./timing": ["ease", "line"]
+	},
+	"gives": ["lens"],
+	"do": [
+		{
+			"def": "lens",
+			"takes": ["camera", "f", "shot", "actors", "origin", "ship"],
+			"do": [
+				{
+					"let": {
+						"{ pose, eyes, book }": "=actors",
+						"u": "=ease(shot.progress)",
+						"[x, z]": "=pose[0].at",
+						"[a, b]": "=pose[1].at",
+						"mid": "=(x + a) / 2",
+						"d": "=(z + b) / 2",
+						"eye": "=(eyes[0] + eyes[1]) / 2"
+					}
+				},
+				["camera.up.set", 0, 1, 0],
+				{
+					"def": "place",
+					"takes": ["pos", "look", "angle", "base = origin"],
+					"do": [
+						{
+							"set": {
+								"camera.fov": "=angle"
+							}
+						},
+						["camera.position.set(...pos).add", "=base"],
+						["camera.lookAt", "=new T.Vector3(...look).add(base)"],
+						["camera.updateProjectionMatrix"],
+						["camera.updateMatrixWorld", true]
+					]
+				},
+				{
+					"let": {
+						"world": "=(p, q, fov) => place(p, q, fov, new T.Vector3())"
+					}
+				},
+				{
+					"choose": "shot.lens",
+					"cases": [
+						{
+							"is": "coast",
+							"do": [
+								{
+									"if": "f.view === \"title\"",
+									"do": [["world", ["=-18 + u * 6", 5.1, 32], [-2, -4, 0], 37]],
+									"else": [["world", ["=1 + 7 * u", 1, 31], [9, -2.3, -7], 32]]
+								},
+								"break"
+							]
+						},
+						{
+							"is": "port",
+							"do": [
+								[
+									"world",
+									["=-13 + 5 * u", 2.92, "=19 - u * 3"],
+									[0, -0.81, 0],
+									27
+								],
+								"break"
+							]
+						},
+						{
+							"is": "sea",
+							"do": [
+								[
+									"world",
+									[
+										"=ship.x - (f.view === \"search\" ? 11.7 : 7) + 2 * u",
+										"=-10.8 + u * 2.4",
+										"=ship.z + (f.view === \"search\" ? 13.9 : 16.3)"
+									],
+									["=ship.x - 0.38", "=ship.y + 3.98", "=ship.z"],
+									42
+								],
+								"break"
+							]
+						},
+						{
+							"is": "horizon",
+							"do": [
+								[
+									"world",
+									[1.8, 5.3, 6],
+									"=f.view === \"jump\" ? [9, 6, -18] : [-7, 5, -21]",
+									28
+								],
+								"break"
+							]
+						},
+						{
+							"is": "flag",
+							"do": [
+								["world", [2.48, -12.09, 14.1], [1.77, -11.96, 10.3], 32],
+								"break"
+							]
+						},
+						{
+							"is": "ship",
+							"do": [
+								[
+									"place",
+									[
+										"=f.view === \"land\" ? 4.65 - 4.25 * u : 1.3 - u",
+										2.15,
+										3.96
+									],
+									["=mid", 1.23, "=d"],
+									32
+								],
+								"break"
+							]
+						},
+						{
+							"is": "dash",
+							"do": [
+								[
+									"place",
+									["=x + 1.22 - 2.15 * u", "=1.42 + u * 0.33", 2.54],
+									["=x + 0.42", 0.83, 0],
+									53
+								],
+								"break"
+							]
+						},
+						{
+							"is": "wide",
+							"do": [
+								[
+									"place",
+									["=mid - 0.78 + u", 2.06, "=d + 4.56"],
+									["=mid", 1.16, "=d"],
+									34
+								],
+								"break"
+							]
+						},
+						{
+							"is": "hesitate",
+							"do": [
+								[
+									"place",
+									["=x + 0.35", 1.47, "=z + 1.7"],
+									["=x + 0.16", 1.36, "=z + 0.18"],
+									36
+								],
+								"break"
+							]
+						},
+						{
+							"is": "return",
+							"do": [
+								["world", [-1.57, 2.31, 5.94], [-2, 1.05, 1.51], 36],
+								"break"
+							]
+						},
+						{
+							"is": "diary",
+							"do": [
+								{
+									"do": [
+										{
+											"let": {
+												"[bx, by, bz]": "=book.position.toArray()"
+											}
+										},
+										[
+											"world",
+											["=bx", "=by + 0.61", "=bz + 0.18"],
+											["=bx", "=by", "=bz"],
+											32
+										],
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"is": "follow",
+							"do": [
+								{
+									"do": [
+										{
+											"let": {
+												"angle": "=Math.atan2(z, -x)",
+												"look": "=angle + (f.view === \"glint\" ? Math.PI + 0.64 : 0)"
+											}
+										},
+										[
+											"place",
+											[
+												"=x - 0.49 * Math.cos(angle) + 1.62 * Math.sin(look)",
+												1.73,
+												"=z + 0.49 * Math.sin(angle) + 1.62 * Math.cos(look)"
+											],
+											["=x", "=eyes[0] - 0.17", "=z"],
+											29
+										],
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"is": "door",
+							"do": [
+								[
+									"place",
+									["=-4.51 + u * 0.51", 2.05, 3.32],
+									[-2.66, 1, -0.61],
+									32
+								],
+								"break"
+							]
+						},
+						{
+							"is": "two",
+							"do": [
+								{
+									"if": "f.view === \"three\"",
+									"do": [
+										[
+											"place",
+											[
+												"=mid - 0.16 + 0.28 * u",
+												"=eye + 0.06",
+												"=d + 2.54 - 0.1 * u"
+											],
+											["=mid", "=eye - 0.19", "=d"],
+											27
+										],
+										"break"
+									]
+								},
+								{
+									"if": "f.view === \"homeAgain\"",
+									"do": [
+										[
+											"place",
+											[
+												"=0.08 - 0.36 * u",
+												"=eye + 0.02 + 0.49 * u",
+												"=d + 2.52 + 0.63 * u"
+											],
+											[0, "=eye - 0.22 - 0.22 * u", "=d"],
+											28
+										],
+										"break"
+									]
+								},
+								[
+									"place",
+									[
+										"=mid - 0.28 + 0.48 * u",
+										"=eye + 0.06",
+										"=d + 2.38 - 0.16 * u"
+									],
+									["=mid", "=eye - 0.26", "=d"],
+									27
+								],
+								"break"
+							]
+						},
+						{
+							"is": "n",
+							"do": []
+						},
+						{
+							"is": "l",
+							"do": [
+								{
+									"do": [
+										{
+											"if": "f.view === \"only\" && shot.lens === \"n\"",
+											"do": [
+												[
+													"place",
+													["=x + 1.17", "=eye + 0.05", "=z + 1.49 - 0.12 * u"],
+													["=x + 0.14", "=eyes[0] - 0.17", "=z + 0.08"],
+													27
+												],
+												"break"
+											]
+										},
+										{
+											"let": {
+												"i": "=shot.lens === \"n\" ? 0 : 1",
+												"s": "=i ? -1 : 1",
+												"px": "=pose[i].at[0]",
+												"pz": "=pose[i].at[1]",
+												"y": "=eyes[i]"
+											}
+										},
+										[
+											"place",
+											["=px + 0.72 * s", "=y + 0.028", "=pz + 1.23 - 0.11 * u"],
+											["=px + 0.09 * s", "=y - 0.115", "=pz"],
+											24
+										],
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"is": "over",
+							"do": []
+						},
+						{
+							"is": "reverse",
+							"do": [
+								{
+									"do": [
+										{
+											"let": {
+												"l": "=shot.lens === \"over\"",
+												"s": "=l ? -1 : 1",
+												"px": "=l ? a : x",
+												"pz": "=l ? b : z",
+												"y": "=eyes[l ? 1 : 0]"
+											}
+										},
+										[
+											"place",
+											["=px + 1.91 * s", "=y + 0.065", "=pz + 0.73 - 0.1 * u"],
+											["=px + 0.32 * s", "=y - 0.127", "=pz"],
+											21.5
+										],
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"is": "pass",
+							"do": [
+								[
+									"place",
+									["=mid - 0.26 + u * 0.51", 1.39, "=d + 1.97"],
+									["=mid", 1.27, "=d + 0.02"],
+									31
+								],
+								"break"
+							]
+						},
+						{
+							"is": "paper",
+							"do": [
+								{
+									"do": [
+										{
+											"let": {
+												"point": "=(xyz) => new T.Vector3(...xyz).applyMatrix4(book.matrixWorld)",
+												"p": "=point([0, 0.62, f.view === \"early\" ? -0.29 : 0.24])",
+												"q": "=point([0, 0, 0])"
+											}
+										},
+										[
+											"camera.up.set(0, 0, -1).applyQuaternion",
+											"=book.quaternion"
+										],
+										["world", "=p.toArray()", "=q.toArray()", 31],
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"is": "lamp",
+							"do": [
+								["world", [-3.72, 2.08, 1.94], [0, 1.5, -0.15], 32],
+								"break"
+							]
+						},
+						{
+							"is": "key",
+							"do": [
+								{
+									"note": "Show the empty post and the link between the two buttons even at dusk."
+								},
+								["place", [-0.02, 1.91, 5.29], [0, 1.235, 3.63], 45],
+								"break"
+							]
+						},
+						{
+							"is": "high",
+							"do": [
+								["camera.up.set", 0, 0, -1],
+								["world", [0, 10.74, 0.001], [0, 0, 0], 51],
+								"break"
+							]
+						},
+						{
+							"is": "orbit",
+							"do": [
+								[
+									"world",
+									["=-6.36 + u * 2.7", 5.75, "=5.15 + u * 1.33"],
+									[-0.44, 0.78, 0],
+									50
+								],
+								"break"
+							]
+						},
+						{
+							"is": "chase",
+							"do": [
+								{
+									"do": [
+										{
+											"let": {
+												"alpha": "=Math.atan2(z, -x)"
+											}
+										},
+										[
+											"place",
+											[
+												"=x - 2.68 * Math.cos(alpha) + 1.31 * Math.sin(alpha)",
+												1.64,
+												"=z + 2.68 * Math.sin(alpha) + 1.31 * Math.cos(alpha)"
+											],
+											["=x", 1.13, "=z"],
+											34
+										],
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"is": "moon",
+							"do": [
+								["world", ["=-21 + u * 6", 1.41, 32], [1, 1.9, 0], 32],
+								"break"
+							]
+						},
+						{
+							"is": "final",
+							"do": [
+								{
+									"do": [
+										{
+											"let": {
+												"t": "=ease((f.time - line(\"note\").start) / 9)"
+											}
+										},
+										[
+											"world",
+											["=-11 - 12 * t", "=3 + 3 * t", "=26 + 19 * t"],
+											[1, -4, 2],
+											36
+										],
+										"break"
+									]
+								}
+							]
+						}
+					]
+				}
+			]
+		}
+	]
+}

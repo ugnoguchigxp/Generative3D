@@ -1,0 +1,242 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/strata/kit": [
+			"box",
+			"mesh",
+			"painted",
+			"rough",
+			"skinned",
+			"soft",
+			"woven"
+		],
+		"../../film/strata/set": ["setOf"],
+		"./crag": ["skies"],
+		"./mirror": ["mirror"],
+		"./timing": ["mix"]
+	},
+	"gives": ["town"],
+	"do": [
+		{
+			"note": "町の道の、小さな水たまり。空と、くつの先だけが見える。"
+		},
+		{
+			"let": {
+				"POOL": {
+					"wide": 0.62,
+					"deep": 0.36
+				},
+				"level": {
+					"$fn": ["x", "z"],
+					"do": [
+						{
+							"let": {
+								"r": "=Math.hypot(x / POOL.wide, z / POOL.deep) + 0.5 * (rough(x * 2.6 + 4, z * 3.1) - 0.5)"
+							}
+						},
+						{
+							"give": "=-0.02 * (1 - soft(0.35, 1.1, r)) + 0.0035 * (rough(x * 14, z * 14) - 0.5)"
+						}
+					]
+				}
+			}
+		},
+		{
+			"def": "town",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"place": "=setOf(skies.after)",
+						"{ scene }": "=place"
+					}
+				},
+				[
+					"scene.add",
+					{
+						"$": [
+							"mesh",
+							{
+								"$": [
+									"woven",
+									220,
+									150,
+									{
+										"$fn": ["u", "v"],
+										"do": [
+											{
+												"let": {
+													"[x, z]": ["=mix(-2.4, 2.4, u)", "=mix(1.5, -2.2, v)"]
+												}
+											},
+											{
+												"give": ["=x", "=level(x, z)", "=z"]
+											}
+										]
+									}
+								]
+							},
+							{
+								"$": [
+									"skinned",
+									{
+										"color": "#77787a",
+										"roughness": 0.8,
+										"bump": 0.004,
+										"paint": "=`float g=f3(p*3.);float d=f3(p*46.);float e=n3(p*140.);float w=length(fwidth(p));float near=1.-smoothstep(.001,.008,w);c*=.62+.3*g+.34*d*near+.2*(e-.5)*near;float wet=smoothstep(-.001,-.012,p.y);c*=1.-.5*wet;b=(.6*d+.5*e)*near;`"
+									}
+								]
+							}
+						]
+					}
+				],
+				{
+					"let": {
+						"water": "=mirror(0.55)",
+						"shape": {
+							"$": [
+								"woven",
+								80,
+								50,
+								{
+									"$fn": ["u", "v"],
+									"do": [
+										{
+											"let": {
+												"[x, z]": [
+													"=mix(-0.85, 0.85, u)",
+													"=mix(0.52, -0.52, v)"
+												]
+											}
+										},
+										{
+											"give": ["=x", -0.0075, "=z"]
+										}
+									]
+								}
+							]
+						},
+						"at": "=shape.getAttribute(\"position\")"
+					}
+				},
+				[
+					"shape.setAttribute",
+					"aDeep",
+					{
+						"$": [
+							"new T.Float32BufferAttribute",
+							{
+								"$": [
+									"Array.from",
+									{
+										"length": "=at.count"
+									},
+									"=(_, i) => (-0.0075 - level(at.getX(i), at.getZ(i))) * 60"
+								]
+							},
+							1
+						]
+					}
+				],
+				{
+					"let": {
+						"pool": "=new T.Mesh(shape, water.material)"
+					}
+				},
+				{
+					"set": {
+						"pool.renderOrder": 2
+					}
+				},
+				["scene.add", "=pool"],
+				{
+					"note": "歩道のふち石と、うしろの壁。"
+				},
+				[
+					"scene.add",
+					{
+						"$": [
+							"mesh",
+							"=box(4.8, 0.15, 0.17).translate(0, 0.06, -1.05)",
+							{
+								"$": [
+									"skinned",
+									{
+										"color": "#a7a59e",
+										"bump": 0.004,
+										"paint": "=`float g=f3(p*8.);float j=smoothstep(.02,.0,abs(fract(p.x*1.25)-.5)*.8);c*=.76+.36*g;c*=1.-.5*j;b=g-j;`"
+									}
+								]
+							}
+						]
+					},
+					{
+						"$": [
+							"mesh",
+							"=box(4.8, 0.13, 2).translate(0, 0.055, -2.14)",
+							{
+								"$": [
+									"new T.MeshStandardMaterial",
+									{
+										"map": {
+											"$": [
+												"painted",
+												1024,
+												420,
+												{
+													"$fn": ["c", "w", "h"],
+													"do": [
+														{
+															"set": {
+																"c.fillStyle": "#9b958a"
+															}
+														},
+														["c.fillRect", 0, 0, "=w", "=h"],
+														{
+															"for": "i",
+															"from": 0,
+															"below": 16,
+															"do": [
+																{
+																	"for": "j",
+																	"from": 0,
+																	"below": 7,
+																	"do": [
+																		{
+																			"set": {
+																				"c.fillStyle": "=`rgba(${(i * 7 + j * 3) % 2 ? \"120,110,98\" : \"182,172,156\"},.35)`"
+																			}
+																		},
+																		[
+																			"c.fillRect",
+																			"=(i + j % 2 / 2) * (w / 15) + 2",
+																			"=j * (h / 7) + 2",
+																			"=w / 15 - 4",
+																			"=h / 7 - 4"
+																		]
+																	]
+																}
+															]
+														}
+													]
+												}
+											]
+										},
+										"roughness": 0.9
+									}
+								]
+							}
+						]
+					}
+				],
+				{
+					"give": {
+						"...": "=place",
+						"water": "=water"
+					}
+				}
+			]
+		}
+	]
+}

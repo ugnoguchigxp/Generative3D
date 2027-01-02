@@ -1,0 +1,277 @@
+{
+	"format": "film",
+	"needs": {
+		"./ink": ["gold", "ice", "white", "faint", "rng", "sat", "smooth", "blend"],
+		"./plates": ["windows"],
+		"./filters": ["wavelength"],
+		"./history": ["history", "fog", "edge"]
+	},
+	"gives": ["lines", "factor", "ruler", "peak"],
+	"do": [
+		{
+			"let": {
+				"factor": 11.165,
+				"bright": "#83d5b4",
+				"pos": "=w=>178+272*w"
+			}
+		},
+		{
+			"def": "peak",
+			"takes": ["p", "x", "y", "h", "col", "wide=6"],
+			"do": [
+				{
+					"run": "=p.c.beginPath()"
+				},
+				{
+					"run": "=p.c.moveTo(x-2*wide,y)"
+				},
+				{
+					"run": "=p.c.quadraticCurveTo(x-wide*0.45,y-4,x,y-h)"
+				},
+				{
+					"run": "=p.c.quadraticCurveTo(x+wide*0.45,y-4,x+2*wide,y)"
+				},
+				{
+					"run": "=p.c.closePath()"
+				},
+				{
+					"set": {
+						"p.c.fillStyle": "=col"
+					}
+				},
+				{
+					"run": "=p.c.fill()"
+				},
+				{
+					"run": "=p.line(x,y,x,y-h,col,3)"
+				},
+				{
+					"run": "=p.shine(x,y-h,23,col,0.46)"
+				}
+			]
+		},
+		{
+			"def": "ruler",
+			"takes": ["p", "y", "start=0", "stop=5.3", "col=faint"],
+			"do": [
+				{
+					"run": "=p.line(pos(start),y,pos(stop),y,col,3)"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 61,
+					"do": [
+						{
+							"let": {
+								"j": "=i/10",
+								"x": "=pos(j)"
+							}
+						},
+						{
+							"if": "j>=start && j<=stop",
+							"do": [
+								{
+									"run": "=p.line(x,y,x,y+(i%10===0?28:11),col,2)"
+								},
+								{
+									"if": "i%10===0",
+									"do": [
+										{
+											"run": "=p.text(String(j),x,y+58,26,col)"
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"run": "=p.text('µm',pos(stop)+60,y+58,26,faint)"
+				}
+			]
+		},
+		{
+			"def": "stretch",
+			"takes": ["p", "q", "t"],
+			"do": [
+				{
+					"let": {
+						"{c,line,text,dot,label,source,box,frame}": "=p",
+						"k": "=1+4*smooth(3.14,3.29,q)+3*smooth(3.31,3.45,q)+2*smooth(3.47,3.61,q)+1.165*smooth(3.78,3.91,q)",
+						"input": "=[[0.4102,ice,92],[0.4341,ice,164],[0.3727,bright,111],[0.4364,bright,60]]"
+					}
+				},
+				{
+					"run": "=label('銀河の中で光るガス','線の位置を比べる　／　高さは模式図')"
+				},
+				{
+					"run": "=text('水素',859,107,34,ice)"
+				},
+				{
+					"if": "q>2.72",
+					"do": [
+						{
+							"run": "=text('酸素',1026,107,34,bright)"
+						}
+					]
+				},
+				{
+					"run": "=text('実験室の光',171,231,35,white,'left')"
+				},
+				{
+					"run": "=line(178,411,pos(5.3),411,faint,2)"
+				},
+				{
+					"if": "q>=3",
+					"do": [
+						{
+							"run": "=text('ウェッブに届いた光',173,592,35,white,'left')"
+						},
+						{
+							"run": "=ruler(p,744)"
+						},
+						{
+							"run": "=text('波長　× '+(k===factor?'11.165':k.toFixed(k<10.1?1:3)),1601,126,43,gold,'right')"
+						}
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 4,
+					"do": [
+						{
+							"if": "q>2.13+0.17*i && (i<2 || q>2.72)",
+							"do": [
+								{
+									"let": {
+										"[wave,col,h]": "=input[i]",
+										"x": "=pos(wave*k)",
+										"X": "=pos(wave*factor)"
+									}
+								},
+								{
+									"run": "=line(x,411,x,411-h,col,4)"
+								},
+								{
+									"run": "=dot(x,411-h,5,col)"
+								},
+								{
+									"if": "q>=3",
+									"do": [
+										{
+											"run": "=peak(p,X,744,h,col,i===3?3.5:6)"
+										},
+										{
+											"if": "k>11.15",
+											"do": [
+												{
+													"run": "=line(X,415,X,740-h,col+'88',2)"
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"if": "q>=4",
+					"do": [
+						{
+							"run": "=frame(1408,527,274,490,gold)"
+						},
+						{
+							"run": "=text('赤方偏移　10.165',857,600,35,gold)"
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "lines",
+			"takes": ["p", "at", "im", "stage"],
+			"do": [
+				{
+					"let": {
+						"{c,box,dot,shine,line,text,label,source,star,frame,fit}": "=p",
+						"{t,scene:s,q,local,b,left,ch}": "=at"
+					}
+				},
+				{
+					"if": "q<2",
+					"do": [
+						{
+							"run": "=label('光を波長ごとに分ける','分光　／　説明図')"
+						},
+						{
+							"run": "=windows(p,17,326,true)"
+						},
+						{
+							"run": "=wavelength(p,t,598,1.6,ice)"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 232,
+							"do": [
+								{
+									"if": "i<q*232-220",
+									"do": [
+										{
+											"run": "=line(181+6.73*i,734,181+6.73*i,815,i%6?faint:gold,2)"
+										}
+									]
+								}
+							]
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "q<5",
+					"do": [
+						{
+							"run": "=stretch(p,q,t)"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "q<7",
+					"do": [
+						{
+							"run": "=history(p,q)"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "q<8",
+					"do": [
+						{
+							"run": "=stage.telescope('jw',1680,524,15)"
+						},
+						{
+							"run": "=fog(p,t,q)"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"run": "=edge(p,q)"
+				}
+			]
+		}
+	]
+}

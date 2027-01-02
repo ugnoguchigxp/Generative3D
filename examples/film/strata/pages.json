@@ -1,0 +1,133 @@
+{
+	"format": "film",
+	"needs": {
+		"../../../film/strata/kit": ["letGo"],
+		"../../../film/strata/set": ["lens"]
+	},
+	"gives": ["lazily", "pages"],
+	"do": [
+		{
+			"note": "1秒に1か所ずつ見せる見本。場所は、初めて映す時に作る。"
+		},
+		{
+			"def": "lazily",
+			"takes": ["makers"],
+			"do": [
+				{
+					"let": {
+						"made": "=new Map()"
+					}
+				},
+				{
+					"give": {
+						"at": {
+							"$fn": ["name"],
+							"do": [
+								{
+									"let": {
+										"it": "=made.get(name)"
+									}
+								},
+								{
+									"if": "!it",
+									"do": [
+										{
+											"set": {
+												"it": "=makers[name]()"
+											}
+										},
+										["made.set", "=name", "=it"]
+									]
+								},
+								{
+									"give": "=it"
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "{ scene }",
+									"of": "=made.values()",
+									"do": [["letGo", "=scene"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "Page\n通しの秒。"
+		},
+		{
+			"let": {
+				"pages": {
+					"$fn": ["open", "all"],
+					"give": {
+						"size": [1920, 1080],
+						"fps": 24,
+						"duration": "=all.length",
+						"seed": 1074,
+						"create": {
+							"$fn": ["{ renderer, width, height }"],
+							"do": [
+								{
+									"let": {
+										"canvas": "=document.createElement(\"canvas\")"
+									}
+								},
+								{
+									"set": {
+										"canvas.width": "=width",
+										"canvas.height": "=height"
+									}
+								},
+								{
+									"let": {
+										"c": "=canvas.getContext(\"2d\")",
+										"kit": {
+											"c": "=c",
+											"lens": "=lens(renderer, width / height)",
+											"places": "=open(renderer)"
+										}
+									}
+								},
+								{
+									"give": {
+										"canvas": "=canvas",
+										"draw": {
+											"$async": ["{ time }"],
+											"do": [
+												[
+													"c.setTransform",
+													"=width / 1920",
+													0,
+													0,
+													"=height / 1080",
+													0,
+													0
+												],
+												[
+													"await all[Math.min(all.length - 1, Math.floor(time))]",
+													"=kit",
+													"=time"
+												]
+											],
+											"method": true
+										},
+										"dispose": "=() => kit.places.dispose()"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			}
+		}
+	]
+}

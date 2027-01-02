@@ -1,0 +1,529 @@
+{
+	"format": "film",
+	"needs": {
+		"./script": ["plates", "names"],
+		"./timing": ["ease", "roomAt", "rooms"]
+	},
+	"gives": ["notes"],
+	"do": [
+		{
+			"let": {
+				"serif": "\"Hiragino Mincho ProN\",\"Yu Mincho\",serif",
+				"sans": "\"Hiragino Sans\",\"Yu Gothic\",sans-serif"
+			}
+		},
+		{
+			"def": "write",
+			"takes": ["c", "text", "x", "y", "size", "width", "color", "face = sans"],
+			"do": [
+				{
+					"set": {
+						"c.fillStyle": "=color",
+						"c.font": "=\"600 \" + size + \"px \" + face"
+					}
+				},
+				["c.fillText", "=text", "=x", "=y", "=width"]
+			]
+		},
+		{
+			"def": "lines",
+			"takes": ["s", "n"],
+			"do": [
+				{
+					"if": "s.length <= n",
+					"do": [
+						{
+							"give": ["=s"]
+						}
+					]
+				},
+				{
+					"let": {
+						"i": "=Math.ceil(s.length / 2)",
+						"breakAt": "=s.indexOf(\"、\")",
+						"k": "=breakAt > 0 && breakAt < n ? breakAt + 1 : i"
+					}
+				},
+				{
+					"give": ["=s.slice(0, k)", "=s.slice(k)"]
+				}
+			]
+		},
+		{
+			"def": "card",
+			"takes": ["c", "n", "t"],
+			"do": [
+				{
+					"let": {
+						"plate": "=plates[n - 1]",
+						"artist": "=plate.title.split(\"《\")[0]",
+						"title": "=plate.title.slice(plate.title.indexOf(\"《\") + 1, -1).replace(\"》のうち《\", \"　\")",
+						"[year, method]": "=plate.medium.split(\"　\")",
+						"top": "=n === 11 ? title.split(/(?<=・)(?=ウッドベリー)/) : lines(title, 11)",
+						"extra": {
+							"2": "=t >= 52 ? [\"2010年　街頭調査\"] : []",
+							"8": ["式は1804年12月2日"],
+							"21": ["原画　24.1 × 33 cm"],
+							"22": ["1918年11月12日", "モネの手紙"]
+						},
+						"extrasHere": "=extra[n] ?? []",
+						"detail": [
+							"=year",
+							"=method",
+							"=...n === 25 && t < 911.92 ? [] : lines(plate.place, 15)"
+						],
+						"size": "=174 + top.length * 55 + detail.length * 42 + (extrasHere.length ? extrasHere.length * 37 + 28 : 0)",
+						"x": 1393,
+						"y": "=465 - size / 2"
+					}
+				},
+				["c.save"],
+				["c.translate", "=x", "=y"],
+				{
+					"set": {
+						"c.shadowBlur": "=16 * c.canvas.width / 1920",
+						"c.shadowColor": "#0d070670",
+						"c.shadowOffsetY": 6,
+						"c.fillStyle": "#f5eedf"
+					}
+				},
+				["c.fillRect", 0, 0, 467, "=size"],
+				{
+					"set": {
+						"c.shadowColor": "transparent",
+						"c.fillStyle": "#ad8044"
+					}
+				},
+				["c.fillRect", 0, 0, 467, 7],
+				["write", "=c", "=artist", 31, 65, 31, 405, "#754f2a"],
+				{
+					"let": {
+						"at": 136
+					}
+				},
+				{
+					"for": "s",
+					"of": "=top",
+					"do": [
+						["write", "=c", "=s", 29, "=at", 41, 409, "#231e19", "=serif"],
+						{
+							"set": {
+								"at +": 55
+							}
+						}
+					]
+				},
+				{
+					"set": {
+						"c.fillStyle": "#c2af91"
+					}
+				},
+				["c.fillRect", 31, "=at - 26", 406, 2],
+				{
+					"for": "row",
+					"of": "=detail",
+					"do": [
+						["write", "=c", "=row", 31, "=at + 21", 28, 409, "#413934"],
+						{
+							"set": {
+								"at +": 42
+							}
+						}
+					]
+				},
+				{
+					"for": "line",
+					"of": "=extrasHere",
+					"do": [
+						["write", "=c", "=line", 31, "=at + 41", 27, 409, "#805022"],
+						{
+							"set": {
+								"at +": 37
+							}
+						}
+					]
+				},
+				["c.restore"]
+			]
+		},
+		{
+			"def": "tag",
+			"takes": ["c", "text", "x = 960", "y = 76"],
+			"do": [
+				["c.save"],
+				{
+					"set": {
+						"c.font": "=\"500 31px \" + sans"
+					}
+				},
+				{
+					"let": {
+						"w": "=Math.min(c.measureText(text).width + 64, 1280)"
+					}
+				},
+				{
+					"set": {
+						"c.fillStyle": "#211c18e8"
+					}
+				},
+				["c.fillRect", "=x - w / 2", "=y - 34", "=w", 68],
+				{
+					"set": {
+						"c.fillStyle": "#d3ad77"
+					}
+				},
+				["c.fillRect", "=x - w / 2", "=y - 34", 5, 68],
+				{
+					"set": {
+						"c.textAlign": "center"
+					}
+				},
+				["write", "=c", "=text", "=x", "=y + 11", 31, "=w - 42", "#fff4dc"],
+				["c.restore"]
+			]
+		},
+		{
+			"note": "The brackets locate one repaired area in the short fragment. They"
+		},
+		{
+			"note": "point to a region, not to a conjectural outline of the missing paper."
+		},
+		{
+			"def": "paper",
+			"takes": ["c", "t"],
+			"do": [
+				{
+					"if": "t < 572",
+					"do": [
+						["tag", "=c", "巻き始めは右端です"],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				[
+					"tag",
+					"=c",
+					"=t < 576 ? \"巻き始めの断片　《剩山図》\" : \"1650年　火災\""
+				],
+				{
+					"if": "t < 573 || t >= 577.7",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				["c.save"],
+				{
+					"set": {
+						"c.globalAlpha": "=ease(t, 573, 573.4) * (1 - ease(t, 577.15, 577.7))"
+					}
+				},
+				["c.beginPath"],
+				["c.moveTo", 427, 396],
+				["c.lineTo", 746, 396],
+				{
+					"for": "x",
+					"of": [746, 1018],
+					"do": [
+						{
+							"let": {
+								"end": "=x + (x === 746 ? 54 : -54)"
+							}
+						},
+						["c.moveTo", "=end", 181],
+						["c.lineTo", "=x", 181],
+						["c.lineTo", "=x", 738],
+						["c.lineTo", "=end", 738]
+					]
+				},
+				{
+					"set": {
+						"c.strokeStyle": "#fff1cf",
+						"c.lineWidth": 9
+					}
+				},
+				["c.stroke"],
+				{
+					"set": {
+						"c.strokeStyle": "#843822",
+						"c.lineWidth": 4
+					}
+				},
+				["c.stroke"],
+				["tag", "=c", "補修箇所の一つ", 287, 396],
+				["c.restore"]
+			]
+		},
+		{
+			"def": "plan",
+			"takes": ["c"],
+			"do": [
+				["c.save"],
+				["c.translate", 960, 464],
+				{
+					"set": {
+						"c.fillStyle": "#f8f0de"
+					}
+				},
+				["c.fillRect", -680, -316, 1360, 632],
+				{
+					"set": {
+						"c.textAlign": "center"
+					}
+				},
+				[
+					"write",
+					"=c",
+					"1927年　パリ　オランジュリー美術館",
+					0,
+					-230,
+					40,
+					1220,
+					"#4f4031",
+					"=serif"
+				],
+				["write", "=c", "展示室の略図", 0, -161, 30, 590, "#6e624a"],
+				{
+					"set": {
+						"c.strokeStyle": "#73664d",
+						"c.lineWidth": 8
+					}
+				},
+				{
+					"for": "x",
+					"of": [-245, 245],
+					"do": [
+						["c.beginPath"],
+						["c.ellipse", "=x", 10, 237, 123, 0, 0, "=Math.PI * 2"],
+						["c.stroke"]
+					]
+				},
+				["c.beginPath"],
+				{
+					"set": {
+						"c.strokeStyle": "#b44c2a",
+						"c.lineWidth": 18
+					}
+				},
+				["c.ellipse", -245, 10, 237, 123, 0, 2.65, 3.63],
+				["c.stroke"],
+				["write", "=c", "西", -563, 23, 41, 65, "#973a18"],
+				["write", "=c", "東", 563, 23, 41, 65, "#4b4334"],
+				["write", "=c", "《日没》", -422, 213, 39, 338, "#973a18", "=serif"],
+				["c.restore"]
+			]
+		},
+		{
+			"def": "notes",
+			"takes": ["c", "n", "t", "space"],
+			"do": [
+				{
+					"let": {
+						"room": "=roomAt(t)",
+						"entrance": "=room === 0 ? 5 : rooms[room]",
+						"since": "=t - entrance"
+					}
+				},
+				["c.save"],
+				{
+					"if": "since >= 0 && since < 4.6",
+					"do": [
+						{
+							"set": {
+								"c.globalAlpha": "=ease(since, 0, 0.42) * (1 - ease(since, 3.9, 4.6))"
+							}
+						},
+						{
+							"let": {
+								"w": "=102 + names[room].length * 32"
+							}
+						},
+						{
+							"set": {
+								"c.fillStyle": "#1e1916e8"
+							}
+						},
+						["c.fillRect", 0, 44, "=w", 70],
+						[
+							"write",
+							"=c",
+							"=\"0\" + (room + 1)",
+							23,
+							90,
+							30,
+							46,
+							"#edc17f",
+							"=serif"
+						],
+						[
+							"write",
+							"=c",
+							"=names[room]",
+							81,
+							91,
+							30,
+							"=w - 95",
+							"#fff5e2",
+							"=serif"
+						]
+					]
+				},
+				["c.restore"],
+				{
+					"if": "t >= 60 && t < 65",
+					"do": [
+						[
+							"tag",
+							"=c",
+							"ベンヴェヌート・ディ・ジョヴァンニ《ゲツセマネの祈り》　1491年頃（部分）",
+							680
+						]
+					]
+				},
+				{
+					"if": "t >= 134.25 && t < 137.25",
+					"do": [["tag", "=c", "戸口に、赤い服と青い服"]]
+				},
+				{
+					"if": "t >= 141 && t < 147",
+					"do": [["tag", "=c", "ヤン・ファン・エイク、ここにいた。1434年"]]
+				},
+				{
+					"if": "t >= 216.6 && t < 219",
+					"do": [["tag", "=c", "Frida Kahlo　フリーダ・カーロ"]]
+				},
+				{
+					"if": "t >= 308.65 && t < 314.5",
+					"do": [["tag", "=c", "左の階段　金色の器の下"]]
+				},
+				{
+					"if": "t >= 318.5 && t < 323",
+					"do": [["tag", "=c", "LEVI　レヴィ"]]
+				},
+				{
+					"if": "t >= 332 && t < 347",
+					"do": [
+						["tag", "=c", "1884年　出品時の写真", 563],
+						["tag", "=c", "描き直した絵", 1357]
+					]
+				},
+				{
+					"if": "t >= 383 && t < 413",
+					"do": [["tag", "=c", "=t < 398 ? \"修復前\" : \"修復後\"", 250]]
+				},
+				{
+					"if": "t >= 439 && t < 466",
+					"do": [
+						["tag", "=c", "=t < 457 ? \"以前の肖像の図版\" : \"X線画像\"", 563],
+						["tag", "=c", "婦人の肖像", 1357]
+					]
+				},
+				{
+					"if": "t >= 466 && t < 472",
+					"do": [["tag", "=c", "1997年　ピアチェンツァ"]]
+				},
+				{
+					"if": "t >= 472 && t < 485",
+					"do": [["tag", "=c", "2019年　美術館の庭側から見た外壁（模式図）"]]
+				},
+				{
+					"if": "t >= 515 && t < 519",
+					"do": [["tag", "=c", "二本だし　→　日本橋"]]
+				},
+				{
+					"if": "t >= 524.5 && t < 528",
+					"do": [["tag", "=c", "ハツカ　→　戸塚"]]
+				},
+				{
+					"if": "t >= 547 && t < 556",
+					"do": [
+						["tag", "=c", "赤富士", 549, 235],
+						["tag", "=c", "=t < 552.8 ? \"藍摺\" : \"青富士\"", 1371, 235]
+					]
+				},
+				{
+					"if": "t >= 565 && t < 570",
+					"do": [["tag", "=c", "黄公望《富春山居図》　1350年　紙に墨"]]
+				},
+				{
+					"if": "t >= 569.5 && t < 580",
+					"do": [["paper", "=c", "=t"]]
+				},
+				{
+					"if": "t >= 580 && t < 592",
+					"do": [
+						{
+							"if": "t >= 582",
+							"do": [
+								[
+									"tag",
+									"=c",
+									"=t < 587 ? \"長い巻　台北\" : \"無用師巻　国立故宮博物院\"",
+									"=t < 587 ? 560 : 802",
+									"=t < 587 ? 180 : 302"
+								]
+							]
+						},
+						[
+							"tag",
+							"=c",
+							"=t < 587 ? \"短い巻　浙江\" : \"剩山図　浙江省博物館\"",
+							"=t < 587 ? 1465 : 1642",
+							"=t < 587 ? 180 : 302"
+						],
+						{
+							"if": "t >= 587",
+							"do": [["tag", "=c", "2011年　台北", 960, 740]]
+						}
+					]
+				},
+				{
+					"if": "t >= 650 && t < 655",
+					"do": [
+						["tag", "=c", "伊藤若冲《樹花鳥獣図屏風》　静岡県立美術館", 1300]
+					]
+				},
+				{
+					"if": "t >= 685.45 && t < 688",
+					"do": [["tag", "=c", "一双で11万6千マス以上"]]
+				},
+				{
+					"if": "t >= 782 && t < 788",
+					"do": [["plan", "=c"]]
+				},
+				{
+					"if": "t >= 801 && t < 807",
+					"do": [
+						[
+							"tag",
+							"=c",
+							"ゴッホ《ひまわり》　1888年　ロンドン・ナショナル・ギャラリー"
+						]
+					]
+				},
+				{
+					"if": "t >= 818 && t < 822",
+					"do": [["tag", "=c", "Vincent", 960, 150]]
+				},
+				{
+					"if": "space <= 0.75 || n === 0 || n === 16 || n === 19",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				["c.save"],
+				{
+					"set": {
+						"c.globalAlpha": "=ease(space, 0.75, 1)"
+					}
+				},
+				["card", "=c", "=n", "=t"],
+				["c.restore"]
+			]
+		}
+	]
+}

@@ -1,0 +1,208 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./craft": ["group", "random"]
+	},
+	"gives": ["salmon"],
+	"do": [
+		{
+			"note": "The flank rolls away from the light as the fish clears the water."
+		},
+		{
+			"def": "salmon",
+			"takes": ["parent", "s"],
+			"do": [
+				{
+					"let": {
+						"fish": "=group(parent)",
+						"tail": "=group(fish, -0.325, 0, 0)",
+						"r": "=random(864)",
+						"girth": "=(u) => 0.122 * Math.sin(Math.PI * u) ** 0.59 * (0.45 + 0.87 * u)",
+						"centre": "=(u) => 0.015 * Math.sin(1.15 * Math.PI * u)",
+						"skin": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"vertexColors": true,
+									"side": "=T.DoubleSide",
+									"roughness": 0.37,
+									"metalness": 0.28
+								}
+							]
+						},
+						"body": {
+							"$": [
+								"s.grid",
+								"=fish",
+								"=skin",
+								90,
+								52,
+								{
+									"$fn": ["u", "v"],
+									"do": [
+										{
+											"let": {
+												"a": "=v * Math.PI * 2"
+											}
+										},
+										{
+											"give": [
+												"=-0.49 + 0.96 * u",
+												"=centre(u) + girth(u) * Math.cos(a)",
+												"=girth(u) * 0.62 * Math.sin(a)"
+											]
+										}
+									]
+								}
+							]
+						},
+						"light": "=new T.Color(0xe0dace)",
+						"silver": "=new T.Color(0x97b8c2)",
+						"dark": "=new T.Color(0x25454b)",
+						"colors": []
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"to": 52,
+					"do": [
+						{
+							"for": "j",
+							"from": 0,
+							"to": 90,
+							"do": [
+								{
+									"let": {
+										"t": "=Math.cos(i * Math.PI / 26)",
+										"c": "=silver.clone().lerp(t < 0 ? light : dark, Math.min(1, Math.abs(t) ** 1.6 * 1.31))"
+									}
+								},
+								["c.multiplyScalar", "=0.77 + 0.39 * r()"],
+								["colors.push", "=c.r", "=c.g", "=c.b"]
+							]
+						}
+					]
+				},
+				[
+					"body.geometry.setAttribute",
+					"color",
+					"=new T.Float32BufferAttribute(colors, 3)"
+				],
+				{
+					"for": "sign",
+					"of": [-1, 1],
+					"do": [
+						{
+							"for": "j",
+							"from": 0,
+							"below": 54,
+							"do": [
+								{
+									"let": {
+										"u": "=0.18 + 0.62 * r()",
+										"a": "=0.33 + r() * 1.15",
+										"y": "=centre(u) + girth(u) * Math.cos(a)"
+									}
+								},
+								[
+									"s.oval",
+									"=fish",
+									"=0x2a3c41",
+									"=-0.49 + 0.96 * u",
+									"=y",
+									"=sign * girth(u) * 0.62 * Math.sin(a)",
+									"=0.004 + 0.007 * r()",
+									0.0045,
+									0.0034
+								]
+							]
+						},
+						[
+							"s.oval",
+							"=fish",
+							"=0xb9aa73",
+							0.364,
+							0.032,
+							"=0.049 * sign",
+							0.022,
+							0.022,
+							0.009
+						],
+						[
+							"s.oval",
+							"=fish",
+							"=0x17212a",
+							0.366,
+							0.033,
+							"=0.055 * sign",
+							0.014,
+							0.014,
+							0.007
+						],
+						[
+							"s.oval",
+							"=fish",
+							"=0xe4e6e5",
+							0.371,
+							0.041,
+							"=0.061 * sign",
+							0.004,
+							0.004,
+							0.002
+						],
+						[
+							"s.grid",
+							"=fish",
+							"=0x395767",
+							18,
+							6,
+							"=(u, v) => [0.266 - 0.167 * u, -0.034 - 0.062 * u + 0.044 * v * (1 - u * u), sign * (0.066 + 0.061 * u)]"
+						],
+						[
+							"s.grid",
+							"=tail",
+							"=0x355161",
+							17,
+							8,
+							"=(u, v) => [-0.213 * u + 0.043 * (1 - v) * u, 0.134 * v * sign * (0.27 + 0.73 * u), 0.013 * Math.sin(6.28 * v) * u]"
+						]
+					]
+				},
+				[
+					"s.grid",
+					"=fish",
+					"=0x36515d",
+					21,
+					8,
+					"=(u, v) => [-0.16 + 0.169 * u - 0.064 * v, 0.092 + 0.086 * v * (0.53 + 0.47 * u), 0.012 * Math.sin(u * 9)]"
+				],
+				[
+					"s.grid",
+					"=fish",
+					"=0x384750",
+					15,
+					6,
+					"=(u, v) => [-0.246 + 0.116 * u - 0.047 * v, -0.049 - 0.063 * v * (0.35 + 0.65 * u), 0]"
+				],
+				{
+					"give": {
+						"fish": "=fish",
+						"swim": {
+							"$fn": ["u"],
+							"do": [
+								{
+									"set": {
+										"tail.rotation.y": "=0.69 * Math.sin(17 * u)",
+										"fish.rotation.x": "=0.39 * Math.cos(6.2 * u)"
+									}
+								}
+							]
+						}
+					}
+				}
+			]
+		}
+	]
+}

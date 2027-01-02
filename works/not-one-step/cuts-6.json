@@ -1,0 +1,812 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["Vector3"],
+		"../../film/strata/kit": ["arrow", "dolly", "edge", "faded", "tag"],
+		"./crag": ["faceAt", "HERO", "skies", "SLAB", "SLOPE"],
+		"./cuts-2": ["blank", "opened", "since", "squeezed"],
+		"./cuts-4": ["desk"],
+		"./figure": ["figure", "WHOLE"],
+		"./ledge": ["onLedge", "shoot"],
+		"./section": ["FILLED", "FLAT"],
+		"./stone": ["inside", "LID"],
+		"./times": [
+			"ARROWS",
+			"BAG",
+			"COVERED",
+			"DRAW",
+			"FLASH",
+			"FOLD",
+			"HUSH",
+			"INNER",
+			"INNER_SQUEEZE",
+			"LIFTED",
+			"MINE",
+			"pacesLeft",
+			"HEIGHT",
+			"PRESSES",
+			"RAY_AGAIN",
+			"RISES",
+			"SHOWER",
+			"SLOWLY",
+			"STEPPING",
+			"TRACE",
+			"WHITE_AGAIN"
+		],
+		"./timing": ["during", "ease", "mix", "off", "on", "ramp"],
+		"./today": ["seated", "standing"],
+		"./views": ["away", "CLOSE", "shifted"]
+	},
+	"gives": ["rising", "sixth"],
+	"do": [
+		{
+			"note": "第6場。布の「ぎゅう」と、石の中で聞いた「ぎゅう」は、同じ音。動いていたのは、自分だった。"
+		},
+		{
+			"let": {
+				"SMALL": 0.62
+			}
+		},
+		{
+			"note": "布を置く所。手前の切り口は、画の側（西）を向く。"
+		},
+		{
+			"let": {
+				"CLOTH": ["=SLAB.at[0] + 0.25", "=SLAB.high + 0.004", "=SLAB.at[1]"]
+			}
+		},
+		{
+			"note": "二度押す。一度目のあと、少しもどる。"
+		},
+		{
+			"let": {
+				"pressed": {
+					"$fn": ["t"],
+					"do": [
+						{
+							"let": {
+								"[a, b]": "=PRESSES"
+							}
+						},
+						{
+							"give": "=0.62 * ease(t, a, a + 1.25) - 0.34 * ease(t, off(\"6-1\") - 0.1, off(\"6-1\") + 0.7) + 0.72 * ease(t, b, b + 1.3)"
+						}
+					]
+				}
+			}
+		},
+		{
+			"def": "pushing",
+			"takes": ["kit", "t", "s"],
+			"do": [
+				{
+					"let": {
+						"{ scarf }": "=kit.at.ledge.things"
+					}
+				},
+				{
+					"set": {
+						"scarf.root.visible": true
+					}
+				},
+				["scarf.root.position.set", "=...CLOTH"],
+				{
+					"set": {
+						"scarf.root.rotation.y": "=-Math.PI / 2"
+					}
+				},
+				{
+					"let": {
+						"{ half }": "=scarf.press(pressed(t))",
+						"come": "=ease(s, 1.7, 3)",
+						"wide": "=half * SMALL",
+						"pebble": ["=CLOTH[0]", "=CLOTH[1] + 0.07", "=CLOTH[2]"]
+					}
+				},
+				[
+					"kit.people.pose",
+					"bare",
+					{
+						"...": "=seated",
+						"look": ["=CLOTH[0]", "=CLOTH[1] + 0.05", "=CLOTH[2]"],
+						"tilt": 0.16,
+						"reaches": {
+							"$fn": [],
+							"give": {
+								"$": [
+									"[\"left\", \"right\"].map",
+									{
+										"$fn": ["side"],
+										"do": [
+											{
+												"let": {
+													"k": "=side === \"left\" ? 1 : -1",
+													"first": "=side === \"right\" ? 1 - come : 0",
+													"at": "=new Vector3(CLOTH[0] + mix(0.02, -0.03, come), CLOTH[1] + mix(0.12, 0.03, come), CLOTH[2] + k * (wide + mix(0.12, 0.012, come)))"
+												}
+											},
+											{
+												"note": "右手は、はじめに、白い小石を置いてから、横へ。"
+											},
+											[
+												"at.lerp",
+												"=new Vector3(pebble[0] + 0.055, pebble[1] + 0.06 * ease(s, 0.9, 1.5), pebble[2] - 0.02)",
+												"=first"
+											],
+											{
+												"give": {
+													"side": "=side",
+													"to": "=at",
+													"fingers": "=new Vector3(-1, mix(-0.34, -0.7, first), -0.12 * k)",
+													"palm": "=new Vector3(0.1 - 0.5 * first, -0.12 - 0.6 * first, -k)",
+													"curl": "=mix(0.12, 0.6, first)",
+													"elbow": "=new Vector3(0.5, 0.1, k)"
+												}
+											}
+										]
+									}
+								]
+							}
+						}
+					},
+					"=s",
+					"=t"
+				]
+			]
+		},
+		{
+			"note": "大地が、押されるたびに、上がる。二度目で、白い印が、青い点線にならぶ。"
+		},
+		{
+			"let": {
+				"rising": {
+					"$fn": ["t"],
+					"do": [
+						{
+							"let": {
+								"[a, b, c]": "=RISES",
+								"up": "=0.1 * ease(t, a, a + 1.2) + 0.142 * ease(t, b, b + 1.3) + 0.33 * ease(t, c, c + 1.5) + 0.428 * ease(t, off(\"6-7\") - 0.7, off(\"6-7\") + 1.3)",
+								"worn": "=ease(t, SHOWER + 0.2, COVERED)"
+							}
+						},
+						{
+							"give": {
+								"...": "=FLAT",
+								"up": "=up",
+								"worn": "=worn",
+								"sunk": "=worn",
+								"mud": 0,
+								"level": 0
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"def": "shower",
+			"takes": ["kit", "t", "much"],
+			"do": [
+				{
+					"let": {
+						"{ c }": "=kit"
+					}
+				},
+				{
+					"if": "much <= 0",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				["c.save"],
+				{
+					"set": {
+						"c.globalAlpha": "=much",
+						"c.strokeStyle": "rgba(196,214,226,.5)",
+						"c.lineWidth": 3
+					}
+				},
+				["c.beginPath"],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 170,
+					"do": [
+						{
+							"let": {
+								"x": "=i * 197.3 % 2000",
+								"y": "=(i * 331.7 + t * (1500 + i * 53 % 400)) % 1300 - 120"
+							}
+						},
+						["c.moveTo", "=x", "=y"],
+						["c.lineTo", "=x - 9", "=y + 52"]
+					]
+				},
+				["c.stroke"],
+				["c.restore"]
+			]
+		},
+		{
+			"let": {
+				"quake": {
+					"$fn": ["t"],
+					"do": [
+						{
+							"let": {
+								"step": "=since(t, STEPPING)",
+								"thud": "=step >= 0 ? 0.05 * Math.exp(-step * 6) * Math.sin(step * 55) : 0",
+								"rub": "=Math.max(...RISES.map((at) => during(t, at, at + 1.4, 0.3)))"
+							}
+						},
+						{
+							"give": "=thud + 0.025 * rub * Math.sin(t * 47)"
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "貝が、岩の帯をたどる指の先に見える枠。"
+		},
+		{
+			"let": {
+				"SLOPING": {
+					"eye": [2.75, 1.95, 1.75],
+					"to": [-0.05, 1.42, -0.2],
+					"fov": 40
+				},
+				"sixth": [
+					{
+						"at": "=TRACE",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "帯の坂を、下から上へ、手でたどる。"
+								},
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"s": "=t - TRACE",
+										"z": "=mix(0.95, -0.85, ease(s, 0.5, 3))",
+										"y": "=HERO[1] - 0.2 - SLOPE * z",
+										"to": ["=faceAt(y, z) + 0.06", "=y", "=z"]
+									}
+								},
+								[
+									"kit.people.pose",
+									"finder",
+									{
+										"...": "=standing(0.6, mix(1.25, -0.55, ease(s, 0.6, 3.1)), to)",
+										"yaw": "=-Math.PI / 2 - 0.2",
+										"reaches": {
+											"$fn": [],
+											"give": [
+												{
+													"side": "right",
+													"to": "=new Vector3(to[0] + 0.03, to[1], to[2])",
+													"fingers": "=new Vector3(-0.35, 0.75, -0.55)",
+													"palm": "=new Vector3(-1, 0, 0.1)",
+													"curl": 0.14
+												}
+											]
+										}
+									},
+									"=s",
+									"=t"
+								],
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									"=dolly(SLOPING, shifted(SLOPING, [-0.2, 0, -0.5]), ease(s, 0, 3.2))",
+									{
+										"now": true,
+										"half": 3
+									}
+								],
+								{
+									"note": "手の通った坂。"
+								},
+								{
+									"let": {
+										"{ c }": "=kit"
+									}
+								},
+								["c.save"],
+								{
+									"set": {
+										"c.strokeStyle": "rgba(246,223,171,.8)",
+										"c.lineWidth": 9,
+										"c.lineCap": "round"
+									}
+								},
+								["c.beginPath"],
+								{
+									"for": "i",
+									"from": 0,
+									"to": 30,
+									"do": [
+										{
+											"let": {
+												"at": "=mix(0.95, z, i / 30)",
+												"h": "=HERO[1] - 0.2 - SLOPE * at"
+											}
+										},
+										[
+											"c.lineTo",
+											"=...kit.lens.spot([faceAt(h, at) + 0.03, h, at])"
+										]
+									]
+								},
+								["c.stroke"],
+								["c.restore"]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=FOLD",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "首の布を折って、まん中に白い小石。両手で、横から押す。"
+								},
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"s": "=t - FOLD"
+									}
+								},
+								["pushing", "=kit", "=t", "=s"],
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [0.82, 1.5, "=SLAB.at[1] + 0.24"],
+												"to": [2.3, 0.98, "=SLAB.at[1]"],
+												"fov": 38
+											},
+											{
+												"eye": [1.36, 1.06, "=SLAB.at[1] + 0.05"],
+												"to": ["=CLOTH[0]", "=CLOTH[1] + 0.07", "=CLOTH[2]"],
+												"fov": 37
+											},
+											"=ease(s, 1.2, PRESSES[0] - FOLD)"
+										]
+									},
+									"=desk"
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=INNER",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "石の中の、同じ音。"
+								},
+								[
+									"inside",
+									"=kit",
+									"=20 + t - INNER",
+									{
+										"squeeze": "=squeezed(t, [INNER_SQUEEZE])",
+										"seen": "=ease(t, INNER, INNER + 0.5)"
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=FLASH",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "外から見た、大地の断面。"
+								},
+								{
+									"let": {
+										"s": "=t - FLASH",
+										"now": "=rising(t)",
+										"shake": "=quake(t)",
+										"{ spot }": {
+											"$": [
+												"figure",
+												"=kit",
+												"=t",
+												"=now",
+												{
+													"line": "=ease(s, 0.5, 1.1)",
+													"named": "=during(s, 0.6, off(\"6-6\") - FLASH + 1)",
+													"left": "=pacesLeft(t)",
+													"view": {
+														"...": "=WHOLE",
+														"eye": [
+															"=WHOLE.eye[0]",
+															"=WHOLE.eye[1] + shake",
+															"=WHOLE.eye[2]"
+														],
+														"to": [
+															"=WHOLE.to[0]",
+															"=WHOLE.to[1] + shake",
+															"=WHOLE.to[2]"
+														]
+													}
+												}
+											]
+										},
+										"{ c }": "=kit"
+									}
+								},
+								[
+									"tag",
+									"=c",
+									"恐竜のいたころ",
+									[120, 120],
+									"=during(s, 0.3, ARROWS - FLASH)",
+									{
+										"size": 54
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"しくみを、かんたんにした図",
+									[120, 194],
+									"=during(s, 0.3, SHOWER - FLASH)",
+									{
+										"size": 38
+									}
+								],
+								{
+									"note": "横からの、大きな矢印。"
+								},
+								{
+									"let": {
+										"seen": "=during(t, ARROWS, off(\"6-7\") + 1.2, 0.5)",
+										"push": "=30 * Math.max(0, ...RISES.map((at) => ease(t, at, at + 0.6) * (1 - ease(t, at + 1.2, at + 1.8))))",
+										"[wx, wy]": "=spot(-13.2, -3)",
+										"[ex, ey]": "=spot(1.6, -3)"
+									}
+								},
+								[
+									"arrow",
+									"=c",
+									["=wx - 6 + push", "=wy"],
+									["=wx + 210 + push", "=wy"],
+									"=seen",
+									"#f6dfab",
+									18
+								],
+								[
+									"arrow",
+									"=c",
+									["=ex + 210 - push", "=ey"],
+									["=ex - 6 - push", "=ey"],
+									"=seen",
+									"#f6dfab",
+									18
+								],
+								{
+									"let": {
+										"[mx, my]": "=spot(...kit.at.section.shellAt(now).slice(0, 2))"
+									}
+								},
+								[
+									"tag",
+									"=c",
+									"貝",
+									["=mx + 40", "=my + 2"],
+									"=during(t, on(\"6-4\") + 0.4, SHOWER + 0.4)",
+									{
+										"size": 44
+									}
+								],
+								[
+									"shower",
+									"=kit",
+									"=t",
+									"=during(t, SHOWER, COVERED + 2, 0.4)"
+								],
+								["blank", "=kit", "#0a0b0e", "=ease(t, COVERED - 0.7, COVERED)"]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=COVERED",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "また、まっ暗な石の中。かり、かり。ひとすじの光。"
+								},
+								[
+									"inside",
+									"=kit",
+									"=6 + t - COVERED",
+									{
+										"view": "=LID",
+										"seen": "=ease(t, COVERED, COVERED + 0.6)",
+										"squeeze": "=0.2 * during(t, COVERED + 0.3, RAY_AGAIN, 0.2)",
+										"light": "=0.3 * ease(t, RAY_AGAIN, RAY_AGAIN + 0.15) + 0.7 * ease(t, RAY_AGAIN + 0.3, WHITE_AGAIN + 0.4) ** 2",
+										"white": "=ease(t, WHITE_AGAIN, WHITE_AGAIN + 0.7)"
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=HUSH",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "第2場の終わりと同じ、空と、はるか下の土地。"
+								},
+								["opened", "=kit", "=t", "=HUSH", "=HUSH + 2.4"]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=MINE",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								["onLedge", "=kit"],
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									"=dolly(shifted(CLOSE, [-0.08, 0, 0], [0, 0, 0]), shifted(CLOSE, [0.34, 0.14, 0.2]), ease(t, MINE + 0.4, LIFTED))",
+									{
+										"half": 1.2,
+										"sky": "=skies.after"
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=LIFTED",
+						"fade": 0.5,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "山ごと、上がった。"
+								},
+								{
+									"let": {
+										"{ spot }": {
+											"$": [
+												"figure",
+												"=kit",
+												"=t",
+												"=FILLED",
+												{
+													"line": 1,
+													"flow": 1
+												}
+											]
+										},
+										"{ c }": "=kit",
+										"[x, y]": "=spot(...kit.at.section.shellAt(FILLED).slice(0, 2))",
+										"[, start]": "=spot(0, -1.62)",
+										"u": "=ease(t, LIFTED + 0.5, off(\"6-10\") - 0.3)"
+									}
+								},
+								[
+									"tag",
+									"=c",
+									"山ごと",
+									["=x + 60", "=y - 70"],
+									"=ease(t, LIFTED + 0.6, LIFTED + 1.1)",
+									{
+										"size": 54
+									}
+								],
+								[
+									"arrow",
+									"=c",
+									["=x - 84", "=start"],
+									["=x - 84", "=mix(start - 60, y + 6, u)"],
+									"=ease(u, 0, 0.1)",
+									"#f2ede0",
+									16
+								],
+								["edge", "=c", 0.1]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=BAG",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "灰の袋。札に、いつ降ったか。"
+								},
+								{
+									"let": {
+										"it": "=onLedge(kit)",
+										"s": "=t - BAG",
+										"{ full }": "=it.things"
+									}
+								},
+								{
+									"set": {
+										"full.visible": true
+									}
+								},
+								["full.position.set", "=CLOTH[0]", "=CLOTH[1]", "=CLOTH[2]"],
+								{
+									"set": {
+										"full.rotation.y": "=-Math.PI / 2"
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [
+													"=CLOTH[0] - 0.42",
+													"=CLOTH[1] + 0.15",
+													"=CLOTH[2] + 0.07"
+												],
+												"to": ["=CLOTH[0]", "=CLOTH[1] + 0.058", "=CLOTH[2]"],
+												"fov": 28
+											},
+											{
+												"eye": [
+													"=CLOTH[0] - 0.4",
+													"=CLOTH[1] + 0.17",
+													"=CLOTH[2] + 0.07"
+												],
+												"to": ["=CLOTH[0]", "=CLOTH[1] + 0.078", "=CLOTH[2]"],
+												"fov": 28
+											},
+											"=ease(s, 1, 3.6)"
+										]
+									},
+									{
+										"...": "=desk",
+										"focus": "=CLOTH",
+										"half": 0.5
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=HEIGHT",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "貝の前から、平野のはしまで下がる。はるか上に、貝の印。"
+								},
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"u": "=ease(t, HEIGHT + 0.2, on(\"6-12\") + 0.2)",
+										"k": "=u ** 3"
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									"=away(u)",
+									{
+										"sky": {
+											"...": "=skies.after",
+											"fog": 0.0007
+										},
+										"half": "=mix(1.4, 230, k)",
+										"near": "=mix(0.03, 1, k)"
+									}
+								],
+								{
+									"let": {
+										"{ c }": "=kit",
+										"[x, y]": "=kit.lens.spot(HERO)",
+										"seen": "=ease(t, on(\"6-12\"), on(\"6-12\") + 0.5)"
+									}
+								},
+								[
+									"faded",
+									"=c",
+									"=seen",
+									{
+										"$fn": [],
+										"do": [
+											{
+												"set": {
+													"c.strokeStyle": "#f2ede0",
+													"c.lineWidth": 7
+												}
+											},
+											["c.beginPath"],
+											["c.arc", "=x", "=y", 20, 0, "=2 * Math.PI"],
+											["c.stroke"]
+										]
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"貝",
+									["=x + 44", "=y"],
+									"=seen",
+									{
+										"size": 54
+									}
+								],
+								{
+									"let": {
+										"[, foot]": "=kit.lens.spot([190, -150, 40])",
+										"up": "=ease(t, on(\"6-12\") + 0.5, off(\"6-12\") - 0.3)"
+									}
+								},
+								[
+									"arrow",
+									"=c",
+									["=x", "=foot"],
+									["=x", "=mix(foot - 50, y + 44, up)"],
+									"=ease(up, 0, 0.1)",
+									"#f2ede0",
+									14
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=SLOWLY",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								["onLedge", "=kit"],
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									"=dolly(CLOSE, shifted(CLOSE, [0.12, 0.05, 0.04]), ramp(t, SLOWLY, DRAW))",
+									{
+										"now": true,
+										"half": 1,
+										"sky": "=skies.after"
+									}
+								]
+							],
+							"method": true
+						}
+					}
+				]
+			}
+		}
+	]
+}

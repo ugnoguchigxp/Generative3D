@@ -1,0 +1,303 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/audio": ["sound"],
+		"./ink": ["countAt"],
+		"./steps": ["footsteps"],
+		"./timing": ["beats", "chapters", "fps", "startOf as t"]
+	},
+	"gives": ["effects", "clips", "backing", "track"],
+	"do": [
+		{
+			"let": {
+				"music": [
+					{
+						"$asset": "./music/1.mp3"
+					},
+					{
+						"$asset": "./music/2.mp3"
+					},
+					{
+						"$asset": "./music/3.mp3"
+					},
+					{
+						"$asset": "./music/4.mp3"
+					},
+					{
+						"$asset": "./music/5.mp3"
+					},
+					{
+						"$asset": "./music/6.mp3"
+					},
+					{
+						"$asset": "./music/7.mp3"
+					},
+					{
+						"$asset": "./music/8.mp3"
+					},
+					{
+						"$asset": "./music/9.mp3"
+					},
+					{
+						"$asset": "./music/10.mp3"
+					}
+				],
+				"shoes": [
+					{
+						"$asset": "./fx/stepA.mp3"
+					},
+					{
+						"$asset": "./fx/stepB.mp3"
+					}
+				],
+				"bell": {
+					"$asset": "./fx/doorbell.mp3"
+				},
+				"hum": {
+					"$asset": "./fx/hum.mp3"
+				},
+				"unfold": {
+					"$asset": "./fx/unfold.mp3"
+				},
+				"turn": {
+					"$asset": "./fx/turn.mp3"
+				},
+				"pen": {
+					"$asset": "./fx/pen.mp3"
+				},
+				"tick": {
+					"$asset": "./fx/clock.mp3"
+				},
+				"swell": {
+					"$asset": "./fx/whoosh.mp3"
+				},
+				"point": {
+					"$asset": "./fx/point.mp3"
+				},
+				"stream": {
+					"$asset": "./fx/stream.mp3"
+				},
+				"insert": "=(view) => beats.find((b) => b.view === view).cuts[1].from / fps"
+			}
+		},
+		{
+			"note": "早送り前、増えた点のうち最初の二つにだけ小さく音を添える。"
+		},
+		{
+			"let": {
+				"firstPoints": []
+			}
+		},
+		{
+			"loop": "let f = Math.round(t.electron * fps)",
+			"while": "f < t.gather * fps && firstPoints.length < 2",
+			"then": "f++",
+			"do": [
+				{
+					"if": "countAt(f / fps) > countAt((f - 1) / fps)",
+					"do": [
+						[
+							"firstPoints.push",
+							{
+								"url": "=point",
+								"start": "=f / fps",
+								"gain": "=firstPoints.length ? 0.32 : 0.43"
+							}
+						]
+					]
+				}
+			]
+		},
+		{
+			"let": {
+				"effects": [
+					{
+						"$...": {
+							"$": [
+								"footsteps.map",
+								{
+									"$fn": ["[view, after, foot, person]"],
+									"give": {
+										"url": "=shoes[foot]",
+										"start": "=t[view] + after",
+										"gain": "=person ? 0.57 : 0.72",
+										"rate": "=person ? 1.09 : 0.94"
+									}
+								}
+							]
+						}
+					},
+					{
+						"$...": {
+							"$then": [
+								{
+									"$": [
+										"Array.from",
+										{
+											"length": "=Math.ceil(t.credit / 23)"
+										},
+										{
+											"$fn": ["_", "i"],
+											"give": {
+												"url": "=hum",
+												"start": "=i * 23",
+												"duration": "=Math.min(24, t.credit - i * 23)",
+												"fades": [1, 1]
+											}
+										}
+									]
+								},
+								[".filter", "=(c) => c.duration >= 2"]
+							]
+						}
+					},
+					{
+						"url": "=turn",
+						"start": "=insert(\"pitch\") - 0.15",
+						"gain": 0.65
+					},
+					{
+						"url": "=point",
+						"start": "=t.miss"
+					},
+					"=...firstPoints",
+					{
+						"url": "=stream",
+						"start": "=t.rush - 0.35"
+					},
+					{
+						"url": "=swell",
+						"start": "=t.flight + 0.3",
+						"gain": 0.7
+					},
+					{
+						"url": "=swell",
+						"start": "=insert(\"trough\")",
+						"rate": 0.82,
+						"gain": 0.6
+					},
+					{
+						"url": "=pen",
+						"start": "=insert(\"frames\")",
+						"gain": 0.67
+					},
+					{
+						"url": "=stream",
+						"start": "=t.count + 2",
+						"rate": 0.93,
+						"gain": 0.71
+					},
+					{
+						"url": "=swell",
+						"start": "=insert(\"cheat\")",
+						"rate": 0.8
+					},
+					{
+						"url": "=point",
+						"start": "=t.hit"
+					},
+					{
+						"url": "=unfold",
+						"start": "=insert(\"august\") - 0.16"
+					},
+					{
+						"url": "=turn",
+						"start": "=insert(\"reply\") - 0.1"
+					},
+					{
+						"url": "=unfold",
+						"start": "=t.paperCat",
+						"gain": 0.51,
+						"rate": 1.12
+					},
+					{
+						"url": "=tick",
+						"start": "=t.clock + 0.08",
+						"duration": "=Math.min(8, t.safe - t.clock - 0.08)",
+						"fades": [0, 0.12]
+					},
+					{
+						"url": "=pen",
+						"start": "=t.bet + 2.8"
+					},
+					{
+						"url": "=stream",
+						"start": "=t.second + 2.4",
+						"gain": 0.82
+					},
+					{
+						"url": "=turn",
+						"start": "=t.flip + 0.82",
+						"gain": 0.63,
+						"rate": 0.81
+					},
+					{
+						"url": "=pen",
+						"start": "=t.write + 0.23",
+						"rate": 0.78
+					},
+					{
+						"url": "=bell",
+						"start": "=t.welcome - 1.3"
+					}
+				]
+			}
+		},
+		{
+			"note": "同じ部屋の連続音。最後の看板で引く。"
+		},
+		{
+			"let": {
+				"clips": {
+					"$": [
+						"beats.flatMap",
+						{
+							"$fn": ["{ speech }"],
+							"do": [
+								{
+									"if": "!speech",
+									"do": [
+										{
+											"give": []
+										}
+									]
+								},
+								{
+									"let": {
+										"{ take, start }": "=speech"
+									}
+								},
+								{
+									"give": [
+										{
+											"url": "=take.url",
+											"start": "=start",
+											"offset": "=take.offset",
+											"duration": "=take.seconds",
+											"gain": "=take.gain"
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				"backing": {
+					"$": [
+						"chapters.map",
+						{
+							"$fn": ["{ start, end }", "i"],
+							"give": {
+								"url": "=music[i]",
+								"start": "=start",
+								"duration": "=end - start",
+								"fades": [0.25, 1.2]
+							}
+						}
+					]
+				},
+				"track": "=() => sound([...clips, ...effects, ...backing])"
+			}
+		}
+	]
+}

@@ -1,0 +1,221 @@
+{
+	"format": "film",
+	"needs": {
+		"./script": ["scenes"],
+		"./takes": ["takes"]
+	},
+	"gives": ["fps", "beats", "duration", "chapters", "at", "starts"],
+	"do": [
+		{
+			"let": {
+				"fps": 24
+			}
+		},
+		{
+			"note": "声で読む長さの見積もり。句読点は、間として数える。"
+		},
+		{
+			"def": "spoken",
+			"takes": ["text"],
+			"do": [
+				{
+					"if": "!text",
+					"do": [
+						{
+							"give": 0
+						}
+					]
+				},
+				{
+					"let": {
+						"marks": "=text.match(/[、。？……]/g)?.length ?? 0"
+					}
+				},
+				{
+					"give": "=Math.max(2.5, (text.length - marks) / 7 + marks * 0.22) + 1"
+				}
+			]
+		},
+		{
+			"let": {
+				"beats": [],
+				"frame": 0,
+				"lastSpeech": "=undefined"
+			}
+		},
+		{
+			"for": "[i, scene]",
+			"of": "=scenes.entries()",
+			"do": [
+				{
+					"for": "[j, line]",
+					"of": "=scene.lines.entries()",
+					"do": [
+						{
+							"let": {
+								"[view, text, voice = \"\", more = 0]": "=line",
+								"start": "=frame / fps",
+								"take": "=takes[view]"
+							}
+						},
+						{
+							"if": "text !== (take?.text ?? \"\") || voice !== (take?.voice ?? \"\")",
+							"do": [
+								{
+									"fail": "=new Error(`台本と録音の対応を確認してください: ${view}`)"
+								}
+							]
+						},
+						{
+							"let": {
+								"speech": "=undefined"
+							}
+						},
+						{
+							"if": "take",
+							"do": [
+								{
+									"let": {
+										"next": "=Math.max(frame + 3, (lastSpeech?.end ?? 0) + (lastSpeech?.scene === i ? 0 : fps))"
+									}
+								},
+								{
+									"set": {
+										"speech": {
+											"start": "=next / fps",
+											"take": "=take"
+										},
+										"lastSpeech": {
+											"scene": "=i",
+											"end": "=next + Math.ceil(take.seconds * fps)"
+										}
+									}
+								}
+							]
+						},
+						{
+							"set": {
+								"frame +": "=Math.round((spoken(text) + more) * fps)"
+							}
+						},
+						{
+							"if": "speech",
+							"do": [
+								{
+									"set": {
+										"frame": "=Math.max(frame, lastSpeech.end + Math.ceil(more * fps) + 4)"
+									}
+								}
+							]
+						},
+						[
+							"beats.push",
+							{
+								"id": "=`${i + 1}-${j + 1}`",
+								"scene": "=i + 1",
+								"start": "=start",
+								"end": "=frame / fps",
+								"view": "=view",
+								"text": "=text",
+								"voice": "=voice",
+								"...": {
+									"$&&": [
+										"=speech",
+										{
+											"speech": "=speech"
+										}
+									]
+								}
+							}
+						]
+					]
+				}
+			]
+		},
+		{
+			"let": {
+				"rest": "=(3 - frame % 3) % 3"
+			}
+		},
+		{
+			"set": {
+				"frame +": "=rest"
+			}
+		},
+		{
+			"for": "b",
+			"of": "=beats.slice(-3)",
+			"do": [
+				{
+					"if": "b.view !== \"notice\"",
+					"do": [
+						{
+							"set": {
+								"b.start": "=(Math.round(b.start * fps) + rest) / fps"
+							}
+						}
+					]
+				},
+				{
+					"set": {
+						"b.end": "=(Math.round(b.end * fps) + rest) / fps"
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"duration": "=frame / fps",
+				"chapters": {
+					"$": [
+						"scenes.map",
+						{
+							"$fn": ["{ name }", "i"],
+							"do": [
+								{
+									"let": {
+										"own": "=beats.filter((b) => b.scene === i + 1)"
+									}
+								},
+								{
+									"give": {
+										"name": "=name",
+										"scene": "=i + 1",
+										"start": "=own[0].start",
+										"end": "=own.at(-1).end"
+									}
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"def": "at",
+			"takes": ["time"],
+			"do": [
+				{
+					"let": {
+						"b": "=beats.find((it) => time < it.end) ?? beats.at(-1)"
+					}
+				},
+				{
+					"give": {
+						"...": "=b",
+						"time": "=time",
+						"local": "=Math.min(b.end - b.start, time - b.start)"
+					}
+				}
+			]
+		},
+		{
+			"note": "その行が始まってからの秒。まだなら負。"
+		},
+		{
+			"let": {
+				"starts": "=Object.fromEntries(beats.map((b) => [b.view, b.start]))"
+			}
+		}
+	]
+}

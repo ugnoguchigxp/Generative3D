@@ -1,0 +1,419 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"three/examples/jsm/utils/BufferGeometryUtils.js": ["mergeGeometries"],
+		"../../film/ancient-greece/look": ["mesh", "randomFrom", "seeded"]
+	},
+	"gives": [
+		"band",
+		"box",
+		"rod",
+		"ball",
+		"between",
+		"lump",
+		"joined",
+		"mesh",
+		"plainStuff",
+		"sheet"
+	],
+	"do": [
+		{
+			"note": "弓の形の帯、砕けた岩、棒と箱。輪も坂も、同じ帯から作る。"
+		},
+		{
+			"let": {
+				"DEG": "=Math.PI / 180"
+			}
+		},
+		{
+			"note": "半径 r0〜r1、奥行き z0〜z1、角 a0〜a1（度）の帯。角は +x から下（-y）へ測る。"
+		},
+		{
+			"def": "band",
+			"takes": ["[r0, r1]", "[z0, z1]", "[a0, a1]", "step = 1", "seed = 0.3"],
+			"do": [
+				{
+					"let": {
+						"many": "=Math.max(1, Math.round((a1 - a0) / step))",
+						"position": [],
+						"uv": [],
+						"index": [],
+						"point": "=(r, a) => [r * Math.cos(a * DEG), -r * Math.sin(a * DEG)]",
+						"strip": {
+							"$fn": ["at", "cross", "flip"],
+							"do": [
+								{
+									"let": {
+										"base": "=position.length / 3"
+									}
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"to": "=many",
+									"do": [
+										{
+											"let": {
+												"a": "=a0 + (a1 - a0) * i / many",
+												"[p, q]": "=at(a)"
+											}
+										},
+										["position.push", "=...p", "=...q"],
+										{
+											"let": {
+												"u": "=r0 * a * DEG"
+											}
+										},
+										["uv.push", "=u", 0, "=u", "=cross"],
+										{
+											"if": "!i",
+											"do": ["continue"]
+										},
+										{
+											"let": {
+												"k": "=base + i * 2",
+												"quad": [
+													"=k - 2",
+													"=k - 1",
+													"=k",
+													"=k - 1",
+													"=k + 1",
+													"=k"
+												]
+											}
+										},
+										["index.push", "=...flip ? quad.toReversed() : quad"]
+									]
+								}
+							]
+						},
+						"[deep, wide]": ["=r1 - r0", "=z1 - z0"]
+					}
+				},
+				[
+					"strip",
+					"=(a) => [[...point(r0, a), z0], [...point(r0, a), z1]]",
+					"=wide",
+					true
+				],
+				[
+					"strip",
+					"=(a) => [[...point(r1, a), z0], [...point(r1, a), z1]]",
+					"=wide",
+					false
+				],
+				[
+					"strip",
+					"=(a) => [[...point(r0, a), z1], [...point(r1, a), z1]]",
+					"=deep",
+					true
+				],
+				[
+					"strip",
+					"=(a) => [[...point(r0, a), z0], [...point(r1, a), z0]]",
+					"=deep",
+					false
+				],
+				{
+					"for": "[a, flip]",
+					"of": [
+						["=a0", false],
+						["=a1", true]
+					],
+					"do": [
+						{
+							"let": {
+								"k": "=position.length / 3",
+								"[p, q]": ["=point(r0, a)", "=point(r1, a)"]
+							}
+						},
+						[
+							"position.push",
+							"=...p",
+							"=z0",
+							"=...p",
+							"=z1",
+							"=...q",
+							"=z0",
+							"=...q",
+							"=z1"
+						],
+						["uv.push", 0, 0, 0, "=wide", "=deep", 0, "=deep", "=wide"],
+						{
+							"let": {
+								"quad": ["=k", "=k + 1", "=k + 2", "=k + 1", "=k + 3", "=k + 2"]
+							}
+						},
+						["index.push", "=...flip ? quad.toReversed() : quad"]
+					]
+				},
+				{
+					"let": {
+						"it": "=new T.BufferGeometry()"
+					}
+				},
+				[
+					"it.setAttribute",
+					"position",
+					"=new T.Float32BufferAttribute(position, 3)"
+				],
+				["it.setAttribute", "uv", "=new T.Float32BufferAttribute(uv, 2)"],
+				["it.setIndex", "=index"],
+				{
+					"let": {
+						"flat": "=it.toNonIndexed()"
+					}
+				},
+				["it.dispose"],
+				["flat.computeVertexNormals"],
+				{
+					"give": "=seeded(flat, seed)"
+				}
+			]
+		},
+		{
+			"let": {
+				"box": "=(w, h, d, seed = 0.4) => seeded(plain(new T.BoxGeometry(w, h, d)), seed)"
+			}
+		},
+		{
+			"note": "uv を捨てて、メートルの uv を付け直せるようにする。"
+		},
+		{
+			"def": "plain",
+			"takes": ["it"],
+			"do": [
+				{
+					"let": {
+						"flat": "=it.index ? it.toNonIndexed() : it"
+					}
+				},
+				{
+					"if": "flat !== it",
+					"do": [["it.dispose"]]
+				},
+				["flat.deleteAttribute", "uv"],
+				{
+					"give": "=flat"
+				}
+			]
+		},
+		{
+			"let": {
+				"rod": "=(r, long, sides = 14, top = r, seed = 0.4) => seeded(plain(new T.CylinderGeometry(top, r, long, sides)), seed)",
+				"ball": "=(r, sides = 20, seed = 0.4) => seeded(plain(new T.SphereGeometry(r, sides, Math.ceil(sides * 0.7))), seed)"
+			}
+		},
+		{
+			"note": "a から b へ渡した棒。"
+		},
+		{
+			"def": "between",
+			"takes": ["a", "b", "r", "sides = 10", "top = r"],
+			"do": [
+				{
+					"let": {
+						"[p, q]": ["=new T.Vector3(...a)", "=new T.Vector3(...b)"],
+						"way": "=q.clone().sub(p)",
+						"it": "=rod(r, way.length(), sides, top)"
+					}
+				},
+				[
+					"it.applyQuaternion",
+					"=new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), way.clone().normalize())"
+				],
+				{
+					"let": {
+						"mid": "=p.add(q).multiplyScalar(0.5)"
+					}
+				},
+				{
+					"give": "=it.translate(mid.x, mid.y, mid.z)"
+				}
+			]
+		},
+		{
+			"note": "角のある、砕けた岩や土のかたまり。"
+		},
+		{
+			"def": "lump",
+			"takes": ["w", "h", "d", "seed", "rough = 0.3"],
+			"do": [
+				{
+					"let": {
+						"it": "=plain(new T.IcosahedronGeometry(0.5, 1))",
+						"at": "=it.getAttribute(\"position\")",
+						"next": "=randomFrom(Math.round(seed * 9973) + 7)",
+						"pushed": "=new Map()"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=at.count",
+					"do": [
+						{
+							"let": {
+								"[x, y, z]": ["=at.getX(i)", "=at.getY(i)", "=at.getZ(i)"],
+								"key": "=[x, y, z].map((v) => v.toFixed(3)).join()"
+							}
+						},
+						{
+							"if": "!pushed.has(key)",
+							"do": [["pushed.set", "=key", "=1 - rough / 2 + rough * next()"]]
+						},
+						{
+							"let": {
+								"k": "=pushed.get(key)"
+							}
+						},
+						["at.setXYZ", "=i", "=x * w * k", "=y * h * k", "=z * d * k"]
+					]
+				},
+				["it.computeVertexNormals"],
+				{
+					"give": "=seeded(it, seed)"
+				}
+			]
+		},
+		{
+			"def": "joined",
+			"takes": ["parts"],
+			"do": [
+				{
+					"let": {
+						"shared": "=(name) => /^(position|normal|uv|aSeed)$/.test(name) && parts.every((it) => it.hasAttribute(name))",
+						"flat": {
+							"$": [
+								"parts.map",
+								{
+									"$fn": ["it"],
+									"do": [
+										{
+											"for": "name",
+											"of": "=Object.keys(it.attributes)",
+											"do": [
+												{
+													"if": "!shared(name)",
+													"do": [["it.deleteAttribute", "=name"]]
+												}
+											]
+										},
+										{
+											"give": "=it.index ? it.toNonIndexed() : it"
+										}
+									]
+								}
+							]
+						},
+						"one": "=mergeGeometries(flat)"
+					}
+				},
+				{
+					"if": "!one",
+					"do": [
+						{
+							"fail": "=new Error(\"形をまとめられません\")"
+						}
+					]
+				},
+				{
+					"for": "it",
+					"of": "=new Set([...parts, ...flat])",
+					"do": [["it.dispose"]]
+				},
+				{
+					"give": "=one"
+				}
+			]
+		},
+		{
+			"let": {
+				"plainStuff": {
+					"$fn": ["color", "roughness = 0.9", "metalness = 0"],
+					"give": {
+						"$": [
+							"new T.MeshStandardMaterial",
+							{
+								"color": "=color",
+								"roughness": "=roughness",
+								"metalness": "=metalness"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "紙や札に描いた絵を、面に貼る。裏は、何も書いていない紙。"
+		},
+		{
+			"def": "sheet",
+			"takes": ["canvas", "wide", "high", "lit = 0.22"],
+			"do": [
+				{
+					"let": {
+						"map": "=new T.CanvasTexture(canvas)"
+					}
+				},
+				{
+					"set": {
+						"map.colorSpace": "=T.SRGBColorSpace",
+						"map.anisotropy": 8
+					}
+				},
+				{
+					"let": {
+						"shape": "=new T.PlaneGeometry(wide, high)",
+						"it": {
+							"$": [
+								"new T.Mesh",
+								"=shape",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"map": "=map",
+											"roughness": 0.95,
+											"emissive": "#ffffff",
+											"emissiveMap": "=map",
+											"emissiveIntensity": "=lit"
+										}
+									]
+								}
+							]
+						},
+						"back": {
+							"$": [
+								"new T.Mesh",
+								"=shape",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": "#d8c8a6",
+											"roughness": 1,
+											"side": "=T.BackSide",
+											"emissive": "#d8c8a6",
+											"emissiveIntensity": "=lit"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"it.receiveShadow": "=back.receiveShadow = back.castShadow = true"
+					}
+				},
+				["it.add", "=back"],
+				{
+					"give": "=it"
+				}
+			]
+		}
+	]
+}

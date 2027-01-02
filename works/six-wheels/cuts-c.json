@@ -1,0 +1,1881 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["Vector3"],
+		"../../film/mars": ["marsAirs"],
+		"../../film/rover/wheel": ["ribAngle"],
+		"./cross": ["climb", "crossing"],
+		"./cuts-b": ["FLAT", "within"],
+		"./drive": ["keyed", "legs", "meets", "rolledOver"],
+		"./kit": [
+			"along",
+			"dark",
+			"dolly",
+			"edge",
+			"faded",
+			"flag",
+			"push",
+			"tag",
+			"tones",
+			"ring"
+		],
+		"./places": ["LANE", "SPIKE"],
+		"./road": ["all", "bones", "dials", "forces", "names"],
+		"./timing": ["clamp", "ease", "mix", "off", "on", "ramp"]
+	},
+	"gives": [
+		"STAB",
+		"REVERSED",
+		"POP",
+		"APRIL",
+		"TURN",
+		"TOP",
+		"SHOVE",
+		"waited",
+		"cuts"
+	],
+	"do": [
+		{
+			"note": "第7場から第9場。うしろ向き、その場回り、二本のひも。"
+		},
+		{
+			"let": {
+				"ASK": "=on(\"7-2\") - 0.4",
+				"BACK": "=on(\"7-3\") - 0.45",
+				"REAR": "=within(\"7-4\", 0.06)",
+				"SPIKES": "=on(\"7-5\") - 0.5"
+			}
+		},
+		{
+			"note": "とげが突きぬける時と、へこんで乗りこえる時。"
+		},
+		{
+			"let": {
+				"STAB": "=off(\"7-5\") + 1.15",
+				"REVERSED": "=off(\"7-5\") + 3.6",
+				"POP": "=within(\"7-6\", 0.42)",
+				"AWAY": "=on(\"7-7\") - 0.7",
+				"CHART": "=on(\"7-8\") - 0.6",
+				"APRIL": "=off(\"7-8\") + 0.7"
+			}
+		},
+		{
+			"note": "とげの試験。z は車輪の軸の所で、0 で、とげの真上。"
+		},
+		{
+			"def": "spiked",
+			"takes": ["{ c, lens, at }", "z", "back", "view"],
+			"do": [
+				{
+					"let": {
+						"{ hall }": "=at",
+						"[x]": "=hall.SPOT"
+					}
+				},
+				["hall.light", ["=x", 0, 0], 1.4],
+				{
+					"let": {
+						"[flat, tip, skin]": ["=0.012 + 0.25", "=0.012 + SPIKE", 0.2425],
+						"y": "=back ? Math.max(flat, tip + Math.sqrt(Math.max(0, (skin - 0.011) ** 2 - z * z))) : flat",
+						"own": "=back ? z < 0.01 ? \"dented\" : \"fresh\" : z > -0.035 ? \"pierced\" : \"fresh\""
+					}
+				},
+				{
+					"for": "[name, it]",
+					"of": "=Object.entries(hall.trial)",
+					"do": [
+						{
+							"set": {
+								"it.object.visible": "=name === own"
+							}
+						},
+						{
+							"note": "傷の所が、とげの真上で、ちょうど真下に来る。"
+						},
+						{
+							"set": {
+								"it.object.rotation.x": "=-0.165 - z / 0.25"
+							}
+						}
+					]
+				},
+				["hall.holder.position.set", "=x", "=y", "=z"],
+				{
+					"note": "前向きは後ろから押し、うしろ向きは前から引く。どちらも、棒は同じ側にある。"
+				},
+				{
+					"set": {
+						"hall.fork.rotation.y": 0
+					}
+				},
+				["lens.shoot", "=c", "=hall", "=view"]
+			]
+		},
+		{
+			"let": {
+				"LOW": {
+					"eye": [-7.6, 0.27, 0.05],
+					"to": [-6, 0.21, 0.05],
+					"fov": 29
+				}
+			}
+		},
+		{
+			"note": "とげを踏んだあとの皮を、持ち上げて見せる。"
+		},
+		{
+			"def": "result",
+			"takes": ["{ c, lens, at }", "own", "u"],
+			"do": [
+				{
+					"let": {
+						"{ hall }": "=at",
+						"[x]": "=hall.SPOT"
+					}
+				},
+				["hall.light", ["=x", 0.6, 0], 1.2],
+				{
+					"for": "[name, it]",
+					"of": "=Object.entries(hall.trial)",
+					"do": [
+						{
+							"set": {
+								"it.object.visible": "=name === own",
+								"it.object.rotation.x": "=Math.PI / 2 - ribAngle(0.5) - 0.12 + 0.1 * u"
+							}
+						}
+					]
+				},
+				["hall.holder.position.set", "=x", 0.72, 0],
+				{
+					"set": {
+						"hall.fork.visible": false
+					}
+				},
+				[
+					"lens.shoot",
+					"=c",
+					"=hall",
+					{
+						"eye": ["=x - 0.34", 0.86, -1.02],
+						"to": ["=x", 0.73, -0.1],
+						"fov": "=mix(26, 24, u)"
+					}
+				],
+				{
+					"set": {
+						"hall.fork.visible": true
+					}
+				},
+				["edge", "=c", 0.35]
+			]
+		},
+		{
+			"note": "ひびの長さの線。横は月、縦は長さ。"
+		},
+		{
+			"let": {
+				"plot": "=(month, much) => [330 + 118 * month, 830 - 118 * much]",
+				"grown": "=(month) => 0.35 + 0.1 * month + (month > 2 ? 0.52 * (month - 2) : 0) + (month > 4 ? 0.16 * (month - 4) : 0)",
+				"FEB": 5,
+				"ahead": "=(month) => grown(FEB) + 0.74 * (month - FEB)"
+			}
+		},
+		{
+			"def": "chart",
+			"takes": ["{ c }", "t"],
+			"do": [
+				{
+					"set": {
+						"c.fillStyle": "#33302f"
+					}
+				},
+				["c.fillRect", 0, 0, 1920, 1080],
+				{
+					"set": {
+						"c.lineJoin": "round",
+						"c.lineCap": "round",
+						"c.strokeStyle": "rgba(230,218,198,.13)",
+						"c.lineWidth": 3
+					}
+				},
+				{
+					"for": "i",
+					"from": 1,
+					"below": 6,
+					"do": [
+						["c.beginPath"],
+						["c.moveTo", "=...plot(0, i)"],
+						["c.lineTo", "=...plot(10, i)"],
+						["c.stroke"]
+					]
+				},
+				{
+					"set": {
+						"c.strokeStyle": "#a59a8a",
+						"c.lineWidth": 7
+					}
+				},
+				["c.beginPath"],
+				["c.moveTo", "=...plot(0, 5.7)"],
+				["c.lineTo", "=...plot(0, 0)"],
+				["c.lineTo", "=...plot(10.2, 0)"],
+				["c.stroke"],
+				[
+					"tag",
+					"=c",
+					"傷の長さ",
+					["=plot(0, 0)[0] - 30", "=plot(0, 5.7)[1] - 54"],
+					1,
+					{
+						"size": 42,
+						"align": "center"
+					}
+				],
+				[
+					"tag",
+					"=c",
+					"2014年2月",
+					["=plot(FEB, 0)[0]", "=plot(FEB, 0)[1] + 50"],
+					"=ease(t, CHART + 1.4, CHART + 1.9)",
+					{
+						"size": 38,
+						"align": "center"
+					}
+				],
+				{
+					"let": {
+						"line": {
+							"$fn": ["from", "to", "of", "tone", "wide", "dash"],
+							"do": [
+								{
+									"if": "to <= from",
+									"do": [
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"set": {
+										"c.strokeStyle": "=tone",
+										"c.lineWidth": "=wide"
+									}
+								},
+								["c.setLineDash", "=dash ?? []"],
+								["c.beginPath"],
+								{
+									"for": "i",
+									"from": 0,
+									"to": 50,
+									"do": [
+										[
+											"c.lineTo",
+											"=...plot(mix(from, to, i / 50), of(mix(from, to, i / 50)))"
+										]
+									]
+								},
+								["c.stroke"],
+								["c.setLineDash", []]
+							]
+						}
+					}
+				},
+				[
+					"line",
+					0,
+					"=FEB * ease(t, CHART + 0.3, CHART + 1.9)",
+					"=grown",
+					"#d9a07c",
+					13
+				],
+				{
+					"let": {
+						"hope": "=ease(t, within(\"7-8\", 0.62), within(\"7-8\", 0.62) + 0.8)"
+					}
+				},
+				{
+					"note": "点線の下に、行ってほしい所。"
+				},
+				[
+					"faded",
+					"=c",
+					"=hope * (1 - ease(t, APRIL + 1.2, APRIL + 2.4))",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"set": {
+									"c.fillStyle": "rgba(121,169,201,.26)"
+								}
+							},
+							["c.beginPath"],
+							["c.moveTo", "=...plot(FEB, grown(FEB))"],
+							["c.lineTo", "=...plot(9, ahead(9) - 0.25)"],
+							["c.lineTo", "=...plot(9, grown(FEB) + 0.35)"],
+							["c.closePath"],
+							["c.fill"],
+							[
+								"tag",
+								"=c",
+								"ここへ、行ってほしい",
+								["=plot(9, 0)[0] + 40", "=plot(9, 2.6)[1]"],
+								1,
+								{
+									"size": 40,
+									"colour": "#c5e2f3"
+								}
+							]
+						]
+					}
+				],
+				{
+					"let": {
+						"dotted": "=ease(t, on(\"7-8\") + 0.4, on(\"7-8\") + 2.2)"
+					}
+				},
+				[
+					"line",
+					"=FEB",
+					"=mix(FEB, 9, dotted)",
+					"=ahead",
+					"#efe5d0",
+					9,
+					[2, 26]
+				],
+				[
+					"tag",
+					"=c",
+					"前向きのままなら（予想）",
+					["=plot(9, 0)[0] + 40", "=plot(9, ahead(9))[1] - 34"],
+					"=ease(t, on(\"7-8\") + 1.8, on(\"7-8\") + 2.4)",
+					{
+						"size": 36
+					}
+				],
+				{
+					"note": "本当の線は、一か月ずつ。点線のそばを、ゆれながら。"
+				},
+				{
+					"let": {
+						"month": "=4 * ramp(t, APRIL, APRIL + 3)"
+					}
+				},
+				[
+					"line",
+					"=FEB",
+					"=FEB + month",
+					"=(m) => ahead(m) + 0.09 * Math.sin((m - FEB) * 2.4) * clamp(m - FEB)",
+					"=tones.pull",
+					14
+				],
+				[
+					"tag",
+					"=c",
+					"うしろ向き",
+					["=plot(9, 0)[0] + 40", "=plot(9, ahead(9))[1] + 34"],
+					"=ease(t, APRIL + 2.9, APRIL + 3.4)",
+					{
+						"size": 44,
+						"colour": "#b9dcf0"
+					}
+				],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 4,
+					"do": [
+						{
+							"let": {
+								"u": "=ease(t, APRIL + i * 0.75, APRIL + i * 0.75 + 0.3)"
+							}
+						},
+						[
+							"faded",
+							"=c",
+							"=u",
+							{
+								"$fn": [],
+								"do": [
+									{
+										"let": {
+											"[x, y]": ["=760 + i * 150", "=116 - 24 * (1 - u)"]
+										}
+									},
+									{
+										"set": {
+											"c.fillStyle": "#e9e1d0"
+										}
+									},
+									["c.beginPath"],
+									["c.roundRect", "=x", "=y", 122, 116, 10],
+									["c.fill"],
+									{
+										"set": {
+											"c.fillStyle": "#a96a58"
+										}
+									},
+									["c.beginPath"],
+									["c.roundRect", "=x", "=y", 122, 30, [10, 10, 0, 0]],
+									["c.fill"],
+									{
+										"set": {
+											"c.fillStyle": "#3a322e",
+											"c.font": "600 50px \"Hiragino Sans\",sans-serif",
+											"c.textAlign": "center",
+											"c.textBaseline": "middle"
+										}
+									},
+									["c.fillText", "=`${i + 3}月`", "=x + 61", "=y + 76"]
+								]
+							}
+						]
+					]
+				},
+				["edge", "=c", 0.3]
+			]
+		},
+		{
+			"let": {
+				"seven": [
+					{
+						"at": "=on(\"7-1\") - 0.8",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"{ c, lens, at }": "=kit",
+										"u": "=ease(t, on(\"7-1\") - 0.8, ASK)"
+									}
+								},
+								[
+									"at.spiky.stand",
+									{
+										"at": [0, -2.6],
+										"rolled": 0.475,
+										"look": [0.4, 0.3]
+									}
+								],
+								["at.spiky.focus", [0.4, 0.2, -1.6], 3],
+								[
+									"lens.shoot",
+									"=c",
+									"=at.spiky",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [4.3, 0.95, 1.7],
+												"to": [0.55, 0.62, -1.9],
+												"fov": 32
+											},
+											{
+												"eye": [3.1, 0.55, 0.6],
+												"to": [0.95, 0.34, -1.5],
+												"fov": 27
+											},
+											"=u"
+										]
+									}
+								],
+								["edge", "=c", 0.3]
+							],
+							"method": true
+						},
+						"fade": 0.5
+					},
+					{
+						"at": "=ASK",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"{ c, lens, at }": "=kit",
+										"now": {
+											"$": [
+												"legs",
+												{
+													"$": [
+														"at.plains.stand",
+														{
+															"at": [0, 0.3],
+															"rolled": 0.3
+														}
+													]
+												},
+												0.3
+											]
+										}
+									}
+								},
+								["at.plains.focus", [0, 0.3, 0.3], 3.2],
+								["lens.shoot", "=c", "=at.plains", "=FLAT"],
+								[
+									"bones",
+									"=kit",
+									"=now",
+									"=0.55 + 0.45 * ease(t, off(\"7-2\"), off(\"7-2\") + 0.6)"
+								],
+								["names", "=kit", "=now", 1],
+								["edge", "=c", 0.35]
+							],
+							"method": true
+						},
+						"fade": 0.4
+					},
+					{
+						"at": "=BACK",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"{ c, lens, at }": "=kit",
+										"z": "=0.3 - 1.15 * ramp(t, BACK + 0.35, REAR + 0.3)",
+										"now": {
+											"$": [
+												"legs",
+												{
+													"$": [
+														"at.plains.stand",
+														{
+															"at": [0, "=z"],
+															"rolled": "=z",
+															"look": [
+																"=Math.PI * ease(t, BACK, BACK + 0.9)",
+																0.2
+															]
+														}
+													]
+												},
+												"=z"
+											]
+										}
+									}
+								},
+								["at.plains.focus", [0, 0.3, 0], 3.4],
+								["lens.shoot", "=c", "=at.plains", "=FLAT"],
+								{
+									"let": {
+										"u": "=ease(t, BACK + 0.4, BACK + 1.1)"
+									}
+								},
+								[
+									"forces",
+									"=kit",
+									"=now",
+									"=t",
+									{
+										"front": "=u",
+										"middle": "=u",
+										"rear": "=0.62 * u"
+									},
+									{
+										"back": true,
+										"size": 24
+									}
+								],
+								[
+									"flag",
+									"=c",
+									"=lens.spot([-1, 0.95, z + 1.15])",
+									230,
+									"前",
+									"=ease(t, BACK, BACK + 0.4)"
+								],
+								[
+									"push",
+									"=c",
+									[
+										[660, 190],
+										[440, 190]
+									],
+									"=u",
+									{
+										"size": 17,
+										"colour": "#efe5d0"
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"進む向き",
+									[690, 190],
+									"=u",
+									{
+										"size": 42
+									}
+								],
+								["edge", "=c", 0.3]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=REAR",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"{ c, lens, at }": "=kit"
+									}
+								},
+								{
+									"note": "後ろの車輪から、石へ。腕は、こんどは後ろの車輪を押す。"
+								},
+								{
+									"let": {
+										"z": "=keyed(t, [[REAR, 1.55], [within(\"7-4\", 0.34), 1.29], [within(\"7-4\", 0.5), 1.27], [off(\"7-4\") + 0.5, 0.82]])",
+										"now": {
+											"$": [
+												"legs",
+												{
+													"$": [
+														"at.spiky.stand",
+														{
+															"at": [0, "=z"],
+															"rolled": "=rolledOver(at, z)",
+															"look": ["=Math.PI", 0.2]
+														}
+													]
+												},
+												"=z"
+											]
+										}
+									}
+								},
+								["at.spiky.focus", [-0.6, 0.2, 0.3], 2.6],
+								[
+									"lens.shoot",
+									"=c",
+									"=at.spiky",
+									{
+										"eye": [-6.2, 0.66, 0.62],
+										"to": [-1, 0.44, 0.62],
+										"fov": 23
+									}
+								],
+								[
+									"forces",
+									"=kit",
+									"=now",
+									"=t",
+									{
+										"rear": 0.66,
+										"middle": 0.9
+									},
+									{
+										"back": true,
+										"size": 26
+									}
+								],
+								["edge", "=c", 0.3]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=SPIKES",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"z": "=keyed(t, [[SPIKES, -0.62], [STAB - 0.25, -0.05], [STAB, -0.02], [STAB + 1.7, 0.2]])",
+										"shake": "=0.004 * Math.exp(-Math.max(0, t - STAB) * 8) * Math.sin(t * 80) * +(t > STAB - 0.05)"
+									}
+								},
+								[
+									"spiked",
+									"=kit",
+									"=z",
+									false,
+									{
+										"...": "=LOW",
+										"eye": ["=LOW.eye[0]", "=LOW.eye[1] + shake", "=LOW.eye[2]"]
+									}
+								],
+								{
+									"let": {
+										"{ c, lens }": "=kit"
+									}
+								},
+								[
+									"tag",
+									"=c",
+									"地球の試験",
+									[1560, 116],
+									"=ease(t, SPIKES + 0.3, SPIKES + 0.8)",
+									{
+										"size": 42,
+										"align": "center"
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"前向き　押される",
+									[1560, 200],
+									"=ease(t, within(\"7-5\", 0.72), within(\"7-5\", 0.72) + 0.4)",
+									{
+										"size": 56,
+										"align": "center",
+										"colour": "#ffd2ad"
+									}
+								],
+								{
+									"let": {
+										"hub": "=lens.spot([-6.22, 0.262, z])"
+									}
+								},
+								[
+									"push",
+									"=c",
+									[["=hub[0] - 420", "=hub[1] - 250"], "=hub"],
+									"=ease(t, SPIKES + 0.4, SPIKES + 0.9)",
+									{
+										"size": 24,
+										"t": "=t"
+									}
+								],
+								["edge", "=c", 0.3]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=STAB + 1.1",
+						"draw": "=(kit, t) => result(kit, \"pierced\", ramp(t, STAB + 1.1, REVERSED))"
+					},
+					{
+						"at": "=REVERSED",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"z": "=keyed(t, [[REVERSED, 0.62], [POP - 0.45, 0.17], [POP, 0.0], [POP + 1.5, -0.34]])"
+									}
+								},
+								["spiked", "=kit", "=z", true, "=LOW"],
+								{
+									"let": {
+										"{ c, lens }": "=kit"
+									}
+								},
+								[
+									"tag",
+									"=c",
+									"地球の試験",
+									[1560, 116],
+									1,
+									{
+										"size": 42,
+										"align": "center"
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"うしろ向き　引かれる",
+									[1560, 200],
+									"=ease(t, on(\"7-6\") - 0.1, on(\"7-6\") + 0.3)",
+									{
+										"size": 56,
+										"align": "center",
+										"colour": "#c5e2f3"
+									}
+								],
+								{
+									"let": {
+										"{ position }": "=kit.at.hall.holder",
+										"hub": "=lens.spot([-6.22, position.y, position.z])"
+									}
+								},
+								[
+									"pullTo",
+									"=kit",
+									"=hub",
+									["=hub[0] - 420", "=hub[1] - 250"],
+									"=t",
+									"=ease(t, REVERSED + 0.3, REVERSED + 0.8)"
+								],
+								["edge", "=c", 0.3]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=POP + 0.85",
+						"draw": "=(kit, t) => result(kit, \"dented\", ramp(t, POP + 0.85, AWAY))"
+					},
+					{
+						"at": "=AWAY",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"{ c, lens, at }": "=kit",
+										"{ plains }": "=at",
+										"z": "=1.5 - 5.5 * ramp(t, AWAY, CHART + 0.4)"
+									}
+								},
+								["plains.light", "=marsAirs.morning"],
+								[
+									"plains.stand",
+									{
+										"at": [0, "=z"],
+										"rolled": "=z",
+										"look": ["=Math.PI", 0.15]
+									}
+								],
+								{
+									"for": "it",
+									"of": "=at.tracks",
+									"do": [["it.between", "=z - 0.05", 14]]
+								},
+								["plains.focus", [0, 0.3, "=z + 1"], 4],
+								[
+									"lens.shoot",
+									"=c",
+									"=plains",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [2.3, 1.15, 7.4],
+												"to": [0.1, 0.62, 0],
+												"fov": 33
+											},
+											{
+												"eye": [2.5, 1.3, 7.7],
+												"to": [0.1, 0.62, -2],
+												"fov": 33
+											},
+											"=ease(t, AWAY, CHART)"
+										]
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"2014年2月",
+									[112, 116],
+									"=ease(t, AWAY + 0.4, AWAY + 0.9)",
+									{
+										"size": 46
+									}
+								],
+								["edge", "=c", 0.3]
+							],
+							"method": true
+						},
+						"fade": 0.5
+					},
+					{
+						"at": "=CHART",
+						"draw": "=chart",
+						"fade": 0.5
+					}
+				]
+			}
+		},
+		{
+			"def": "pullTo",
+			"takes": ["{ c }", "from", "to", "t", "alpha"],
+			"do": [
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"set": {
+									"c.lineCap": "round"
+								}
+							},
+							{
+								"for": "[wide, tone]",
+								"of": [
+									[27, "rgba(18,26,34,.6)"],
+									[16, "=tones.pull"]
+								],
+								"do": [
+									{
+										"set": {
+											"c.strokeStyle": "=c.fillStyle = tone",
+											"c.lineWidth": "=wide"
+										}
+									},
+									["c.beginPath"],
+									["c.moveTo", "=...from"],
+									["c.lineTo", "=...to"],
+									["c.stroke"],
+									["c.beginPath"],
+									["c.arc", "=...from", "=wide * 1.15", 0, 7],
+									["c.fill"]
+								]
+							},
+							{
+								"set": {
+									"c.strokeStyle": "rgba(226,240,250,.6)",
+									"c.lineWidth": 6
+								}
+							},
+							["c.setLineDash", [12, 22]],
+							{
+								"set": {
+									"c.lineDashOffset": "=-t * 80"
+								}
+							},
+							["c.beginPath"],
+							["c.moveTo", "=...from"],
+							["c.lineTo", "=...to"],
+							["c.stroke"],
+							["c.setLineDash", []]
+						]
+					}
+				]
+			]
+		},
+		{
+			"let": {
+				"TURN": "=on(\"8-2\") - 0.6",
+				"TOP": "=on(\"8-3\") - 0.7",
+				"FORTH": "=on(\"8-4\") - 0.6"
+			}
+		},
+		{
+			"note": "その場で回る中心は、まんなかの軸。前と後ろの車輪が通る円の半径。前は半回りで、およそ5メートル。"
+		},
+		{
+			"let": {
+				"[CORNER, BEHIND]": [
+					"=Math.hypot(1.15, 1.145)",
+					"=Math.hypot(1.15, 0.96)"
+				]
+			}
+		},
+		{
+			"def": "spun",
+			"takes": ["at", "u", "place"],
+			"do": [
+				{
+					"let": {
+						"yaw": "=Math.PI * u",
+						"[front, middle, rear]": [
+							"=CORNER * yaw",
+							"=1.15 * yaw",
+							"=BEHIND * yaw"
+						]
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"place.stand",
+							{
+								"at": ["=0.08 * Math.sin(yaw)", "=0.08 * Math.cos(yaw) - 0.08"],
+								"yaw": "=yaw",
+								"steered": 1,
+								"rolled": {
+									"left-front": "=-front",
+									"left-middle": "=-middle",
+									"left-rear": "=-rear",
+									"right-front": "=front",
+									"right-middle": "=middle",
+									"right-rear": "=rear"
+								}
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"eight": [
+					{
+						"at": "=on(\"8-1\") - 0.9",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"{ c, lens, at }": "=kit",
+										"{ plains, rover }": "=at"
+									}
+								},
+								[
+									"plains.stand",
+									{
+										"at": [0, 2.2],
+										"rolled": 2.2,
+										"look": [
+											"=Math.PI * ease(t, within(\"8-1\", 0.36), within(\"8-1\", 0.52))",
+											0.24
+										]
+									}
+								],
+								["plains.focus", [0, 0.4, 1], 4.2],
+								[
+									"lens.shoot",
+									"=c",
+									"=plains",
+									{
+										"eye": [-11, 1.5, 0.05],
+										"to": [0, 1.05, 0.05],
+										"fov": 27
+									}
+								],
+								{
+									"let": {
+										"head": "=rover.node(\"camera\").getWorldPosition(new Vector3())",
+										"eye": [0, "=head.y", "=head.z"]
+									}
+								},
+								{
+									"note": "目から、背中の上のはしを通る線。その下は、見えない。"
+								},
+								{
+									"let": {
+										"top": [0, 1.42, 0.62],
+										"slope": "=(eye[1] - top[1]) / (eye[2] - top[2])",
+										"lands": [0, 0, "=eye[2] - eye[1] / slope"],
+										"u": "=ease(t, within(\"8-1\", 0.52), within(\"8-1\", 0.66))",
+										"no": "=ease(t, within(\"8-1\", 0.72), within(\"8-1\", 0.84))",
+										"poly": {
+											"$fn": ["points", "tone", "alpha"],
+											"give": {
+												"$": [
+													"faded",
+													"=c",
+													"=alpha",
+													{
+														"$fn": [],
+														"do": [
+															{
+																"set": {
+																	"c.fillStyle": "=tone"
+																}
+															},
+															["c.beginPath"],
+															{
+																"for": "p",
+																"of": "=points",
+																"do": [["c.lineTo", "=...lens.spot(p)"]]
+															},
+															["c.closePath"],
+															["c.fill"]
+														]
+													}
+												]
+											}
+										}
+									}
+								},
+								[
+									"poly",
+									[
+										"=eye",
+										[0, 2.3, -7],
+										[0, "=Math.max(0, eye[1] + slope * (-7 - eye[2]))", -7],
+										"=...lands[2] > -7 ? [lands] : []",
+										"=top"
+									],
+									"rgba(190,218,232,.42)",
+									"=u"
+								],
+								[
+									"poly",
+									[
+										"=top",
+										"=lands[2] > -7 ? lands : [0, eye[1] + slope * (-7 - eye[2]), -7]",
+										"=...lands[2] > -7 ? [] : [[0, 0, -7]]",
+										[0, 0, 0.9],
+										[0, 1, 0.9]
+									],
+									"rgba(20,16,20,.62)",
+									"=no"
+								],
+								{
+									"let": {
+										"[x, y]": "=lens.spot([0, 0.5, -1.9])"
+									}
+								},
+								[
+									"tag",
+									"=c",
+									"見えない",
+									["=x", "=y"],
+									"=no",
+									{
+										"size": 76,
+										"align": "center"
+									}
+								],
+								{
+									"note": "目から、背中のはしをかすめる線。"
+								},
+								[
+									"faded",
+									"=c",
+									"=u",
+									{
+										"$fn": [],
+										"do": [
+											["c.setLineDash", [18, 16]],
+											{
+												"set": {
+													"c.strokeStyle": "=tones.pale",
+													"c.lineWidth": 7
+												}
+											},
+											["c.beginPath"],
+											["c.moveTo", "=...lens.spot(eye)"],
+											[
+												"c.lineTo",
+												"=...lens.spot([0, eye[1] + slope * (-7 - eye[2]), -7])"
+											],
+											["c.stroke"],
+											["c.setLineDash", []]
+										]
+									}
+								],
+								{
+									"let": {
+										"back": "=ease(t, within(\"8-1\", 0.76), within(\"8-1\", 0.8))"
+									}
+								},
+								["ring", "=c", "=lens.spot([0, 1.1, 1.2])", 104, "=back", 10],
+								[
+									"tag",
+									"=c",
+									"背中",
+									["=lens.spot([0, 1.1, 1.2])[0]", 330],
+									"=back",
+									{
+										"size": 56,
+										"align": "center"
+									}
+								],
+								{
+									"let": {
+										"[hx, hy]": "=lens.spot(eye)"
+									}
+								},
+								[
+									"tag",
+									"=c",
+									"目",
+									["=hx", "=hy - 66"],
+									"=ease(t, within(\"8-1\", 0.26), within(\"8-1\", 0.3))",
+									{
+										"size": 50,
+										"align": "center"
+									}
+								],
+								["edge", "=c", 0.25]
+							],
+							"method": true
+						},
+						"fade": 0.6
+					},
+					{
+						"at": "=TURN",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"{ c, lens, at }": "=kit"
+									}
+								},
+								[
+									"spun",
+									"=at",
+									"=0.97 * ease(t, on(\"8-2\") + 0.8, TOP + 0.2)",
+									"=at.plains"
+								],
+								["at.plains.focus", [0, 0.3, 0], 3.4],
+								[
+									"lens.shoot",
+									"=c",
+									"=at.plains",
+									{
+										"eye": [4.7, 2.5, 5.6],
+										"to": [0, 0.62, 0],
+										"fov": 31
+									}
+								],
+								["edge", "=c", 0.3]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=TOP",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"{ c, lens, at }": "=kit",
+										"u": "=0.999 * ease(t, TOP + 0.3, within(\"8-3\", 0.62))"
+									}
+								},
+								["spun", "=at", "=u", "=at.plains"],
+								["at.plains.focus", [0, 0.2, 0], 3.4],
+								[
+									"lens.shoot",
+									"=c",
+									"=at.plains",
+									{
+										"eye": [0.01, 8.6, -0.4],
+										"to": [0, 0, -0.1],
+										"fov": 34
+									}
+								],
+								{
+									"note": "左右の前の車輪が、通った所。"
+								},
+								{
+									"for": "s",
+									"of": [1, -1],
+									"do": [
+										{
+											"let": {
+												"a0": "=Math.atan2(s * 1.15, 1.145)",
+												"points": {
+													"$": [
+														"Array.from",
+														{
+															"length": 41
+														},
+														{
+															"$fn": ["_", "i"],
+															"do": [
+																{
+																	"let": {
+																		"a": "=a0 + Math.PI * u * i / 40"
+																	}
+																},
+																{
+																	"give": "=lens.spot([CORNER * Math.sin(a), 0.02, -0.08 + CORNER * Math.cos(a)])"
+																}
+															]
+														}
+													]
+												}
+											}
+										},
+										{
+											"set": {
+												"c.lineJoin": "round",
+												"c.lineCap": "round"
+											}
+										},
+										{
+											"for": "[wide, tone]",
+											"of": [
+												[38, "rgba(46,30,22,.55)"],
+												[14, "=s > 0 ? \"#f0c79c\" : \"#d9b594\""]
+											],
+											"do": [
+												{
+													"set": {
+														"c.strokeStyle": "=tone",
+														"c.lineWidth": "=wide"
+													}
+												},
+												["c.beginPath"],
+												{
+													"for": "p",
+													"of": "=points",
+													"do": [["c.lineTo", "=...p"]]
+												},
+												["c.stroke"]
+											]
+										}
+									]
+								},
+								[
+									"tag",
+									"=c",
+									"前の車輪が通った長さ",
+									[1590, 200],
+									"=ease(t, TOP + 1, TOP + 1.5)",
+									{
+										"size": 42,
+										"align": "center"
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"=`${(5.09 * u).toFixed(0)}メートル`",
+									[1590, 290],
+									"=ease(t, TOP + 1, TOP + 1.5)",
+									{
+										"size": 84,
+										"align": "center"
+									}
+								],
+								["edge", "=c", 0.3]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=FORTH",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"{ c, lens, at }": "=kit",
+										"z": "=-0.5 + 0.9 * ramp(t, FORTH, on(\"8-5\"))",
+										"now": {
+											"$": [
+												"legs",
+												{
+													"$": [
+														"at.plains.stand",
+														{
+															"at": [0, "=z"],
+															"rolled": "=z"
+														}
+													]
+												},
+												"=z"
+											]
+										}
+									}
+								},
+								["at.plains.focus", [0, 0.3, 0], 3.4],
+								["lens.shoot", "=c", "=at.plains", "=FLAT"],
+								{
+									"let": {
+										"u": "=ease(t, within(\"8-4\", 0.62), within(\"8-4\", 0.62) + 0.8)"
+									}
+								},
+								[
+									"forces",
+									"=kit",
+									"=now",
+									"=t",
+									{
+										"front": "=u",
+										"middle": "=u",
+										"rear": "=u"
+									},
+									{
+										"size": 24,
+										"grown": "=u"
+									}
+								],
+								[
+									"push",
+									"=c",
+									[
+										[1560, 190],
+										[1760, 190]
+									],
+									1,
+									{
+										"size": 16,
+										"colour": "#efe5d0"
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"進む向き",
+									[1530, 190],
+									1,
+									{
+										"size": 42,
+										"align": "right"
+									}
+								],
+								["edge", "=c", 0.3]
+							],
+							"method": true
+						},
+						"fade": 0.5
+					},
+					{
+						"at": "=on(\"8-5\") - 0.3",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"{ c, lens, at }": "=kit",
+										"a": "=on(\"8-5\") - 0.3",
+										"z": "=-2.6 + 0.8 * ramp(t, a, on(\"9-1\") - 0.8)"
+									}
+								},
+								["at.spiky.light", "=marsAirs.morning"],
+								[
+									"at.spiky.stand",
+									{
+										"at": [0, "=z"],
+										"rolled": "=z",
+										"look": [0.1, 0.25]
+									}
+								],
+								["at.spiky.focus", [0, 0.3, -1.4], 3.2],
+								[
+									"lens.shoot",
+									"=c",
+									"=at.spiky",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [-2.6, 0.42, 2.3],
+												"to": [-0.5, 0.62, -1.7],
+												"fov": 31
+											},
+											{
+												"eye": [-2.4, 0.38, 1.9],
+												"to": [-0.55, 0.56, -1.4],
+												"fov": 30
+											},
+											"=ease(t, a, on(\"9-1\") - 0.8)"
+										]
+									}
+								],
+								["edge", "=c", 0.35]
+							],
+							"method": true
+						}
+					}
+				]
+			}
+		},
+		{
+			"note": "二本のひも。石をこえる方と、となりの平らな方。始まりと終わりは同じ所。"
+		},
+		{
+			"let": {
+				"HALF": 0.36,
+				"LAID": "=on(\"9-2\") - 0.5",
+				"PULLED": "=off(\"9-2\") + 0.7",
+				"SHOVE": "=on(\"9-4\") - 0.5",
+				"THINK": "=on(\"9-5\") - 0.2",
+				"SLOW": "=on(\"9-6\") + 0.3",
+				"UP": "=SLOW + 0.5",
+				"waited": {
+					"slow": "=SLOW",
+					"back": "=UP + 7.0"
+				},
+				"CORDS": {
+					"eye": [-4.1, 0.92, 0.02],
+					"to": [-1.2, 0.12, 0.02],
+					"fov": 22
+				},
+				"nine": [
+					{
+						"at": "=on(\"9-1\") - 1",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"{ c, lens, at }": "=kit",
+										"{ plains }": "=at"
+									}
+								},
+								{
+									"note": "火星での本当の速さで進む。"
+								},
+								{
+									"let": {
+										"z": "=0.15 + 0.04 * (t - on(\"9-1\"))"
+									}
+								},
+								[
+									"plains.stand",
+									{
+										"at": [0, "=z"],
+										"rolled": "=z"
+									}
+								],
+								["plains.focus", [0, 0.3, 0], 3.2],
+								[
+									"lens.shoot",
+									"=c",
+									"=plains",
+									{
+										"...": "=FLAT",
+										"eye": [-9.4, 0.85, 0.65],
+										"to": [0, 1, 0.65]
+									}
+								],
+								[
+									"dials",
+									"=kit",
+									"=all(0.985)",
+									"=t",
+									"=ease(t, on(\"9-1\") - 0.3, on(\"9-1\") + 0.4)"
+								],
+								{
+									"let": {
+										"speed": "=ease(t, within(\"9-1\", 0.66), within(\"9-1\", 0.66) + 0.5)"
+									}
+								},
+								[
+									"tag",
+									"=c",
+									"1秒に　4センチ",
+									[400, 200],
+									"=speed",
+									{
+										"size": 64,
+										"align": "center"
+									}
+								],
+								["edge", "=c", 0.25]
+							],
+							"method": true
+						},
+						"fade": 0.6
+					},
+					{
+						"at": "=LAID",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [["cords", "=kit", "=t"]],
+							"method": true
+						},
+						"fade": 0.4
+					},
+					{
+						"at": "=SHOVE",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"u": "=ease(t, within(\"9-4\", 0.42), within(\"9-4\", 0.42) + 1.1)"
+									}
+								},
+								[
+									"crossing",
+									"=kit",
+									"=t",
+									"=meets.front.touch + 0.045 * ramp(t, SHOVE, SHOVE + 0.5)",
+									{
+										"force": "=u",
+										"glow": "=u"
+									}
+								],
+								["edge", "=kit.c", 0.25]
+							],
+							"method": true
+						},
+						"fade": 0.4
+					},
+					{
+						"at": "=THINK",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "同じ構図のまま、答えまで切らない。"
+								},
+								{
+									"let": {
+										"u": "=ramp(t, UP, UP + 7)",
+										"slow": "=ease(t, SLOW, SLOW + 0.6) * (1 - ease(t, UP + 6.9, UP + 7.5))"
+									}
+								},
+								[
+									"crossing",
+									"=kit",
+									"=t",
+									"=climb(\"front\", u)",
+									{
+										"slow": "=slow",
+										"force": "=mix(1, 0.26, ease(t, SLOW, SLOW + 1)) * (1 - ease(u, 0.8, 0.95))",
+										"glow": "=1 - ease(t, SLOW, SLOW + 0.8)"
+									}
+								],
+								["edge", "=kit.c", 0.25]
+							],
+							"method": true
+						}
+					}
+				]
+			}
+		},
+		{
+			"def": "cords",
+			"takes": ["kit", "t"],
+			"do": [
+				{
+					"let": {
+						"{ c, lens, at }": "=kit",
+						"{ spiky }": "=at",
+						"z": "=meets.front.touch - 0.42"
+					}
+				},
+				[
+					"spiky.stand",
+					{
+						"at": [0, "=z"],
+						"rolled": "=rolledOver(at, z)"
+					}
+				],
+				["spiky.focus", [-1.2, 0.1, -0.2], 1.7],
+				["lens.shoot", "=c", "=spiky", "=CORDS"],
+				{
+					"let": {
+						"n": 60,
+						"over": [],
+						"flat": []
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"to": "=n",
+					"do": [
+						{
+							"let": {
+								"z": "=mix(-HALF, HALF, i / n)"
+							}
+						},
+						["over.push", ["=LANE", "=spiky.groundAt(LANE, z) + 0.008", "=z"]],
+						[
+							"flat.push",
+							["=LANE - 0.48", "=spiky.sandAt(LANE - 0.48, z) + 0.008", "=z"]
+						]
+					]
+				},
+				{
+					"let": {
+						"long": {
+							"$fn": ["points"],
+							"do": [
+								{
+									"let": {
+										"sum": 0,
+										"at": [0]
+									}
+								},
+								{
+									"for": "i",
+									"from": 1,
+									"below": "=points.length",
+									"do": [
+										{
+											"let": {
+												"[a, b]": ["=points[i - 1]", "=points[i]"]
+											}
+										},
+										{
+											"set": {
+												"sum +": "=Math.hypot(b[1] - a[1], b[2] - a[2])"
+											}
+										},
+										["at.push", "=sum"]
+									]
+								},
+								{
+									"give": {
+										"sum": "=sum",
+										"at": "=at"
+									}
+								}
+							]
+						},
+						"out": "=ease(t, PULLED, PULLED + 1.5)"
+					}
+				},
+				["dark", "=c", "=0.5 * out"],
+				{
+					"let": {
+						"scale": "=1150 / long(flat).sum",
+						"laid": [
+							[
+								"=over",
+								"=ease(t, within(\"9-2\", 0.26), within(\"9-2\", 0.26) + 1.2)",
+								400,
+								"石の道"
+							],
+							[
+								"=flat",
+								"=ease(t, within(\"9-2\", 0.66), within(\"9-2\", 0.66) + 1.2)",
+								610,
+								"平らな道"
+							]
+						]
+					}
+				},
+				{
+					"for": "[points, drawn, y, words]",
+					"of": "=laid",
+					"do": [
+						{
+							"let": {
+								"{ at: far, sum }": "=long([...points])",
+								"line": {
+									"$": [
+										"points.map",
+										{
+											"$fn": ["p", "i"],
+											"do": [
+												{
+													"let": {
+														"[x0, y0]": "=lens.spot(p)"
+													}
+												},
+												{
+													"give": [
+														"=mix(x0, 330 + far[i] * scale, out)",
+														"=mix(y0, y, out)"
+													]
+												}
+											]
+										}
+									]
+								},
+								"shown": {
+									"$": [
+										"Array.from",
+										{
+											"length": 61
+										},
+										"=(_, i) => along(line, drawn * i / 60)"
+									]
+								}
+							}
+						},
+						{
+							"if": "drawn <= 0",
+							"do": ["continue"]
+						},
+						{
+							"set": {
+								"c.lineJoin": "round",
+								"c.lineCap": "round"
+							}
+						},
+						{
+							"for": "[wide, tone]",
+							"of": [
+								[27, "rgba(40,22,18,.6)"],
+								[16, "=tones.cord"],
+								[5, "rgba(240,190,170,.75)"]
+							],
+							"do": [
+								{
+									"set": {
+										"c.strokeStyle": "=tone",
+										"c.lineWidth": "=wide"
+									}
+								},
+								["c.setLineDash", "=wide === 5 ? [7, 15] : []"],
+								["c.beginPath"],
+								{
+									"for": "p",
+									"of": "=shown",
+									"do": [["c.lineTo", "=...p"]]
+								},
+								["c.stroke"]
+							]
+						},
+						["c.setLineDash", []],
+						{
+							"let": {
+								"[ex, ey]": "=line[Math.floor(n / 2)]"
+							}
+						},
+						[
+							"tag",
+							"=c",
+							"=words",
+							["=mix(ex, 330, out)", "=ey - mix(64, 66, out)"],
+							"=drawn * (out > 0.02 && out < 0.98 ? 0.4 : 1)",
+							{
+								"size": 44,
+								"align": "=out > 0.5 ? \"left\" : \"center\""
+							}
+						],
+						{
+							"if": "points === over",
+							"do": [
+								{
+									"let": {
+										"x": "=330 + sum * scale"
+									}
+								},
+								[
+									"faded",
+									"=c",
+									"=ease(t, PULLED + 1.4, PULLED + 1.9)",
+									{
+										"$fn": [],
+										"do": [
+											{
+												"set": {
+													"c.strokeStyle": "#f6e2b4",
+													"c.lineWidth": 7
+												}
+											},
+											["c.setLineDash", [12, 12]],
+											{
+												"for": "at",
+												"of": [1480, "=x"],
+												"do": [
+													["c.beginPath"],
+													["c.moveTo", "=at", 320],
+													["c.lineTo", "=at", 660],
+													["c.stroke"]
+												]
+											},
+											["c.setLineDash", []],
+											{
+												"set": {
+													"c.fillStyle": "rgba(246,226,180,.26)"
+												}
+											},
+											["c.fillRect", 1480, 320, "=x - 1480", 340],
+											[
+												"tag",
+												"=c",
+												"これだけ長い",
+												["=(1480 + x) / 2", 270],
+												1,
+												{
+													"size": 46,
+													"align": "center",
+													"colour": "#f6e2b4"
+												}
+											]
+										]
+									}
+								]
+							]
+						}
+					]
+				},
+				["edge", "=c", 0.3]
+			]
+		},
+		{
+			"let": {
+				"cuts": ["=...seven", "=...eight", "=...nine"]
+			}
+		}
+	]
+}

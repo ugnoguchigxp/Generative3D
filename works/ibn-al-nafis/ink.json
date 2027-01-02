@@ -1,0 +1,407 @@
+{
+	"format": "film",
+	"needs": {
+		"./timing": ["clamp"]
+	},
+	"gives": [
+		"PALE",
+		"DEEP",
+		"SANS",
+		"MINCHO",
+		"faded",
+		"word",
+		"disc",
+		"ring",
+		"line",
+		"plate",
+		"shine",
+		"place",
+		"aside",
+		"tag",
+		"rolls",
+		"painted"
+	],
+	"do": [
+		{
+			"note": "画の上に書く、字・線・印。1920×1080 の座標で描く。"
+		},
+		{
+			"let": {
+				"PALE": "#efe9da"
+			}
+		},
+		{
+			"note": "白い地や、紙の上の字。"
+		},
+		{
+			"let": {
+				"DEEP": "#37322d",
+				"SANS": "\"Hiragino Sans\",\"Yu Gothic\",sans-serif",
+				"MINCHO": "\"Hiragino Mincho ProN\",\"Yu Mincho\",serif"
+			}
+		},
+		{
+			"def": "faded",
+			"takes": ["c", "alpha", "draw"],
+			"do": [
+				{
+					"if": "alpha <= 0.002",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				["c.save"],
+				{
+					"set": {
+						"c.globalAlpha *": "=clamp(alpha)"
+					}
+				},
+				["draw"],
+				["c.restore"]
+			]
+		},
+		{
+			"def": "word",
+			"takes": [
+				"c",
+				"text",
+				"[x, y]",
+				"size = 44",
+				"colour = PALE",
+				"{ align = \"center\", face = SANS, heavy = 600, edge } = {  }"
+			],
+			"do": [
+				{
+					"set": {
+						"c.font": "=`${heavy} ${size}px ${face}`",
+						"c.textAlign": "=align",
+						"c.textBaseline": "middle"
+					}
+				},
+				{
+					"if": "edge",
+					"do": [
+						{
+							"set": {
+								"c.lineJoin": "round",
+								"c.strokeStyle": "=edge",
+								"c.lineWidth": "=size * 0.22"
+							}
+						},
+						["c.strokeText", "=text", "=x", "=y"]
+					]
+				},
+				{
+					"set": {
+						"c.fillStyle": "=colour"
+					}
+				},
+				["c.fillText", "=text", "=x", "=y"]
+			]
+		},
+		{
+			"def": "disc",
+			"takes": ["c", "[x, y]", "r", "colour"],
+			"do": [
+				{
+					"set": {
+						"c.fillStyle": "=colour"
+					}
+				},
+				["c.beginPath"],
+				["c.arc", "=x", "=y", "=Math.max(0, r)", 0, "=2 * Math.PI"],
+				["c.fill"]
+			]
+		},
+		{
+			"def": "ring",
+			"takes": [
+				"c",
+				"[x, y]",
+				"r",
+				"colour",
+				"thick = 4",
+				"dash = []",
+				"from = 0",
+				"to = 2 * Math.PI"
+			],
+			"do": [
+				{
+					"set": {
+						"c.strokeStyle": "=colour",
+						"c.lineWidth": "=thick",
+						"c.lineCap": "=dash.length ? \"butt\" : \"round\""
+					}
+				},
+				["c.setLineDash", ["=...dash"]],
+				["c.beginPath"],
+				["c.arc", "=x", "=y", "=Math.max(0, r)", "=from", "=to"],
+				["c.stroke"],
+				["c.setLineDash", []]
+			]
+		},
+		{
+			"def": "line",
+			"takes": ["c", "points", "colour", "thick = 4", "dash = []"],
+			"do": [
+				{
+					"set": {
+						"c.strokeStyle": "=colour",
+						"c.lineWidth": "=thick",
+						"c.lineCap": "=dash.length ? \"butt\" : \"round\"",
+						"c.lineJoin": "round"
+					}
+				},
+				["c.setLineDash", ["=...dash"]],
+				["c.beginPath"],
+				{
+					"for": "[x, y]",
+					"of": "=points",
+					"do": [["c.lineTo", "=x", "=y"]]
+				},
+				["c.stroke"],
+				["c.setLineDash", []]
+			]
+		},
+		{
+			"def": "plate",
+			"takes": ["c", "x", "y", "wide", "high", "colour", "round = 6"],
+			"do": [
+				{
+					"set": {
+						"c.fillStyle": "=colour"
+					}
+				},
+				["c.beginPath"],
+				[
+					"c.roundRect",
+					"=x",
+					"=y",
+					"=wide",
+					"=high",
+					"=Math.min(round, wide / 2, high / 2)"
+				],
+				["c.fill"]
+			]
+		},
+		{
+			"def": "shine",
+			"takes": ["c", "[x, y]", "r", "colour", "a = 1"],
+			"do": [
+				{
+					"if": "r <= 0 || a <= 0",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"let": {
+						"g": "=c.createRadialGradient(x, y, 0, x, y, r)",
+						"hex": "=(v) => Math.round(255 * clamp(v)).toString(16).padStart(2, \"0\")"
+					}
+				},
+				["g.addColorStop", 0, "=colour + hex(0.85 * a)"],
+				["g.addColorStop", 0.25, "=colour + hex(0.32 * a)"],
+				["g.addColorStop", 1, "=colour + \"00\""],
+				{
+					"set": {
+						"c.fillStyle": "=g"
+					}
+				},
+				["c.fillRect", "=x - r", "=y - r", "=2 * r", "=2 * r"]
+			]
+		},
+		{
+			"note": "左上の、時と場所の札。`small` はその下の小さな断り。"
+		},
+		{
+			"def": "place",
+			"takes": ["c", "text", "alpha = 1", "small = \"\"", "pale = false"],
+			"do": [
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"set": {
+									"c.font": "=`600 38px ${SANS}`"
+								}
+							},
+							{
+								"let": {
+									"wide": "=c.measureText(text).width + 56"
+								}
+							},
+							{
+								"set": {
+									"c.shadowColor": "#0008",
+									"c.shadowBlur": 10
+								}
+							},
+							["plate", "=c", 60, 52, "=wide", 72, "#f1e8d3", 4],
+							{
+								"set": {
+									"c.shadowBlur": 0,
+									"c.strokeStyle": "#7f7a5c",
+									"c.lineWidth": 2
+								}
+							},
+							["c.strokeRect", 66, 58, "=wide - 12", 60],
+							["word", "=c", "=text", ["=60 + wide / 2", 90], 38, "#3a322a"],
+							{
+								"if": "!small",
+								"do": [
+									{
+										"give": "=undefined"
+									}
+								]
+							},
+							{
+								"if": "pale",
+								"do": [
+									{
+										"set": {
+											"c.font": "=`600 30px ${SANS}`"
+										}
+									},
+									[
+										"plate",
+										"=c",
+										60,
+										130,
+										"=c.measureText(small).width + 24",
+										50,
+										"#f7f5eee6",
+										4
+									]
+								]
+							},
+							[
+								"word",
+								"=c",
+								"=small",
+								[70, 156],
+								30,
+								"=pale ? \"#4a4137\" : \"#ece6d8\"",
+								{
+									"align": "left",
+									"edge": "=pale ? \"#f7f5eee0\" : \"#1a1613c0\""
+								}
+							]
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "右上の、断りの小さな字。"
+		},
+		{
+			"let": {
+				"aside": {
+					"$fn": ["c", "text", "alpha = 1", "pale = false"],
+					"give": {
+						"$": [
+							"faded",
+							"=c",
+							"=alpha",
+							{
+								"$fn": [],
+								"give": {
+									"$": [
+										"word",
+										"=c",
+										"=text",
+										[1864, 78],
+										32,
+										"=pale ? \"#4a4137\" : \"#dcdfe6\"",
+										{
+											"align": "right",
+											"edge": "=pale ? \"#f7f5eee0\" : \"#10151fc0\""
+										}
+									]
+								}
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "図の中の名札。"
+		},
+		{
+			"let": {
+				"tag": {
+					"$fn": [
+						"c",
+						"text",
+						"at",
+						"size = 48",
+						"colour = PALE",
+						"align = \"center\""
+					],
+					"give": {
+						"$": [
+							"word",
+							"=c",
+							"=text",
+							"=at",
+							"=size",
+							"=colour",
+							{
+								"align": "=align",
+								"edge": "#121b2ce0"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "種から決まる乱数。"
+		},
+		{
+			"def": "rolls",
+			"takes": ["seed"],
+			"do": [
+				{
+					"let": {
+						"roll": "=seed"
+					}
+				},
+				{
+					"give": "=() => (roll = roll * 16807 % 2147483647) / 2147483647"
+				}
+			]
+		},
+		{
+			"def": "painted",
+			"takes": ["wide", "high", "run"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=wide",
+						"canvas.height": "=high"
+					}
+				},
+				["run", "=canvas.getContext(\"2d\")", "=wide", "=high"],
+				{
+					"give": "=canvas"
+				}
+			]
+		}
+	]
+}

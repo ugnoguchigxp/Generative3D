@@ -1,0 +1,363 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/cast": ["cast"],
+		"./cast.json": ["default as roles"],
+		"../../film/workbench/kit": ["add", "box", "forget"]
+	},
+	"gives": ["company", "stands", "room", "table"],
+	"do": [
+		{
+			"note": "人のいる部屋と、その人たち。長さはメートル。"
+		},
+		{
+			"async": "company",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"player": "=await cast()",
+						"all": "=new Map()"
+					}
+				},
+				{
+					"give": {
+						"actors": "=player.actors",
+						"of": {
+							"$fn": ["role"],
+							"do": [
+								{
+									"note": "同じ人は、どの場面でも同じ一人。"
+								},
+								{
+									"let": {
+										"known": "=all.get(role)"
+									}
+								},
+								{
+									"if": "known",
+									"do": [
+										{
+											"give": "=known"
+										}
+									]
+								},
+								{
+									"let": {
+										"made": "=player(roles[role])"
+									}
+								},
+								["all.set", "=role", "=made"],
+								{
+									"give": "=made"
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "{ actor }",
+									"of": "=all.values()",
+									"do": [["actor.object.removeFromParent"], ["actor.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "Stand: 立ち位置、向き、見ている所、気持ち。`look` は 0 から 1 へ視線が移る割合。"
+		},
+		{
+			"def": "stands",
+			"takes": ["{ at, yaw, sees, mood, more }"],
+			"do": [
+				{
+					"give": {
+						"at": ["=at[0]", "=at[1]"],
+						"yaw": "=yaw",
+						"...": {
+							"$&&": [
+								"=sees",
+								{
+									"looks": {
+										"at": "=sees[0]",
+										"how": "=sees[1]",
+										"...": {
+											"$&&": [
+												"=sees[2]",
+												{
+													"before": "=sees[2]"
+												}
+											]
+										}
+									}
+								}
+							]
+						},
+						"...1": {
+							"$&&": [
+								"=mood",
+								{
+									"feels": {
+										"mood": "=mood[0]",
+										"how": "=mood[1]",
+										"before": "=mood[2] ?? \"calm\""
+									}
+								}
+							]
+						},
+						"...2": "=more"
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"matte": {
+					"$fn": ["color", "roughness = 0.88"],
+					"give": {
+						"$": [
+							"new T.MeshStandardMaterial",
+							{
+								"color": "=color",
+								"roughness": "=roughness"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "壁と床と窓。窓の明るさで、朝・昼・夜を変える。"
+		},
+		{
+			"def": "room",
+			"takes": ["look"],
+			"do": [
+				{
+					"let": {
+						"{ wall, low = wall, floor = 0x5b4838, window: at, day = 0xdfe6e4, deep = -1.9 }": "=look",
+						"scene": "=new T.Scene()"
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=new T.Color(wall).multiplyScalar(0.5)"
+					}
+				},
+				{
+					"let": {
+						"sky": "=new T.HemisphereLight(0xdfe3e2, 0x77604f, 1.45)",
+						"key": "=new T.DirectionalLight(0xffecd0, 2.1)"
+					}
+				},
+				["key.position.set", -3.4, 4.2, 3.2],
+				{
+					"set": {
+						"key.castShadow": true
+					}
+				},
+				["key.shadow.mapSize.set", 2048, 2048],
+				{
+					"set": {
+						"key.shadow.normalBias": 0.02
+					}
+				},
+				[
+					"Object.assign",
+					"=key.shadow.camera",
+					{
+						"left": -4,
+						"right": 4,
+						"top": 4,
+						"bottom": -3,
+						"near": 0.5,
+						"far": 14
+					}
+				],
+				{
+					"let": {
+						"rim": "=new T.DirectionalLight(0xbfd3dc, 0.9)"
+					}
+				},
+				["rim.position.set", 3.2, 2.8, -1.2],
+				["scene.add", "=sky", "=key", "=rim"],
+				{
+					"set": {
+						"add(scene, box(14, 0.1, 9, 0.01), matte(floor), [0, -0.05, 0]).castShadow": false
+					}
+				},
+				{
+					"for": "i",
+					"from": -9,
+					"below": 10,
+					"do": [
+						{
+							"set": {
+								"add(scene, box(0.012, 0.004, 9, 0.001), matte(new T.Color(floor).multiplyScalar(0.72).getHex()), [i * 0.72, 0.001, 0]).castShadow": false
+							}
+						}
+					]
+				},
+				{
+					"set": {
+						"add(scene, box(14, 4, 0.12, 0.01), matte(wall), [0, 2, deep - 0.06]).castShadow": false,
+						"add(scene, box(14, 0.95, 0.05, 0.01), matte(low), [0, 0.475, deep + 0.02]).castShadow": false
+					}
+				},
+				[
+					"add",
+					"=scene",
+					"=box(14, 0.05, 0.09, 0.01)",
+					"=matte(new T.Color(low).multiplyScalar(0.8).getHex())",
+					[0, 0.96, "=deep + 0.04"]
+				],
+				{
+					"let": {
+						"pane": {
+							"$": [
+								"new T.MeshBasicMaterial",
+								{
+									"color": "=day"
+								}
+							]
+						}
+					}
+				},
+				{
+					"if": "at",
+					"do": [
+						{
+							"let": {
+								"[x, y]": "=at",
+								"frame": "=matte(0xb7a88f)",
+								"glass": "=add(scene, new T.PlaneGeometry(1.24, 1.62), pane, [x, y, deep + 0.012])"
+							}
+						},
+						{
+							"set": {
+								"glass.receiveShadow": false,
+								"glass.castShadow": false
+							}
+						},
+						{
+							"for": "[w, h, dx, dy]",
+							"of": [
+								[1.44, 0.09, 0, 0.85],
+								[1.52, 0.11, 0, -0.86],
+								[0.09, 1.7, -0.66, 0],
+								[0.09, 1.7, 0.66, 0],
+								[0.045, 1.62, 0, 0],
+								[1.24, 0.04, 0, 0.26],
+								[1.24, 0.04, 0, -0.3]
+							],
+							"do": [
+								[
+									"add",
+									"=scene",
+									"=box(w, h, 0.09, 0.012)",
+									"=frame",
+									["=x + dx", "=y + dy", "=deep + 0.045"]
+								]
+							]
+						}
+					]
+				},
+				{
+					"give": {
+						"scene": "=scene",
+						"key": "=key",
+						"night": {
+							"$fn": ["how"],
+							"do": [
+								{
+									"note": "0 が昼、1 が夜。"
+								},
+								["pane.color.set(day).lerp", "=new T.Color(0x1f2a3a)", "=how"],
+								{
+									"set": {
+										"key.intensity": "=2.1 - 1.25 * how"
+									}
+								},
+								[
+									"key.color.set(0xffecd0).lerp",
+									"=new T.Color(0xffc489)",
+									"=how"
+								],
+								{
+									"set": {
+										"sky.intensity": "=1.45 - 0.75 * how",
+										"rim.intensity": "=0.9 - 0.3 * how"
+									}
+								}
+							],
+							"method": true
+						},
+						"dispose": "=() => forget(scene)"
+					}
+				}
+			]
+		},
+		{
+			"note": "高さ `high` の机。天板の上が y=high。"
+		},
+		{
+			"def": "table",
+			"takes": ["w", "d", "high", "color = 0x7a5a41"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"wood": "=matte(color, 0.7)"
+					}
+				},
+				[
+					"add",
+					"=root",
+					"=box(w, 0.05, d, 0.012)",
+					"=wood",
+					[0, "=high - 0.025", 0]
+				],
+				[
+					"add",
+					"=root",
+					"=box(w - 0.12, 0.1, d - 0.12, 0.01)",
+					"=matte(new T.Color(color).multiplyScalar(0.82).getHex())",
+					[0, "=high - 0.1", 0]
+				],
+				{
+					"for": "x",
+					"of": [-1, 1],
+					"do": [
+						{
+							"for": "z",
+							"of": [-1, 1],
+							"do": [
+								[
+									"add",
+									"=root",
+									"=box(0.065, high - 0.05, 0.065, 0.012)",
+									"=wood",
+									[
+										"=x * (w / 2 - 0.08)",
+										"=(high - 0.05) / 2",
+										"=z * (d / 2 - 0.08)"
+									]
+								]
+							]
+						}
+					]
+				},
+				{
+					"give": "=root"
+				}
+			]
+		}
+	]
+}

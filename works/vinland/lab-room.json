@@ -1,0 +1,935 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/counting/kit": ["built", "shapeOf"],
+		"../../film/glassware": ["glassware"],
+		"../../film/workbench/kit": ["add", "box", "picture", "pin"],
+		"../../src/parts/rooms/kinds": ["roomAlbedo"],
+		"../../src/rooms": ["buildRoom", "planRoom"],
+		"../../src/things/keyboard": ["keyboard"],
+		"../../src/things/monitor": ["monitor"],
+		"../../src/things/mouse": ["mouse"],
+		"./craft": ["group"]
+	},
+	"gives": ["finish", "researchRoom"],
+	"do": [
+		{
+			"let": {
+				"finish": {
+					"$fn": ["color", "metalness = 0", "roughness = 0.58"],
+					"give": {
+						"$": [
+							"new T.MeshStandardMaterial",
+							{
+								"color": "=color",
+								"metalness": "=metalness",
+								"roughness": "=roughness"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"def": "nameplate",
+			"takes": ["text", "color = \"#203945\"", "ink = \"#edf0e7\""],
+			"do": [
+				{
+					"let": {
+						"map": {
+							"$": [
+								"picture",
+								5,
+								1,
+								768,
+								{
+									"$fn": ["c", "w", "h"],
+									"do": [
+										{
+											"set": {
+												"c.fillStyle": "=color"
+											}
+										},
+										["c.fillRect", 0, 0, "=w", "=h"],
+										{
+											"set": {
+												"c.fillStyle": "=ink",
+												"c.font": "bold 82px \"Hiragino Sans\", sans-serif",
+												"c.textAlign": "center",
+												"c.textBaseline": "middle"
+											}
+										},
+										["c.fillText", "=text", "=w / 2", "=h / 2", "=w * 0.9"]
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"new T.MeshStandardMaterial",
+							{
+								"map": "=map"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "Origin at the mouth of the sample changer. The beam runs back from the"
+		},
+		{
+			"note": "source, across the accelerator and forward again through the second magnet."
+		},
+		{
+			"def": "spectrometer",
+			"takes": ["parent", "s"],
+			"do": [
+				{
+					"let": {
+						"root": "=group(parent, -0.72, 0.27, -1.31)",
+						"inox": "=finish(0xc2cbcf, 0.87, 0.26)",
+						"alloy": "=finish(0x98a4ad, 0.72, 0.37)",
+						"dark": "=finish(0x223542, 0.42)",
+						"blue": "=finish(0x326781, 0.28, 0.38)",
+						"copper": "=finish(0xb96c43, 0.64, 0.34)",
+						"rubber": "=finish(0x253038)",
+						"enamel": "=finish(0xe1e5df, 0.18, 0.32)"
+					}
+				},
+				{
+					"note": "Shared sections and fasteners are repeated on each vacuum joint."
+				},
+				{
+					"let": {
+						"bolt": "=pin(0.009, 0.01, 6)"
+					}
+				},
+				{
+					"def": "flange",
+					"takes": ["to", "z", "radius = 0.128"],
+					"do": [
+						["add", "=to", "=pin(radius, 0.026)", "=inox", [0, 0, "=z"]],
+						[
+							"add",
+							"=to",
+							"=pin(radius + 0.0004, 0.002)",
+							"=rubber",
+							[0, 0, "=z"]
+						],
+						{
+							"for": "j",
+							"from": 0,
+							"below": 12,
+							"do": [
+								{
+									"let": {
+										"a": "=j * Math.PI / 6"
+									}
+								},
+								{
+									"set": {
+										"add(to, bolt, alloy, [(radius - 0.017) * Math.cos(a), (radius - 0.017) * Math.sin(a), z + 0.017]).rotation.z": "=a"
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"def": "line",
+					"takes": ["x", "z", "span", "yaw = 0"],
+					"do": [
+						{
+							"let": {
+								"pipe": "=group(root, x, 0, z)"
+							}
+						},
+						{
+							"set": {
+								"pipe.rotation.y": "=yaw"
+							}
+						},
+						["add", "=pipe", "=pin(0.073, span)", "=inox"],
+						{
+							"for": "sign",
+							"of": [-1, 1],
+							"do": [["flange", "=pipe", "=sign * (span / 2 - 0.05)"]]
+						},
+						{
+							"let": {
+								"ridge": "=new T.TorusGeometry(0.075, 0.005, 8, 36)"
+							}
+						},
+						{
+							"for": "i",
+							"from": -5,
+							"to": 5,
+							"do": [["add", "=pipe", "=ridge", "=alloy", [0, 0, "=i * 0.012"]]]
+						},
+						{
+							"give": "=pipe"
+						}
+					]
+				},
+				{
+					"note": "Two bolted rails carry the beam line and the heavier magnets."
+				},
+				{
+					"for": "x",
+					"of": [-0.19, 0.45, 1.19, 1.83],
+					"do": [
+						{
+							"for": "z",
+							"of": [-0.27, -0.87],
+							"do": [
+								[
+									"s.box",
+									"=root",
+									"=dark",
+									"=x",
+									-0.713,
+									"=z",
+									0.078,
+									0.866,
+									0.078
+								],
+								[
+									"add",
+									"=root",
+									"=new T.CylinderGeometry(0.047, 0.058, 0.024, 20)",
+									"=rubber",
+									["=x", -1.158, "=z"]
+								]
+							]
+						},
+						["s.box", "=root", "=alloy", "=x", -0.282, -0.57, 0.09, 0.086, 0.87]
+					]
+				},
+				{
+					"for": "z",
+					"of": [-0.23, -0.92],
+					"do": [
+						[
+							"add",
+							"=root",
+							"=box(2.25, 0.098, 0.088, 0.005)",
+							"=alloy",
+							[0.82, -0.227, "=z"]
+						],
+						{
+							"for": "y",
+							"of": [-0.205, -0.246],
+							"do": [
+								[
+									"s.box",
+									"=root",
+									"=dark",
+									0.82,
+									"=y",
+									"=z + 0.044",
+									2.23,
+									0.009,
+									0.002
+								]
+							]
+						}
+					]
+				},
+				{
+					"for": "x",
+					"of": [0, 1.64],
+					"do": [
+						{
+							"let": {
+								"magnet": "=group(root, x, 0, -0.87)"
+							}
+						},
+						{
+							"for": "side",
+							"of": [-1, 1],
+							"do": [
+								[
+									"add",
+									"=magnet",
+									"=box(0.53, 0.105, 0.52, 0.018)",
+									"=blue",
+									[0, "=side * 0.14", 0]
+								],
+								{
+									"for": "i",
+									"from": 0,
+									"below": 3,
+									"do": [
+										[
+											"add",
+											"=magnet",
+											"=box(0.43, 0.021, 0.434)",
+											"=copper",
+											[0, "=side * (0.081 + i * 0.023)", 0]
+										]
+									]
+								}
+							]
+						},
+						[
+							"add",
+							"=magnet",
+							"=box(0.53, 0.36, 0.08)",
+							"=blue",
+							[0, 0, -0.232]
+						],
+						["line", "=x", -0.454, 0.5],
+						{
+							"let": {
+								"pump": "=group(root, x, 0, -0.415)"
+							}
+						},
+						{
+							"set": {
+								"pump.rotation.x": "=-Math.PI / 2"
+							}
+						},
+						["add", "=pump", "=pin(0.065, 0.27)", "=alloy", [0, 0, 0.135]],
+						["flange", "=pump", 0.148, 0.102],
+						["add", "=pump", "=pin(0.09, 0.125)", "=dark", [0, 0, 0.255]],
+						["add", "=pump", "=pin(0.08, 0.017)", "=inox", [0, 0, 0.32]],
+						[
+							"s.rope",
+							"=root",
+							"=rubber",
+							[
+								["=x + 0.08", 0.23, -0.415],
+								["=x + 0.16", 0.2, -0.45],
+								["=x + 0.21", -0.12, -0.53],
+								["=x + 0.23", -0.44, -0.43],
+								["=x + 0.32", -0.47, -0.29]
+							],
+							0.011
+						]
+					]
+				},
+				{
+					"let": {
+						"tank": "=line(0.82, -0.87, 1.23, Math.PI / 2)"
+					}
+				},
+				["add", "=tank", "=pin(0.218, 0.71, 64)", "=enamel"],
+				{
+					"for": "z",
+					"of": [-0.354, 0.354],
+					"do": [["flange", "=tank", "=z", 0.231]]
+				},
+				{
+					"for": "i",
+					"from": -2,
+					"to": 2,
+					"do": [
+						[
+							"add",
+							"=tank",
+							"=pin(0.221, 0.015, 64)",
+							"=blue",
+							[0, 0, "=i * 0.13"]
+						]
+					]
+				},
+				{
+					"note": "Detector and electronics cabinet."
+				},
+				{
+					"let": {
+						"detector": "=group(root, 1.64, 0, -0.12)"
+					}
+				},
+				["add", "=detector", "=pin(0.113, 0.25)", "=alloy"],
+				["flange", "=detector", 0.084, 0.148],
+				["add", "=detector", "=pin(0.067, 0.06)", "=dark", [0, 0, 0.14]],
+				["add", "=detector", "=pin(0.052, 0.015)", "=copper", [0, 0, 0.173]],
+				{
+					"for": "x",
+					"of": [0.35, 1.29],
+					"do": [
+						{
+							"let": {
+								"cabinet": "=group(root, x, -0.635, -0.57)"
+							}
+						},
+						["add", "=cabinet", "=box(0.55, 0.63, 0.61)", "=dark"],
+						{
+							"for": "side",
+							"of": [-1, 1],
+							"do": [
+								[
+									"add",
+									"=cabinet",
+									"=box(0.045, 0.22, 0.54, 0.006)",
+									"=dark",
+									["=side * 0.238", -0.425, 0]
+								]
+							]
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 4,
+							"do": [
+								{
+									"let": {
+										"y": "=0.22 - 0.146 * i"
+									}
+								},
+								[
+									"add",
+									"=cabinet",
+									"=box(0.518, 0.135, 0.025, 0.004)",
+									"=i === 2 ? blue : alloy",
+									[0, "=y", 0.31]
+								],
+								{
+									"for": "j",
+									"from": 0,
+									"below": 7,
+									"do": [
+										[
+											"s.box",
+											"=cabinet",
+											"=rubber",
+											-0.126,
+											"=y + 0.011 * (j - 3)",
+											0.323,
+											0.18,
+											0.005,
+											0.002
+										]
+									]
+								},
+								[
+									"add",
+									"=cabinet",
+									"=pin(0.016, 0.018, 18)",
+									"=dark",
+									[0.181, "=y", 0.327]
+								],
+								[
+									"add",
+									"=cabinet",
+									"=box(0.09, 0.034, 0.006, 0.002)",
+									"=dark",
+									[0.065, "=y", 0.324]
+								],
+								[
+									"s.box",
+									"=cabinet",
+									"=0x75c5ac",
+									0.048,
+									"=y",
+									0.328,
+									0.043,
+									0.006,
+									0.002
+								]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"source": "=group(root)"
+					}
+				},
+				["add", "=source", "=pin(0.162, 0.22)", "=alloy", [0, 0, -0.215]],
+				["flange", "=source", -0.117, 0.187],
+				{
+					"note": "Open port with a real cavity. The magazine stops inside it."
+				},
+				{
+					"let": {
+						"surround": "=group(source, 0, 0, -0.103)",
+						"shell": "=new T.Shape()"
+					}
+				},
+				["shell.absarc", 0, 0, 0.158, 0, "=2 * Math.PI", false],
+				{
+					"let": {
+						"slot": "=new T.Path()"
+					}
+				},
+				["slot.moveTo", -0.119, -0.032],
+				["slot.lineTo", -0.119, 0.032],
+				["slot.lineTo", 0.119, 0.032],
+				["slot.lineTo", 0.119, -0.032],
+				["slot.closePath"],
+				["shell.holes.push", "=slot"],
+				[
+					"add",
+					"=surround",
+					{
+						"$": [
+							"new T.ExtrudeGeometry",
+							"=shell",
+							{
+								"depth": 0.118,
+								"bevelSize": 0.002,
+								"bevelThickness": 0.002,
+								"bevelSegments": 3,
+								"curveSegments": 32
+							}
+						]
+					},
+					"=inox"
+				],
+				[
+					"add",
+					"=source",
+					"=box(0.205, 0.046, 0.004, 0.002)",
+					"=nameplate(\"¹⁴C   /   AMS\")",
+					[0, 0.082, 0.019]
+				],
+				[
+					"add",
+					"=source",
+					"=box(0.235, 0.06, 0.004)",
+					"=rubber",
+					[0, 0, -0.102]
+				],
+				[
+					"add",
+					"=source",
+					"=box(0.233, 0.003, 0.116, 0.001)",
+					"=rubber",
+					[0, -0.0305, -0.043]
+				],
+				[
+					"add",
+					"=source",
+					"=new T.TorusGeometry(0.15, 0.0013, 8, 96)",
+					"=dark",
+					[0, 0, 0.017]
+				],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 8,
+					"do": [
+						{
+							"let": {
+								"a": "=(i + 0.5) * Math.PI / 4"
+							}
+						},
+						{
+							"set": {
+								"add(source, bolt, alloy, [0.138 * Math.cos(a), 0.138 * Math.sin(a), 0.021]).rotation.z": "=a"
+							}
+						}
+					]
+				},
+				{
+					"for": "x",
+					"of": [-0.099, 0.099],
+					"do": [
+						[
+							"add",
+							"=source",
+							"=box(0.018, 0.016, 0.19, 0.003)",
+							"=alloy",
+							["=x", -0.04, 0.064]
+						],
+						{
+							"set": {
+								"add(source, box(0.012, 0.052, 0.018, 0.002), inox, [x, -0.066, 0.028]).rotation.x": 0.66
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"magazine": "=group(source)"
+					}
+				},
+				[
+					"add",
+					"=magazine",
+					"=box(0.221, 0.042, 0.112, 0.003)",
+					"=dark",
+					[0, -0.008, 0]
+				],
+				[
+					"add",
+					"=magazine",
+					"=box(0.253, 0.071, 0.013, 0.004)",
+					"=alloy",
+					[0, 0.0035, 0.062]
+				],
+				[
+					"add",
+					"=magazine",
+					"=box(0.168, 0.035, 0.002, 0.001)",
+					"=nameplate(\"GRAPHITE    01 – 40\", \"#e8e8dc\", \"#283b45\")",
+					[0, 0, 0.069]
+				],
+				{
+					"for": "x",
+					"of": [-0.108, 0.108],
+					"do": [["add", "=magazine", "=bolt", "=inox", ["=x", 0, 0.07]]]
+				},
+				{
+					"let": {
+						"holder": "=new T.CylinderGeometry(0.0083, 0.0083, 0.008, 20)",
+						"carbon": "=new T.CylinderGeometry(0.0035, 0.0035, 0.001, 16)"
+					}
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": 40,
+					"do": [
+						{
+							"let": {
+								"x": "=(j % 10 - 4.5) * 0.021",
+								"z": "=(Math.floor(j / 10) - 1.5) * 0.025"
+							}
+						},
+						["add", "=magazine", "=holder", "=inox", ["=x", 0.017, "=z"]],
+						["add", "=magazine", "=carbon", "=rubber", ["=x", 0.0215, "=z"]]
+					]
+				},
+				{
+					"for": "sign",
+					"of": [-1, 1],
+					"do": [
+						{
+							"let": {
+								"plug": "=group(source, sign * 0.145, 0, -0.13)"
+							}
+						},
+						{
+							"set": {
+								"plug.rotation.y": "=sign * Math.PI / 2"
+							}
+						},
+						["add", "=plug", "=pin(0.041, 0.148)", "=alloy", [0, 0, 0.066]],
+						["flange", "=plug", 0.093, 0.062],
+						[
+							"s.rope",
+							"=root",
+							"=sign === 1 ? copper : rubber",
+							[
+								["=sign * 0.28", 0, -0.13],
+								["=sign * 0.36", -0.04, -0.15],
+								["=sign * 0.37", -0.18, -0.33],
+								["=sign * 0.29", -0.37, -0.47],
+								["=sign * 0.3", -0.53, -0.61],
+								[0.21, -0.53, -0.67]
+							],
+							0.013
+						]
+					]
+				},
+				{
+					"give": {
+						"$fn": ["fed"],
+						"do": [
+							{
+								"set": {
+									"magazine.position.z": "=0.101 - 0.139 * fed"
+								}
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"def": "researchRoom",
+			"takes": ["parent", "s"],
+			"do": [
+				{
+					"let": {
+						"walls": "=group(parent, 0, -0.9, -0.33)",
+						"shell": {
+							"$": [
+								"buildRoom",
+								{
+									"$": [
+										"planRoom",
+										{
+											"style": "office",
+											"wide": 6.8,
+											"deep": 5.7,
+											"high": 3.25,
+											"windowLow": 1.06,
+											"windowHigh": 1.73,
+											"windowWide": 1.6,
+											"windows": 3,
+											"blind": 0.43,
+											"filing": "binders",
+											"wallStuff": "slate-wall",
+											"floorStuff": "painted-floor",
+											"lamps": 3
+										},
+										1021
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"for": "{ shape, stuff, role }",
+					"of": "=shell.pieces",
+					"do": [
+						{
+							"if": "role === \"unseen\"",
+							"do": ["continue"]
+						},
+						{
+							"let": {
+								"mat": {
+									"$if": "role === \"clear\" || stuff === \"lit-glass\"",
+									"then": {
+										"$": [
+											"new T.MeshBasicMaterial",
+											{
+												"color": "=0xe0edf0"
+											}
+										]
+									},
+									"else": {
+										"$": [
+											"new T.MeshStandardMaterial",
+											{
+												"color": "=new T.Color(...roomAlbedo(stuff))",
+												"side": "=T.DoubleSide"
+											}
+										]
+									}
+								}
+							}
+						},
+						{
+							"set": {
+								"s.mesh(walls, shapeOf(shape), mat).receiveShadow": true
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"slate": "=finish(0x414f58, 0.12, 0.42)",
+						"porcelain": "=finish(0xd1dcd9, 0.08, 0.46)",
+						"paint": "=finish(0x87a2aa, 0.18)",
+						"steel": "=finish(0xb2bec0, 0.82, 0.32)"
+					}
+				},
+				{
+					"def": "counter",
+					"takes": ["x", "z", "w", "depth"],
+					"do": [
+						{
+							"let": {
+								"table": "=group(parent, x, 0, z)"
+							}
+						},
+						[
+							"add",
+							"=table",
+							"=box(w, 0.049, depth, 0.007)",
+							"=slate",
+							[0, -0.0245, 0]
+						],
+						{
+							"let": {
+								"n": "=Math.round(w / 0.5)",
+								"span": "=(w - 0.06) / n"
+							}
+						},
+						[
+							"add",
+							"=table",
+							"=box(w - 0.06, 0.84, depth - 0.065)",
+							"=paint",
+							[0, -0.47, 0]
+						],
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=n",
+							"do": [
+								{
+									"let": {
+										"a": "=span * (i - (n - 1) / 2)"
+									}
+								},
+								{
+									"for": "j",
+									"from": 0,
+									"below": 3,
+									"do": [
+										{
+											"let": {
+												"y": "=-0.185 - 0.258 * j"
+											}
+										},
+										[
+											"add",
+											"=table",
+											"=box(span - 0.012, 0.249, 0.022, 0.004)",
+											"=porcelain",
+											["=a", "=y", "=depth / 2 - 0.023"]
+										],
+										[
+											"add",
+											"=table",
+											"=box(0.15, 0.012, 0.027, 0.004)",
+											"=steel",
+											["=a", "=y + 0.076", "=depth / 2"]
+										]
+									]
+								}
+							]
+						},
+						{
+							"give": "=table"
+						}
+					]
+				},
+				["counter", 0, 0, 2.65, 0.96],
+				{
+					"let": {
+						"desk": "=counter(1.99, -1.94, 1.42, 0.82)"
+					}
+				},
+				{
+					"for": "[thing, x, z]",
+					"of": [
+						[
+							{
+								"$": [
+									"monitor",
+									{
+										"inches": 25,
+										"shows": "chart"
+									}
+								]
+							},
+							0,
+							-0.13
+						],
+						[
+							{
+								"$": ["keyboard", {}]
+							},
+							0,
+							0.205
+						],
+						[
+							{
+								"$": ["mouse", {}]
+							},
+							0.32,
+							0.205
+						]
+					],
+					"do": [
+						{
+							"let": {
+								"model": "=built(thing)"
+							}
+						},
+						["model.position.set", "=x", 0, "=z"],
+						["desk.add", "=model"]
+					]
+				},
+				{
+					"let": {
+						"side": "=counter(-2.01, -1.95, 1.36, 0.8)",
+						"bottles": []
+					}
+				},
+				{
+					"def": "vessel",
+					"takes": ["kind", "ml", "x", "z", "base", "amber = false"],
+					"do": [
+						{
+							"let": {
+								"item": {
+									"$": [
+										"glassware",
+										"=kind",
+										{
+											"capacityMl": "=ml",
+											"glass": "=amber ? \"amber\" : \"clear\""
+										}
+									]
+								}
+							}
+						},
+						["base.add", "=item.root"],
+						["item.root.position.set", "=x", 0, "=z"],
+						["bottles.push", "=item"],
+						{
+							"give": "=item"
+						}
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 7,
+					"do": [
+						{
+							"let": {
+								"amber": "=i % 3 === 0"
+							}
+						},
+						[
+							"vessel(amber ? \"bottle\" : \"flask\", amber ? 1000 : 500, (i - 3) * 0.146, 0.11 * Math.sin(i * 5), side, amber).set",
+							135,
+							{
+								"color": "=0x7aa7be",
+								"opacity": 0.33
+							}
+						]
+					]
+				},
+				["vessel(\"beaker\", 500, -0.632, -0.184, parent).set", 120],
+				["vessel", "flask", 250, -0.739, -0.245, "=parent"],
+				["vessel", "bottle", 500, -0.851, -0.206, "=parent", true],
+				["vessel", "beaker", 250, 0.634, -0.24, "=parent"],
+				[
+					"add",
+					"=parent",
+					"=box(1.12, 0.004, 0.65, 0.001)",
+					"=s.cloth(0xb1c2bd)",
+					[0, 0.002, 0.045]
+				],
+				{
+					"let": {
+						"feed": "=spectrometer(parent, s)"
+					}
+				},
+				{
+					"give": {
+						"feed": "=feed",
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "bottle",
+									"of": "=bottles",
+									"do": [["bottle.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

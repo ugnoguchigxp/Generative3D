@@ -1,0 +1,325 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/strata/kit": [
+			"mesh",
+			"box",
+			"plain",
+			"letGo",
+			"woven",
+			"skinned"
+		],
+		"../../film/strata/set": ["setOf", "airs"],
+		"../../film/ease": ["mix", "ease"],
+		"./conduit": ["bedrock", "pipeStone"],
+		"./riverbank": ["bank", "trial"],
+		"./stonework": ["toolKit"],
+		"./seams": ["repair"],
+		"../../film/company": ["companyOf"],
+		"./cast.json": ["default as roles"],
+		"three": ["* as T"]
+	},
+	"gives": ["yard"],
+	"do": [
+		{
+			"async": "yard",
+			"takes": ["hire"],
+			"do": [
+				{
+					"let": {
+						"sun": "={...airs.day,from:[-.68,.86,.57],soft:1.74,power:3.58,fog:.016,low:'#e0dfc0'}",
+						"place": "=setOf(sun)",
+						"scene": "=place.scene",
+						"crew": "=await companyOf({roles,names:{},beats:[],hire,cap:()=>undefined})",
+						"site": "=bank(place)",
+						"rig": "=trial(scene)",
+						"work": "=toolKit(scene)",
+						"seam": "=repair(scene)"
+					}
+				},
+				{
+					"let": {
+						"clock": "={value:0}",
+						"surf": "=skinned({color:'#5ac0ca',side:T.DoubleSide,uniforms:{clock},roughness:.25,bump:.006,paint:'float q=n3(p*vec3(18.,45.,66.)-vec3(clock*7.,0.,0.));b=q;c*=.71+q;c+=vec3(.65)*smoothstep(.6,.8,q);'})",
+						"falls": "=woven(42,18,(v,f)=>[.88+.52*v,.556-.689*v*v+.01*Math.sin(f*32+v*13),(.5-f)*(.29+.074*v)])",
+						"pouring": "=mesh(falls,surf)"
+					}
+				},
+				{ "run": "=scene.add(pouring)" },
+				{
+					"let": {
+						"stone": "=pipeStone()",
+						"left": "=mesh(stone,bedrock('#867e6f'))",
+						"right": "=mesh(stone,bedrock('#7b7465'))",
+						"split": "=mesh(box(.889,.016,.903),plain('#443c35'))",
+						"bore": "=mesh(box(1.801,.254,.287),plain('#419aa1',.2))"
+					}
+				},
+				{
+					"set": {
+						"left.scale.x": "=-1",
+						"place.key.shadow.normalBias": "=.001"
+					}
+				},
+				{ "run": "=scene.add(crew.holder,right,left,split,bore)" },
+				{
+					"def": "shoot",
+					"takes": ["state"],
+					"do": [
+						{
+							"let": {
+								"{k,s,u,t,c,cam,cut,tag,line}": "=state",
+								"modern": "=k>900",
+								"p": "=ease(u,0,1)",
+								"wood": "=k===401||k===402",
+								"secondTrial": "=k===402&&u>=.47",
+								"front": "=k===605||k===405",
+								"long": "=cut.to-cut.from",
+								"hit": "=s-long*(k===402?(u<.47?.17:.72):k===404?.72:.48)",
+								"pop": "=k===404||k===508?ease(hit,0,.069)*(1-ease(hit,1.51,2.4)):0"
+							}
+						},
+						{
+							"let": {
+								"gap": "=k===701?.373:k===702?.14*(1-ease(u,.09,.36))+.001:k===405?.008+.74*(1-ease(u,.35,.57)):front?.9:k<406||k===508?.008:.001"
+							}
+						},
+						{
+							"set": {
+								"clock.value": "=t",
+								"pouring.visible": "=k===408||k===407",
+								"left.visible": "=!wood&&k!==605",
+								"right.visible": "=!wood",
+								"left.position.x": "=-gap",
+								"right.position.x": "=gap",
+								"split.visible": "=k===404||k===508",
+								"bore.visible": "=k===407||k===408||k===406&&u>.81"
+							}
+						},
+						{
+							"set": {
+								"left.position.y": "=k===405?-1.2*(1-ease(u,.457,.58)):0"
+							}
+						},
+						{ "run": "=split.position.set(.453,.624,.001)" },
+						{ "run": "=bore.position.set(0,.429,0)" },
+						{
+							"run": "=place.air(modern?{...sun,soft:1.93,power:2.92,sun:'#f0f3fa'}:sun,t)"
+						},
+						{
+							"run": "=place.focus([0,.67,0],wood?4:k===1001||k===1009?6:1.67)"
+						},
+						{ "run": "=site(modern,t)" },
+						{ "run": "=rig(wood,secondTrial,k===402?hit:-1)" },
+						{ "run": "=crew.clear()" },
+						{ "let": { "tip": "=work(state,crew,gap)" } },
+						{ "run": "=seam(state,hit,pop,tip)" },
+						{
+							"let": {
+								"view": "={eye:[-.76+.98*p,1.24+.47*p,2.27-.69*p],to:[0,.557,.2],fov:32}"
+							}
+						},
+						{
+							"if": "k===401||k===402",
+							"do": [
+								{
+									"set": {
+										"view": "=k===401?{eye:[-2.85+3.4*p,1.46+.67*p,4.19],to:[.51,1.04,0],fov:33}:{eye:[-.65+.31*p,.74,.96+.47*p],to:[.07,.489,.18],fov:34}"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===406||k===407",
+							"do": [
+								{
+									"set": {
+										"view": "=k===406?{eye:[-2.8+2.13*p,1.2+.44*p,2.12],to:[-.31,.905,.01],fov:40}:{eye:[.39-.1*p,1.49,.57],to:[-.647,1.534,-.79],fov:26}"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===408",
+							"do": [
+								{
+									"set": {
+										"view": "={eye:[.44+1.88*p,1.34-.51*p,.92],to:[.11+.72*p,.786-.29*p,.13],fov:34}"
+									}
+								}
+							]
+						},
+						{
+							"if": "front",
+							"do": [
+								{ "let": { "a": "=k===405?ease(u,.31,.65):0" } },
+								{
+									"set": {
+										"view": "={eye:[-1.22+.95*a+.26*p,.509-.081*p+.55*a,.012+.993*a],to:[gap,.455+.281*a,0],fov:34}"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===701",
+							"do": [
+								{
+									"set": {
+										"view": "={eye:[-.241+.371*p,.942+.59*p,.077+.699*p],to:[gap,.791+.302*p,-.11],fov:61-25*p}"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===505||k===1003",
+							"do": [
+								{
+									"note": "引く力だけを矢印で描く。鉄は石と離さない。修理は斜めから刃先と握りを見せ、最後に鉄のカットと同じ真上の構図へ移す。"
+								},
+								{
+									"let": {
+										"angle": "=k===505?1-ease(u,.57,.86):0",
+										"above": "=ease(u,.59,.9)"
+									}
+								},
+								{
+									"set": {
+										"view": "=k===505?{eye:[.045+.38*angle,1.587,.089],to:[0,.9,-.147-.087*p],fov:38}:{eye:[mix(-.52,.045,above),mix(1.46,1.587,above),mix(.19,.089,above)],to:[0,mix(1.035,.9,above),mix(-.284,-.234,above)],fov:38}"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===702",
+							"do": [
+								{
+									"set": {
+										"view": "={eye:[0,1.32,-.243],to:[0,.9,-.29],fov:28+3*p}"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===707||k===1007||k===1008",
+							"do": [
+								{ "let": { "a": "=k===1008?.51+.49*p:k===707?.84-.81*p:.08" } },
+								{
+									"set": {
+										"view": "={eye:[-.43-.66*a,1.29+.34*a,.48+.57*a],to:[.003,1.09+.17*a,-.238],fov:34+9*a}"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===1001||k===1009",
+							"do": [
+								{
+									"set": {
+										"view": "={eye:[-3.07+1.76*p,3.07-1.72*p,2.16-1.57*p],to:[.91,.581,-.63+.85*p],fov:43-9*p}"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===1002||k===1010",
+							"do": [
+								{ "let": { "x": "=k===1010?.89*ease(u,.13,.43):0" } },
+								{
+									"set": {
+										"view": "={eye:[x-.31+.269*p,1.002-.212*p,1.28-.4*p],to:[x,.733-.04*p,.45],fov:26}"
+									}
+								}
+							]
+						},
+						{ "run": "=cam.shoot(c,place,view,.009)" },
+						{
+							"if": "k===505&&u>.435||k===404&&hit>0",
+							"do": [
+								{
+									"let": {
+										"path": "=k===505?[[0,.9,-.24],[.042,.9,-.205],[.122,.9,-.215],[.162,.9,-.174],[.241,.9,-.169],[.293,.9,-.127]]:[[0,.55,.451],[.04,.534,.451],[.072,.559,.451],[.109,.446,.451],[.143,.458,.451],[.218,.342,.451],[.277,.22,.451]]",
+										"d": "='M'+path.slice(0,Math.ceil(2+(path.length-2)*ease(k===505?u-.435:hit,0,k===505?.24:.142))).map(a=>cam.spot(a).join(' ')).join(' L')"
+									}
+								},
+								{ "run": "=c.save()" },
+								{
+									"if": "k===505",
+									"do": [
+										{ "run": "=c.setLineDash([22,13])" },
+										{ "run": "=line(d,'#552f1f',16)" }
+									]
+								},
+								{ "run": "=line(d,k===505?'#f8b062':'#292322',9)" },
+								{ "run": "=c.restore()" }
+							]
+						},
+						{
+							"if": "k===505&&u>.205&&u<.51",
+							"do": [
+								{
+									"let": {
+										"[x,y]": "=cam.spot([0,.916,-.235])",
+										"tug": "=ease(u,.205,.27)-ease(u,.29,.346)+ease(u,.35,.407)"
+									}
+								},
+								{
+									"let": {
+										"arrow": "='M'+x+' '+(y-7)+'v-'+(80+73*tug)+'m-26 29l26-29 26 29'"
+									}
+								},
+								{ "run": "=line(arrow,'#3d3326',20)" },
+								{ "run": "=line(arrow,'#ffe9a1',11)" },
+								{
+									"if": "u>.365",
+									"do": [{ "run": "=tag('鉄が抜けない',x+94,y-173)" }]
+								}
+							]
+						},
+						{
+							"if": "k===1009",
+							"do": [
+								{ "let": { "w": "=ease(u,.31,.83)" } },
+								{
+									"for": "i",
+									"from": 0,
+									"below": "=7",
+									"do": [
+										{
+											"let": {
+												"p": "=ease(u,.05+.049*i,.42+.059*i)",
+												"start": "=cam.spot([i*.892,.902,-.339])",
+												"endAt": "=cam.spot([i*.892,.902,.339])",
+												"a": "=192+219*i",
+												"path": "='M'+mix(start[0],a,p)+' '+mix(start[1],710,p)+' L'+mix(endAt[0],a+219,p)+' '+mix(endAt[1],710,p)"
+											}
+										},
+										{
+											"if": "u>i*.046",
+											"do": [{ "run": "=line(path,'#fff1bc',7)" }]
+										}
+									]
+								},
+								{
+									"if": "w>.94",
+									"do": [
+										{ "run": "=tag('合わせて ６００メートル以上',1040,604)" }
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"def": "dispose",
+					"takes": [],
+					"do": [
+						{ "run": "=scene.remove(crew.holder)" },
+						{ "run": "=crew.dispose()" },
+						{ "run": "=letGo(scene)" }
+					]
+				},
+				{ "give": "={shoot,dispose}" }
+			]
+		}
+	]
+}

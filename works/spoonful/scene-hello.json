@@ -1,0 +1,864 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./broth": ["broth"],
+		"./grain": ["cellOf"],
+		"./kit": [
+			"add",
+			"box",
+			"clamp",
+			"group",
+			"matte",
+			"metal",
+			"mix",
+			"over",
+			"pop",
+			"post",
+			"turned"
+		],
+		"./lab": ["TOP"],
+		"./props": ["ear", "field", "fluff", "sky", "spoon"],
+		"./stage": ["dolly"],
+		"./timing": ["line", "share"],
+		"./vessel": ["flask", "vial"]
+	},
+	"gives": ["hello"],
+	"do": [
+		{
+			"note": "8 はじめまして。"
+		},
+		{
+			"def": "hello",
+			"takes": ["w"],
+			"do": [
+				{
+					"let": {
+						"{ s, people, peoria, plant, top }": "=w"
+					}
+				},
+				{
+					"note": "地平線までの、とうもろこし畑。"
+				},
+				{
+					"let": {
+						"{ scene: farm }": {
+							"$": [
+								"s.set",
+								{
+									"back": "=0xd9d6c0",
+									"warm": 0.3,
+									"reach": 7,
+									"from": [-6, 8, 5],
+									"key": 2.7,
+									"fill": 1.05,
+									"fog": [22, 78]
+								}
+							]
+						}
+					}
+				},
+				["field", "=farm"],
+				["sky", "=farm", "#8fb0c4", "#e6dfc6"],
+				{
+					"note": "研究所の台。"
+				},
+				{
+					"let": {
+						"desk": "=peoria.dress()",
+						"brews": {
+							"$then": [
+								[-0.95, -0.62, 0.5, 0.82, 1.12],
+								[
+									".map",
+									{
+										"$fn": ["x", "i"],
+										"do": [
+											{
+												"let": {
+													"it": "=flask(i % 2 ? \"jar\" : \"cone\", 0.26, 0xb28a52, 0.4, 0)"
+												}
+											},
+											[
+												"it.root.position.set",
+												"=x",
+												"=TOP",
+												"=-0.08 + 0.12 * (i % 2)"
+											],
+											{
+												"let": {
+													"skin": "=fluff(0.12, 0.12, 20 + i, 0.012)"
+												}
+											},
+											[
+												"skin.mesh.position.set",
+												"=x",
+												"=TOP + 0.26 * 0.4",
+												"=it.root.position.z"
+											],
+											["skin.grow", 2],
+											["desk.add", "=it.root", "=skin.mesh"],
+											{
+												"give": "=it"
+											}
+										]
+									}
+								]
+							]
+						},
+						"pile": {
+							"$": [
+								"[0, 1, 2].map",
+								{
+									"$fn": ["i"],
+									"do": [
+										{
+											"let": {
+												"it": "=ear()"
+											}
+										},
+										[
+											"it.position.set",
+											"=-0.28 + 0.035 * i",
+											"=TOP + (i === 2 ? 0.045 : 0)",
+											"=0.24 - 0.06 * i"
+										],
+										{
+											"set": {
+												"it.rotation.y": "=0.3 - 0.35 * i"
+											}
+										},
+										["desk.add", "=it"],
+										{
+											"give": "=it"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "寄った台。とろりとした汁を、つぎ足す。"
+				},
+				{
+					"let": {
+						"pours": "=top.dress()",
+						"pot": "=flask(\"beaker\", 0.17, 0xd0bd8a, 0.45, 0, 0.7)"
+					}
+				},
+				["pours.add", "=pot.root"],
+				{
+					"let": {
+						"pale": "=pot.water",
+						"skin": "=fluff(0.118, 0.118, 3, 0.0098)"
+					}
+				},
+				["pours.add", "=skin.mesh"],
+				{
+					"let": {
+						"cob": "=ear()"
+					}
+				},
+				["cob.position.set", -0.19, 0, 0.07],
+				{
+					"set": {
+						"cob.rotation.y": 0.5
+					}
+				},
+				["pours.add", "=cob"],
+				{
+					"let": {
+						"can": "=group(pours)",
+						"tin": "=metal(0x8f918c, 0.45)"
+					}
+				},
+				{
+					"set": {
+						"tin.side": "=T.DoubleSide"
+					}
+				},
+				[
+					"add",
+					"=can",
+					{
+						"$": [
+							"turned",
+							[
+								[0, 0],
+								[0.032, 0],
+								[0.033, 0.002],
+								[0.033, 0.085],
+								[0.035, 0.087]
+							]
+						]
+					},
+					"=tin"
+				],
+				{
+					"let": {
+						"syrup": "=matte(0x5a3a20, 0.22)"
+					}
+				},
+				[
+					"add",
+					"=can",
+					"=new T.CircleGeometry(0.0315, 32).rotateX(-Math.PI / 2)",
+					"=syrup",
+					[0, 0.079, 0]
+				],
+				{
+					"let": {
+						"thread": "=add(pours, post(0.0052, 0.0034, 1, 14), syrup)",
+						"blob": "=add(pours, new T.SphereGeometry(0.03, 24, 12), syrup)"
+					}
+				},
+				{
+					"note": "小びん一本が、十本に。"
+				},
+				{
+					"let": {
+						"tenfold": "=top.dress()",
+						"ten": {
+							"$": [
+								"Array.from",
+								{
+									"length": 10
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"it": "=vial(9)"
+											}
+										},
+										[
+											"it.root.position.set",
+											"=-0.144 + 0.072 * (i % 5)",
+											0,
+											"=i < 5 ? 0.05 : -0.035"
+										],
+										["tenfold.add", "=it.root"],
+										{
+											"give": "=it"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "はじめは、まん中の一本。"
+				},
+				{
+					"let": {
+						"order": [2, 1, 3, 7, 0, 4, 6, 8, 5, 9]
+					}
+				},
+				{
+					"note": "薬の会社。棚いっぱいの、カビのびん。"
+				},
+				{
+					"let": {
+						"factory": "=plant.dress()"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 22,
+					"do": [
+						{
+							"let": {
+								"it": "=flask(\"cone\", 0.24, 0xb28a52, 0.38, 0)",
+								"back": "=i >= 11"
+							}
+						},
+						[
+							"it.root.position.set",
+							"=-1.5 + 0.3 * (i % 11) + (back ? 0.14 : 0)",
+							"=TOP",
+							"=back ? -0.22 : 0.12"
+						],
+						{
+							"let": {
+								"width": "=1.75 * it.radiusAt(it.size * it.share)",
+								"cap": "=fluff(width, width, 50 + i, 0.013)"
+							}
+						},
+						{
+							"set": {
+								"cap.mesh.position.copy(it.root.position).y +": "=it.size * it.share"
+							}
+						},
+						["cap.grow", 2],
+						["factory.add", "=it.root", "=cap.mesh"]
+					]
+				},
+				{
+					"note": "大さじ一杯。"
+				},
+				{
+					"let": {
+						"small": "=top.dress()",
+						"scoop": "=spoon(w.utensil)"
+					}
+				},
+				{
+					"set": {
+						"scoop.root.rotation.y": 0.1
+					}
+				},
+				["scoop.root.position.set", -0.045, 0.0175, 0.04],
+				{
+					"let": {
+						"cloth": "=add(small, box(0.44, 0.003, 0.24, 0.001), matte(0xb8b09b, 0.95), [0, 0.0015, 0])"
+					}
+				},
+				{
+					"set": {
+						"cloth.receiveShadow": true
+					}
+				},
+				{
+					"let": {
+						"bottle": "=vial(26)"
+					}
+				},
+				["bottle.root.position.set", 0.115, 0.003, -0.05],
+				["small.add", "=scoop.root", "=bottle.root"],
+				{
+					"let": {
+						"deep": "=broth(s)",
+						"born": "=line(\"8-3\").start + 2.5",
+						"home": "=share(\"8-4\", 0.72)",
+						"spots": {
+							"tsubu": [-0.8, 4.3, 2.4],
+							"rin": [0.95, 4.3, 2.4]
+						}
+					}
+				},
+				{
+					"note": "上のカビから、ぽんと出て、ただよう。"
+				},
+				{
+					"let": {
+						"newborn": "=(t, cheer) => deepEach((late) => born + late * 3.2, t, cheer)",
+						"deepEach": {
+							"$fn": ["when", "t", "cheer"],
+							"give": {
+								"$fn": ["i", "one", "seed"],
+								"do": [
+									{
+										"let": {
+											"late": "=seed / 100",
+											"k": "=t - when(late)"
+										}
+									},
+									{
+										"if": "k < 0",
+										"do": [
+											{
+												"give": "=undefined"
+											}
+										]
+									},
+									{
+										"let": {
+											"fall": "=over(k, 0, 1.1)",
+											"hail": "=cheer && Math.sin(t * 4 + seed * 3) > 0.1"
+										}
+									},
+									{
+										"give": {
+											"...": "=one",
+											"at": [
+												"=one.at[0]",
+												"=mix(8.9, one.at[1], fall)",
+												"=one.at[2]"
+											],
+											"size": "=one.size * pop(k, 0, 0.35)",
+											"cell": "=cellOf(k < 0.7 ? \"shut\" : hail ? \"joy\" : \"glad\", hail)",
+											"hands": "=hail ? 1 : 0.2",
+											"glow": "=1 + 0.8 * (1 - clamp(k / 0.8))"
+										}
+									}
+								]
+							}
+						}
+					}
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["now"],
+							"do": [
+								{
+									"let": {
+										"{ row, time: t, since, after }": "=now"
+									}
+								},
+								{
+									"if": "row === 1",
+									"do": [
+										{
+											"let": {
+												"near": "=t > share(\"8-1\", 0.4)",
+												"k": "=near ? t - share(\"8-1\", 0.4) : since"
+											}
+										},
+										{
+											"for": "[role, x, yaw]",
+											"of": [
+												["heatley", -0.42, "=near ? -0.5 : Math.PI"],
+												["florey", 0.42, "=near ? -0.15 : Math.PI"]
+											],
+											"do": [
+												[
+													"people.act",
+													"=farm",
+													"=role",
+													{
+														"$if": "near",
+														"then": {
+															"at": ["=x * 1.25", -3.2],
+															"yaw": "=yaw",
+															"looks": [-2.6, 1.6, -1.2],
+															"mood": "=role === \"heatley\" ? \"relieved\" : \"calm\"",
+															"...": {
+																"$&&": [
+																	"=role === \"florey\"",
+																	{
+																		"does": "peer",
+																		"since": 0.4
+																	}
+																]
+															}
+														},
+														"else": {
+															"at": ["=x", -1.6],
+															"yaw": "=Math.PI",
+															"goes": {
+																"to": ["=x * 0.9", -11],
+																"when": 0,
+																"pace": 0.9
+															}
+														}
+													},
+													"=near ? k : since + 1"
+												]
+											]
+										},
+										{
+											"if": "near",
+											"do": [
+												[
+													"s.plain",
+													"=farm",
+													"=dolly([[-0.95, 1.5, 0.1], [0, 1.45, -3.2], 34], [[-0.6, 1.55, -0.4], [0, 1.48, -3.2], 34], over(k, 0, 5))"
+												]
+											],
+											"else": [
+												[
+													"s.plain",
+													"=farm",
+													"=dolly([[0, 5.4, 9.5], [0, 2.6, -14], 38], [[0, 2.5, 4.4], [0, 1.9, -14], 38], over(since, 0, 6))"
+												]
+											]
+										},
+										[
+											"s.place",
+											"=since",
+											0.3,
+											4,
+											"アメリカ　イリノイ州",
+											"1941年　夏"
+										],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"if": "row === 2",
+									"do": [
+										{
+											"if": "t < share(\"8-2\", 0.42)",
+											"do": [
+												["peoria.use", "=desk"],
+												{
+													"for": "it",
+													"of": "=pile",
+													"do": [
+														{
+															"set": {
+																"it.visible": true
+															}
+														}
+													]
+												},
+												{
+													"for": "[i, it]",
+													"of": "=brews.entries()",
+													"do": [["it.set", "=it.size * it.share", "=t + i"]]
+												},
+												[
+													"people.act",
+													"=peoria.scene",
+													"moyer",
+													{
+														"at": [0.02, -0.66],
+														"yaw": -0.1,
+														"looks": [-0.1, "=TOP + 0.1", 0.2],
+														"mood": "calm",
+														"does": "handle",
+														"points": [0.05, "=TOP + 0.12", 0.12],
+														"since": -1
+													},
+													"=since"
+												],
+												[
+													"peoria.plain",
+													"=dolly([[-0.75, 1.66, 2.35], [0.02, 1.33, -0.3], 32], [[-0.5, 1.6, 1.95], [0.02, 1.33, -0.3], 32], over(since, 0, 6))"
+												],
+												["s.place", "=since", 0.2, 5, "農業の　研究所"],
+												[
+													"s.named",
+													"=over(since, 1.1, 0.4)",
+													[0.02, 1.95, -0.6],
+													"アンドリュー・モイヤー"
+												],
+												{
+													"give": "=undefined"
+												}
+											]
+										},
+										["top.use", "=pours"],
+										{
+											"let": {
+												"k": "=t - share(\"8-2\", 0.42)",
+												"tips": "=over(k, 0.5, 0.9)",
+												"runs": "=over(k, 1.3, 0.35)"
+											}
+										},
+										[
+											"pale.color.set(0xd0bd8a).lerp",
+											"=new T.Color(0x9a6c38)",
+											"=over(k, 1.9, 3.4)"
+										],
+										{
+											"set": {
+												"pale.opacity": "=mix(0.55, 0.86, over(k, 1.9, 3))"
+											}
+										},
+										{
+											"let": {
+												"high": "=pot.set(0.17 * mix(0.36, 0.5, over(k, 1.6, 4)), t)"
+											}
+										},
+										["skin.grow", 0],
+										{
+											"set": {
+												"cob.visible": true,
+												"can.visible": true
+											}
+										},
+										[
+											"can.position.set",
+											"=mix(0.17, 0.105, tips)",
+											"=mix(0.2, 0.235, tips)",
+											0
+										],
+										{
+											"set": {
+												"can.rotation.z": "=1.72 * tips"
+											}
+										},
+										{
+											"note": "缶の口の最下点を追って、注ぎ始めも流れが途切れないようにする。"
+										},
+										{
+											"let": {
+												"lip": "=can.localToWorld(new T.Vector3(-0.035, 0.087, 0))"
+											}
+										},
+										{
+											"set": {
+												"thread.visible": "=runs > 0.02"
+											}
+										},
+										{
+											"let": {
+												"foot": "=mix(lip.y, high, runs)"
+											}
+										},
+										["thread.scale.set", 1, "=lip.y - foot + 1e-4", 1],
+										["thread.position.set", "=lip.x", "=(lip.y + foot) / 2", 0],
+										{
+											"set": {
+												"blob.visible": "=runs > 0.95"
+											}
+										},
+										[
+											"blob.scale.set",
+											"=0.6 + 0.05 * Math.sin(t * 3)",
+											0.12,
+											0.6
+										],
+										["blob.position.set", "=lip.x", "=high", 0],
+										[
+											"top.shoot",
+											"=dolly([[-0.12, 0.34, 0.66], [-0.02, 0.125, 0], 28], [[-0.08, 0.29, 0.54], [-0.01, 0.12, 0], 28], over(k, 0, 6))"
+										],
+										{
+											"for": "[i, text]",
+											"of": "=[\"トウモロコシの\", \"あまり汁\"].entries()",
+											"do": [
+												[
+													"s.words",
+													"=text",
+													[1540, "=540 + 80 * i"],
+													60,
+													"=over(t, share(\"8-2\", 0.55), 0.4)",
+													"#e6c98a"
+												]
+											]
+										},
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"if": "row === 3 && since < 2.4",
+									"do": [
+										{
+											"note": "もこ。もこもこ。"
+										},
+										["top.use", "=pours"],
+										{
+											"set": {
+												"can.visible": "=thread.visible = blob.visible = false"
+											}
+										},
+										["pale.color.set", "=0x9a6c38"],
+										{
+											"set": {
+												"pale.opacity": 0.86,
+												"skin.mesh.position.y": "=pot.set(0.085, t)"
+											}
+										},
+										[
+											"skin.mesh.scale.set",
+											1,
+											"=0.8 + 0.5 * over(since, 0.9, 1.4)",
+											1
+										],
+										["skin.grow", "=over(since, 0.2, 2) * 1.6"],
+										[
+											"top.shoot",
+											"=dolly([[-0.05, 0.27, 0.44], [0, 0.1, 0], 28], [[-0.02, 0.2, 0.33], [0, 0.095, 0], 28], over(since, 0, 2.4))"
+										],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"if": "row === 3",
+									"do": [
+										[
+											"deep.draw",
+											"=t",
+											9,
+											"=newborn(t, t > now.beat.spoken - 0.3)"
+										],
+										[
+											"deep.shoot",
+											"=dolly([[0, 5.4, 15.5], [0, 4.9, 0], 36], [[0, 4.6, 12.6], [0, 4.4, 0], 36], over(since, 2.4, 5))"
+										],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"if": "row === 4 && t < share(\"8-4\", 0.4)",
+									"do": [
+										["top.use", "=tenfold"],
+										{
+											"let": {
+												"from": "=share(\"8-4\", 0.17)"
+											}
+										},
+										{
+											"for": "[n, i]",
+											"of": "=order.entries()",
+											"do": [
+												{
+													"let": {
+														"it": "=ten[i]",
+														"k": "=n ? pop(t, from + n * 0.11, 0.3) : 1"
+													}
+												},
+												{
+													"set": {
+														"it.root.visible": "=k > 0"
+													}
+												},
+												["it.root.scale.setScalar", "=Math.max(0.01, k)"],
+												["it.set", 0.95, "=t + i", 1]
+											]
+										},
+										[
+											"top.shoot",
+											"=dolly([[0, 0.17, 0.4], [0, 0.045, 0.03], 27], [[0, 0.25, 0.68], [0, 0.03, 0.0], 27], over(t, from - 0.2, 1.2))"
+										],
+										[
+											"s.words",
+											"10倍",
+											[960, 190],
+											130,
+											"=pop(t, from + 1.0, 0.35)",
+											"#f3d28a"
+										],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"if": "row === 4 && t < home",
+									"do": [
+										["plant.use", "=factory"],
+										{
+											"let": {
+												"k": "=t - share(\"8-4\", 0.4)"
+											}
+										},
+										[
+											"people.act",
+											"=plant.scene",
+											"heatley",
+											{
+												"at": [0.75, -0.72],
+												"yaw": -0.35,
+												"looks": [0.1, "=TOP + 0.1", 0]
+											},
+											"=t"
+										],
+										[
+											"plant.plain",
+											"=dolly([[-1.7, 1.75, 2.5], [-0.1, 1.16, -0.2], 34], [[-0.9, 1.65, 2.35], [0.1, 1.17, -0.2], 34], over(k, -0.3, 5))"
+										],
+										["s.place", "=k", 0.1, 5, "薬の　会社"],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"if": "row === 4 || row === 5",
+									"do": [
+										{
+											"let": {
+												"wakes": "=line(\"8-5\").start + 0.05",
+												"drop": "=over(t, home, 1.2)",
+												"turned": "=over(t, wakes + 0.35, 0.4)",
+												"beside": "=pop(t, line(\"8-5\").start - 0.5, 0.4)"
+											}
+										},
+										[
+											"deep.draw",
+											"=t",
+											9,
+											"=deepEach((late) => home - 6 + late * 9, t, false)",
+											[
+												{
+													"$": [
+														"w.play",
+														"=now",
+														"tsubu",
+														{
+															"at": [
+																"=spots.tsubu[0]",
+																"=mix(8, spots.tsubu[1], drop)",
+																2.4
+															],
+															"feels": "=t < wakes ? \"shut\" : after > 0.2 && row === 5 ? \"glad\" : \"wonder\"",
+															"was": "=t < wakes ? \"shut\" : row === 5 && after > 0.2 ? \"wonder\" : \"shut\"",
+															"when": "=t < wakes ? home : after > 0.2 ? now.beat.stop + 0.2 : wakes",
+															"turn": "=0.65 * turned",
+															"size": "=pop(t, home, 0.4) || 0.01",
+															"gaze": ["=0.4 * turned", 0],
+															"mouth": 0
+														}
+													]
+												},
+												{
+													"$...": {
+														"$if": "beside > 0",
+														"then": [
+															{
+																"$": [
+																	"w.play",
+																	"=now",
+																	"rin",
+																	{
+																		"at": [
+																			"=spots.rin[0] - 0.12",
+																			"=spots.rin[1] + 0.02",
+																			2.55
+																		],
+																		"size": "=beside",
+																		"turn": -0.6,
+																		"lean": 0.14,
+																		"feels": "=row === 5 && t > now.beat.spoken - 0.1 ? \"joy\" : \"wonder\"",
+																		"was": "wonder",
+																		"when": "=now.beat.spoken - 0.1",
+																		"hands": "=row === 5 && t > now.beat.spoken - 0.1 ? \"wave\" : \"rest\"",
+																		"held": "rest",
+																		"moves": "=now.beat.spoken - 0.1"
+																	}
+																]
+															}
+														],
+														"else": []
+													}
+												}
+											]
+										],
+										[
+											"deep.shoot",
+											"=dolly([[0, 4.6, 9.4], [0, 4.5, 0], 34], [[0.05, 4.4, 7.6], [0.05, 4.32, 0], 32], over(t, home, 3))"
+										],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								["top.use", "=small"],
+								["bottle.set", 1, "=t", 1],
+								[
+									"top.shoot",
+									"=dolly([[-0.02, 0.27, 0.46], [0.01, 0.02, 0], 28], [[0.0, 0.2, 0.36], [0.02, 0.02, 0], 28], over(since, 0, 8))"
+								],
+								[
+									"s.words",
+									"大さじ　一杯",
+									[960, 190],
+									84,
+									"=over(t, share(\"8-6\", 0.74), 0.4)",
+									"#f3d28a"
+								]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

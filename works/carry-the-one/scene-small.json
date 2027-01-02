@@ -1,0 +1,771 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./company": ["room", "stands", "table"],
+		"./cues": ["line"],
+		"./electric": ["tube"],
+		"../../film/workbench/hand": ["reach"],
+		"./cast.json": ["default as roles"],
+		"./hands": ["anyone", "gloved"],
+		"../../film/workbench/kit": ["chance", "lamp", "over", "pin", "add"],
+		"./parts": ["die", "sliver", "tangle", "transistor"]
+	},
+	"gives": ["onFingertip"],
+	"do": [
+		{
+			"note": "11 指先のスイッチ。"
+		},
+		{
+			"let": {
+				"[ACROSS, DEEP]": [9, 5]
+			}
+		},
+		{
+			"def": "onFingertip",
+			"takes": ["s", "people"],
+			"do": [
+				{
+					"let": {
+						"hot": {
+							"$": [
+								"s.desk",
+								{
+									"warm": 0.6,
+									"top": "walnut",
+									"back": "=0x211d1a",
+									"reach": 7
+								}
+							]
+						},
+						"tubes": {
+							"$": [
+								"Array.from",
+								{
+									"length": "=ACROSS * DEEP"
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"one": "=tube(s.stuff, false)"
+											}
+										},
+										[
+											"one.root.position.set",
+											"=(i % ACROSS - (ACROSS - 1) / 2) * 1.25",
+											0.1,
+											"=1.2 - Math.floor(i / ACROSS) * 1.35"
+										],
+										["one.root.scale.setScalar", 0.92],
+										["hot.scene.add", "=one.root"],
+										{
+											"give": "=one"
+										}
+									]
+								}
+							]
+						},
+						"warm": "=new T.PointLight(0xffa35c, 7, 12, 1.6)"
+					}
+				},
+				["warm.position.set", 0, 1.9, 0.6],
+				["hot.scene.add", "=warm"],
+				{
+					"let": {
+						"dead": "=Math.floor(ACROSS / 2)",
+						"glove": {
+							"$": [
+								"s.hands.hand",
+								"pinch",
+								"=gloved",
+								{
+									"from": [0.94, 0.32, 0.12]
+								}
+							]
+						}
+					}
+				},
+				["glove.root.rotation.set", -0.95, 0.1, 0.3, "YXZ"],
+				["hot.scene.add", "=glove.root"],
+				{
+					"let": {
+						"tips": {
+							"$": [
+								"s.desk",
+								{
+									"warm": 0.1,
+									"top": "slate",
+									"at": -2.4,
+									"back": "=0x5b686d",
+									"wall": "window",
+									"reach": 4
+								}
+							]
+						},
+						"finger": "=s.hands.hand(\"point\", anyone)"
+					}
+				},
+				["finger.root.rotation.set", 0.42, "=Math.PI - 0.35", 0.12, "YXZ"],
+				["reach", "=finger", [0, 0, 0]],
+				{
+					"let": {
+						"big": "=tube(s.stuff, false)"
+					}
+				},
+				["big.root.scale.setScalar", 0.52],
+				["big.root.position.set", 0.02, 0.1, 0],
+				{
+					"let": {
+						"small": "=transistor(s.stuff)"
+					}
+				},
+				["small.scale.setScalar", 0.62],
+				["small.position.set", 0, 0.02, 0.02],
+				{
+					"let": {
+						"chip": "=die(s.stuff, 1971, 6)"
+					}
+				},
+				["chip.scale.setScalar", 0.36],
+				{
+					"let": {
+						"bulb": "=lamp(0.24, 0xffcf87, 0x8b857a)"
+					}
+				},
+				["bulb.mesh.position.set", 1.5, 0.15, -0.2],
+				{
+					"let": {
+						"socket": "=add(tips.scene, pin(0.14, 0.26).rotateX(Math.PI / 2), s.stuff.brass, [1.5, -0.14, -0.2])",
+						"stars": {
+							"$": [
+								"Array.from",
+								{
+									"length": 24
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"star": "=lamp(0.008)"
+											}
+										},
+										[
+											"star.mesh.position.set",
+											"=-0.3 + 0.12 * (i % 6)",
+											0.075,
+											"=-0.2 + 0.13 * Math.floor(i / 6)"
+										],
+										["chip.add", "=star.mesh"],
+										["star.mesh.scale.setScalar", 1.6],
+										{
+											"give": "=star"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				[
+					"tips.scene.add",
+					"=finger.root",
+					"=big.root",
+					"=small",
+					"=chip",
+					"=bulb.mesh"
+				],
+				{
+					"let": {
+						"bench": {
+							"$": [
+								"s.desk",
+								{
+									"warm": 0.08,
+									"top": "pale",
+									"back": "=0x69767a",
+									"wall": "panes",
+									"reach": 5
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "作った人と、考えた人。"
+				},
+				{
+					"let": {
+						"[shop, office]": [
+							{
+								"$": [
+									"room",
+									{
+										"wall": "=0x76858a",
+										"low": "=0x5b666a",
+										"floor": "=0x55504a"
+									}
+								]
+							},
+							{
+								"$": [
+									"room",
+									{
+										"wall": "=0x9a9786",
+										"low": "=0x787263",
+										"floor": "=0x5d5045",
+										"window": [-1.3, 1.8, 0],
+										"day": "=0xe8ece8"
+									}
+								]
+							}
+						]
+					}
+				},
+				["shop.night", 0.25],
+				{
+					"let": {
+						"[ofKilby, ofNoyce]": ["=sliver()", "=sliver()"]
+					}
+				},
+				{
+					"for": "[place, part, x]",
+					"of": [
+						["=shop", "=ofKilby", 0.12],
+						["=office", "=ofNoyce", -0.1]
+					],
+					"do": [
+						{
+							"let": {
+								"desk": "=table(1.9, 0.8, 0.8, 0x7d7a70)"
+							}
+						},
+						["desk.position.set", 0, 0, 0.62],
+						["part.root.scale.setScalar", 0.12],
+						["part.root.position.set", "=x", 0.8, 0.62],
+						{
+							"set": {
+								"place.scene.environment": "=bench.scene.environment",
+								"place.scene.environmentIntensity": 0.4
+							}
+						},
+						["place.scene.add", "=desk", "=part.root"]
+					]
+				},
+				{
+					"let": {
+						"wires": "=tangle(s.stuff)"
+					}
+				},
+				["wires.root.scale.setScalar", 0.11],
+				["wires.root.position.set", 0.62, 0.8, 0.5],
+				["shop.scene.add", "=wires.root"],
+				{
+					"let": {
+						"[kilby, noyce]": ["=people.of(\"kilby\")", "=people.of(\"noyce\")"]
+					}
+				},
+				{
+					"note": "11-4 と 11-5 の、顔の画の長さ。"
+				},
+				{
+					"let": {
+						"worksFor": 3.1,
+						"thinksFrom": 2.8,
+						"thinksTo": 5.6,
+						"mess": "=tangle(s.stuff)",
+						"joins": "=s.hands.hand(\"pinch\", roles.kilby)"
+					}
+				},
+				["joins.root.rotation.set", -1.15, 0.1, 0.48, "YXZ"],
+				{
+					"let": {
+						"piece": "=sliver()",
+						"pokes": "=s.hands.hand(\"point\", roles.kilby)"
+					}
+				},
+				["pokes.root.rotation.set", -1.75, 0.55, 0.5, "YXZ"],
+				[
+					"bench.scene.add",
+					"=mess.root",
+					"=joins.root",
+					"=piece.root",
+					"=pokes.root"
+				],
+				{
+					"let": {
+						"L": "=(n) => line(`11-${n}`)",
+						"[starts, swaps, ends]": ["=L(1)", "=L(2)", "=L(6)"]
+					}
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["{ id, time, since, beat }"],
+							"do": [
+								{
+									"let": {
+										"long": "=beat.speech.take.seconds"
+									}
+								},
+								{
+									"if": "id === \"11-1\"",
+									"do": [
+										{
+											"let": {
+												"dies": "=starts.start + 1.3",
+												"out": "=over(time, dies + 2.6, 1.8)"
+											}
+										},
+										{
+											"for": "[i, one]",
+											"of": "=tubes.entries()",
+											"do": [
+												{
+													"let": {
+														"flick": "=i === dead ? time < dies ? 1 : time < dies + 0.5 ? chance(Math.floor(time * 24))() > 0.5 ? 0.9 : 0.1 : 0 : 0.85 + 0.15 * Math.sin(time * 3 + i)"
+													}
+												},
+												["one.glow", "=flick"]
+											]
+										},
+										{
+											"let": {
+												"pulled": "=tubes[dead].root"
+											}
+										},
+										{
+											"set": {
+												"pulled.position.y": "=0.1 + 2.6 * out",
+												"glove.root.visible": "=time > dies + 1.2"
+											}
+										},
+										{
+											"let": {
+												"down": "=over(time, dies + 1.3, 1.1)"
+											}
+										},
+										[
+											"reach",
+											"=glove",
+											[
+												0.1,
+												"=2.0 + 2.6 * out + 1.8 * (1 - down)",
+												"=1.35 + 0.8 * (1 - down)"
+											]
+										],
+										{
+											"let": {
+												"p": "=over(since, 5.6, 5)"
+											}
+										},
+										[
+											"s.shoot",
+											"=hot.scene",
+											["=0.8 - 0.8 * p", "=2.7 + 1.1 * p", "=7.2 + 1.6 * p"],
+											[0, 0.95, "=0.4 - 0.8 * p"],
+											34
+										]
+									],
+									"else": [
+										{
+											"if": "id === \"11-2\"",
+											"do": [
+												{
+													"let": {
+														"swap": "=swaps.spoken + long * 0.62",
+														"shrinks": "=over(time, swap, 0.7)"
+													}
+												},
+												{
+													"set": {
+														"big.root.visible": "=shrinks < 0.98"
+													}
+												},
+												[
+													"big.root.scale.setScalar",
+													"=0.52 * (1 - 0.8 * shrinks)"
+												],
+												["big.glow", "=1 - shrinks"],
+												{
+													"set": {
+														"small.visible": "=shrinks > 0.5"
+													}
+												},
+												[
+													"small.scale.setScalar",
+													"=0.62 * over(shrinks, 0.5, 0.5) + 0.001"
+												],
+												{
+													"set": {
+														"chip.visible": false,
+														"finger.root.visible": true
+													}
+												},
+												{
+													"let": {
+														"t": "=time - swap - 0.9"
+													}
+												},
+												{
+													"set": {
+														"socket.visible": true,
+														"bulb.mesh.visible": true
+													}
+												},
+												[
+													"bulb.set",
+													"=time < swap ? 1 : t > 0 && t % 1.5 < 0.8 ? 1 : 0"
+												],
+												{
+													"let": {
+														"p": "=over(since, 2, 10)"
+													}
+												},
+												[
+													"s.shoot",
+													"=tips.scene",
+													["=0.4 - 0.1 * p", 0.8, "=5.1 - 0.9 * p"],
+													["=0.08 + 0.2 * p", "=0.2 - 0.26 * p", 0],
+													32
+												],
+												[
+													"s.place",
+													"=since",
+													3,
+													7,
+													"1947年　バーディーンとブラッテン",
+													"絵は、後の例"
+												],
+												["s.years", "=since", 0, 1958, 1947]
+											],
+											"else": [
+												{
+													"if": "id === \"11-3\"",
+													"do": [
+														{
+															"set": {
+																"joins.root.visible": true,
+																"mess.root.visible": true,
+																"pokes.root.visible": false,
+																"piece.root.visible": false
+															}
+														},
+														{
+															"let": {
+																"grown": "=0.1 + 0.9 * over(since, 0.2, 4.6)"
+															}
+														},
+														["mess.root.scale.setScalar", 1],
+														["mess.pose", "=grown"],
+														{
+															"let": {
+																"stops": "=over(time, L(3).stop - 0.4, 0.5)",
+																"busy": "=1 - stops"
+															}
+														},
+														[
+															"reach",
+															"=joins",
+															[
+																"=0.5 + 0.7 * Math.sin(time * 1.9) * busy",
+																"=0.95 + 0.14 * Math.abs(Math.sin(time * 5)) * busy + 0.35 * stops",
+																"=0.5 + 0.35 * Math.cos(time * 1.3) * busy"
+															]
+														],
+														{
+															"let": {
+																"p": "=over(since, 0, 8)"
+															}
+														},
+														[
+															"s.shoot",
+															"=bench.scene",
+															[
+																"=0.8 - 0.5 * p",
+																"=2.7 + 0.7 * p",
+																"=3.6 + 1.7 * p"
+															],
+															[0, 0.3, 0],
+															34
+														]
+													],
+													"else": [
+														{
+															"if": "id === \"11-4\" || id === \"11-5\"",
+															"do": [
+																{
+																	"let": {
+																		"first": "=id === \"11-4\""
+																	}
+																},
+																{
+																	"if": "first && since < worksFor",
+																	"do": [
+																		["shop.scene.add", "=kilby.actor.object"],
+																		["ofKilby.pose", 0],
+																		{
+																			"set": {
+																				"ofKilby.root.visible": false
+																			}
+																		},
+																		["wires.pose", 1],
+																		[
+																			"kilby.pose",
+																			{
+																				"$": [
+																					"stands",
+																					{
+																						"at": [-0.02, 0.04],
+																						"yaw": 0.35,
+																						"sees": ["wires", 1],
+																						"mood": ["troubled", 0.45],
+																						"more": {
+																							"gesture": {
+																								"how": "think",
+																								"since": "=since + 0.7",
+																								"long": 7
+																							}
+																						}
+																					}
+																				]
+																			},
+																			"=time",
+																			{
+																				"wires": "=new T.Vector3(0.55, 0.86, 0.52)"
+																			}
+																		],
+																		{
+																			"let": {
+																				"p": "=over(since, 0, 4)"
+																			}
+																		},
+																		[
+																			"s.plain",
+																			"=() => s.shoot(shop.scene, [1.0 - 0.15 * p, 1.6, 1.85 - 0.12 * p], [0.14, 1.28, 0.15], 42)"
+																		],
+																		[
+																			"s.place",
+																			"=since",
+																			0.2,
+																			5.5,
+																			"1958年　キルビー"
+																		],
+																		{
+																			"give": "=undefined"
+																		}
+																	]
+																},
+																{
+																	"if": "!first && since > thinksFrom && since < thinksTo",
+																	"do": [
+																		["office.scene.add", "=noyce.actor.object"],
+																		["ofNoyce.pose", 0],
+																		{
+																			"let": {
+																				"t": "=since - thinksFrom",
+																				"idea": "=over(t, 1.2, 0.7)"
+																			}
+																		},
+																		[
+																			"noyce.pose",
+																			{
+																				"$": [
+																					"stands",
+																					{
+																						"at": [0.02, 0.04],
+																						"yaw": "=-0.3 + 0.25 * idea",
+																						"sees": ["out", "=idea", "part"],
+																						"mood": ["glad", "=0.3 * idea"]
+																					}
+																				]
+																			},
+																			"=time",
+																			{
+																				"part": "=new T.Vector3(-0.1, 0.84, 0.62)",
+																				"out": "=new T.Vector3(-0.5, 1.6, 2.4)"
+																			}
+																		],
+																		{
+																			"let": {
+																				"p": "=over(t, 0, 4)"
+																			}
+																		},
+																		[
+																			"s.plain",
+																			"=() => s.shoot(office.scene, [-0.75 + 0.12 * p, 1.58, 1.6 - 0.1 * p], [0.0, 1.43, 0.1], 37)"
+																		],
+																		["s.place", "=t", 0, 2.6, "1959年　ノイス"],
+																		{
+																			"give": "=undefined"
+																		}
+																	]
+																},
+																{
+																	"let": {
+																		"from": "=first ? worksFor : 0",
+																		"gathers": "=first ? over(since, from + 0.2, 1.3) : 1"
+																	}
+																},
+																{
+																	"set": {
+																		"mess.root.visible": "=gathers < 1"
+																	}
+																},
+																["mess.pose", 1],
+																[
+																	"mess.root.scale.setScalar",
+																	"=1 - 0.9 * gathers"
+																],
+																{
+																	"set": {
+																		"joins.root.visible": false,
+																		"piece.root.visible": "=gathers > 0.6"
+																	}
+																},
+																[
+																	"piece.root.scale.setScalar",
+																	"=0.4 + 0.6 * over(gathers, 0.6, 0.4)"
+																],
+																{
+																	"let": {
+																		"touch": "=first ? 0 : over(since, 0.2, 0.7) * (1 - over(since, 2.0, 0.7))"
+																	}
+																},
+																{
+																	"set": {
+																		"pokes.root.visible": "=touch > 0.01"
+																	}
+																},
+																{
+																	"let": {
+																		"t": "=since - 0.9",
+																		"shake": "=!first && t > 0 ? 0.22 * Math.sin(t * 13) * Math.exp(-t * 1.5) : 0"
+																	}
+																},
+																[
+																	"piece.pose",
+																	"=first ? 0 : over(since, thinksTo + 0.5, 1.0)",
+																	"=shake"
+																],
+																{
+																	"let": {
+																		"at": "=piece.poked"
+																	}
+																},
+																[
+																	"reach",
+																	"=pokes",
+																	[
+																		"=at.x + 0.02",
+																		"=at.y + 0.02 + 0.9 * (1 - touch)",
+																		"=at.z + 0.08 + 1.2 * (1 - touch)"
+																	]
+																],
+																{
+																	"let": {
+																		"p": "=first ? over(since, from + 0.6, 6) : 1"
+																	}
+																},
+																[
+																	"s.shoot",
+																	"=bench.scene",
+																	[
+																		"=0.6 - 0.3 * p",
+																		"=2.0 - 0.1 * p",
+																		"=4.0 - 0.6 * p"
+																	],
+																	[0, 0.2, 0.12],
+																	34
+																],
+																[
+																	"s.place",
+																	"=first ? since : since < thinksFrom ? 0 : since - thinksTo",
+																	"=first ? from + 0.9 : 0.1",
+																	4.2,
+																	"=first ? \"1958年　キルビーの試作\" : \"1959年　ノイスの案\""
+																]
+															],
+															"else": [
+																{
+																	"set": {
+																		"small.visible": false,
+																		"big.root.visible": false,
+																		"socket.visible": false,
+																		"bulb.mesh.visible": false,
+																		"chip.visible": true
+																	}
+																},
+																{
+																	"let": {
+																		"shrinks": "=over(since, 0, 1.8)"
+																	}
+																},
+																[
+																	"chip.scale.setScalar",
+																	"=2.6 - 2.24 * shrinks"
+																],
+																[
+																	"chip.rotation.set",
+																	"=0.5 - 0.25 * shrinks",
+																	0.3,
+																	0
+																],
+																["chip.position.set", 0, 0.03, 0.05],
+																{
+																	"set": {
+																		"finger.root.visible": "=shrinks > 0.7"
+																	}
+																},
+																{
+																	"for": "[i, star]",
+																	"of": "=stars.entries()",
+																	"do": [
+																		[
+																			"star.set",
+																			"=shrinks > 0.95 ? over(Math.sin(time * 2.3 + i * 1.7), -0.6, 0.8) : 0"
+																		]
+																	]
+																},
+																{
+																	"let": {
+																		"p": "=over(since, 1.6, 4.5)"
+																	}
+																},
+																[
+																	"s.shoot",
+																	"=tips.scene",
+																	[
+																		"=0.3 - 0.2 * p",
+																		"=1.5 - 0.1 * p",
+																		"=3.3 - 1.1 * p"
+																	],
+																	[0, -0.05, 0],
+																	32
+																]
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								},
+								["s.dark", "=1 - over(time, starts.start, 0.5)"],
+								["s.dark", "=over(time, ends.end - 0.5, 0.5)"]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["shop.dispose"], ["office.dispose"]],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

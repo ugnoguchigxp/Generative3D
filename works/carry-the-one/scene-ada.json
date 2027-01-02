@@ -1,0 +1,1133 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./company": ["room", "stands", "table"],
+		"./cues": ["cutOff", "firstNotes", "imaginedNotes", "line"],
+		"../../film/workbench/hand": ["reach"],
+		"./cast.json": ["default as roles"],
+		"../../film/workbench/kit": [
+			"add",
+			"box",
+			"over",
+			"picture",
+			"serif",
+			"tag"
+		],
+		"./later": ["keys"],
+		"./old-desk": ["page"]
+	},
+	"gives": ["unplayed"],
+	"do": [
+		{
+			"note": "6 まだ鳴らない曲。"
+		},
+		{
+			"let": {
+				"heads": ["何をする", "使う数", "答えの棚"],
+				"rows": [
+					["×", "2の棚　4の棚", "あ"],
+					["−", "あ　　1の棚", "い"],
+					["＋", "あ　　1の棚", "う"],
+					["÷", "い　　う", "え"],
+					["÷", "え　　2の棚", "お"],
+					["−", "お　　0の棚", "か"],
+					["−", "3の棚　1の棚", "き"],
+					["＋", "2の棚　0の棚", "く"]
+				]
+			}
+		},
+		{
+			"note": "解析機関への頼みごとを、一段ずつ書いた表。`lit` は光らせる欄。"
+		},
+		{
+			"def": "bigTable",
+			"takes": ["lit"],
+			"do": [
+				{
+					"give": {
+						"$": [
+							"new T.MeshStandardMaterial",
+							{
+								"roughness": 0.94,
+								"transparent": "=lit !== undefined",
+								"map": {
+									"$": [
+										"picture",
+										4.4,
+										3.2,
+										1700,
+										{
+											"$fn": ["c", "w", "h"],
+											"do": [
+												{
+													"let": {
+														"[top, tall]": ["=h * 0.14", "=h * 0.092"],
+														"edges": "=[0.05, 0.22, 0.68, 0.95].map((x) => x * w)"
+													}
+												},
+												{
+													"if": "lit !== undefined",
+													"do": [
+														{
+															"set": {
+																"c.fillStyle": "#d9a85388"
+															}
+														},
+														[
+															"c.fillRect",
+															"=edges[lit] + 6",
+															"=top + 6",
+															"=edges[lit + 1] - edges[lit] - 12",
+															"=tall - 12"
+														],
+														{
+															"note": "光らせた欄の字は、上から書き直して、はっきり読ませる。"
+														},
+														{
+															"set": {
+																"c.fillStyle": "#2f2721",
+																"c.textAlign": "center",
+																"c.textBaseline": "middle",
+																"c.font": "=`600 ${h * 0.058}px ${serif}`"
+															}
+														},
+														[
+															"c.fillText",
+															"=rows[0][lit]",
+															"=(edges[lit] + edges[lit + 1]) / 2",
+															"=top + 0.53 * tall"
+														],
+														{
+															"give": "=undefined"
+														}
+													]
+												},
+												{
+													"set": {
+														"c.fillStyle": "#e4d9c0"
+													}
+												},
+												["c.fillRect", 0, 0, "=w", "=h"],
+												{
+													"set": {
+														"c.fillStyle": "#3b322b",
+														"c.textAlign": "center",
+														"c.textBaseline": "middle",
+														"c.strokeStyle": "#7d6d58",
+														"c.lineWidth": 3
+													}
+												},
+												{
+													"for": "r",
+													"from": 0,
+													"to": "=rows.length",
+													"do": [
+														["c.beginPath"],
+														["c.moveTo", "=edges[0]", "=top + r * tall"],
+														["c.lineTo", "=edges[3]", "=top + r * tall"],
+														["c.stroke"]
+													]
+												},
+												{
+													"for": "x",
+													"of": "=edges",
+													"do": [
+														["c.beginPath"],
+														["c.moveTo", "=x", "=h * 0.05"],
+														["c.lineTo", "=x", "=top + rows.length * tall"],
+														["c.stroke"]
+													]
+												},
+												{
+													"for": "i",
+													"from": 0,
+													"below": 3,
+													"do": [
+														{
+															"let": {
+																"x": "=(edges[i] + edges[i + 1]) / 2"
+															}
+														},
+														{
+															"set": {
+																"c.font": "=`600 ${h * 0.048}px ${serif}`"
+															}
+														},
+														["c.fillText", "=heads[i]", "=x", "=h * 0.095"],
+														{
+															"set": {
+																"c.font": "=`500 ${h * 0.058}px ${serif}`"
+															}
+														},
+														{
+															"for": "[r, row]",
+															"of": "=rows.entries()",
+															"do": [
+																[
+																	"c.fillText",
+																	"=row[i]",
+																	"=x",
+																	"=top + (r + 0.53) * tall"
+																]
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								}
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "歯が互いちがいにかみ合う、二つの歯車。"
+		},
+		{
+			"def": "meshing",
+			"takes": ["s"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"wheels": {
+							"$": [
+								"[-1, 1].map",
+								{
+									"$fn": ["side"],
+									"do": [
+										{
+											"let": {
+												"wheel": "=new T.Group()"
+											}
+										},
+										{
+											"set": {
+												"wheel.position.x": "=side * 0.56"
+											}
+										},
+										["root.add", "=wheel"],
+										[
+											"add",
+											"=wheel",
+											"=new T.CylinderGeometry(0.5, 0.5, 0.14, 64).rotateX(Math.PI / 2)",
+											"=side < 0 ? s.stuff.brass : s.stuff.oldBrass"
+										],
+										{
+											"for": "i",
+											"from": 0,
+											"below": 16,
+											"do": [
+												{
+													"let": {
+														"a": "=(i + (side > 0 ? 0.5 : 0)) / 16 * Math.PI * 2"
+													}
+												},
+												{
+													"set": {
+														"add(wheel, box(0.14, 0.1, 0.13, 0.015), side < 0 ? s.stuff.brass : s.stuff.oldBrass, [0.55 * Math.cos(a), 0.55 * Math.sin(a), 0]).rotation.z": "=a"
+													}
+												}
+											]
+										},
+										[
+											"add",
+											"=wheel",
+											"=new T.CylinderGeometry(0.09, 0.09, 0.22, 24).rotateX(Math.PI / 2)",
+											"=s.stuff.steel"
+										],
+										{
+											"give": "=wheel"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"turn": {
+							"$fn": ["a"],
+							"do": [
+								{
+									"set": {
+										"wheels[0].rotation.z": "=a",
+										"wheels[1].rotation.z": "=-a"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"def": "unplayed",
+			"takes": ["s", "people"],
+			"do": [
+				{
+					"note": "机の上。薄い冊子と、厚い束。"
+				},
+				{
+					"let": {
+						"desk": {
+							"$": [
+								"s.desk",
+								{
+									"warm": 0.15,
+									"top": "cloth",
+									"back": "=0x77807a",
+									"wall": "window",
+									"reach": 5
+								}
+							]
+						},
+						"thin": "=new T.Group()",
+						"thick": "=new T.Group()"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 3,
+					"do": [
+						[
+							"add",
+							"=thin",
+							"=box(1.5, 0.014, 2.1, 0.004)",
+							"=s.stuff.paper",
+							["=0.01 * i", "=0.012 + 0.015 * i", 0]
+						]
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 24,
+					"do": [
+						{
+							"let": {
+								"leaf": "=add(thick, box(1.62, 0.02, 2.2, 0.004), s.stuff.paper, [0.02 * Math.sin(i * 2.3), 0.012 + 0.023 * i, 0.02 * Math.cos(i * 1.7)])"
+							}
+						},
+						{
+							"set": {
+								"leaf.rotation.y": "=0.02 * Math.sin(i * 3.1)"
+							}
+						}
+					]
+				},
+				{
+					"for": "[to, text, y]",
+					"of": [
+						["=thin", "人が書いた説明", 0.05],
+						["=thick", "エイダの注", 0.565]
+					],
+					"do": [
+						{
+							"let": {
+								"name": {
+									"$": [
+										"tag",
+										"=text",
+										1.15,
+										0.36,
+										{
+											"size": 0.48,
+											"font": "=serif",
+											"back": "#d9cdb2"
+										}
+									]
+								}
+							}
+						},
+						{
+							"set": {
+								"name.rotation.x": "=-Math.PI / 2"
+							}
+						},
+						["name.position.set", 0, "=y + 0.01", -0.4],
+						["to.add", "=name"]
+					]
+				},
+				["thin.position.set", -1.35, 0, 0.2],
+				{
+					"set": {
+						"thin.rotation.y": 0.12
+					}
+				},
+				["thick.position.set", 0.75, 0, 0.1],
+				{
+					"set": {
+						"thick.rotation.y": -0.06
+					}
+				},
+				{
+					"let": {
+						"writes": {
+							"$": [
+								"s.hands.writer",
+								"=roles.ada",
+								{
+									"kind": "quill",
+									"stuff": "=s.stuff"
+								}
+							]
+						},
+						"sheetOf": "=page(4.4, 3.2, bigTable(), s.stuff)",
+						"lights": {
+							"$": [
+								"[0, 1, 2].map",
+								{
+									"$fn": ["i"],
+									"do": [
+										{
+											"let": {
+												"lit": "=add(sheetOf, new T.PlaneGeometry(4.4, 3.2).rotateX(-Math.PI / 2), bigTable(i), [0, 0.016 + 0.0005 * i, 0])"
+											}
+										},
+										{
+											"set": {
+												"lit.castShadow": false
+											}
+										},
+										{
+											"give": "=lit"
+										}
+									]
+								}
+							]
+						},
+						"cover": {
+							"$": [
+								"add",
+								"=desk.scene",
+								"=box(4.5, 0.03, 3.3, 0.01)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": "=0x59646a",
+											"roughness": 0.85
+										}
+									]
+								}
+							]
+						},
+						"finger": "=s.hands.hand(\"point\", roles.ada)"
+					}
+				},
+				["finger.root.rotation.set", -1.86, 0.1, 0.4, "YXZ"],
+				[
+					"desk.scene.add",
+					"=thin",
+					"=thick",
+					"=writes.root",
+					"=sheetOf",
+					"=finger.root"
+				],
+				{
+					"note": "棚と、まん中でかみ合う歯車。"
+				},
+				{
+					"let": {
+						"mill": {
+							"$": [
+								"s.desk",
+								{
+									"warm": 0.35,
+									"top": "cloth",
+									"at": -1.2,
+									"back": "=0x566059",
+									"wall": "plain",
+									"reach": 5
+								}
+							]
+						},
+						"gears": "=meshing(s)"
+					}
+				},
+				["gears.root.position.set", 0, -0.35, 0],
+				["mill.scene.add", "=gears.root"],
+				{
+					"let": {
+						"cells": {
+							"$": [
+								"[-2.4, 0, 2.4].map",
+								{
+									"$fn": ["x"],
+									"do": [
+										{
+											"let": {
+												"cell": "=new T.Group()"
+											}
+										},
+										["cell.position.set", "=x", 1.15, -0.2],
+										["mill.scene.add", "=cell"],
+										[
+											"add",
+											"=cell",
+											"=box(1.3, 1.16, 0.08, 0.02)",
+											"=s.stuff.walnut",
+											[0, 0, -0.3]
+										],
+										{
+											"for": "side",
+											"of": [-1, 1],
+											"do": [
+												[
+													"add",
+													"=cell",
+													"=box(0.09, 1.2, 0.7, 0.02)",
+													"=s.stuff.oak",
+													["=side * 0.65", 0, 0]
+												],
+												[
+													"add",
+													"=cell",
+													"=box(1.38, 0.09, 0.7, 0.02)",
+													"=s.stuff.oak",
+													[0, "=side * 0.6", 0]
+												]
+											]
+										},
+										{
+											"give": "=cell"
+										}
+									]
+								}
+							]
+						},
+						"cards": {
+							"$": [
+								"[\"2\", \"4\", \"8\"].map",
+								{
+									"$fn": ["text"],
+									"do": [
+										{
+											"let": {
+												"card": {
+													"$": [
+														"tag",
+														"=text",
+														0.74,
+														0.86,
+														{
+															"size": 0.76,
+															"font": "=serif"
+														}
+													]
+												}
+											}
+										},
+										["mill.scene.add", "=card"],
+										{
+											"give": "=card"
+										}
+									]
+								}
+							]
+						},
+						"times": "=tag(\"かける\", 1.05, 0.36)"
+					}
+				},
+				["times.position.set", 0, -1.02, 0.42],
+				["mill.scene.add", "=times"],
+				{
+					"let": {
+						"music": {
+							"$": [
+								"s.desk",
+								{
+									"warm": 0.3,
+									"top": "walnut",
+									"at": -0.3,
+									"back": "=0x26201d",
+									"reach": 5
+								}
+							]
+						},
+						"board": "=keys(s.stuff)",
+						"behind": "=meshing(s)"
+					}
+				},
+				["behind.root.scale.setScalar", 1.5],
+				["behind.root.position.set", 0, 1.75, -1.7],
+				{
+					"let": {
+						"sums": {
+							"$": [
+								"[\"1＋2＝3\", \"3＋2＝5\"].map",
+								{
+									"$fn": ["text"],
+									"do": [
+										{
+											"let": {
+												"card": {
+													"$": [
+														"tag",
+														"=text",
+														1.7,
+														0.56,
+														{
+															"size": 0.62
+														}
+													]
+												}
+											}
+										},
+										["music.scene.add", "=card"],
+										{
+											"give": "=card"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["music.scene.add", "=board.root", "=behind.root"],
+				{
+					"note": "1843年の書斎。"
+				},
+				{
+					"let": {
+						"study": {
+							"$": [
+								"room",
+								{
+									"wall": "=0x75806f",
+									"low": "=0x5d4d41",
+									"window": [-1.05, 1.72, 0],
+									"day": "=0xe3dfd0"
+								}
+							]
+						},
+						"writing": "=table(1.7, 0.8, 0.78, 0x6d4c37)"
+					}
+				},
+				["writing.position.set", 0.1, 0, 0.62],
+				{
+					"let": {
+						"pile": "=new T.Group()"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 14,
+					"do": [
+						[
+							"add",
+							"=pile",
+							"=box(0.23, 0.004, 0.31, 0.001)",
+							"=s.stuff.paper",
+							["=0.004 * Math.sin(i * 2)", "=0.78 + 0.0045 * i", 0]
+						]
+					]
+				},
+				["pile.position.set", 0.42, 0, 0.66],
+				{
+					"let": {
+						"open": "=add(study.scene, box(0.42, 0.006, 0.32, 0.002), s.stuff.paper, [-0.05, 0.783, 0.62])"
+					}
+				},
+				["study.scene.add", "=writing", "=pile"],
+				{
+					"let": {
+						"ada": "=people.of(\"ada\")",
+						"[read, notes, closes]": [
+							"=line(\"6-2\")",
+							"=line(\"6-3\")",
+							"=line(\"6-5\")"
+						],
+						"portrait": {
+							"$fn": ["time", "since", "said", "long", "talks", "near"],
+							"do": [
+								["study.scene.add", "=ada.actor.object"],
+								{
+									"let": {
+										"seen": {
+											"sheet": "=open.position.clone()",
+											"out": "=new T.Vector3(-1.1, 1.75, -1.6)"
+										},
+										"turn": "=talks ? over(said, long * 0.35, 1.2) : 0"
+									}
+								},
+								[
+									"ada.pose",
+									{
+										"$": [
+											"stands",
+											{
+												"at": [0.05, 0.06],
+												"yaw": -0.18,
+												"sees": "=turn > 0 ? [\"out\", turn, \"sheet\"] : [\"sheet\", 1]",
+												"mood": ["calm", 1],
+												"more": {
+													"$if": "talks && said > 0 && said < long",
+													"then": {
+														"says": {
+															"since": "=said",
+															"long": "=long"
+														}
+													},
+													"else": {}
+												}
+											}
+										]
+									},
+									"=time",
+									"=seen"
+								],
+								{
+									"let": {
+										"p": "=over(since, 0, 12)"
+									}
+								},
+								[
+									"s.plain",
+									"=() => s.shoot(study.scene, [0.75 - 0.3 * p, 1.55, 2.5 - 0.3 * p - near], [0, 1.3, 0], 32)"
+								]
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["{ id, time, since, said, beat }"],
+							"do": [
+								{
+									"let": {
+										"long": "=beat.speech.take.seconds"
+									}
+								},
+								{
+									"if": "id === \"6-1\" && said > long * 0.3 && said < long * 0.62",
+									"do": [
+										["portrait", "=time", "=since", "=said", "=long", false, 0]
+									],
+									"else": [
+										{
+											"if": "id === \"6-4\" || id === \"6-7\"",
+											"do": [
+												[
+													"portrait",
+													"=time",
+													"=since",
+													"=said",
+													"=long",
+													true,
+													"=id === \"6-7\" ? 0.35 : 0"
+												],
+												["s.note", "=since", 0.5, 8, "エイダの注から"]
+											],
+											"else": [
+												{
+													"if": "id === \"6-1\"",
+													"do": [
+														{
+															"set": {
+																"thin.visible": "=thick.visible = writes.root.visible = true",
+																"sheetOf.visible": "=cover.visible = finger.root.visible = false"
+															}
+														},
+														{
+															"let": {
+																"t": "=time * 0.9"
+															}
+														},
+														[
+															"reach",
+															"=writes",
+															[
+																"=0.75 + 0.3 * Math.sin(t * 0.7)",
+																"=0.6 + 0.02 * Math.abs(Math.sin(t * 5))",
+																"=0.55 + 0.02 * Math.sin(t * 6)"
+															]
+														],
+														{
+															"let": {
+																"p": "=over(since, 0, 15)"
+															}
+														},
+														[
+															"s.shoot",
+															"=desk.scene",
+															[
+																"=0.3 - 0.3 * p",
+																"=3.2 - 0.4 * p",
+																"=4.6 - 0.2 * p"
+															],
+															[-0.15, 0.25, 0.2],
+															34
+														],
+														["s.place", "=since", 0.4, 5, "1843年　イギリス"]
+													],
+													"else": [
+														{
+															"if": "id === \"6-2\" || id === \"6-5\" || id === \"6-8\" && time > cutOff",
+															"do": [
+																{
+																	"set": {
+																		"thin.visible": "=thick.visible = writes.root.visible = false"
+																	}
+																},
+																{
+																	"let": {
+																		"alone": "=id === \"6-8\""
+																	}
+																},
+																{
+																	"set": {
+																		"sheetOf.visible": true
+																	}
+																},
+																["sheetOf.position.set", 0, 0.03, 0],
+																{
+																	"let": {
+																		"shuts": "=id === \"6-5\" ? over(time, closes.stop + 0.5, 1.4) : 0"
+																	}
+																},
+																{
+																	"set": {
+																		"cover.visible": "=shuts > 0"
+																	}
+																},
+																[
+																	"cover.position.set",
+																	"=4.6 * (1 - shuts)",
+																	"=0.1 + 0.5 * Math.sin(Math.PI * shuts)",
+																	0
+																],
+																{
+																	"set": {
+																		"cover.rotation.z": "=-0.5 * (1 - shuts)"
+																	}
+																},
+																{
+																	"let": {
+																		"goes": "=id === \"6-2\" ? Math.max(0, (time - read.spoken) / (long * 0.72)) : 1"
+																	}
+																},
+																{
+																	"for": "[i, lit]",
+																	"of": "=lights.entries()",
+																	"do": [
+																		{
+																			"note": "声が言う順に、使う数、すること、答えの場所。"
+																		},
+																		{
+																			"let": {
+																				"turn": "=[1, 0, 2].indexOf(i)"
+																			}
+																		},
+																		{
+																			"set": {
+																				"lit.visible": "=id === \"6-2\" && said > turn * 1.15 + 0.2 && said < 7.5"
+																			}
+																		}
+																	]
+																},
+																{
+																	"set": {
+																		"finger.root.visible": "=!alone"
+																	}
+																},
+																{
+																	"let": {
+																		"down": "=Math.min(7, goes * 7)",
+																		"off": "=id === \"6-5\" ? over(time, closes.stop, 0.7) : 0"
+																	}
+																},
+																[
+																	"reach",
+																	"=finger",
+																	[
+																		"=-1.55 + 0.35 * Math.sin(down) + 3 * off",
+																		"=0.12 + 0.6 * off",
+																		"=-0.88 + 0.294 * Math.floor(down) + 0.294 * over(down % 1, 0.6, 0.4) + 1.6 * off"
+																	]
+																],
+																{
+																	"let": {
+																		"p": "=over(since, 0, 13)"
+																	}
+																},
+																{
+																	"if": "alone",
+																	"do": [
+																		[
+																			"s.shoot",
+																			"=desk.scene",
+																			[0.2, 5.6, 4.1],
+																			[0, 0, 0.3],
+																			32
+																		]
+																	],
+																	"else": [
+																		[
+																			"s.shoot",
+																			"=desk.scene",
+																			[
+																				"=0.2 - 0.2 * p",
+																				"=5.0 - 0.3 * p",
+																				"=3.7 - 0.2 * p"
+																			],
+																			[-0.1, 0, 0.3],
+																			34
+																		]
+																	]
+																},
+																{
+																	"if": "id === \"6-2\"",
+																	"do": [
+																		[
+																			"s.note",
+																			"=since",
+																			0.5,
+																			7,
+																			"エイダの表をもとに、書き方を分かりやすくした絵"
+																		]
+																	]
+																}
+															],
+															"else": [
+																{
+																	"if": "id === \"6-3\"",
+																	"do": [
+																		{
+																			"let": {
+																				"t": "=time - notes.spoken",
+																				"comes": [
+																					"=over(t, 0, 1)",
+																					"=over(t, 0.7, 1)"
+																				],
+																				"meets": "=over(t, 2, 0.8)",
+																				"out": "=over(t, long * 0.62, 1.4)"
+																			}
+																		},
+																		{
+																			"for": "[i, card]",
+																			"of": "=cards.entries()",
+																			"do": [
+																				{
+																					"if": "i === 2",
+																					"do": [
+																						{
+																							"set": {
+																								"card.visible": "=out > 0"
+																							}
+																						},
+																						[
+																							"card.position.set",
+																							"=2.4 * out",
+																							"=-0.35 + 1.5 * out",
+																							"=0.3 - 0.42 * over(out, 0.8, 0.2)"
+																						],
+																						[
+																							"card.scale.setScalar",
+																							"=0.3 + 0.7 * over(out, 0, 0.4)"
+																						]
+																					],
+																					"else": [
+																						{
+																							"let": {
+																								"from": "=cells[i].position",
+																								"at": "=comes[i]"
+																							}
+																						},
+																						{
+																							"set": {
+																								"card.visible": "=meets < 0.98"
+																							}
+																						},
+																						[
+																							"card.position.set",
+																							"=from.x + ((i ? 0.56 : -0.56) - from.x) * at",
+																							"=from.y + (-0.35 - from.y) * at",
+																							"=0.05 + 0.4 * Math.sin(Math.PI / 2 * at)"
+																						],
+																						[
+																							"card.scale.setScalar",
+																							"=1 - 0.72 * meets"
+																						]
+																					]
+																				}
+																			]
+																		},
+																		[
+																			"gears.turn",
+																			"=3.2 * over(t, 1.7, long * 0.62)"
+																		],
+																		{
+																			"let": {
+																				"p": "=over(since, 0, 8)"
+																			}
+																		},
+																		[
+																			"s.shoot",
+																			"=mill.scene",
+																			["=0.8 - 0.6 * p", 0.9, "=7.4 - 0.4 * p"],
+																			[0, 0.32, 0],
+																			32
+																		],
+																		[
+																			"s.note",
+																			"=since",
+																			0.2,
+																			7,
+																			"しくみの模型・計算の例"
+																		]
+																	],
+																	"else": [
+																		{
+																			"let": {
+																				"dream": "=id === \"6-8\"",
+																				"notesNow": "=dream ? imaginedNotes : firstNotes",
+																				"pressed": {}
+																			}
+																		},
+																		{
+																			"for": "{ at, key }",
+																			"of": "=notesNow",
+																			"do": [
+																				{
+																					"let": {
+																						"how": "=over(time, at - 0.08, 0.08) * (1 - over(time, at + 0.7, 0.25))"
+																					}
+																				},
+																				{
+																					"if": "how > 0",
+																					"do": [
+																						{
+																							"set": {
+																								"pressed[key]": "=how"
+																							}
+																						}
+																					]
+																				}
+																			]
+																		},
+																		{
+																			"let": {
+																				"flips": "=dream ? over(time, cutOff - 0.9, 0.9) * 0.45 : 0"
+																			}
+																		},
+																		[
+																			"board.pose",
+																			"=pressed",
+																			"=dream ? [1, 0.55 + 0.45 * over(since, 0, 0.5) - flips * 0.3] : [over(said, 2.4, 0.7), 0]"
+																		],
+																		{
+																			"set": {
+																				"behind.root.visible": "=dream"
+																			}
+																		},
+																		{
+																			"if": "dream",
+																			"do": [
+																				[
+																					"behind.turn",
+																					"=imaginedNotes.reduce((sum, { at }) => sum + over(time, at - 0.35, 0.35) * (Math.PI / 8), 0)"
+																				]
+																			]
+																		},
+																		{
+																			"for": "[i, card]",
+																			"of": "=sums.entries()",
+																			"do": [
+																				{
+																					"let": {
+																						"from": "=firstNotes[i + 1].at"
+																					}
+																				},
+																				{
+																					"set": {
+																						"card.visible": "=!dream && time > from - 0.8 && time < (i ? 1e9 : firstNotes[2].at - 0.8)"
+																					}
+																				},
+																				[
+																					"card.position.set",
+																					1.25,
+																					0.72,
+																					-1.15
+																				],
+																				{
+																					"set": {
+																						"card.rotation.x": -0.16
+																					}
+																				}
+																			]
+																		},
+																		{
+																			"let": {
+																				"p": "=over(since, 0, 12)"
+																			}
+																		},
+																		{
+																			"if": "dream",
+																			"do": [
+																				[
+																					"s.shoot",
+																					"=music.scene",
+																					[
+																						"=0.9 - 0.5 * p",
+																						2.9,
+																						"=6.2 - 0.5 * p"
+																					],
+																					[0, 0.95, -0.8],
+																					34
+																				]
+																			],
+																			"else": [
+																				[
+																					"s.shoot",
+																					"=music.scene",
+																					[
+																						"=0.5 - 0.4 * p",
+																						3.4,
+																						"=5.4 - 0.4 * p"
+																					],
+																					[0, 0.22, -0.1],
+																					34
+																				]
+																			]
+																		},
+																		[
+																			"s.note",
+																			"=since",
+																			0.2,
+																			"=dream ? 4.2 : 6",
+																			"=dream ? \"想像の場面・この映像のための曲\" : \"しくみの模型\""
+																		]
+																	]
+																}
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								},
+								["s.dark", "=1 - over(time, line(\"6-1\").start, 0.6)"],
+								["s.dark", "=over(time, line(\"6-8\").end - 0.7, 0.7)"]
+							],
+							"method": true
+						},
+						"dispose": "=() => study.dispose()"
+					}
+				}
+			]
+		}
+	]
+}

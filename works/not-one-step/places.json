@@ -1,0 +1,124 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/strata/gorge": ["gorge"],
+		"../../film/strata/kit": ["letGo"],
+		"../../film/song/rider": ["mount"],
+		"./goat": ["goat"],
+		"./isle": ["isle"],
+		"./ledge": ["ledge"],
+		"./sea": ["sea"],
+		"./section": ["section"],
+		"./skyway": ["skyway"],
+		"./stone": ["stone"],
+		"./town": ["town"]
+	},
+	"gives": ["placesOf"],
+	"do": [
+		{
+			"note": "場所は、初めて使う時に作る。作った後は、同じ物を使い続ける。"
+		},
+		{
+			"let": {
+				"makers": {
+					"gorge": "=gorge",
+					"isle": "=isle",
+					"ledge": "=ledge",
+					"mount": "=mount",
+					"sea": "=sea",
+					"section": "=section",
+					"skyway": "=skyway",
+					"stone": "=stone",
+					"town": "=town"
+				}
+			}
+		},
+		{
+			"note": "Places\nready: 読み込みの要る物を、先に待つ。"
+		},
+		{
+			"def": "placesOf",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"made": "=new Map()",
+						"all": {
+							"ready": {
+								"$async": [],
+								"do": [
+									{
+										"set": {
+											"all.goat": "=await goat()"
+										}
+									}
+								],
+								"method": true
+							},
+							"dispose": {
+								"$fn": [],
+								"do": [
+									["all.goat?.dispose"],
+									{
+										"for": "it",
+										"of": "=made.values()",
+										"do": [
+											{
+												"if": "\"scene\" in it",
+												"do": [["letGo", "=it.scene"]],
+												"else": [["it.dispose"]]
+											}
+										]
+									},
+									["renderer.renderLists.dispose"]
+								],
+								"method": true
+							}
+						}
+					}
+				},
+				{
+					"for": "name",
+					"of": "=Object.keys(makers)",
+					"do": [
+						[
+							"Object.defineProperty",
+							"=all",
+							"=name",
+							{
+								"get": {
+									"$fn": [],
+									"do": [
+										{
+											"let": {
+												"it": "=made.get(name)"
+											}
+										},
+										{
+											"if": "!it",
+											"do": [
+												{
+													"set": {
+														"it": "=makers[name]()"
+													}
+												},
+												["made.set", "=name", "=it"]
+											]
+										},
+										{
+											"give": "=it"
+										}
+									],
+									"method": true
+								}
+							}
+						]
+					]
+				},
+				{
+					"give": "=all"
+				}
+			]
+		}
+	]
+}

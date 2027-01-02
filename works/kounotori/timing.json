@@ -1,0 +1,174 @@
+{
+	"format": "film",
+	"needs": {
+		"./script.json": ["default as script"],
+		"./lengths.json": ["default as lengths"],
+		"./shots.json": ["default as shots"]
+	},
+	"gives": [
+		"beats",
+		"chapters",
+		"duration",
+		"locate",
+		"when",
+		"opening",
+		"frozen"
+	],
+	"do": [
+		{
+			"note": "元の時刻は場ごとの秒。発話が長い箇所だけ引き伸ばす。解説の直前に観客が先に確かめる時間を残す。"
+		},
+		{
+			"let": {
+				"opening": 5
+			}
+		},
+		{
+			"let": {
+				"chapters": [],
+				"beats": [],
+				"rests": {
+					"1-2": 4,
+					"3-4": 6,
+					"4-1": 3.2,
+					"5-3": 1.85,
+					"6-3": 2.5,
+					"8-7": 4,
+					"9-4": 6,
+					"10-3": 7,
+					"11-6": 2,
+					"13-6": 6
+				},
+				"end": "=opening"
+			}
+		},
+		{
+			"for": "[i,s]",
+			"of": "=script.scenes.entries()",
+			"do": [
+				{
+					"let": {
+						"start": "=end",
+						"lines": [],
+						"anchors": [[0, 0]],
+						"delay": 0
+					}
+				},
+				{
+					"for": "[j,line]",
+					"of": "=s.lines.entries()",
+					"do": [
+						{
+							"let": {
+								"id": "=(i+1)+'-'+(j+1)",
+								"at": "=line.at",
+								"from": "=start+at+delay",
+								"span": "=lengths[id]?.seconds??Math.min((s.lines[j+1]?.at??s.seconds)-at-0.6,Math.max(1.1,line.text.length/6.1))",
+								"to": "=from+span",
+								"next": "=s.lines[j+1]?.at??s.seconds",
+								"pause": "=rests[id]??(j+1===s.lines.length?1.1:0.47)",
+								"beat": "={id,from,to,text:line.text,scene:i+1}"
+							}
+						},
+						{
+							"run": "=lines.push(beat)"
+						},
+						{
+							"run": "=beats.push(beat)"
+						},
+						{
+							"run": "=anchors.push([at,from-start])"
+						},
+						{
+							"set": {
+								"delay": "=Math.max(delay,to+pause-start-next)"
+							}
+						}
+					]
+				},
+				{
+					"set": {
+						"end": "=Math.ceil((start+s.seconds+delay)*24-1e-6)/24"
+					}
+				},
+				{
+					"run": "=anchors.push([s.seconds,end-start])"
+				},
+				{
+					"run": "=chapters.push({name:s.name,from:start,to:end,lines,anchors})"
+				}
+			]
+		},
+		{
+			"let": {
+				"frozen": "=Math.ceil(beats.at(-1).to*24)/24",
+				"duration": "=frozen+12"
+			}
+		},
+		{
+			"set": {
+				"chapters.at(-1).to": "=duration"
+			}
+		},
+		{
+			"def": "convert",
+			"takes": ["nodes", "v", "index"],
+			"do": [
+				{
+					"let": {
+						"j": "=nodes.findIndex((p,i)=>i>0&&p[index]>=v)",
+						"n": "=j<0?nodes.length-1:j",
+						"a": "=nodes[n-1]",
+						"b": "=nodes[n]",
+						"u": "=Math.max(0,Math.min(1,(v-a[index])/(b[index]-a[index])))"
+					}
+				},
+				{
+					"give": "=a[1-index]*(1-u)+b[1-index]*u"
+				}
+			]
+		},
+		{
+			"def": "when",
+			"takes": ["n", "at"],
+			"do": [
+				{
+					"let": {
+						"chapter": "=chapters[n-1]"
+					}
+				},
+				{
+					"give": "=chapter.from+convert(chapter.anchors,at,0)"
+				}
+			]
+		},
+		{
+			"def": "locate",
+			"takes": ["t"],
+			"do": [
+				{
+					"if": "t<opening",
+					"do": [
+						{
+							"give": "={n:0,s:0,name:script.title,q:t,t,u:t/opening,d:t,words:''}"
+						}
+					]
+				},
+				{
+					"let": {
+						"i": "=chapters.findIndex(x=>t<x.to)",
+						"j": "=i<0?chapters.length-1:i",
+						"ch": "=chapters[j]",
+						"q": "=convert(ch.anchors,Math.min(t,frozen)-ch.from,1)",
+						"row": "=shots[j].findLast(b=>b[2]<=q+1e-6)",
+						"b": "=ch.lines.find(v=>v.from<=t&&t<v.to)",
+						"u": "=Math.max(0,Math.min(1,(q-row[2])/row[3]))"
+					}
+				},
+				{
+					"give": "={n:row[0],name:row[1],fov:row[4],s:j+1,q,t:Math.min(t,frozen)-opening,u,d:q-row[2],credit:!b&&t>=frozen+1&&t<frozen+10,words:b?.text??(t>=frozen+1&&t<frozen+10?script.credit:'')}"
+				}
+			]
+		}
+	]
+}

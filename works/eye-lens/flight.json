@@ -1,0 +1,251 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/player/poster": ["besides"],
+		"./timing": ["starts"]
+	},
+	"gives": ["flight"],
+	"do": [
+		{
+			"def": "flight",
+			"takes": ["scene", "m", "lens"],
+			"do": [
+				{
+					"let": {
+						"time": {
+							"value": 0
+						},
+						"sunset": {
+							"value": 0
+						},
+						"sky": {
+							"$": [
+								"new T.ShaderMaterial",
+								{
+									"uniforms": {
+										"time": "=time",
+										"sunset": "=sunset"
+									},
+									"side": "=T.BackSide",
+									"depthWrite": false,
+									"vertexShader": "=`varying vec3 ray;\n  void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`",
+									"fragmentShader": "=`varying vec3 ray;\n  uniform float time,sunset;\n  float random(vec2 p){vec3 v=fract(vec3(p.xyx)*.1031); v+=dot(v,v.yzx+33.33);return fract((v.x+v.y)*v.z);}\n  float noise(vec2 p){\n   vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);\n   return mix(mix(random(i),random(i+vec2(1.,0.)),f.x),\n     mix(random(i+vec2(0.,1.)),random(i+1.),f.x),f.y);\n  }\n  float cloud(vec2 p){\n   float n=0.,w=.54;\n   for(int i=0;i<6;i++){n+=w*noise(p);p=mat2(1.7,-1.37,1.37,1.7)*p+19.43;w*=.49;}\n   return n;\n  }\n  void main(){\n   vec3 d=normalize(ray);\n   float h=d.y+.065;\n   vec3 amber=mix(vec3(1.,.845,.63),vec3(1.,.57,.29),sunset);\n   vec3 high=mix(vec3(.055,.24,.42),vec3(.042,.093,.196),sunset);\n   vec3 sky=mix(amber,high,smoothstep(-.06,.59,h));\n   vec2 q=d.xz/(.05+abs(h));\n   q.x-=time*(h>0.?.08:.26);\n   float v=cloud(q+8.5);\n   float density=smoothstep(.32,.69,v+step(h,0.)*.12);\n   vec3 cloudLight=mix(vec3(.22,.32,.41),amber*1.35,smoothstep(.33,.78,v));\n   sky=mix(sky,cloudLight,density*smoothstep(0.,.18,abs(h)));\n   vec3 sun=normalize(vec3(-.31,.087,-1.));\n   float r=length(d-sun);\n   sky+=vec3(1.,.75,.38)*(.21/(.065+6.*r)+1.-smoothstep(.028,.033,r));\n   gl_FragColor=vec4(sky,1.);\n  }`"
+								}
+							]
+						},
+						"sphere": "=new T.SphereGeometry(26, 32, 16)",
+						"clouds": "=new T.Mesh(sphere, sky)"
+					}
+				},
+				{
+					"set": {
+						"clouds.frustumCulled": false,
+						"clouds.renderOrder": -1
+					}
+				},
+				["scene.add", "=clouds"],
+				{
+					"give": {
+						"shoot": {
+							"$fn": ["b", "{ angle: a, u }"],
+							"do": [
+								{
+									"let": {
+										"title": "=a === \"title\"",
+										"end": "=a === \"depart\" || a === \"horizon\"",
+										"active": "=title || end || a === \"sky\" || a === \"bank\" || a === \"canopy\" || a === \"cockpit\""
+									}
+								},
+								{
+									"set": {
+										"clouds.visible": "=active"
+									}
+								},
+								{
+									"if": "!active",
+									"do": [
+										{
+											"give": false
+										}
+									]
+								},
+								{
+									"let": {
+										"t": "=end ? Math.min(b.time, starts.holdEnd) : b.time"
+									}
+								},
+								{
+									"set": {
+										"time.value": "=t",
+										"sunset.value": "=title || end || b.scene === 12 ? 1 : 0"
+									}
+								},
+								{
+									"let": {
+										"{ plane, airscrew }": "=m"
+									}
+								},
+								{
+									"set": {
+										"plane.visible": true
+									}
+								},
+								["plane.position.set", 0, -0.44, 0],
+								["plane.rotation.set", 0, 0, 0, "YXZ"],
+								{
+									"set": {
+										"airscrew.rotation.z": "=t * 42"
+									}
+								},
+								{
+									"let": {
+										"bank": "=0.18 * Math.sin(t * 1.4)"
+									}
+								},
+								{
+									"set": {
+										"plane.rotation.x": "=bank"
+									}
+								},
+								{
+									"if": "title",
+									"do": [
+										["plane.position.set", "=0.14 - 0.28 * u", -0.5, -0.4],
+										["plane.rotation.set", -0.26, "=0.39 + 0.2 * u", 0.045],
+										{
+											"let": {
+												"{ eye, to, fov }": {
+													"$": [
+														"besides",
+														{
+															"eye": [0, 0.05, 3.36],
+															"to": [0, -0.05, 0],
+															"fov": 28
+														},
+														"=lens.camera.aspect",
+														"=u"
+													]
+												}
+											}
+										},
+										["lens.aim", ["=...eye"], ["=...to"], "=fov", 0]
+									],
+									"else": [
+										{
+											"if": "end",
+											"do": [
+												{
+													"let": {
+														"going": "=Math.min(1, Math.max(0, (t - starts.breath + 2.6) / 8.6))"
+													}
+												},
+												[
+													"plane.position.set",
+													"=0.26 - 3.49 * going",
+													"=-0.57 + 1.73 * going",
+													"=-15.5 * going"
+												],
+												[
+													"plane.rotation.set",
+													"=0.19 + bank",
+													-1.07,
+													-0.06,
+													"YXZ"
+												],
+												["lens.aim", [0, 0, 2.47], [0, 0.046, 0], 30, 0]
+											],
+											"else": [
+												{
+													"if": "a === \"sky\"",
+													"do": [
+														{
+															"let": {
+																"returning": "=b.scene === 12"
+															}
+														},
+														{
+															"set": {
+																"plane.position.x": "=returning ? -0.34 + 0.46 * u : 1.1 - 1.38 * u",
+																"plane.rotation.y": "=returning ? -0.79 : 0.95 - 0.44 * u",
+																"plane.rotation.x": "=-0.35 + bank"
+															}
+														},
+														[
+															"lens.aim",
+															[0, "=-0.58 + 0.69 * u", "=5.1 - 2.82 * u"],
+															[0, 0.01, 0],
+															29,
+															0
+														]
+													],
+													"else": [
+														{
+															"if": "a === \"bank\"",
+															"do": [
+																{
+																	"set": {
+																		"plane.rotation.x": "=-0.75 + 0.87 * u",
+																		"plane.rotation.z": -0.13
+																	}
+																},
+																[
+																	"lens.aim",
+																	[
+																		"=1.86 - 2.95 * u",
+																		"=1.44 - 0.88 * u",
+																		1.79
+																	],
+																	[0, 0, 0],
+																	31,
+																	0
+																]
+															],
+															"else": [
+																{
+																	"let": {
+																		"close": "=a === \"cockpit\""
+																	}
+																},
+																{
+																	"set": {
+																		"plane.rotation.x": "=-0.14 + bank * 0.25"
+																	}
+																},
+																[
+																	"lens.aim",
+																	[
+																		"=close ? 0.53 - 0.86 * u : -0.94 + 0.86 * u",
+																		"=0.42 - 0.11 * u",
+																		"=close ? 0.91 : 1.36 - 0.32 * u"
+																	],
+																	[0.025, 0.141, 0],
+																	"=close ? 19 : 25",
+																	0.76
+																]
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								},
+								["clouds.position.copy", "=lens.camera.position"],
+								{
+									"give": true
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["sphere.dispose"], ["sky.dispose"]],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

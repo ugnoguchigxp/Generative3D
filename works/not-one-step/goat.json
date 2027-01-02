@@ -1,0 +1,82 @@
+{
+	"format": "film",
+	"needs": {
+		"../../src/animals/motion": [
+			"applyExpressiveOverlay",
+			"blendMotionFrames",
+			"buildMotion"
+		],
+		"../../film/animals": ["loadAnimalBank"],
+		"../../src/animals/actor": ["createFilmAnimal"]
+	},
+	"gives": ["goat"],
+	"do": [
+		{
+			"note": "崖のヤギ。形と動きは src/animals の共有の物。"
+		},
+		{
+			"async": "goat",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"own": {
+							"$": [
+								"createFilmAnimal",
+								"=await loadAnimalBank()",
+								{
+									"species": "goat",
+									"seed": 43,
+									"sex": -1,
+									"shoulderHeight": 0.64
+								}
+							]
+						},
+						"{ rest, family, shoulderHeight }": "=own.animal",
+						"[graze, idle]": "=[\"graze\", \"idle\"].map((name) => buildMotion(name, rest, family, shoulderHeight))"
+					}
+				},
+				{
+					"give": {
+						"root": "=own.object",
+						"pose": {
+							"$fn": [
+								"second",
+								"at",
+								"facing",
+								"up = 0",
+								"yaw = 0",
+								"pitch = 0"
+							],
+							"do": [
+								{
+									"note": "`up` 0 で草を食べ、1 で顔を上げて `yaw` の方を見る。"
+								},
+								{
+									"let": {
+										"frame": {
+											"$": [
+												"applyExpressiveOverlay",
+												"=blendMotionFrames(graze.at(second), idle.at(second), up)",
+												{
+													"lookYaw": "=yaw * up",
+													"lookPitch": "=pitch * up",
+													"earMood": "=0.8 * up"
+												}
+											]
+										}
+									}
+								},
+								{
+									"give": "=own.poseAt(frame, at, facing, at[1])"
+								}
+							],
+							"method": true
+						},
+						"dispose": "=() => own.dispose()"
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,699 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["Quaternion"],
+		"../../film/arm/place": ["place"],
+		"../../film/cast": ["cast"],
+		"./build": ["ease", "group", "v"],
+		"./cast.json": ["default as roles"],
+		"./timing": ["cue", "marks", "speaking"],
+		"./theatre": ["spectators"],
+		"./well": ["contact"]
+	},
+	"gives": ["players"],
+	"do": [
+		{
+			"let": {
+				"q": "=Math.PI / 2",
+				"position": "=(b) => b.getWorldPosition(v())"
+			}
+		},
+		{
+			"def": "mood",
+			"takes": ["value", "local", "before = \"calm\""],
+			"do": [
+				{
+					"give": {
+						"mood": "=value",
+						"before": "=before",
+						"how": "=ease(0, 0.33, local)",
+						"since": "=Math.max(0, local)"
+					}
+				}
+			]
+		},
+		{
+			"def": "gesture",
+			"takes": ["now", "how", "since", "long"],
+			"do": [
+				{
+					"if": "since >= 0 && since < long",
+					"do": [
+						{
+							"set": {
+								"now.gesture": {
+									"how": "=how",
+									"long": "=long",
+									"since": "=since"
+								}
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"async": "players",
+			"takes": ["stage", "garden"],
+			"do": [
+				{
+					"let": {
+						"make": "=await cast()",
+						"actors": {
+							"helen": "=make(roles.helen)",
+							"anne": "=make(roles.anne)",
+							"guest": "=make(roles.guest)",
+							"lady": "=make(roles.lady)",
+							"editor": "=make(roles.editor)",
+							"child": "=make(roles.child)",
+							"young": "=make(roles.young)"
+						},
+						"{ child, young, helen, anne }": "=actors"
+					}
+				},
+				["stage.add", "=helen.actor.object", "=anne.actor.object"],
+				{
+					"for": "key",
+					"of": ["guest", "lady", "editor"],
+					"do": [["group(stage, 0, -0.72, 0).add", "=actors[key].actor.object"]]
+				},
+				{
+					"note": "The youngest rig in the wardrobe is adult. Shorten it, enlarge the head and place the feet on the well step."
+				},
+				{
+					"let": {
+						"size": 0.672,
+						"step": "=(1 - size) * 0.7 * (child.actor.eyes + young.actor.eyes) / 2",
+						"little": "=group(garden, 0, step, 0.015)"
+					}
+				},
+				["little.scale.setScalar", "=size"],
+				["little.add", "=child.actor.object"],
+				[
+					"child.actor.object.getObjectByName(\"head\").scale.set",
+					1.26,
+					1.16,
+					1.23
+				],
+				["garden.add", "=young.actor.object"],
+				{
+					"note": "Keep the palms together during the two silences, even after a direct seek."
+				},
+				{
+					"let": {
+						"hold": "=(time, begin, length) => Math.min(length, Math.max(0, time - begin))",
+						"touchTime": "=(t) => t - hold(t, marks.fear.stop - 0.64, 2.26) - hold(t, marks.yourTurn.stop + 0.28, 6.8)",
+						"exchanges": [
+							["=marks.question.start + 0.62", "=marks.list.start + 3.8", true],
+							["=marks.choice.start", "=marks.choice.end", false],
+							["=marks.fear.start + 0.3", "=marks.fear.end + 0.94", false],
+							[
+								"=marks.prepare.start - 0.66",
+								"=marks.prepare.stop - 0.42",
+								true
+							],
+							["=marks.dream.start + 0.44", "=marks.dream.end + 0.97", true],
+							["=cue(\"bridge\", 1) - 1.45", "=marks.bridge.end + 0.55", false],
+							["=marks.again.start + 0.55", "=marks.yourTurn.end + 0.86", true],
+							[
+								"=marks.fingers.start - 1.18",
+								"=marks.fingers.start + 0.83 * (marks.fingers.end - marks.fingers.start)",
+								false
+							]
+						]
+					}
+				},
+				{
+					"def": "stagePose",
+					"takes": ["b"],
+					"do": [
+						{
+							"let": {
+								"{ view, t, local }": "=b"
+							}
+						},
+						{
+							"for": "who",
+							"of": ["guest", "lady", "editor"],
+							"do": [
+								{
+									"let": {
+										"[x, z]": "=spectators[who]",
+										"yaw": "=Math.PI + Math.atan2(x, z)",
+										"now": {
+											"at": [
+												"=x + 0.36 * Math.sin(yaw)",
+												"=z + 0.36 * Math.cos(yaw)"
+											],
+											"yaw": "=yaw",
+											"sits": {
+												"kind": "chair",
+												"on": "chair",
+												"high": 0.46,
+												"back": 0.36,
+												"how": 1,
+												"drawn": 0,
+												"draws": 0
+											},
+											"looks": {
+												"at": "stage",
+												"how": 1
+											},
+											"feels": "=mood(\"calm\", 1)"
+										}
+									}
+								},
+								{
+									"if": "b.role === who",
+									"do": [
+										{
+											"set": {
+												"now.says": "=speaking(b)",
+												"now.feels": "=mood(view === \"again\" ? \"glad\" : \"calm\", local)"
+											}
+										},
+										["gesture", "=now", "raise-hand", "=local", 2.35]
+									]
+								},
+								{
+									"if": "view === \"bow\"",
+									"do": [
+										{
+											"set": {
+												"now.feels": "=mood(\"glad\", local)"
+											}
+										},
+										[
+											"gesture",
+											"=now",
+											"clap",
+											"=local - 0.1 * Math.abs(x)",
+											4.42
+										]
+									]
+								},
+								{
+									"if": "view === \"secret\" || view === \"yourTurn\"",
+									"do": [
+										{
+											"set": {
+												"now.feels": "=mood(\"grave\", local)"
+											}
+										}
+									]
+								},
+								{
+									"if": "view === \"listening\" && who === \"lady\"",
+									"do": [
+										{
+											"set": {
+												"now.feels": "=mood(\"glad\", local - 0.7)"
+											}
+										}
+									]
+								},
+								{
+									"set": {
+										"actors[who].actor.object.visible": "=view !== \"empty\""
+									}
+								},
+								[
+									"actors[who].pose",
+									"=now",
+									"=t",
+									{
+										"stage": "=v(-0.25, 2.13, 0.04)"
+									}
+								]
+							]
+						},
+						{
+							"let": {
+								"pair": "=exchanges.find(([a, z]) => a <= t && t < z)",
+								"face": "=Math.max(...exchanges.map(([a, z]) => ease(a - 0.16, a + 0.54, t) * (1 - ease(z - 0.45, z + 0.42, t))))"
+							}
+						},
+						{
+							"for": "isAnne",
+							"of": [true, false],
+							"do": [
+								{
+									"let": {
+										"me": "=isAnne ? anne : helen",
+										"other": "=isAnne ? helen : anne",
+										"side": "=isAnne ? 1 : -1",
+										"x": "=side * 0.32",
+										"part": {
+											"at": ["=x", 0],
+											"yaw": "=-side * (0.12 + face * (q - 0.12))"
+										}
+									}
+								},
+								{
+									"if": "pair",
+									"do": [
+										{
+											"set": {
+												"part.together": {
+													"how": "hand-spelling",
+													"with": "other",
+													"leads": "=isAnne === pair[2] ? true : undefined",
+													"since": "=touchTime(t) - touchTime(pair[0])",
+													"long": "=touchTime(pair[1]) - touchTime(pair[0])"
+												}
+											}
+										}
+									],
+									"else": [
+										{
+											"set": {
+												"part.looks": {
+													"at": "=isAnne && b.role === \"helen\" ? \"partner\" : \"auditorium\"",
+													"how": "=isAnne ? 0.8 : 0.45"
+												}
+											}
+										}
+									]
+								},
+								{
+									"let": {
+										"sober": "=view === \"flavour\" || view === \"secret\" || view === \"living\" || view === \"letter\" || view === \"fear\" || view === \"yourTurn\" || view === \"prepare\" && isAnne"
+									}
+								},
+								{
+									"set": {
+										"part.feels": "=mood(sober ? \"grave\" : view === \"heart\" || view === \"bow\" || view === \"breath\" || view === \"fingers\" ? \"glad\" : \"calm\", local)"
+									}
+								},
+								{
+									"if": "view === \"glare\"",
+									"do": [
+										{
+											"if": "isAnne",
+											"do": [
+												{
+													"let": {
+														"away": "=ease(1.05, 1.93, local) * (1 - ease(b.stop - 1, b.stop + 0.5, t))"
+													}
+												},
+												{
+													"set": {
+														"part.looks": {
+															"at": "floor",
+															"how": "=0.95 * away"
+														},
+														"part.feels": "=mood(\"troubled\", local - 1.3, \"calm\")"
+													}
+												}
+											],
+											"else": [
+												{
+													"set": {
+														"part.feels": "=mood(\"grave\", local - 1.8)"
+													}
+												}
+											]
+										}
+									]
+								},
+								{
+									"if": "view === \"fear\"",
+									"do": [
+										{
+											"set": {
+												"part.feels": "=isAnne ? mood(\"relieved\", t - b.stop - 1.65, \"troubled\") : mood(\"troubled\", t - cue(\"fear\", 1), \"grave\")"
+											}
+										}
+									]
+								},
+								{
+									"if": "view === \"wages\"",
+									"do": [
+										{
+											"set": {
+												"part.feels": "=mood(\"calm\", local - 0.84, isAnne ? \"relieved\" : \"troubled\")"
+											}
+										}
+									]
+								},
+								{
+									"if": "view === \"chase\" && !isAnne",
+									"do": [
+										{
+											"set": {
+												"part.feels": "=mood(\"surprised\", t - cue(\"chase\", 2), \"glad\")"
+											}
+										}
+									]
+								},
+								{
+									"if": "!pair && !isAnne && (view === \"heart\" || view === \"breath\")",
+									"do": [["gesture", "=part", "myself", "=local + 0.02", 3.85]]
+								},
+								{
+									"if": "view === \"bow\"",
+									"do": [
+										[
+											"gesture",
+											"=part",
+											"bow",
+											"=local - (isAnne ? 0.32 : 0.11)",
+											3.44
+										]
+									]
+								},
+								[
+									"me.pose",
+									"=part",
+									"=t",
+									{
+										"other": "=v(-x, 1.45, 0)",
+										"partner": "=v(-x, other.actor.eyes, 0)",
+										"floor": "=v(-0.45, 0.18, 1.7)",
+										"auditorium": "=v(isAnne ? -0.7 : 0.38, 1.47, 4.1)"
+									},
+									{
+										"stature": "=() => other.actor.stature"
+									}
+								]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"later": "=cue(\"teacher\", 1) - 0.85",
+						"hands": [
+							["=marks.spring.start + 1.56", "=marks.receive.end", true],
+							["=marks.water.start - 2.11", "=marks.awakening.start", true],
+							["=marks.repeat.start", "=marks.where.stop", false],
+							["=marks.tap.start - 0.68", "=later", false],
+							["=later", "=marks.next.end", true],
+							["=cue(\"think\", 3) - 0.52", "=cue(\"bridge\", 1) + 1.35", true]
+						]
+					}
+				},
+				{
+					"def": "memory",
+					"takes": ["b"],
+					"do": [
+						{
+							"let": {
+								"{ t, view, local }": "=b",
+								"session": "=hands.find(([a, z]) => t >= a && t < z)",
+								"turning": "=ease(marks.where.stop - 0.7, marks.ask.start, t) * (1 - ease(marks.ask.stop - 0.65, marks.tap.start, t))"
+							}
+						},
+						{
+							"note": "The same clock drives both wrists. Leave the palm still between"
+						},
+						{
+							"note": "the second spelling and the child's response, even on a direct seek."
+						},
+						{
+							"let": {
+								"handTime": {
+									"$fn": ["second"],
+									"do": [
+										{
+											"if": "session === hands[1]",
+											"do": [
+												{
+													"let": {
+														"fast": "=Math.min(2.9, Math.max(0, (second - cue(\"water\", 3)) * 1.78))",
+														"still": "=Math.min(2.62, Math.max(0, second - marks.meaning.start + 1.02))"
+													}
+												},
+												{
+													"give": "=second + fast - still"
+												}
+											]
+										},
+										{
+											"if": "session === hands[5]",
+											"do": [
+												{
+													"give": "=second - Math.min(1.6, Math.max(0, second - marks.mind.start + 0.35))"
+												}
+											]
+										},
+										{
+											"give": "=second"
+										}
+									]
+								}
+							}
+						},
+						{
+							"for": "teacher",
+							"of": [false, true],
+							"do": [
+								{
+									"let": {
+										"me": "=teacher ? young : child",
+										"other": "=teacher ? child : young",
+										"s": "=teacher ? 1 : -1",
+										"now": {
+											"at": ["=s * 0.307", 0],
+											"yaw": "=-s * q + (teacher ? 0 : turning * 1.1)"
+										}
+									}
+								},
+								{
+									"if": "session",
+									"do": [
+										{
+											"set": {
+												"now.together": {
+													"how": "hand-spelling",
+													"with": "other",
+													"leads": "=session[2] === teacher ? true : undefined",
+													"since": "=handTime(t) - session[0]",
+													"long": "=handTime(session[1]) - session[0]"
+												}
+											}
+										}
+									]
+								},
+								{
+									"let": {
+										"since": "=t - marks.meaning.start"
+									}
+								},
+								{
+									"set": {
+										"now.feels": "=mood(teacher ? \"glad\" : view === \"think\" ? \"grave\" : since < 0 ? \"calm\" : since < 2 ? \"surprised\" : \"glad\", view === \"meaning\" ? since : local)",
+										"now.looks": {
+											"at": "=teacher ? \"child\" : turning > 0 ? \"target\" : \"teacher\"",
+											"how": "=teacher ? 0.7 : 0.56"
+										}
+									}
+								},
+								{
+									"if": "!teacher && view === \"meaning\"",
+									"do": [
+										{
+											"set": {
+												"now.feels": "=since < 2.3 ? mood(\"surprised\", since - 0.32) : mood(\"glad\", since - 2.35, \"surprised\")",
+												"now.looks": {
+													"at": "stream",
+													"how": "=0.84 * (1 - ease(2.94, 5.15, since))"
+												}
+											}
+										}
+									]
+								},
+								{
+									"if": "teacher && (view === \"water\" || view === \"meaning\")",
+									"do": [
+										{
+											"set": {
+												"now.feels": "=mood(\"glad\", since - 1.7)"
+											}
+										}
+									]
+								},
+								{
+									"if": "view === \"mind\"",
+									"do": [
+										{
+											"let": {
+												"beat": "=t - cue(\"mind\", 1)"
+											}
+										},
+										{
+											"set": {
+												"now.feels": "=teacher ? mood(\"glad\", beat - 0.7) : mood(\"glad\", beat + 0.37, \"grave\")"
+											}
+										},
+										{
+											"if": "!teacher",
+											"do": [
+												{
+													"set": {
+														"now.looks": {
+															"at": "palm",
+															"how": "=0.76 * (1 - ease(-1.1, 0.79, beat))"
+														}
+													}
+												}
+											]
+										}
+									]
+								},
+								{
+									"if": "!teacher && view === \"ask\"",
+									"do": [
+										[
+											"gesture",
+											"=now",
+											"point",
+											"=local - 0.02",
+											"=b.stop - b.start"
+										],
+										{
+											"if": "now.gesture",
+											"do": [
+												{
+													"set": {
+														"now.gesture.to": "target"
+													}
+												}
+											]
+										}
+									]
+								},
+								{
+									"let": {
+										"change": "=cue(\"ask\", 1)",
+										"target": "=v(-0.15, 0, -0.42).lerp(v(0, 1.27, -0.5), ease(change - 0.55, change + 0.18, t)).lerp(v(1.34, 1.6, -1.02), ease(change + 0.75, change + 1.47, t))"
+									}
+								},
+								[
+									"me.pose",
+									"=now",
+									"=t",
+									{
+										"other": "=v(-s * 0.307, 1.4, 0)",
+										"child": "=v(-0.22, 1.34, 0)",
+										"teacher": "=v(0.4, 1.82, 0)",
+										"target": "=target",
+										"stream": "=contact.clone()",
+										"palm": "=v(0.02, 1.31, 0)"
+									},
+									{
+										"stature": "=() => other.actor.stature"
+									}
+								]
+							]
+						},
+						{
+							"note": "The head follows the sensation in the hand, then lifts. Use the"
+						},
+						{
+							"note": "stage's vertical plane so that the joint's local basis doesn't matter."
+						},
+						{
+							"if": "view === \"meaning\" || view === \"mind\"",
+							"do": [
+								{
+									"let": {
+										"time": "=b.local",
+										"hold": "=view === \"mind\" ? 2.55 : 1.05",
+										"head": "=child.actor.object.getObjectByName(\"head\")",
+										"axis": "=v(0, 0, 1).applyQuaternion(head.getWorldQuaternion(new Quaternion()).invert())",
+										"dip": "=0.21 * (1 - ease(hold, hold + 1.09, time))",
+										"lift": "=0.1 * ease(hold, hold + 1.01, time) * (1 - ease(hold + 1.12, hold + 3.26, time))"
+									}
+								},
+								["head.rotateOnAxis", "=axis", "=lift - dip"],
+								["head.updateWorldMatrix", true, true]
+							]
+						},
+						{
+							"let": {
+								"wet": "=ease(marks.water.start - 1.93, marks.water.start - 0.09, t) * (1 - ease(marks.awakening.start - 0.14, marks.awakening.start + 1.25, t))"
+							}
+						},
+						{
+							"if": "wet > 0",
+							"do": [
+								{
+									"note": "あいている左の手のひらで、水を受ける。"
+								},
+								[
+									"place",
+									"=child.actor.object",
+									{
+										"side": "left",
+										"at": "=contact",
+										"by": "palm",
+										"shape": ["rest", "open", 0.4],
+										"fingers": "=v(1, 0.12, -0.35)",
+										"palm": "=v(0, 1, 0)",
+										"elbow": "=v(0, -1, -0.55)",
+										"power": "=wet"
+									}
+								]
+							]
+						},
+						{
+							"if": "view === \"think\"",
+							"do": [
+								{
+									"let": {
+										"touch": "=cue(\"think\", 3) - 1.27",
+										"amount": "=ease(touch - 1.04, touch, t) * (1 - ease(touch + 0.2, touch + 1.05, t))"
+									}
+								},
+								{
+									"if": "amount > 0",
+									"do": [
+										{
+											"let": {
+												"eye": "=(side) => position(child.actor.object.getObjectByName(side + \"_eye\"))",
+												"forehead": "=eye(\"left\").lerp(eye(\"right\"), 0.5).add(v(0.022, 0.05, 0))"
+											}
+										},
+										[
+											"place",
+											"=young.actor.object",
+											{
+												"side": "right",
+												"at": "=forehead",
+												"by": "two",
+												"shape": "rest",
+												"fingers": "=v(-0.86, 0.5, 0.04)",
+												"palm": "=v(-0.5, -0.86, 0)",
+												"elbow": "=v(0, -1, -0.55)",
+												"power": "=amount"
+											}
+										]
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": {
+						"pose": "=(b, atWell) => atWell ? memory(b) : stagePose(b)",
+						"step": "=step",
+						"actors": "=actors",
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "{ actor }",
+									"of": "=Object.values(actors)",
+									"do": [["actor.object.removeFromParent"], ["actor.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

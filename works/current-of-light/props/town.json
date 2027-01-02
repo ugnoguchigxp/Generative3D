@@ -1,0 +1,1285 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["BufferAttribute", "BufferGeometry", "Mesh"],
+		"../../../src/algorithms/random": ["randomOf"],
+		"../../../src/algorithms/train": ["train", "trainKinds"],
+		"../../../src/parts/trains/three": ["createSceneTrains"],
+		"./kit": [
+			"ball",
+			"box",
+			"flowing",
+			"glowing",
+			"LATIN",
+			"rod",
+			"standing",
+			"wire"
+		]
+	},
+	"gives": [
+		"town",
+		"gaslights",
+		"streets",
+		"flow",
+		"poles",
+		"pylons",
+		"plank",
+		"tramway",
+		"tram",
+		"steamtrain"
+	],
+	"do": [
+		{
+			"note": "Large things: a town as a model, its poles and wires, and a streetcar."
+		},
+		{
+			"note": "So many houses had the first station's light, and so many lamps burned in them: as many are there in the model."
+		},
+		{
+			"let": {
+				"[HOUSES, LAMPS]": [82, 400],
+				"BRICKS": [
+					"#7f5a4c",
+					"#8b6757",
+					"#6f5349",
+					"#94806a",
+					"#7a6b62",
+					"#85604f"
+				]
+			}
+		},
+		{
+			"note": "Blocks of houses on both sides of streets, from the station out along +x: those nearest to it first."
+		},
+		{
+			"def": "rowsOf",
+			"takes": ["seed", "long", "across"],
+			"do": [
+				{
+					"let": {
+						"random": "=randomOf(seed)",
+						"all": []
+					}
+				},
+				{
+					"for": "row",
+					"from": 0,
+					"below": "=across",
+					"do": [
+						{
+							"let": {
+								"z": "=(row - (across - 1) / 2) * 1.36"
+							}
+						},
+						{
+							"for": "side",
+							"of": [-1, 1],
+							"do": [
+								{
+									"loop": "let x = 0.2, n = 0",
+									"while": "x < long",
+									"then": "n++",
+									"do": [
+										{
+											"let": {
+												"wide": "=0.44 + 0.2 * random()"
+											}
+										},
+										[
+											"all.push",
+											{
+												"x": "=x + wide / 2",
+												"z": "=z + side * 0.2",
+												"wide": "=wide",
+												"deep": 0.37,
+												"high": "=0.34 + 0.36 * random()"
+											}
+										],
+										{
+											"set": {
+												"x +": "=wide + (n % 5 === 4 ? 0.42 : 0.02)"
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=all"
+				}
+			]
+		},
+		{
+			"note": "The town that the light goes out to: the station at 0, and `reach` metres of houses along +x, of which the 82 nearest have\nlamps, 400 in all. `gas`: small flames in the streets beyond them. `lit`: \"all\" has the lamps in every house."
+		},
+		{
+			"def": "town",
+			"takes": [
+				"{ seed = 4, long = 11, across = 5, lit = \"near\", station = 1 } = {  }"
+			],
+			"do": [
+				{
+					"let": {
+						"houses": "=rowsOf(seed, long, across).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))",
+						"random": "=randomOf(seed, 5)",
+						"parts": [
+							{
+								"shape": "=box(900, 0.05, 900)",
+								"colour": "#454a47",
+								"at": [0, -0.034, 0]
+							},
+							{
+								"shape": "=box(long + 3.4, 0.05, across * 1.36 + 1.2)",
+								"colour": "#54545a",
+								"at": ["=long / 2 - 0.5", -0.025, 0]
+							}
+						]
+					}
+				},
+				{
+					"note": "(Low hills all round, so that nobody sees where the land ends.)"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 48,
+					"do": [
+						{
+							"let": {
+								"a": "=i / 48 * Math.PI * 2"
+							}
+						},
+						[
+							"parts.push",
+							{
+								"shape": "=ball(1, 12)",
+								"colour": "=i % 2 ? \"#39434a\" : \"#3d474b\"",
+								"at": ["=35 * Math.cos(a)", -0.6, "=35 * Math.sin(a)"],
+								"size": [4.6, "=4.2 + 0.7 * Math.sin(i * 2.3)", 3]
+							}
+						]
+					]
+				},
+				{
+					"let": {
+						"lamps": [],
+						"far": "=long * 1.05",
+						"spots": []
+					}
+				},
+				{
+					"for": "[n, { x, z, wide, deep, high }]",
+					"of": "=houses.entries()",
+					"do": [
+						{
+							"let": {
+								"colour": "=BRICKS[Math.floor(random() * BRICKS.length)]"
+							}
+						},
+						[
+							"parts.push",
+							{
+								"shape": "=box(wide, high, deep)",
+								"colour": "=colour",
+								"at": ["=x", "=high / 2", "=z"]
+							},
+							{
+								"shape": "=box(wide + 0.05, 0.045, deep + 0.05)",
+								"colour": "#5d5049",
+								"at": ["=x", "=high", "=z"]
+							},
+							{
+								"shape": "=box(0.07, 0.14, 0.07)",
+								"colour": "#5a4238",
+								"at": ["=x + wide * 0.28", "=high + 0.08", "=z"]
+							}
+						],
+						{
+							"note": "(Windows are only where a street is: the houses of a block stand back to back.)"
+						},
+						{
+							"let": {
+								"side": "=Math.sign(z - Math.round(z / 1.36) * 1.36) || 1",
+								"floors": "=high > 0.52 ? 3 : 2"
+							}
+						},
+						{
+							"for": "f",
+							"from": 0,
+							"below": "=floors",
+							"do": [
+								{
+									"for": "g",
+									"of": [-1, 0, 1],
+									"do": [
+										{
+											"let": {
+												"at": [
+													"=x + g * wide * 0.3",
+													"=0.1 + f * (high - 0.08) / floors",
+													"=z + side * deep / 2"
+												]
+											}
+										},
+										[
+											"parts.push",
+											{
+												"shape": "=box(0.062, 0.088, 0.012)",
+												"colour": "#33373d",
+												"at": "=at"
+											}
+										],
+										[
+											"spots.push",
+											{
+												"at": "=at",
+												"house": "=n",
+												"near": "=Math.hypot(x, z)"
+											}
+										]
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"all": "=lit === \"all\"",
+						"inside": "=spots.filter(({ house }) => all || house < HOUSES)"
+					}
+				},
+				{
+					"note": "(Each house has one at the least, and the rest go where there is a window.)"
+				},
+				{
+					"let": {
+						"first": "=new Map()"
+					}
+				},
+				{
+					"for": "it",
+					"of": "=inside",
+					"do": [
+						{
+							"if": "it.at[2] !== undefined && !first.has(it.house)",
+							"do": [["first.set", "=it.house", "=it"]]
+						}
+					]
+				},
+				{
+					"let": {
+						"others": "=inside.filter((it) => first.get(it.house) !== it).sort((a, b) => (a.at[0] * 7919 + a.at[1] * 104729) % 1 - (b.at[0] * 7919 + b.at[1] * 104729) % 1)"
+					}
+				},
+				{
+					"for": "{ at, near }",
+					"of": "=[...first.values(), ...others].slice(0, all ? 1400 : LAMPS)",
+					"do": [
+						[
+							"lamps.push",
+							{
+								"at": "=at",
+								"round": 0.0205,
+								"halo": 0.12,
+								"from": "=0.04 + 0.9 * near / (all ? far : 6)"
+							}
+						]
+					]
+				},
+				{
+					"if": "station",
+					"do": [
+						[
+							"parts.push",
+							{
+								"shape": "=box(1, 0.9, 1.5)",
+								"colour": "#8a5b4a",
+								"at": [-0.75, 0.45, 0]
+							},
+							{
+								"shape": "=box(1.08, 0.06, 1.58)",
+								"colour": "#5d5049",
+								"at": [-0.75, 0.92, 0]
+							},
+							{
+								"$...": {
+									"$": [
+										"[-0.4, 0.4].map",
+										{
+											"$fn": ["z"],
+											"give": {
+												"shape": "=rod(0.09, 1.1, 14, 0.07)",
+												"colour": "#6b4a3e",
+												"at": [-0.95, 1.4, "=z"]
+											}
+										}
+									]
+								}
+							},
+							{
+								"$...": {
+									"$": [
+										"[-0.48, 0, 0.48].map",
+										{
+											"$fn": ["z"],
+											"give": {
+												"shape": "=box(0.02, 0.5, 0.26)",
+												"colour": "#3b3f42",
+												"at": [-0.245, 0.42, "=z"]
+											}
+										}
+									]
+								}
+							}
+						]
+					]
+				},
+				{
+					"give": {
+						"$": [
+							"standing",
+							"=parts",
+							{
+								"glow": {
+									"$": [
+										"glowing",
+										"=lamps",
+										{
+											"body": "pane",
+											"strong": 0.55,
+											"quick": 0.02
+										}
+									]
+								},
+								"bulks": []
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "Gas flames in the streets, far fewer than there are houses, and dimmer than any lamp in them."
+		},
+		{
+			"def": "gaslights",
+			"takes": ["{ from = 5.4, long = 11, across = 5 } = {  }"],
+			"do": [
+				{
+					"let": {
+						"at": []
+					}
+				},
+				{
+					"for": "row",
+					"from": 0,
+					"below": "=across",
+					"do": [
+						{
+							"loop": "let x = from",
+							"while": "x < long",
+							"then": "x += 0.95",
+							"do": [
+								[
+									"at.push",
+									[
+										"=x + 0.3 * (row % 2)",
+										0.3,
+										"=(row - (across - 1) / 2) * 1.36 + 0.68"
+									]
+								]
+							]
+						}
+					]
+				},
+				{
+					"give": {
+						"$": [
+							"standing",
+							{
+								"$": [
+									"at.map",
+									{
+										"$fn": ["[x, , z]"],
+										"give": {
+											"shape": "=rod(0.012, 0.28, 8)",
+											"colour": "#3a3d3c",
+											"at": ["=x", 0.14, "=z"]
+										}
+									}
+								]
+							},
+							{
+								"glow": {
+									"$": [
+										"glowing",
+										{
+											"$": [
+												"at.map",
+												{
+													"$fn": ["spot"],
+													"give": {
+														"at": "=spot",
+														"round": 0.018,
+														"halo": 0.13
+													}
+												}
+											]
+										},
+										{
+											"colour": "#d69a5c",
+											"strong": 0.42
+										}
+									]
+								}
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "The streets of that town, as ways for what goes under them."
+		},
+		{
+			"let": {
+				"streets": {
+					"$fn": ["long = 5.6", "across = 5"],
+					"give": {
+						"$": [
+							"Array.from",
+							{
+								"length": "=across"
+							},
+							{
+								"$fn": ["_", "row"],
+								"do": [
+									{
+										"let": {
+											"z": "=(row - (across - 1) / 2) * 1.36 + 0.68"
+										}
+									},
+									{
+										"give": "=row === across - 1 ? [[-0.2, 0.03, 0], [0.02, 0.03, 0], [0.02, 0.03, z - 1.36]] : [[-0.2, 0.03, 0], [0.02, 0.03, 0], [0.02, 0.03, z], [long, 0.03, z]]"
+									}
+								]
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "Electricity on its way: `way` says which, and `kind` whether it goes on or sways."
+		},
+		{
+			"def": "flow",
+			"takes": [
+				"{ kind = \"direct\", way = \"streets\", long = 5.6, apart = 0.16, round = 0.02, pace = 0.7, left = 1, high = 0, colour = \"#ffc987\" } = {  }"
+			],
+			"do": [
+				{
+					"let": {
+						"ways": "=way === \"streets\" ? streets(long) : way === \"hung\" ? hung(4, long / 4, high) : [[[0, high, 0], [long, high, 0]]]"
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"standing",
+							[],
+							{
+								"metal": [
+									{
+										"shape": "=box(1e-4, 1e-4, 1e-4)",
+										"colour": "#333333"
+									}
+								],
+								"glow": {
+									"$": [
+										"flowing",
+										"=ways",
+										{
+											"apart": "=apart",
+											"round": "=round",
+											"left": "=left",
+											"colour": "=colour",
+											"...": {
+												"$if": "kind === \"direct\"",
+												"then": {
+													"pace": "=pace"
+												},
+												"else": {
+													"sways": "=apart * 1.4",
+													"beats": 0.8
+												}
+											}
+										}
+									]
+								}
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "A wire from pole to pole: `spans` of so many metres each."
+		},
+		{
+			"def": "hung",
+			"takes": ["spans", "each", "high", "z = 0"],
+			"do": [
+				{
+					"let": {
+						"line": []
+					}
+				},
+				{
+					"for": "s",
+					"from": 0,
+					"below": "=spans",
+					"do": [
+						{
+							"for": "k",
+							"from": 0,
+							"below": 8,
+							"do": [
+								{
+									"let": {
+										"u": "=k / 8"
+									}
+								},
+								[
+									"line.push",
+									[
+										"=(s + u) * each",
+										"=high - 0.045 * each * 4 * u * (1 - u)",
+										"=z"
+									]
+								]
+							]
+						}
+					]
+				},
+				["line.push", ["=spans * each", "=high", "=z"]],
+				{
+					"give": ["=line"]
+				}
+			]
+		},
+		{
+			"note": "Poles as they stood over New York, `arms` of them on each and wires from all: they go on along +x."
+		},
+		{
+			"def": "poles",
+			"takes": [
+				"{ many = 4, each = 9, high = 11, arms = 9, wires = 8, wide = 2.4, first = 0 } = {  }"
+			],
+			"do": [
+				{
+					"let": {
+						"parts": [],
+						"metal": [],
+						"random": "=randomOf(1889)"
+					}
+				},
+				{
+					"for": "n",
+					"from": 0,
+					"below": "=many",
+					"do": [
+						{
+							"let": {
+								"x": "=first + n * each"
+							}
+						},
+						[
+							"parts.push",
+							{
+								"shape": "=rod(0.17, high, 14, 0.11)",
+								"colour": "#594436",
+								"at": ["=x", "=high / 2", 0]
+							}
+						],
+						{
+							"for": "a",
+							"from": 0,
+							"below": "=arms",
+							"do": [
+								{
+									"let": {
+										"y": "=high - 0.35 - 0.44 * a"
+									}
+								},
+								[
+									"parts.push",
+									{
+										"shape": "=box(0.1, 0.09, wide)",
+										"colour": "#6b503d",
+										"at": ["=x", "=y", 0],
+										"turn": ["=0.03 * (random() - 0.5)", 0, 0]
+									}
+								],
+								{
+									"for": "w",
+									"from": 0,
+									"below": "=wires",
+									"do": [
+										[
+											"metal.push",
+											{
+												"shape": "=rod(0.024, 0.09, 8)",
+												"colour": "#6f8580",
+												"at": [
+													"=x",
+													"=y + 0.08",
+													"=wide * ((w + 0.5) / wires - 0.5)"
+												]
+											}
+										]
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"for": "a",
+					"from": 0,
+					"below": "=arms",
+					"do": [
+						{
+							"for": "w",
+							"from": 0,
+							"below": "=wires",
+							"do": [
+								{
+									"let": {
+										"y": "=high - 0.24 - 0.44 * a",
+										"z": "=wide * ((w + 0.5) / wires - 0.5)"
+									}
+								},
+								{
+									"for": "n",
+									"from": 0,
+									"below": "=many - 1",
+									"do": [
+										{
+											"let": {
+												"sag": "=each * (0.02 + 0.04 * random())",
+												"line": []
+											}
+										},
+										{
+											"for": "k",
+											"from": 0,
+											"to": 6,
+											"do": [
+												{
+													"let": {
+														"u": "=k / 6"
+													}
+												},
+												[
+													"line.push",
+													[
+														"=first + (n + u) * each",
+														"=y - 4 * sag * u * (1 - u)",
+														"=z"
+													]
+												]
+											]
+										},
+										[
+											"parts.push",
+											{
+												"shape": "=wire(line, 0.011, 10)",
+												"colour": "#2c2a2b"
+											}
+										]
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": {
+						"$": [
+							"standing",
+							"=parts",
+							{
+								"metal": "=metal",
+								"bulks": {
+									"$": [
+										"Array.from",
+										{
+											"length": "=many"
+										},
+										{
+											"$fn": ["_", "n"],
+											"give": {
+												"from": ["=first + n * each", 0, 0],
+												"to": ["=first + n * each", "=high", 0],
+												"round": 0.2
+											}
+										}
+									]
+								}
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "Tall frames that carry the line from the falls over the land: `spans` of `each` metres along +x."
+		},
+		{
+			"def": "pylons",
+			"takes": ["{ spans = 4, each = 9, high = 7 } = {  }"],
+			"do": [
+				{
+					"let": {
+						"parts": []
+					}
+				},
+				{
+					"for": "n",
+					"from": 0,
+					"to": "=spans",
+					"do": [
+						[
+							"parts.push",
+							{
+								"shape": "=rod(0.14, high + 0.5, 12, 0.09)",
+								"colour": "#6b503d",
+								"at": ["=n * each", "=(high + 0.5) / 2", 0]
+							},
+							{
+								"shape": "=box(0.12, 0.12, 2.6)",
+								"colour": "#6b503d",
+								"at": ["=n * each", "=high - 0.12", 0]
+							},
+							{
+								"$...": {
+									"$": [
+										"[-1.1, 0, 1.1].map",
+										{
+											"$fn": ["z"],
+											"give": {
+												"shape": "=rod(0.05, 0.14, 10)",
+												"colour": "#8ba19b",
+												"at": ["=n * each", "=high", "=z"]
+											}
+										}
+									]
+								}
+							}
+						]
+					]
+				},
+				{
+					"for": "z",
+					"of": [-1.1, 0, 1.1],
+					"do": [
+						{
+							"for": "line",
+							"of": "=hung(spans, each, high + 0.06, z)",
+							"do": [
+								[
+									"parts.push",
+									{
+										"shape": "=wire(line, 0.016, spans * 10)",
+										"colour": "#2c2a2b"
+									}
+								]
+							]
+						}
+					]
+				},
+				{
+					"give": "=standing(parts)"
+				}
+			]
+		},
+		{
+			"note": "A sheet of boards with a name on it, as over a gate; it is `wide` metres wide."
+		},
+		{
+			"def": "plank",
+			"takes": [
+				"{ words = \"\", wide = 3, high = 0.6, colour = \"#3f4f49\", ink = \"#dfcfa4\" } = {  }"
+			],
+			"do": [
+				{
+					"give": {
+						"$": [
+							"standing",
+							[
+								{
+									"shape": "=box(wide, high, 0.07)",
+									"colour": "=colour",
+									"at": [0, "=high / 2", 0]
+								},
+								{
+									"$...": {
+										"$": [
+											"[-1, 1].map",
+											{
+												"$fn": ["g"],
+												"give": {
+													"shape": "=box(wide + 0.05, 0.05, 0.1)",
+													"colour": "#8d7446",
+													"at": [0, "=high / 2 + g * high / 2", 0]
+												}
+											}
+										]
+									}
+								}
+							],
+							{
+								"pictures": [
+									{
+										"wide": "=wide * 0.98",
+										"high": "=high * 0.88",
+										"at": [0, "=high / 2", 0.037],
+										"paint": {
+											"$fn": ["c", "w", "h"],
+											"do": [
+												{
+													"set": {
+														"c.fillStyle": "=colour"
+													}
+												},
+												["c.fillRect", 0, 0, "=w", "=h"],
+												{
+													"set": {
+														"c.fillStyle": "=ink",
+														"c.textAlign": "center",
+														"c.textBaseline": "middle",
+														"c.font": "=`700 ${h * 0.7}px ${LATIN}`"
+													}
+												},
+												[
+													"c.fillText",
+													"=words",
+													"=w / 2",
+													"=h * 0.54",
+													"=w * 0.94"
+												]
+											],
+											"method": true
+										}
+									}
+								],
+								"bulks": [
+									{
+										"from": ["=-wide / 2", "=high / 2", 0],
+										"to": ["=wide / 2", "=high / 2", 0],
+										"round": "=high / 2"
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "The running surface is at y = 0, as it is on the car. Only the Buffalo street has tracks."
+		},
+		{
+			"def": "tramway",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"{ gauge, wireHeight }": "=trainKinds.tram.tram",
+						"length": 68,
+						"parts": []
+					}
+				},
+				{
+					"for": "s",
+					"of": [-1, 1],
+					"do": [
+						[
+							"parts.push",
+							{
+								"shape": "=box(0.139, 0.016, length)",
+								"colour": "#373637",
+								"at": ["=s * gauge / 2", -0.016, 0]
+							},
+							{
+								"shape": "=box(0.062, 0.027, length)",
+								"colour": "#989595",
+								"at": ["=s * (gauge / 2 + 0.031)", -0.0135, 0]
+							}
+						]
+					]
+				},
+				[
+					"parts.push",
+					{
+						"shape": "=box(0.022, 0.022, length)",
+						"colour": "#433a33",
+						"at": [0, "=wireHeight + 0.011", 0]
+					}
+				],
+				{
+					"for": "z",
+					"of": [-25, -16, -7, 2, 11, 20],
+					"do": [
+						[
+							"parts.push",
+							{
+								"shape": "=wire([[-9, wireHeight + 0.68, z], [0, wireHeight + 0.13, z], [9, wireHeight + 0.68, z]], 0.011, 12)",
+								"colour": "#45403c"
+							},
+							{
+								"shape": "=rod(0.033, 0.13, 8)",
+								"colour": "#6e6153",
+								"at": [0, "=wireHeight + 0.075", "=z"]
+							}
+						]
+					]
+				},
+				{
+					"give": {
+						"$": [
+							"standing",
+							[],
+							{
+								"metal": "=parts"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "Keep the shared streetcar's glass and lanterns separate for the stage's light and glow passes."
+		},
+		{
+			"def": "tram",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"trains": "=createSceneTrains(\"tram\")",
+						"car": "=trains.build()",
+						"plain": [],
+						"metal": [],
+						"glass": [],
+						"lamps": []
+					}
+				},
+				{
+					"for": "mesh",
+					"of": "=car.children",
+					"do": [
+						{
+							"if": "!(mesh instanceof Mesh)",
+							"do": ["continue"]
+						},
+						{
+							"let": {
+								"{ geometry, material }": "=mesh"
+							}
+						},
+						{
+							"if": "material === trains.materials.lamp",
+							"do": [["lamps.push", "=geometry"], "continue"]
+						},
+						{
+							"let": {
+								"pieces": "=material === trains.materials.glass ? glass : material === trains.materials.brass || material === trains.materials.frame ? metal : plain"
+							}
+						},
+						[
+							"pieces.push",
+							{
+								"shape": "=geometry",
+								"colour": "=\"#\" + material.color.getHexString()"
+							}
+						]
+					]
+				},
+				{
+					"note": "standing takes the geometries, including the lenses used by glowing."
+				},
+				["trains.dispose"],
+				{
+					"let": {
+						"{ long, floor, high, nose, wide }": "=trainKinds.tram",
+						"half": "=long / 2",
+						"end": "=half - wide / 2"
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"standing",
+							"=plain",
+							{
+								"metal": "=metal",
+								"glass": "=glass",
+								"glow": {
+									"$": [
+										"glowing",
+										[
+											{
+												"at": [0, "=floor + 0.47", "=half"],
+												"round": 0,
+												"halo": 0.75
+											},
+											{
+												"$...": {
+													"$then": [
+														[-2, -1, 0, 1, 2],
+														[
+															".map",
+															{
+																"$fn": ["i"],
+																"give": {
+																	"at": [
+																		0,
+																		"=high - 0.7",
+																		"=i * (half - 0.19 - nose) * 0.41"
+																	],
+																	"round": 0,
+																	"halo": 0.52
+																}
+															}
+														]
+													]
+												}
+											}
+										],
+										{
+											"lines": "=lamps",
+											"body": "none",
+											"strong": 0.52
+										}
+									]
+								},
+								"bulks": [
+									{
+										"from": [0, 1.14, "=-end"],
+										"to": [0, 1.14, "=end"],
+										"round": "=wide / 2"
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "A train of the time, its locomotive at +z, made by ../../../src/algorithms/train."
+		},
+		{
+			"def": "steamtrain",
+			"takes": ["{ coaches = 3 } = {  }"],
+			"do": [
+				{
+					"let": {
+						"kind": {
+							"...": "=trainKinds.steam",
+							"trailer": 14
+						},
+						"engine": "=train(kind, 1)",
+						"tone": ["#3d4142", "#55606a", "#2f3132", "#7c4a42", "#4c4f50"],
+						"partOf": "=engine.extra.part.data",
+						"shape": "=new BufferGeometry()",
+						"spots": "=new Float32Array(engine.index.length * 3)",
+						"turns": "=new Float32Array(engine.index.length * 3)",
+						"parts": [],
+						"byPart": "=new Map()"
+					}
+				},
+				{
+					"loop": "let i = 0",
+					"while": "i < engine.index.length",
+					"then": "i += 3",
+					"do": [
+						{
+							"let": {
+								"part": "=partOf[engine.index[i]]",
+								"list": "=byPart.get(part) ?? []"
+							}
+						},
+						[
+							"list.push",
+							"=engine.index[i]",
+							"=engine.index[i + 1]",
+							"=engine.index[i + 2]"
+						],
+						["byPart.set", "=part", "=list"]
+					]
+				},
+				{
+					"for": "[part, index]",
+					"of": "=byPart",
+					"do": [
+						{
+							"let": {
+								"own": "=shape.clone()"
+							}
+						},
+						{
+							"for": "[k, v]",
+							"of": "=index.entries()",
+							"do": [
+								{
+									"for": "c",
+									"from": 0,
+									"below": 3,
+									"do": [
+										{
+											"set": {
+												"spots[k * 3 + c]": "=engine.position[v * 3 + c]",
+												"turns[k * 3 + c]": "=engine.normal[v * 3 + c]"
+											}
+										}
+									]
+								}
+							]
+						},
+						[
+							"own.setAttribute",
+							"position",
+							"=new BufferAttribute(spots.slice(0, index.length * 3), 3)"
+						],
+						[
+							"own.setAttribute",
+							"normal",
+							"=new BufferAttribute(turns.slice(0, index.length * 3), 3)"
+						],
+						[
+							"parts.push",
+							{
+								"shape": "=own",
+								"colour": "=tone[part % tone.length]"
+							}
+						]
+					]
+				},
+				{
+					"let": {
+						"windows": []
+					}
+				},
+				{
+					"for": "n",
+					"from": 0,
+					"below": "=coaches",
+					"do": [
+						{
+							"let": {
+								"z": "=-kind.long / 2 - 0.8 - (n + 0.5) * 14.4"
+							}
+						},
+						[
+							"parts.push",
+							{
+								"shape": "=box(2.8, 2.3, 13.6)",
+								"colour": "#6f473f",
+								"at": [0, 2.2, "=z"]
+							},
+							{
+								"shape": "=box(3, 0.16, 14)",
+								"colour": "#4a4643",
+								"at": [0, 3.45, "=z"]
+							},
+							{
+								"shape": "=box(1.6, 0.4, 13)",
+								"colour": "#6f473f",
+								"at": [0, 3.7, "=z"]
+							},
+							{
+								"shape": "=box(2.4, 0.5, 12.6)",
+								"colour": "#2f3132",
+								"at": [0, 0.8, "=z"]
+							}
+						],
+						{
+							"for": "i",
+							"from": 0,
+							"below": 9,
+							"do": [
+								{
+									"for": "g",
+									"of": [-1, 1],
+									"do": [
+										{
+											"let": {
+												"at": ["=1.41 * g", 2.45, "=z + (i - 4) * 1.4"]
+											}
+										},
+										[
+											"parts.push",
+											{
+												"shape": "=box(0.03, 0.95, 0.85)",
+												"colour": "#3b3f42",
+												"at": "=at"
+											}
+										],
+										["windows.push", ["=1.44 * g", 2.45, "=z + (i - 4) * 1.4"]]
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": {
+						"$": [
+							"standing",
+							"=parts",
+							{
+								"glow": {
+									"$": [
+										"glowing",
+										[
+											{
+												"at": [0, 3.1, "=kind.long / 2 + 0.2"],
+												"round": 0.16,
+												"halo": 2.2
+											},
+											{
+												"$...": {
+													"$": [
+														"windows.map",
+														{
+															"$fn": ["at"],
+															"give": {
+																"at": "=at",
+																"round": 0.3,
+																"halo": 0.85
+															}
+														}
+													]
+												}
+											}
+										],
+										{
+											"body": "pane",
+											"strong": 0.5
+										}
+									]
+								}
+							}
+						]
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,304 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/counting/kit": ["built"],
+		"../../film/glassware": ["glassware"],
+		"../../film/open-sea/ocean": ["ease"],
+		"../../film/workbench/kit": ["add", "box", "picture"],
+		"../../src/things/testtuberack": ["testtuberack"],
+		"./craft": ["group", "random"]
+	},
+	"gives": ["sampleStand", "sampleTube", "transfer", "sampleRack"],
+	"do": [
+		{
+			"let": {
+				"halfChip": 0.0008,
+				"width": 0.0084,
+				"depth": 0.002,
+				"start": "=new T.Vector3(-0.117, 0.009, 0.117)",
+				"origin": "=new T.Vector3(0.05, 0.004, 0.076)",
+				"high": 0.1,
+				"diameter": 0.024,
+				"wall": 0.0012,
+				"selected": 2,
+				"sampleStand": {
+					"$fn": [],
+					"give": {
+						"$": [
+							"testtuberack",
+							{
+								"diameter": "=diameter",
+								"tubeHeight": "=high",
+								"columns": 6,
+								"gap": 0.016,
+								"stuff": "alu"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"def": "sampleTube",
+			"takes": ["i"],
+			"do": [
+				{
+					"give": {
+						"$": [
+							"glassware",
+							"testTube",
+							{
+								"high": "=high",
+								"diameter": "=diameter",
+								"wall": "=wall",
+								"graduations": false,
+								"cap": "=i === selected ? \"terra-plastic\" : \"blue-plastic\"",
+								"stoppered": "=i !== selected"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "A horizontal chip comes to rest on its lower corners inside the hemisphere."
+		},
+		{
+			"let": {
+				"bore": "=diameter / 2 - wall",
+				"rest": "=diameter / 2 - Math.sqrt(bore ** 2 - (width / 2) ** 2 - (depth / 2) ** 2) + halfChip"
+			}
+		},
+		{
+			"def": "transfer",
+			"takes": ["tube", "u"],
+			"do": [
+				{
+					"let": {
+						"lift": "=(a, b) => ease((u - a) / (b - a))",
+						"move": "=lift(1.42, 3.42)",
+						"depart": "=lift(4.46, 5.73)",
+						"{ x, y, z }": "=tube.root.position.clone().add(origin)",
+						"top": "=y + tube.height",
+						"tip": "=new T.Vector3(start.x + (x - start.x) * move + 0.151 * depart, start.y + (top + 0.035 - start.y) * lift(0.69, 1.66) + 0.016 * Math.sin(Math.PI * move) - 0.033 * lift(3.41, 3.92) + 0.09 * depart, start.z + (z - start.z) * move - 0.021 * depart)",
+						"chip": "=tip.clone()"
+					}
+				},
+				{
+					"if": "u >= 4.12",
+					"do": [
+						[
+							"chip.set",
+							"=x",
+							"=Math.max(y + rest, top + 0.002 - 4.905 * (u - 4.12) ** 2)",
+							"=z"
+						]
+					]
+				},
+				{
+					"note": "Cut on the withdrawal of the tweezers. The skirt is already over the"
+				},
+				{
+					"note": "mouth, but the plug is above the bore until the gloved finger presses it."
+				},
+				{
+					"let": {
+						"press": "=u >= 117 / 24",
+						"cap": "=tube.stopper"
+					}
+				},
+				{
+					"set": {
+						"cap.visible": "=press",
+						"cap.position.y": "=press ? 0.006 * (1 - lift(5.12, 5.48)) : 0"
+					}
+				},
+				{
+					"let": {
+						"away": "=1 - lift(4.875, 5.12) + lift(5.57, 5.96)",
+						"finger": "=new T.Vector3(x + 0.021 * away, y + high + cap.position.y + 0.035 * away, z)"
+					}
+				},
+				{
+					"give": {
+						"tip": "=tip",
+						"chip": "=chip",
+						"finger": "=finger",
+						"press": "=press",
+						"open": "=1 - lift(0.18, 0.6) + lift(4.07, 4.33)"
+					}
+				}
+			]
+		},
+		{
+			"def": "sampleRack",
+			"takes": ["parent", "s"],
+			"do": [
+				{
+					"let": {
+						"model": "=sampleStand()",
+						"tray": "=built(model)"
+					}
+				},
+				["tray.position.copy", "=origin"],
+				["parent.add", "=tray"],
+				{
+					"let": {
+						"splinter": "=box(width, 2 * halfChip, depth, 0.00023)",
+						"oak": "=s.wood(0xb6783f)",
+						"next": "=random(374)",
+						"tubes": {
+							"$": [
+								"Object.values(model.spots).map",
+								{
+									"$fn": ["{ at }", "i"],
+									"do": [
+										{
+											"let": {
+												"tube": "=sampleTube(i)"
+											}
+										},
+										["tube.root.position.set", "=...at"],
+										["tray.add", "=tube.root"],
+										{
+											"let": {
+												"body": "=group(tray, ...at)",
+												"label": {
+													"$": [
+														"picture",
+														1.72,
+														1,
+														256,
+														{
+															"$fn": ["c", "w", "h"],
+															"do": [
+																{
+																	"set": {
+																		"c.fillStyle": "#faf8ec"
+																	}
+																},
+																["c.fillRect", 0, 0, "=w", "=h"],
+																{
+																	"set": {
+																		"c.fillStyle": "=i === selected ? \"#a84828\" : \"#27596b\""
+																	}
+																},
+																["c.fillRect", 0, 0, "=w", "=0.11 * h"],
+																{
+																	"set": {
+																		"c.font": "=\"bold \" + Math.floor(h * 0.74) + \"px sans-serif\"",
+																		"c.textAlign": "center"
+																	}
+																},
+																[
+																	"c.fillText",
+																	"=\"0\" + (i + 1)",
+																	"=w / 2",
+																	"=h * 0.84"
+																]
+															]
+														}
+													]
+												},
+												"radius": "=tube.radius + 0.00012",
+												"band": "=new T.CylinderGeometry(radius, radius, 0.016, 48, 1, true, -1.26, 2.28)"
+											}
+										},
+										{
+											"of": {
+												"$": [
+													"add",
+													"=body",
+													"=band",
+													{
+														"$": [
+															"new T.MeshStandardMaterial",
+															{
+																"map": "=label"
+															}
+														]
+													},
+													[0, 0.075, 0]
+												]
+											},
+											"set": {
+												"castShadow": false
+											}
+										},
+										{
+											"if": "i !== selected",
+											"do": [
+												{
+													"for": "j",
+													"from": 0,
+													"below": 6,
+													"do": [
+														{
+															"let": {
+																"wood": "=add(body, splinter, oak, [(next() - 0.5) * 0.002 * j, rest + 0.0017 * j, (next() - 0.5) * 0.0018 * j])"
+															}
+														},
+														{
+															"set": {
+																"wood.rotation.y": "=next() * Math.PI"
+															}
+														}
+													]
+												}
+											]
+										},
+										{
+											"give": "=tube"
+										}
+									]
+								}
+							]
+						},
+						"bit": "=group(parent)"
+					}
+				},
+				["add", "=bit", "=splinter", "=oak"],
+				{
+					"let": {
+						"sample": "=group(parent, -0.119, 0.006, 0.116)"
+					}
+				},
+				{
+					"for": "i",
+					"from": -4,
+					"to": 4,
+					"do": [
+						{
+							"let": {
+								"strip": "=add(sample, box(0.043, 0.003, 0.0039, 0.0004), s.wood(i % 2 ? 0xc8894c : 0xe1b475), [0, 0, i * 0.0043])"
+							}
+						},
+						{
+							"set": {
+								"strip.rotation.y": "=i * 0.016"
+							}
+						}
+					]
+				},
+				{
+					"give": {
+						"bit": "=bit",
+						"tube": "=tubes[selected]",
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "it",
+									"of": "=tubes",
+									"do": [["it.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

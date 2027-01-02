@@ -1,0 +1,239 @@
+{
+	"format": "film",
+	"needs": {
+		"./kit": ["G", "V", "jitter"],
+		"./surface": ["surface", "pigment", "skin"],
+		"./nuts": ["seed"]
+	},
+	"gives": ["burr"],
+	"do": [
+		{
+			"note": " いがの各片は外面、縁、内側の淡い面を連続させる。一本ずつではなく、同じ基部から何本も枝分かれする棘。"
+		},
+		{
+			"def": "husk",
+			"takes": ["empty", "fine"],
+			"do": [
+				{
+					"let": {
+						"r": "=jitter(empty?157:571)"
+					}
+				},
+				{
+					"let": {
+						"shell": "=surface()"
+					}
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": "=4",
+					"do": [
+						{
+							"let": {
+								"centre": "=.79+j*Math.PI*.5"
+							}
+						},
+						{
+							"let": {
+								"high": "=[1,.9,1.13,.74][j]*(empty?.62:1)"
+							}
+						},
+						{
+							"let": {
+								"gap": "=empty?.014:.0043"
+							}
+						},
+						{
+							"def": "at",
+							"takes": ["u", "v", "inset=0"],
+							"do": [
+								{
+									"let": {
+										"a": "=centre+(u-.5)*1.613*(1-.97*Math.pow(v,3.4))"
+									}
+								},
+								{
+									"let": {
+										"wave": "=.00051*Math.sin(22*u+7*v)+.00034*Math.cos(v*43+u*8)"
+									}
+								},
+								{
+									"let": {
+										"d": "=(.032-inset)*Math.sin(1.951*v)+gap*v*v+wave*v"
+									}
+								},
+								{
+									"let": {
+										"h": "=-.024+.046*high*(1-Math.cos(1.571*v))+inset*(1-.58*v)+wave+.0017*Math.cos(u*9+centre)*v"
+									}
+								},
+								{
+									"give": "=V(d*Math.sin(a),h,d*Math.cos(a))"
+								}
+							]
+						},
+						{
+							"def": "rind",
+							"takes": ["u", "v"],
+							"do": [
+								{
+									"let": {
+										"k": "=v<.49?v/.49:v>.51?(1-v)/.49:1"
+									}
+								},
+								{
+									"let": {
+										"inset": "=v<.49?0:v>.51?.0035:(v-.49)*.175"
+									}
+								},
+								{
+									"let": {
+										"base": "=v<.49?'#85501c':v<.514?'#d29c54':'#f5d797'"
+									}
+								},
+								{
+									"let": {
+										"color": "=pigment(base,(.61+.28*k+.21*Math.sin(u*24+k*12)+.27*r())*(v>.51?.96:.79))"
+									}
+								},
+								{
+									"give": "=[at(u,k,inset),color]"
+								}
+							]
+						},
+						{
+							"run": "=shell.grid(fine?52:22,fine?100:40,rind)"
+						},
+						{
+							"for": "side",
+							"of": "=[0,1]",
+							"do": [
+								{
+									"run": "=shell.grid(2,40,(u,v)=>[at(side,v,u*.0035),pigment('#e5be78',.63+.41*r())])"
+								}
+							]
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=fine?263:121",
+							"do": [
+								{
+									"let": {
+										"v": "=.035+.96*Math.sqrt(r())"
+									}
+								},
+								{
+									"let": {
+										"u": "=.015+.97*r()"
+									}
+								},
+								{
+									"let": {
+										"a": "=centre+(u-.5)*1.613*(1-.97*Math.pow(v,3.4))"
+									}
+								},
+								{
+									"let": {
+										"root": "=at(u,v)"
+									}
+								},
+								{
+									"let": {
+										"pitch": "=v*1.89-1.56"
+									}
+								},
+								{
+									"let": {
+										"dir": "=V(Math.sin(a)*Math.cos(pitch),Math.sin(pitch),Math.cos(a)*Math.cos(pitch))"
+									}
+								},
+								{
+									"let": {
+										"split": "=root.clone().addScaledVector(dir,.0025+r()*.002)"
+									}
+								},
+								{
+									"let": {
+										"bark": "=pigment(empty?'#6e3e1c':'#7a4816',.37+r()*.68)"
+									}
+								},
+								{
+									"run": "=shell.fibre(root,split,.00093,bark,pigment('#b47528'))"
+								},
+								{
+									"let": {
+										"colour": "=[0xb98231,0xdaac49,0xbb8a3e,0x917325,0xa86a29,0x815122][Math.floor(r()*6)]"
+									}
+								},
+								{
+									"for": "k",
+									"from": 0,
+									"below": "=fine?6:5",
+									"do": [
+										{
+											"let": {
+												"d": "=V(r()-.5,r()-.5,r()-.5).multiplyScalar(.89).add(dir).normalize()"
+											}
+										},
+										{
+											"let": {
+												"tip": "=split.clone().addScaledVector(d,.0065+r()*.012)"
+											}
+										},
+										{
+											"run": "=shell.fibre(split,tip,.00024+r()*.00028,pigment(colour,.39+.38*r()),pigment(colour,.91+.44*r()),3)"
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=shell.finish()"
+				}
+			]
+		},
+		{
+			"def": "burr",
+			"takes": ["p", "x", "z", "empty=false", "fine=false"],
+			"do": [
+				{
+					"let": {
+						"g": "=G(p,x,.046,z,0,x*27,0)"
+					}
+				},
+				{
+					"run": "=skin(g,'burr'+empty+fine,()=>husk(empty,fine),.84)"
+				},
+				{
+					"if": "!empty",
+					"do": [
+						{
+							"for": "j",
+							"of": "=[-1,1]",
+							"do": [
+								{
+									"let": {
+										"nut": "=seed(g,j*.0104,-.017,0,'nut',fine?5.3:1.24)"
+									}
+								},
+								{
+									"run": "=nut.scale.set(1.28,1.52,1.01)"
+								},
+								{
+									"run": "=nut.rotation.set(.02,j*1.42,-j*.13)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=g"
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,139 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./forms": ["box", "joined", "mesh", "plainStuff", "sheet"]
+	},
+	"gives": ["book"],
+	"do": [
+		{
+			"note": "王の本。開き方と、見えているページは、いつでも直接決まる。"
+		},
+		{
+			"let": {
+				"[W, H]": [0.24, 0.33]
+			}
+		},
+		{
+			"def": "book",
+			"takes": ["left", "right"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"leather": "=plainStuff(\"#6c3a2c\", 0.6)",
+						"edge": "=plainStuff(\"#d9c9a4\", 0.95)",
+						"halves": {
+							"$": [
+								"[[-1, left], [1, right]].map",
+								{
+									"$fn": ["[s, canvas]"],
+									"do": [
+										{
+											"let": {
+												"hinge": "=new T.Group()",
+												"cover": "=mesh(joined([box(W + 0.012, 0.006, H + 0.016).translate(s * (W / 2 + 0.004), 0.003, 0)]), leather)",
+												"block": "=mesh(box(W, 0.022, H).translate(s * W / 2, 0.017, 0), edge)",
+												"page": "=sheet(canvas, W, H)"
+											}
+										},
+										{
+											"set": {
+												"page.rotation.x": "=-Math.PI / 2"
+											}
+										},
+										["page.position.set", "=s * W / 2", 0.0285, 0],
+										["hinge.add", "=cover", "=block", "=page"],
+										{
+											"note": "表紙の、金の星。"
+										},
+										{
+											"let": {
+												"star": "=mesh(joined([box(0.05, 0.001, 0.05).translate(s * W / 2, -0.0004, 0), box(0.05, 0.001, 0.05).rotateY(Math.PI / 4).translate(s * W / 2, -0.0004, 0)]), plainStuff(\"#b99a55\", 0.4, 0.5))"
+											}
+										},
+										["hinge.add", "=star"],
+										["root.add", "=hinge"],
+										{
+											"give": {
+												"hinge": "=hinge",
+												"page": "=page"
+											}
+										}
+									]
+								}
+							]
+						},
+						"leaf": "=sheet(right, W, H)",
+						"turning": "=new T.Group()"
+					}
+				},
+				{
+					"set": {
+						"leaf.rotation.x": "=-Math.PI / 2"
+					}
+				},
+				["leaf.position.set", "=W / 2", 0, 0],
+				["turning.add", "=leaf"],
+				{
+					"set": {
+						"turning.position.y": 0.031
+					}
+				},
+				["root.add", "=turning"],
+				{
+					"let": {
+						"swap": {
+							"$fn": ["page", "canvas"],
+							"do": [
+								{
+									"let": {
+										"map": "=page.material.map"
+									}
+								},
+								{
+									"if": "map.image === canvas",
+									"do": [
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"set": {
+										"map.image": "=canvas",
+										"map.needsUpdate": true
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"pages": ["=halves[0].page", "=halves[1].page", "=leaf"],
+						"swap": "=swap",
+						"set": {
+							"$fn": ["open", "turn = 0"],
+							"do": [
+								{
+									"note": "`open` は 1 で平ら、0 で閉じる。右から左へ読む本なので、表紙は右へ開き、`turn` の一枚も左から右へめくれる。"
+								},
+								{
+									"set": {
+										"halves[1].hinge.rotation.z": "=Math.PI * (1 - open)",
+										"halves[1].hinge.position.y": "=0.056 * (1 - open)",
+										"turning.visible": "=turn > 0 && turn < 1",
+										"turning.rotation.z": "=Math.PI * (1 - turn)"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

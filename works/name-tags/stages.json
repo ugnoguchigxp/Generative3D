@@ -1,0 +1,366 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./ink": ["faded"],
+		"./people": ["company"]
+	},
+	"gives": ["staged"],
+	"do": [
+		{
+			"note": "共通の舞台を、この作品の場所にする。人も物も、この作品の座標のまま置き、写す時だけ舞台の向きへまわす。\n舞台は、載せた物の材質に自分の光を組み込む。だから、人も物も、舞台ごとに作る。"
+		},
+		{
+			"note": "Sky: 一つの空か、前の空から次の空へ、その割合だけ移った空。"
+		},
+		{
+			"note": "Asked\nhours: 写す空の全部。\nat: この作品の原点が、舞台のどこにあり、どれだけ左へまわっているか。"
+		},
+		{
+			"note": "Laid: 置いた物。`bulks` は、足もとの陰。"
+		},
+		{
+			"async": "staged",
+			"takes": [
+				"renderer",
+				"make",
+				"{ name, values, seed = 7, hours, at = [0, 0, 0], turn = 0 }"
+			],
+			"do": [
+				{
+					"let": {
+						"stage": {
+							"$": [
+								"make",
+								"=renderer",
+								{
+									"seed": "=seed",
+									"name": "=name",
+									"...": {
+										"$&&": [
+											"=values",
+											{
+												"values": "=values"
+											}
+										]
+									}
+								}
+							]
+						},
+						"size": "=renderer.getSize(new T.Vector2())"
+					}
+				},
+				["stage.resize", "=size.x", "=size.y", "=renderer.getPixelRatio()"],
+				["await stage.prepare", "=undefined", "=hours"],
+				{
+					"let": {
+						"crew": "=await company()",
+						"frame": "=new T.Matrix4().makeRotationY(turn).setPosition(...at)",
+						"spot": "=new T.Vector3()",
+						"on": "=(p) => spot.set(...p).applyMatrix4(frame).toArray()",
+						"laid": "=new Map()",
+						"shining": "=new Set()",
+						"roles": "=new Set()",
+						"sky": "=hours[0]",
+						"lamps": "=undefined",
+						"shines": [],
+						"standing": {
+							"$fn": [],
+							"give": [
+								{
+									"$...": {
+										"$": [
+											"[...roles].map",
+											{
+												"$fn": ["role"],
+												"do": [
+													{
+														"let": {
+															"{ actor }": "=crew.person(role)",
+															"head": "=actor.head()"
+														}
+													},
+													{
+														"give": {
+															"object": "=actor.object",
+															"bulks": "=actor.bulks().map(framed)",
+															"head": {
+																"...": "=head",
+																"at": "=on(head.at)"
+															}
+														}
+													}
+												]
+											}
+										]
+									}
+								},
+								{
+									"$...": {
+										"$": [
+											"[...laid].filter(([{ visible }]) => visible).map",
+											{
+												"$fn": ["[object, { bulks, shelter }]"],
+												"do": [
+													{
+														"let": {
+															"dry": "=shelter?.()"
+														}
+													},
+													{
+														"give": {
+															"object": "=object",
+															"bulks": "=(bulks?.() ?? []).map(framed)",
+															"...": {
+																"$&&": [
+																	"=dry",
+																	{
+																		"shelter": {
+																			"...": "=dry",
+																			"at": "=on(dry.at)"
+																		}
+																	}
+																]
+															}
+														}
+													}
+												]
+											}
+										]
+									}
+								}
+							]
+						},
+						"framed": {
+							"$fn": ["it"],
+							"give": {
+								"...": "=it",
+								"from": "=on(it.from)",
+								"to": "=on(it.to)"
+							}
+						}
+					}
+				},
+				{
+					"give": {
+						"crew": "=crew",
+						"scene": {
+							"add": {
+								"$fn": ["...objects"],
+								"do": [
+									{
+										"for": "it",
+										"of": "=objects",
+										"do": [
+											{
+												"if": "!laid.has(it)",
+												"do": [["laid.set", "=it", {}]]
+											},
+											["stage.actors.add", "=it"]
+										]
+									}
+								],
+								"method": true
+							}
+						},
+						"lay": {
+							"$fn": ["object", "how"],
+							"do": [
+								{
+									"note": "足もとの陰や、雨よけのある物を置く。"
+								},
+								["laid.set", "=object", "=how"],
+								["stage.actors.add", "=object"]
+							],
+							"method": true
+						},
+						"shine": {
+							"$fn": ["object"],
+							"do": [
+								{
+									"note": "火のように、自分で光る物を置く。"
+								},
+								["shining.add", "=object"],
+								["stage.air.add", "=object"]
+							],
+							"method": true
+						},
+						"stand": {
+							"$fn": ["who"],
+							"do": [
+								{
+									"note": "立っている人。`shoot` が、画ごとに決める。"
+								},
+								["roles.clear"],
+								{
+									"for": "role",
+									"of": "=who",
+									"do": [
+										["roles.add", "=role"],
+										["stage.actors.add", "=crew.person(role).actor.object"]
+									]
+								}
+							],
+							"method": true
+						},
+						"sky": {
+							"$fn": ["next"],
+							"do": [
+								{
+									"set": {
+										"sky": "=next"
+									}
+								}
+							],
+							"method": true
+						},
+						"lit": {
+							"$fn": ["much", "more = []"],
+							"do": [
+								{
+									"set": {
+										"lamps": "=much",
+										"shines": {
+											"$": [
+												"more.map",
+												{
+													"$fn": ["it"],
+													"give": {
+														"...": "=it",
+														"at": "=on(it.at)"
+													}
+												}
+											]
+										}
+									}
+								}
+							],
+							"method": true
+						},
+						"floor": {
+							"$fn": ["x", "z"],
+							"do": [
+								{
+									"let": {
+										"[a, , b]": "=on([x, 0, z])"
+									}
+								},
+								{
+									"give": "=stage.groundAt(a, b) - at[1]"
+								}
+							],
+							"method": true
+						},
+						"focus": {
+							"$fn": [],
+							"do": [],
+							"method": true
+						},
+						"picture": {
+							"$fn": ["c", "lens", "view", "t"],
+							"do": [
+								["lens.aim", "=view"],
+								{
+									"let": {
+										"{ eye, to, fov }": "=view",
+										"all": [
+											"=...laid.keys()",
+											"=...shining",
+											"=...[...roles].map((role) => crew.person(role).actor.object)"
+										],
+										"there": "=standing()"
+									}
+								},
+								{
+									"for": "it",
+									"of": "=all",
+									"do": [
+										["it.updateMatrix"],
+										["it.matrix.premultiply", "=frame"],
+										{
+											"set": {
+												"it.matrixAutoUpdate": false,
+												"it.matrixWorldNeedsUpdate": true
+											}
+										}
+									]
+								},
+								{
+									"let": {
+										"draw": {
+											"$fn": ["hour"],
+											"do": [
+												[
+													"stage.draw",
+													{
+														"eye": "=on(eye)",
+														"to": "=on(to)",
+														"fov": "=fov",
+														"near": 0.05
+													},
+													"=t",
+													"=hour",
+													"=there",
+													"=lamps === undefined ? undefined : new Map([[\"lamps\", lamps]])",
+													"=shines"
+												],
+												[
+													"c.drawImage",
+													"=renderer.domElement",
+													0,
+													0,
+													1920,
+													1080
+												]
+											]
+										}
+									}
+								},
+								{
+									"if": "\"time\" in sky",
+									"do": [["draw", "=sky"]],
+									"else": [
+										{
+											"let": {
+												"[from, next, u]": "=sky"
+											}
+										},
+										{
+											"if": "u < 1",
+											"do": [["draw", "=from"]]
+										},
+										{
+											"if": "u > 0",
+											"do": [["faded", "=c", "=u", "=() => draw(next)"]]
+										}
+									]
+								},
+								{
+									"for": "it",
+									"of": "=all",
+									"do": [
+										{
+											"set": {
+												"it.matrixAutoUpdate": true
+											}
+										}
+									]
+								},
+								{
+									"note": "舞台は、影を自分の時だけ作り直す設定にする。ほかの場所や、重ねる板のために戻す。"
+								},
+								{
+									"set": {
+										"renderer.shadowMap.autoUpdate": true
+									}
+								}
+							],
+							"method": true
+						},
+						"dispose": "=() => stage.dispose()"
+					}
+				}
+			]
+		}
+	]
+}

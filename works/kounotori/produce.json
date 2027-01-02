@@ -1,0 +1,309 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./metal": ["pi", "V", "ease"]
+	},
+	"gives": ["produce"],
+	"do": [
+		{
+			"def": "produce",
+			"takes": ["food", "w"],
+			"do": [
+				{
+					"let": {
+						"{group,mesh,bar,ball}": "=w",
+						"orange": "=group(food,-1.42,0,0)",
+						"onion": "=group(food)",
+						"grapes": "=group(food,1.48,0,0)"
+					}
+				},
+				{
+					"def": "skin",
+					"takes": ["kind", "tint=0"],
+					"do": [
+						{
+							"let": {
+								"material": {
+									"$": [
+										"new T.ShaderMaterial",
+										{
+											"uniforms": "={kind:{value:kind},tint:{value:tint}}",
+											"fragmentShader": "varying float shade;\nvarying vec3 vP,vN,vEye;\nuniform float kind,tint;\nfloat hash(vec3 p){\n p=fract(p*.1031);p+=dot(p,p.yzx+33.33);\n return fract((p.x+p.y)*p.z);\n}\nfloat noise3(vec3 p){\n vec3 f=fract(p),q=floor(p);f=f*f*(3.-2.*f);\n vec2 h=vec2(1.,0.);\n return mix(mix(mix(hash(q),hash(q+h.xyy),f.x),mix(hash(q+h.yxy),hash(q+h.xxy),f.x),f.y),\n mix(mix(hash(q+h.yyx),hash(q+h.xyx),f.x),mix(hash(q+h.yxx),hash(q+1.),f.x),f.y),f.z);\n}\nvoid main(){\n vec3 p=vP,n=normalize(vN),eye=normalize(vEye);\n float radius=length(p.xz);\n float a=atan(p.z,p.x);\n float cloud=noise3(p*9.+tint*10.);\n float grit=noise3(p*146.);\n float soft=noise3(p*34.);\n vec3 base;\n float height=0.,gloss=.13,shine=32.,ao=1.,sss=0.;\n if(kind<.5){\n   float pore=1.-smoothstep(.14,.46,grit);\n   float vein=cos(a*10.+.6+cloud*.4);\n   float fold=pow(.5+.5*vein,6.)*smoothstep(.21,.44,abs(p.y));\n   base=mix(vec3(.8,.142,.003),vec3(1.,.355,.012),cloud*.54+.24*soft+.12*grit);\n   base*=1.-.17*pore-.12*fold;\n   ao=.68+.32*smoothstep(.03,.155,radius);\n   height=.0028*soft-.003*fold-.00125*pore;\n   gloss=.21;shine=48.;\n }else if(kind<1.5){\n   float path=a+.029*sin(p.y*4.+3.*a)+.009*cloud;\n   float furrow=pow(.5+.5*cos(12.*path),8.);\n   float longgrain=noise3(vec3(cos(path)*57.,p.y*2.,sin(path)*57.));\n   float line=pow(.5+.5*sin(193.*path+.8*cloud),6.);\n   float dried=smoothstep(.44,.68,p.y);\n   float paper=.27*cloud+.52*longgrain+.13*grit+.08*soft;\n   base=mix(vec3(.41,.119,.022),vec3(1.,.69,.28),paper);\n   base*=1.-.2*furrow-.14*line;\n   base=mix(base,vec3(.38,.165,.044)*(.74+paper),dried*.75);\n   ao=.7+.3*smoothstep(.005,.116,radius);\n   height=.00084*line+.0018*longgrain-.0038*furrow+.0013*soft;\n   gloss=.32;shine=27.;\n }else{\n   float freckles=smoothstep(.68,.86,soft);\n   base=mix(vec3(.22,.414,.037),vec3(.75,.797,.133),.41*tint+.33*cloud+.15*soft+.09*grit);\n   base*=1.-.13*freckles;\n   height=.00032*grit+.0012*soft;\n   ao=.65+.35*smoothstep(-.17,.32,p.y+dot(p.xz,vec2(.45,.45)));\n   ao*=1.-.74*shade;\n   gloss=.44;shine=59.;sss=.37;\n }\n vec3 dx=dFdx(-vEye),dy=dFdy(-vEye);\n vec3 u=cross(dy,n),v=cross(n,dx);\n float det=dot(dx,u);\n n=normalize(max(abs(det),1.e-11)*n-sign(det)*(dFdx(height)*u+dFdy(height)*v));\n vec3 key=normalize(vec3(-.65,.9,.62));\n float diff=max(0.,.22+.78*dot(n,key));\n float rim=pow(max(0.,dot(n,normalize(vec3(.88,.5,-.5)))),3.);\n float spec=pow(max(0.,dot(normalize(eye+key),n)),shine);\n float edge=pow(1.-clamp(dot(eye,n),0.,1.),3.);\n vec3 col=base*(vec3(.23,.17,.13)+.085*n.y+diff*vec3(1.,.98,.85)+sss*(.27+rim*1.6));\n col+=spec*gloss*vec3(1.,.95,.8)+(.16*rim+.075*edge)*vec3(.63,.79,1.);\n gl_FragColor=vec4(col*ao,1.);\n #include <colorspace_fragment>\n}",
+											"vertexShader": "attribute float occlusion;\nvarying float shade;\nvarying vec3 vP,vN,vEye;\nvoid main(){shade=occlusion;vP=position;vN=normalMatrix*normal;vec4 mv=modelViewMatrix*vec4(position,1.);vEye=-mv.xyz;gl_Position=projectionMatrix*mv;}"
+										}
+									]
+								}
+							}
+						},
+						{
+							"give": "=material"
+						}
+					]
+				},
+				{
+					"def": "stem",
+					"takes": ["parent", "color", "r", "points"],
+					"do": [
+						{
+							"let": {
+								"curve": "=new T.CatmullRomCurve3(points.map(q=>V(...q)))"
+							}
+						},
+						{
+							"run": "=mesh(parent,new T.TubeGeometry(curve,14,r,8),color)"
+						}
+					]
+				},
+				{
+					"note": "果皮を一枚の曲面で閉じ、へたのくぼみと鱗葉に沿った浅い溝を作る。"
+				},
+				{
+					"def": "bulb",
+					"takes": ["parent", "kind", "profile"],
+					"do": [
+						{
+							"let": {
+								"curve": "=new T.SplineCurve(profile.map(q=>new T.Vector2(...q)))",
+								"g": "=new T.LatheGeometry(curve.getPoints(80),144)",
+								"v": "=g.attributes.position"
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=v.count",
+							"do": [
+								{
+									"let": {
+										"x": "=v.getX(i)",
+										"z": "=v.getZ(i)",
+										"y": "=v.getY(i)",
+										"a": "=Math.atan2(z,x)",
+										"neck": "=kind*ease(.46,.76,y)",
+										"fold": "=Math.cos((kind?12:10)*(a+.03*Math.sin(4*y+a*3)))",
+										"k": "=1+.006*Math.sin(a*3+.4*y)-(.007+.013*Math.abs(y)+.08*neck)*fold"
+									}
+								},
+								{
+									"run": "=v.setXYZ(i,x*k-neck*.084,y+.009*Math.sin(5*a)*Math.hypot(x,z)+.025*neck*Math.cos(6*a),z*k+neck*.04)"
+								}
+							]
+						},
+						{
+							"run": "=g.computeVertexNormals()"
+						},
+						{
+							"run": "=mesh(parent,g,skin(kind))"
+						}
+					]
+				},
+				{
+					"run": "=bulb(orange,0,[[0,-.399],[.062,-.433],[.169,-.44],[.33,-.39],[.479,-.286],[.562,-.145],[.585,.01],[.55,.189],[.438,.337],[.284,.421],[.136,.431],[.058,.407],[0,.375]])"
+				},
+				{
+					"run": "=ball(orange,0x596526,.061,.036,.057,0,.405,0)"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 6,
+					"do": [
+						{
+							"let": {
+								"g": "=group(orange,0,.413,0)",
+								"leaf": "=ball(g,i%2?0x667626:0x828d3b,.028,.013,.066,0,.003,.054)"
+							}
+						},
+						{
+							"set": {
+								"g.rotation.y": "=i*pi/3",
+								"leaf.rotation.x": "=-.25"
+							}
+						}
+					]
+				},
+				{
+					"run": "=bar(orange,0x77612a,.019,[0,.411,0],[.012,.477,.004])"
+				},
+				{
+					"run": "=bulb(onion,1,[[0,-.49],[.09,-.493],[.22,-.466],[.365,-.39],[.489,-.245],[.544,-.078],[.53,.102],[.449,.26],[.317,.384],[.178,.472],[.101,.546],[.063,.651],[.066,.723],[0,.734]])"
+				},
+				{
+					"run": "=ball(onion,0x9e632a,.105,.043,.112,0,-.489,0)"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 23,
+					"do": [
+						{
+							"let": {
+								"a": "=i*2.4",
+								"x": "=Math.cos(a)",
+								"z": "=Math.sin(a)",
+								"r": "=.066+.043*Math.sin(i*17)",
+								"len": "=.56+.076*Math.cos(i*3.14)+.024*Math.sin(13*i)"
+							}
+						},
+						{
+							"run": "=stem(onion,i%3?0xa5763a:0xc89451,.0035+.002*(i%3),[[x*.056,-.49,z*.056],[x*r,-.54,z*r],[x*.125,-len,z*.14],[x*.141,-len+.008,z*.19]])"
+						}
+					]
+				},
+				{
+					"run": "=stem(grapes,0x75622b,.028,[[-.37,.701,.09],[-.15,.737,.002],[.08,.782,-.012],[.31,.773,.035]])"
+				},
+				{
+					"run": "=stem(grapes,0x79853a,.024,[[-.09,.754,0],[-.024,.53,0],[.048,.32,0],[-.01,-.08,0],[.04,-.54,0]])"
+				},
+				{
+					"let": {
+						"berry": "=new T.SphereGeometry(.157,40,28)",
+						"fruit": []
+					}
+				},
+				{
+					"for": "[count,height,r,shift]",
+					"of": "=[[5,.416,.277,.29],[7,.177,.344,.9],[6,-.067,.299,.27],[5,-.302,.237,1.2],[3,-.515,.166,0],[1,-.722,.037,.1]]",
+					"do": [
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=count",
+							"do": [
+								{
+									"let": {
+										"a": "=i*2*pi/count+shift",
+										"x": "=r*Math.cos(a)",
+										"z": "=r*Math.sin(a)",
+										"y": "=height+.039*Math.sin(a*8.34)",
+										"hue": "=.5+.48*Math.sin(a*13+height*57)",
+										"o": "=mesh(grapes,berry.clone(),skin(2,hue),x,y,z)"
+									}
+								},
+								{
+									"run": "=o.scale.set(.858+.083*hue,1.026+.052*Math.sin(7*a),.882+.069*hue)"
+								},
+								{
+									"run": "=o.quaternion.setFromUnitVectors(V(0,1,0),V(-x,.43,-z).normalize())"
+								},
+								{
+									"run": "=fruit.push(o)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"note": "粒の中心線に垂直な面へ両方の楕円体を投影し、重なりが消えるまで中心を離す。その位置で枝を結び、隣の粒が遮る光を頂点に焼く。"
+				},
+				{
+					"let": {
+						"support": "=(o,v)=>berry.parameters.radius*v.clone().applyQuaternion(o.quaternion.clone().invert()).multiply(o.scale).length()"
+					}
+				},
+				{
+					"for": "pass",
+					"from": 0,
+					"below": 32,
+					"do": [
+						{
+							"for": "[i,a]",
+							"of": "=fruit.entries()",
+							"do": [
+								{
+									"for": "b",
+									"of": "=fruit.slice(i+1)",
+									"do": [
+										{
+											"let": {
+												"v": "=a.position.clone().sub(b.position)",
+												"distance": "=v.length()"
+											}
+										},
+										{
+											"run": "=v.normalize()"
+										},
+										{
+											"let": {
+												"push": "=(support(a,v)+support(b,v)+.003-distance)*.5"
+											}
+										},
+										{
+											"if": "push>0",
+											"do": [
+												{
+													"run": "=a.position.addScaledVector(v,push)"
+												},
+												{
+													"run": "=b.position.addScaledVector(v,-push)"
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"for": "item",
+					"of": "=fruit",
+					"do": [
+						{
+							"let": {
+								"{x,y,z}": "=item.position",
+								"v": "=item.geometry.attributes.position",
+								"shade": "=new Float32Array(v.count)",
+								"near": "=fruit.filter(b=>b!==item&&item.position.distanceTo(b.position)<.467)",
+								"pt": "=V()"
+							}
+						},
+						{
+							"run": "=stem(grapes,0x7b893a,.011,[[.012,Math.min(.687,y+.231),0],[x*.46,y+.172,z*.46],[x*.86,y+.116,z*.86],[x,y,z]])"
+						},
+						{
+							"run": "=item.updateMatrix()"
+						},
+						{
+							"for": "j",
+							"do": [
+								{
+									"run": "=pt.fromBufferAttribute(v,j).applyMatrix4(item.matrix)"
+								},
+								{
+									"let": {
+										"dist": "=Math.min(...near.map(b=>b.position.distanceTo(pt)))"
+									}
+								},
+								{
+									"set": {
+										"shade[j]": "=1-ease(.128,.301,dist)"
+									}
+								}
+							],
+							"from": 0,
+							"below": "=v.count"
+						},
+						{
+							"run": "=item.geometry.setAttribute('occlusion',new T.BufferAttribute(shade,1))"
+						}
+					]
+				},
+				{
+					"run": "=berry.dispose()"
+				},
+				{
+					"run": "=grapes.scale.setScalar(.92)"
+				},
+				{
+					"run": "=grapes.position.y=.068"
+				},
+				{
+					"give": "={orange,onion,grapes}"
+				}
+			]
+		}
+	]
+}

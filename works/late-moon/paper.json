@@ -1,0 +1,552 @@
+{
+	"format": "film",
+	"needs": {
+		"./ink": [
+			"BLUE",
+			"faded",
+			"line",
+			"MINCHO",
+			"PAPER",
+			"plate",
+			"RED",
+			"word"
+		],
+		"./kit": ["painted"],
+		"./props": ["timetable"]
+	},
+	"gives": ["desk", "laid", "sheetAt", "row", "forecast", "record", "strip"],
+	"do": [
+		{
+			"note": "机と、その上の紙・札・帯。真上から見る平らな画。"
+		},
+		{
+			"let": {
+				"wood": "=undefined"
+			}
+		},
+		{
+			"note": "木の机。`lamp` は灯の当たる所。"
+		},
+		{
+			"def": "desk",
+			"takes": ["c", "lamp = [820, 380]", "shift = 0"],
+			"do": [
+				{
+					"if": "!wood",
+					"do": [
+						{
+							"set": {
+								"wood": {
+									"$then": [
+										{
+											"$": [
+												"painted",
+												2400,
+												1080,
+												{
+													"$fn": ["g"],
+													"do": [
+														{
+															"set": {
+																"g.fillStyle": "#6b5140"
+															}
+														},
+														["g.fillRect", 0, 0, 2400, 1080],
+														{
+															"let": {
+																"seed": 31,
+																"next": "=() => (seed = seed * 16807 % 2147483647) / 2147483647"
+															}
+														},
+														{
+															"for": "k",
+															"from": 0,
+															"below": 6,
+															"do": [
+																{
+																	"set": {
+																		"g.fillStyle": "=`rgba(${k % 2 ? \"40,26,18\" : \"150,112,84\"},${0.05 + 0.08 * next()})`"
+																	}
+																},
+																["g.fillRect", 0, "=k * 180", 2400, 180],
+																{
+																	"for": "i",
+																	"from": 0,
+																	"below": 34,
+																	"do": [
+																		{
+																			"let": {
+																				"y": "=k * 180 + next() * 180",
+																				"bend": "=3 + 7 * next()",
+																				"from": "=next() * 6"
+																			}
+																		},
+																		{
+																			"set": {
+																				"g.strokeStyle": "=`rgba(48,31,22,${0.07 + 0.12 * next()})`",
+																				"g.lineWidth": "=1 + 2.4 * next()"
+																			}
+																		},
+																		["g.beginPath"],
+																		{
+																			"loop": "let x = 0",
+																			"while": "x <= 2400",
+																			"then": "x += 40",
+																			"do": [
+																				[
+																					"g.lineTo",
+																					"=x",
+																					"=y + bend * Math.sin(x / 330 + from)"
+																				]
+																			]
+																		},
+																		["g.stroke"]
+																	]
+																},
+																{
+																	"set": {
+																		"g.fillStyle": "#2e1e16"
+																	}
+																},
+																["g.fillRect", 0, "=k * 180 - 2", 2400, 4]
+															]
+														}
+													]
+												}
+											]
+										},
+										".image"
+									]
+								}
+							}
+						}
+					]
+				},
+				["c.drawImage", "=wood", "=-200 + shift", 0],
+				{
+					"let": {
+						"g": "=c.createRadialGradient(...lamp, 160, 960, 520, 1200)"
+					}
+				},
+				["g.addColorStop", 0, "#ffdca038"],
+				["g.addColorStop", 0.45, "#2a1c1420"],
+				["g.addColorStop", 1, "#120c10d0"],
+				{
+					"set": {
+						"c.fillStyle": "=g"
+					}
+				},
+				["c.fillRect", 0, 0, 1920, 1080]
+			]
+		},
+		{
+			"note": "影のある紙を置く。`draw` の原点は紙の左上。"
+		},
+		{
+			"def": "laid",
+			"takes": [
+				"c",
+				"[x, y]",
+				"[wide, high]",
+				"draw",
+				"{ turn = 0, colour = PAPER, alpha = 1, up = 0 } = {  }"
+			],
+			"do": [
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							["c.translate", "=x", "=y - up"],
+							["c.rotate", "=turn"],
+							{
+								"set": {
+									"c.shadowColor": "#0a0608a0",
+									"c.shadowBlur": "=16 + up * 0.5",
+									"c.shadowOffsetX": "=5 + up * 0.25",
+									"c.shadowOffsetY": "=9 + up",
+									"c.fillStyle": "=colour"
+								}
+							},
+							["c.fillRect", "=-wide / 2", "=-high / 2", "=wide", "=high"],
+							{
+								"set": {
+									"c.shadowColor": "transparent"
+								}
+							},
+							["c.translate", "=-wide / 2", "=-high / 2"],
+							["draw"]
+						]
+					}
+				]
+			]
+		},
+		{
+			"let": {
+				"table": "=undefined"
+			}
+		},
+		{
+			"note": "時刻表。縦横は7対10。行の位置は `row` で分かる。"
+		},
+		{
+			"def": "sheetAt",
+			"takes": [
+				"c",
+				"at",
+				"wide",
+				"{ lit = 0, turn = 0, alpha = 1, up = 0 } = {  }"
+			],
+			"do": [
+				{
+					"let": {
+						"high": "=wide * 10 / 7"
+					}
+				},
+				[
+					"laid",
+					"=c",
+					"=at",
+					["=wide", "=high"],
+					{
+						"$fn": [],
+						"do": [
+							{
+								"if": "lit > 0",
+								"do": [
+									["c.save"],
+									["c.scale", "=wide / 1400", "=wide / 1400"],
+									["timetable", "=c", 1400, 2000, "=lit"],
+									["c.restore"],
+									{
+										"give": "=undefined"
+									}
+								]
+							},
+							{
+								"set": {
+									"table ??": "=painted(1400, 2000, (g, w, h) => timetable(g, w, h)).image"
+								}
+							},
+							["c.drawImage", "=table", 0, 0, "=wide", "=high"]
+						]
+					},
+					{
+						"turn": "=turn",
+						"alpha": "=alpha",
+						"up": "=up"
+					}
+				]
+			]
+		},
+		{
+			"note": "紙の中心から、i 行目までの下がり。"
+		},
+		{
+			"let": {
+				"row": {
+					"$fn": ["wide", "i"],
+					"do": [
+						{
+							"let": {
+								"u": "=wide / 700"
+							}
+						},
+						{
+							"give": "=(268 + i * (1000 - 268 - 78) / 12 - 500) * u"
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "二人の予告の札。"
+		},
+		{
+			"def": "forecast",
+			"takes": [
+				"c",
+				"who",
+				"at",
+				"{ size = 1, alpha = 1, turn = 0, circled = 0, small = \"\", up = 0 } = {  }"
+			],
+			"do": [
+				[
+					"laid",
+					"=c",
+					"=at",
+					["=470 * size", "=214 * size"],
+					{
+						"$fn": [],
+						"do": [
+							["c.scale", "=size", "=size"],
+							{
+								"set": {
+									"c.fillStyle": "=who === \"カッシーニ\" ? \"#8d7484\" : \"#a2765f\""
+								}
+							},
+							["c.fillRect", 0, 0, 14, 214],
+							[
+								"word",
+								"=c",
+								"=who",
+								[36, 46],
+								37,
+								"#40332b",
+								{
+									"align": "left"
+								}
+							],
+							[
+								"word",
+								"=c",
+								"=who === \"カッシーニ\" ? \"11月\" : \"11月9日\"",
+								[446, 46],
+								37,
+								"#40332b",
+								{
+									"align": "right",
+									"face": "=MINCHO"
+								}
+							],
+							[
+								"line",
+								"=c",
+								[
+									[34, 80],
+									[446, 80]
+								],
+								"#40332b55",
+								2
+							],
+							[
+								"word",
+								"=c",
+								"10分おくれ",
+								[241, "=small ? 122 : 146"],
+								66,
+								"#2c241d",
+								{
+									"face": "=MINCHO",
+									"heavy": 700
+								}
+							],
+							{
+								"if": "small",
+								"do": [["word", "=c", "=small", [241, 184], 29, "#6d4c44"]]
+							},
+							{
+								"if": "circled > 0",
+								"do": [
+									{
+										"set": {
+											"c.strokeStyle": "#a9584a",
+											"c.lineWidth": 9,
+											"c.lineCap": "round"
+										}
+									},
+									["c.beginPath"],
+									[
+										"c.ellipse",
+										241,
+										146,
+										196,
+										50,
+										-0.03,
+										-2.2,
+										"=-2.2 + 6.5 * circled"
+									],
+									["c.stroke"]
+								]
+							}
+						]
+					},
+					{
+						"turn": "=turn",
+						"alpha": "=alpha",
+						"up": "=up"
+					}
+				]
+			]
+		},
+		{
+			"note": "金色の、わけの札。"
+		},
+		{
+			"note": "「消えた」「光った」の、小さな古い記録。"
+		},
+		{
+			"def": "record",
+			"takes": [
+				"c",
+				"at",
+				"out",
+				"{ turn = 0, alpha = 1, size = 1, up = 0 } = {  }"
+			],
+			"do": [
+				[
+					"laid",
+					"=c",
+					"=at",
+					["=190 * size", "=132 * size"],
+					{
+						"$fn": [],
+						"do": [
+							["c.scale", "=size", "=size"],
+							{
+								"set": {
+									"c.fillStyle": "=out ? RED : BLUE"
+								}
+							},
+							["c.fillRect", 0, 0, 190, 15],
+							{
+								"for": "y",
+								"of": [94, 113],
+								"do": [
+									[
+										"line",
+										"=c",
+										[
+											[22, "=y"],
+											[168, "=y"]
+										],
+										"#5a493a50",
+										5
+									]
+								]
+							},
+							[
+								"word",
+								"=c",
+								"=out ? \"光った\" : \"消えた\"",
+								[95, 54],
+								40,
+								"=out ? \"#8b4f3e\" : \"#40637f\""
+							]
+						]
+					},
+					{
+						"turn": "=turn",
+						"alpha": "=alpha",
+						"up": "=up"
+					}
+				]
+			]
+		},
+		{
+			"note": "両端に印の立つ、時間の帯。"
+		},
+		{
+			"def": "strip",
+			"takes": [
+				"c",
+				"[x, y]",
+				"long",
+				"colour",
+				"{ high = 46, ends = [\"\", \"\"], soft = 0, alpha = 1 } = {  }"
+			],
+			"do": [
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							[
+								"plate",
+								"=c",
+								"=x",
+								"=y - high / 2",
+								"=long",
+								"=high",
+								"=colour",
+								5
+							],
+							{
+								"if": "soft > 0",
+								"do": [
+									{
+										"for": "[at, way]",
+										"of": [
+											["=x", -1],
+											["=x + long", 1]
+										],
+										"do": [
+											{
+												"let": {
+													"g": "=c.createLinearGradient(at - soft, 0, at + soft, 0)"
+												}
+											},
+											[
+												"g.addColorStop",
+												"=way < 0 ? 0 : 1",
+												"=colour + \"00\""
+											],
+											["g.addColorStop", "=way < 0 ? 1 : 0", "=colour"],
+											{
+												"set": {
+													"c.fillStyle": "=g"
+												}
+											},
+											[
+												"c.fillRect",
+												"=at - soft",
+												"=y - high / 2",
+												"=2 * soft",
+												"=high"
+											]
+										]
+									}
+								],
+								"else": [
+									{
+										"for": "at",
+										"of": ["=x", "=x + long"],
+										"do": [
+											[
+												"line",
+												"=c",
+												[
+													["=at", "=y - high * 0.85"],
+													["=at", "=y + high * 0.85"]
+												],
+												"=colour",
+												7
+											]
+										]
+									}
+								]
+							},
+							{
+								"for": "[i, text]",
+								"of": "=ends.entries()",
+								"do": [
+									{
+										"if": "text",
+										"do": [
+											[
+												"word",
+												"=c",
+												"=text",
+												["=i ? x + long + 20 : x - 20", "=y"],
+												36,
+												"#efe6d6",
+												{
+													"align": "=i ? \"left\" : \"right\"",
+													"edge": "#1a1311c0"
+												}
+											]
+										]
+									}
+								]
+							}
+						]
+					}
+				]
+			]
+		}
+	]
+}

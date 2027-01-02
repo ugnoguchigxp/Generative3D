@@ -1,0 +1,365 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/strata/kit": [
+			"rough",
+			"mesh",
+			"plain",
+			"wooden",
+			"box",
+			"ball",
+			"skinned",
+			"joined",
+			"tinted",
+			"woven",
+			"letGo"
+		],
+		"../../film/strata/set": ["setOf", "airs", "blend"],
+		"../../film/ease": ["ease"],
+		"../../src/algorithms/random": ["randomOf"],
+		"./seedlings": ["meadow"],
+		"./masonry": ["rock"],
+		"./conduit": ["bedrock"],
+		"../../src/parts/trees/grove": ["grove"],
+		"../../src/algorithms/japanese-house": ["japaneseHouse"]
+	},
+	"gives": ["plateau"],
+	"do": [
+		{
+			"note": "白糸台地の遠景。農家の外観は共通の日本家屋から。田に近づくと、苗の間に映った山と水口からの波が見える。"
+		},
+		{
+			"def": "plateau",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"sun": "={...airs.day,from:[-.64,.73,.28],high:'#5897a6',low:'#f5edce',fog:.012,cloud:.87,power:3.92,soft:2.06}",
+						"place": "=setOf(sun)",
+						"scene": "=place.scene",
+						"tend": "=meadow(scene)",
+						"rnd": "=randomOf(901,4)",
+						"maples": "=[]",
+						"cedars": "=[]",
+						"soil": "=rock('#616d3f')",
+						"shrubs": "=[]",
+						"dirt": "=rock('#927856')"
+					}
+				},
+				{ "set": { "place.key.shadow.normalBias": "=.011" } },
+				{
+					"let": {
+						"{house}": "=japaneseHouse({kind:'farm'},1854)",
+						"g": "=new T.BufferGeometry()"
+					}
+				},
+				{
+					"for": "[name,arr]",
+					"of": "=[['position',house.position],['normal',house.normal],['color',house.tint.map(c=>c**2.04)]]",
+					"do": [
+						{
+							"run": "=g.setAttribute(name,new T.Float32BufferAttribute(arr,3))"
+						}
+					]
+				},
+				{ "run": "=g.setIndex(house.index)" },
+				{
+					"let": {
+						"roof": "=plain('#ffffff',.94,{vertexColors:true,side:T.DoubleSide})"
+					}
+				},
+				{
+					"for": "[x,z,h,a]",
+					"of": "=[[-12,-28.3,.88,.193],[8,-29,.73,-.442],[19,-30,.67,.29],[-22,-28,.68,.47]]",
+					"do": [
+						{ "let": { "hut": "=mesh(g,roof)" } },
+						{ "run": "=scene.add(hut)" },
+						{ "run": "=hut.scale.setScalar(h)" },
+						{ "run": "=hut.position.set(x,1.593,z)" },
+						{ "set": { "hut.rotation.y": "=a" } }
+					]
+				},
+				{
+					"let": {
+						"ground": "=woven(101,95,(u,v)=>[180*u-90,1.536+19*ease(v,.14,.61)*rough(u*19,v*14),-26.58-v*109])"
+					}
+				},
+				{
+					"run": "=scene.add(mesh(ground,soil),mesh(box(92,1.6,15).translate(0,.774,-34),dirt),mesh(box(76,.87,18).translate(0,-.519,8.621),soil))"
+				},
+				{
+					"for": "side",
+					"of": "=[-1,1]",
+					"do": [
+						{
+							"run": "=scene.add(mesh(box(26,1.46,37).translate(side*38.6,.213,-13),soil))"
+						}
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=180",
+					"do": [
+						{
+							"let": {
+								"x": "=(rnd()-.5)*93",
+								"z": "=-37-rnd()*14",
+								"h": "=6.2+rnd()*12"
+							}
+						},
+						{ "run": "=cedars.push({x,y:1.2,z,high:h,turn:6.28*rnd()})" }
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=66",
+					"do": [
+						{
+							"let": { "x": "=(i%2?1:-1)*(26.2+rnd()*11)", "z": "=3-rnd()*36" }
+						},
+						{
+							"run": "=maples.push({x,y:.76,z,high:4+rnd()*9,turn:6.28*rnd()})"
+						}
+					]
+				},
+				{
+					"for": "x",
+					"of": "=[-16,-5,4,17,24]",
+					"do": [
+						{
+							"run": "=maples.push({x,y:1.47,z:-27.64,high:6.2+rnd()*4.2,turn:3.77*rnd()})"
+						}
+					]
+				},
+				{
+					"run": "=scene.add(grove('cedar',cedars),grove('maple',maples,{dress:'fresh'}))"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=3",
+					"do": [
+						{
+							"let": {
+								"hill": "=woven(140,5,(u,v)=>[(u-.5)*390,-2+v*(23+i*5+31*rough(14*u,31*i)+11*Math.sin(19*u+3*i)),-63-i*22-v*16])"
+							}
+						},
+						{
+							"run": "=scene.add(mesh(hill,plain(i===0?'#35594d':'#3f6762',1,{side:T.DoubleSide})))"
+						}
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=960",
+					"do": [
+						{
+							"let": {
+								"x": "=rnd()*52-26",
+								"z": "=-27.06-rnd()*.36",
+								"r": "=.16+rnd()*.73"
+							}
+						},
+						{
+							"run": "=shrubs.push(tinted(new T.IcosahedronGeometry(r,0).translate(x,1.63+r*.557,z),new T.Color(i%3===0?'#749348':'#566e3b').multiplyScalar(.74+.41*rnd())))"
+						}
+					]
+				},
+				{
+					"run": "=scene.add(mesh(joined(shrubs),plain('#ffffff',1,{vertexColors:true})))"
+				},
+				{
+					"let": {
+						"clock": "={value:0}",
+						"gate": "=new T.Group()",
+						"granite": "=bedrock('#726959')",
+						"leaf": "=wooden('#775030','z')",
+						"foam": "=skinned({color:'#70bebe',roughness:.21,bump:.016,side:T.DoubleSide,uniforms:{clock},paint:'float d=n3(p*vec3(52.,17.,14.)-vec3(0.,0.,clock*4.));b=d;c*=.64+.73*d;c+=vec3(.44)*smoothstep(.55,.73,d);'})",
+						"edge": "=mesh(woven(32,44,(u,v)=>[(u-.5)*(.392+.068*v),.166-.175*v*v+.004*Math.sin(35*u),-3+v*.724]),foam)"
+					}
+				},
+				{ "run": "=scene.add(gate,edge)" },
+				{
+					"let": {
+						"reeds": "=[]",
+						"gravel": "=[]",
+						"tuft": "=new T.IcosahedronGeometry(1,0)"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=418",
+					"do": [
+						{
+							"let": {
+								"side": "=i%2===0?1:-1",
+								"x": "=side*(.426+rnd()*2.74)",
+								"z": "=-2.614+rnd()*.178",
+								"h": "=.027+rnd()*.114"
+							}
+						},
+						{
+							"run": "=gravel.push(tinted(tuft.clone().scale(h*1.08,h,.8*h).rotateX(rnd()*4).rotateY(rnd()*3).translate(x,.047,z),new T.Color('#867e59').multiplyScalar(.47+rnd()*.8)))"
+						},
+						{
+							"for": "j",
+							"from": 0,
+							"below": "=5",
+							"do": [
+								{
+									"let": {
+										"g": "=new T.ConeGeometry(.009,h*1.69,3).translate(0,h*.79,0).rotateZ(rnd()*1.571-.785).rotateY(rnd()*6)"
+									}
+								},
+								{
+									"run": "=reeds.push(tinted(g.translate(x,.131,z),new T.Color(i%2===0?'#708533':'#98a656').multiplyScalar(.58+rnd()*.52)))"
+								}
+							]
+						}
+					]
+				},
+				{ "run": "=tuft.dispose()" },
+				{
+					"run": "=scene.add(mesh(joined(gravel),rock('#ffffff',true,.003)),mesh(joined(reeds),plain('#ffffff',1,{vertexColors:true})))"
+				},
+				{
+					"for": "side",
+					"of": "=[-1,1]",
+					"do": [
+						{
+							"run": "=gate.add(mesh(box(.19,.469,.986).translate(.301*side,.155,-3.034),granite),mesh(box(.068,.116,.67).translate(.251*side,.334,-3.68),leaf))"
+						}
+					]
+				},
+				{
+					"run": "=gate.add(mesh(box(.463,.261,.055).translate(0,.232,-2.916),plain('#192625')))"
+				},
+				{
+					"run": "=gate.add(mesh(box(.48,.198,.733).translate(0,.012,-3.044),granite),mesh(box(.814,.083,.65).translate(0,.413,-3.125),granite),mesh(box(.424,.24,.12).translate(0,.227,-3.273),plain('#213335')))"
+				},
+				{
+					"let": {
+						"beads": "=new T.InstancedMesh(ball(.0043,6),plain('#cef6f1',.187),121)",
+						"spots": "=[]",
+						"cursor": "=new T.Object3D()"
+					}
+				},
+				{ "run": "=scene.add(beads)" },
+				{ "set": { "beads.frustumCulled": "=false" } },
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=121",
+					"do": [{ "run": "=spots.push([rnd(),rnd()-.5,rnd()])" }]
+				},
+				{
+					"def": "shoot",
+					"takes": ["state"],
+					"do": [
+						{
+							"let": {
+								"{u,c,cam,t,k,s,phase}": "=state",
+								"p": "=ease(u,0,1)",
+								"close": "=k===805||k===1105",
+								"air": "=k===1105?blend(sun,airs.evening,.28):sun",
+								"flow": "=k===805?ease(s,1.92,2.89):1"
+							}
+						},
+						{
+							"set": {
+								"edge.visible": "=k!==201&&flow>0",
+								"clock.value": "=t",
+								"beads.visible": "=k!==201&&flow>.97",
+								"gate.visible": "=k!==201"
+							}
+						},
+						{
+							"run": "=edge.geometry.setDrawRange(0,Math.floor(flow*44)*32*6)"
+						},
+						{
+							"for": "[i,[a,b,d]]",
+							"of": "=spots.entries()",
+							"do": [
+								{ "let": { "dt": "=(a+t*2.15)%1" } },
+								{
+									"run": "=cursor.position.set(b*.461,.011+.483*dt*d*(1-dt),-2.346+.251*dt)"
+								},
+								{ "run": "=cursor.scale.setScalar(1.211-dt)" },
+								{ "run": "=cursor.updateMatrix()" },
+								{ "run": "=beads.setMatrixAt(i,cursor.matrix)" }
+							]
+						},
+						{ "set": { "beads.instanceMatrix.needsUpdate": "=true" } },
+						{ "run": "=place.air(air,t)" },
+						{
+							"run": "=place.focus(close?[0,.104,-2.13]:[0,1,-12],close?2.5:34)"
+						},
+						{ "run": "=tend(state,air)" },
+						{
+							"let": {
+								"v": "={eye:[.62+4*p,.38+6.46*p,.41+4*p],to:[0,.41+p,-8-p*6],fov:41}"
+							}
+						},
+						{
+							"if": "k===201",
+							"do": [
+								{
+									"set": {
+										"v": "={eye:[-7+13*p,2.77+9.03*p,5.6],to:[-4+5*p,.65,-11.68],fov:43}"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===805",
+							"do": [
+								{
+									"set": {
+										"v": "={eye:[-.39+.421*p,.283-.066*p,-1.56-.068*p],to:[0,.173-.029*p,-2.712],fov:34}"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===901",
+							"do": [
+								{
+									"set": {
+										"v": "={eye:[-.41+10*p,2.24+14*p,-.55+6.9*p],to:[0,.09,-3.46-9*p],fov:44}"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===902",
+							"do": [
+								{
+									"set": {
+										"v": "={eye:[-9.3+11*p,27-11*p,11-4*p],to:[0,.5,-12],fov:42}"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===1105",
+							"do": [
+								{
+									"set": {
+										"v": "={eye:[.32+.074*p,.203+.044*p,-1.254+.292*p],to:[0,.167-.056*p,-2.47+.889*p],fov:36-2*p}"
+									}
+								}
+							]
+						},
+						{ "run": "=cam.shoot(c,place,v,close?.007:.065)" }
+					]
+				},
+				{ "give": "={shoot,dispose:()=>letGo(scene)}" }
+			]
+		}
+	]
+}

@@ -1,0 +1,90 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/counting/reckoning": ["TURNS"]
+	},
+	"gives": ["EVERY", "beatOf", "clanks", "nextClank", "morning"],
+	"do": [
+		{
+			"note": "朝の機械の「ガシャン」。始めから終わりまで、同じ間で鳴りつづける。絵と音が、ここの秒を一緒に読む。"
+		},
+		{
+			"note": "一回のガシャンの長さ。花の庭でも、朝の実験室でも同じ。"
+		},
+		{
+			"let": {
+				"EVERY": 1.75
+			}
+		},
+		{
+			"note": "通しの秒での、一回のうちのどこまで来たか。"
+		},
+		{
+			"let": {
+				"beatOf": "=(t) => (t / EVERY % 1 + 1) % 1"
+			}
+		},
+		{
+			"note": "a から b までに鳴る秒。"
+		},
+		{
+			"def": "clanks",
+			"takes": ["a", "b"],
+			"do": [
+				{
+					"let": {
+						"out": []
+					}
+				},
+				{
+					"loop": "let k = Math.ceil(a / EVERY - TURNS[1])",
+					"while": "true",
+					"then": "k++",
+					"do": [
+						{
+							"let": {
+								"at": "=(k + TURNS[1]) * EVERY"
+							}
+						},
+						{
+							"if": "at >= b",
+							"do": [
+								{
+									"give": "=out"
+								}
+							]
+						},
+						{
+							"if": "at >= a",
+							"do": [["out.push", "=at"]]
+						}
+					]
+				}
+			]
+		},
+		{
+			"note": "その秒のあとで、初めに鳴る秒。"
+		},
+		{
+			"let": {
+				"nextClank": "=(t) => clanks(t, t + 2 * EVERY)[0]"
+			}
+		},
+		{
+			"note": "5から0を引きつづける機械。引いた回数の窓は、前の晩からの続き。"
+		},
+		{
+			"let": {
+				"morning": {
+					"$fn": ["t"],
+					"give": {
+						"entry": 0,
+						"main": 5,
+						"count": "=19000 + Math.floor(t / EVERY + (1 - TURNS[1]))",
+						"beat": "=beatOf(t)"
+					}
+				}
+			}
+		}
+	]
+}

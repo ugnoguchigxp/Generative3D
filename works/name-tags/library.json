@@ -1,0 +1,549 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/tabletop": ["closedBook"],
+		"../../src/props/made-drawn": ["drawnBy"],
+		"../../src/props/modelled": ["drawnModel"],
+		"../../src/stages/rooms": ["createRoom"],
+		"../../src/things/table": ["table"],
+		"./ink": ["painted", "rolls"],
+		"./kinds": ["once"],
+		"./stages": ["staged"],
+		"./tags": ["nameTag", "YELLOW"],
+		"./timing": ["clamp", "ease"]
+	},
+	"gives": ["COUNT", "DESK", "FOUR", "reading", "library"],
+	"do": [
+		{
+			"note": "図書館の一室。共通の部屋の舞台に、共通の本棚と机を置く。机の上の本から、黄色い名札があふれる。"
+		},
+		{
+			"let": {
+				"DAY": {
+					"time": "day",
+					"weather": "clear"
+				}
+			}
+		},
+		{
+			"note": "集まった答えの数。"
+		},
+		{
+			"let": {
+				"COUNT": 92,
+				"DESK": 0.76
+			}
+		},
+		{
+			"note": "山のいちばん上に来る、これまでの四枚。"
+		},
+		{
+			"let": {
+				"FOUR": ["せんさく好き", "いちじくが好き", "愛", "好奇心"]
+			}
+		},
+		{
+			"note": "四枚の、机の上の場所と、かたむき。"
+		},
+		{
+			"let": {
+				"laid": [
+					[-0.44, 0.23, 0.12],
+					[-0.14, 0.31, -0.08],
+					[0.16, 0.24, 0.09],
+					[0.45, 0.32, -0.12]
+				]
+			}
+		},
+		{
+			"note": "本棚の、置き場所と向き。"
+		},
+		{
+			"let": {
+				"cases": [
+					[-3.1, -1.9, 0.5],
+					[-1.05, -2.3, 0],
+					[1.05, -2.3, 0],
+					[3.1, -1.9, -0.5]
+				],
+				"reading": {
+					"$": [
+						"once",
+						{
+							"$async": ["{ renderer }"],
+							"do": [
+								{
+									"let": {
+										"place": {
+											"$await": {
+												"$": [
+													"staged",
+													"=renderer",
+													"=createRoom",
+													{
+														"name": "name-tags-library",
+														"values": {
+															"style": "period-office",
+															"wide": 8.6,
+															"deep": 5.6,
+															"windows": 0,
+															"doors": 0,
+															"lamps": 4,
+															"table": "none",
+															"switch": "none",
+															"filing": "none",
+															"curtain": "none"
+														},
+														"hours": ["=DAY"]
+													}
+												]
+											}
+										},
+										"desk": {
+											"$": [
+												"drawnBy(table)",
+												{
+													"wide": 2.3,
+													"deep": 1.15,
+													"high": "=DESK",
+													"stands": "posts",
+													"wood": "oak"
+												}
+											]
+										}
+									}
+								},
+								["desk.object.matrix.makeTranslation", 0, "=desk.lies", 0],
+								{
+									"set": {
+										"desk.object.matrixAutoUpdate": false
+									}
+								},
+								{
+									"let": {
+										"bench": "=new T.Group()"
+									}
+								},
+								["bench.add", "=desk.object"],
+								[
+									"place.lay",
+									"=bench",
+									{
+										"bulks": {
+											"$fn": [],
+											"give": [
+												{
+													"from": [-0.8, 0.4, 0],
+													"to": [0.8, 0.4, 0],
+													"round": 0.45
+												}
+											]
+										}
+									}
+								],
+								{
+									"run": "=await desk.ready"
+								},
+								{
+									"for": "[x, z, turn]",
+									"of": "=cases",
+									"do": [
+										{
+											"let": {
+												"shelf": {
+													"$": ["drawnModel(\"bookcase\")", {}]
+												}
+											}
+										},
+										[
+											"shelf.object.matrix.makeTranslation",
+											0,
+											"=shelf.lies",
+											0
+										],
+										{
+											"set": {
+												"shelf.object.matrixAutoUpdate": false
+											}
+										},
+										{
+											"let": {
+												"it": "=new T.Group()"
+											}
+										},
+										["it.add", "=shelf.object"],
+										["it.position.set", "=x", 0, "=z"],
+										{
+											"note": "（正面は、うしろを向いて作られている。）"
+										},
+										{
+											"set": {
+												"it.rotation.y": "=turn + Math.PI"
+											}
+										},
+										["place.scene.add", "=it"],
+										{
+											"run": "=await shelf.ready"
+										}
+									]
+								},
+								{
+									"let": {
+										"volume": "=await closedBook()",
+										"box": "=new T.Box3().setFromObject(volume)",
+										"size": "=box.getSize(new T.Vector3())",
+										"mid": "=box.getCenter(new T.Vector3())",
+										"flat": "=size.y <= Math.min(size.x, size.z)",
+										"heaps": "=new T.Group()",
+										"stack": {
+											"$fn": ["x", "z", "count", "seed"],
+											"do": [
+												{
+													"for": "i",
+													"from": 0,
+													"below": "=count",
+													"do": [
+														{
+															"let": {
+																"it": "=new T.Group()",
+																"copy": "=volume.clone(true)"
+															}
+														},
+														[
+															"copy.position.set",
+															"=-mid.x",
+															"=-box.min.y",
+															"=-mid.z"
+														],
+														["it.add", "=copy"],
+														{
+															"let": {
+																"scale": "=0.25 / Math.max(size.x, size.z)"
+															}
+														},
+														["it.scale.setScalar", "=scale"],
+														[
+															"it.position.set",
+															"=x",
+															"=DESK + i * size.y * scale * (flat ? 1 : 0.2)",
+															"=z"
+														],
+														{
+															"set": {
+																"it.rotation.y": "=0.5 * Math.sin(i * 2.7 + seed)"
+															}
+														},
+														["heaps.add", "=it"]
+													]
+												}
+											]
+										}
+									}
+								},
+								["stack", -0.82, -0.26, 4, 1],
+								["stack", -0.45, -0.34, 3, 2.2],
+								["stack", 0.5, -0.33, 4, 0.4],
+								["stack", 0.84, -0.24, 2, 4],
+								{
+									"let": {
+										"notes": "=new T.Group()"
+									}
+								},
+								["place.scene.add", "=heaps", "=notes"],
+								{
+									"give": {
+										"...": "=place",
+										"heaps": "=heaps",
+										"notes": "=notes",
+										"only": {
+											"$fn": ["what"],
+											"do": [
+												{
+													"note": "机の上に出す物。第4・5場は、開いた本だけ。第7場は、積んだ本と名札。"
+												},
+												{
+													"set": {
+														"notes.visible": "=what === \"notes\""
+													}
+												}
+											],
+											"method": true
+										}
+									}
+								}
+							]
+						}
+					]
+				},
+				"library": {
+					"$": [
+						"once",
+						{
+							"$async": ["kit"],
+							"do": [
+								{
+									"let": {
+										"place": "=await reading(kit)",
+										"{ notes }": "=place",
+										"roll": "=rolls(1981)",
+										"m": "=new T.Matrix4()"
+									}
+								},
+								{
+									"note": "名札の束。字は、読めない細い線。"
+								},
+								{
+									"let": {
+										"face": {
+											"$": [
+												"new T.CanvasTexture",
+												{
+													"$": [
+														"painted",
+														256,
+														112,
+														{
+															"$fn": ["c", "w", "h"],
+															"do": [
+																{
+																	"set": {
+																		"c.fillStyle": "=YELLOW"
+																	}
+																},
+																["c.fillRect", 0, 0, "=w", "=h"],
+																{
+																	"set": {
+																		"c.strokeStyle": "rgba(58,49,40,.62)",
+																		"c.lineWidth": 7
+																	}
+																},
+																{
+																	"for": "[y, long]",
+																	"of": [
+																		[40, 0.7],
+																		[62, 0.78],
+																		[84, 0.46]
+																	],
+																	"do": [
+																		["c.beginPath"],
+																		{
+																			"loop": "let x = 30",
+																			"while": "x < 30 + long * 200",
+																			"then": "x += 6",
+																			"do": [
+																				[
+																					"c.lineTo",
+																					"=x",
+																					"=y + 4 * Math.sin(x * 0.4 + y)"
+																				]
+																			]
+																		},
+																		["c.stroke"]
+																	]
+																}
+															]
+														}
+													]
+												}
+											]
+										}
+									}
+								},
+								{
+									"set": {
+										"face.colorSpace": "=T.SRGBColorSpace"
+									}
+								},
+								{
+									"let": {
+										"paper": {
+											"$": [
+												"new T.MeshStandardMaterial",
+												{
+													"map": "=face",
+													"roughness": 0.9
+												}
+											]
+										},
+										"cards": "=new T.InstancedMesh(new T.BoxGeometry(0.17, 0.0022, 0.074), paper, COUNT - 4)"
+									}
+								},
+								{
+									"set": {
+										"cards.receiveShadow": true,
+										"cards.castShadow": true,
+										"cards.frustumCulled": false
+									}
+								},
+								["notes.add", "=cards"],
+								{
+									"let": {
+										"sources": [
+											[-0.82, -0.1],
+											[-0.45, -0.2],
+											[0.5, -0.18],
+											[0.84, -0.1]
+										],
+										"falls": {
+											"$": [
+												"Array.from",
+												{
+													"length": "=COUNT - 4"
+												},
+												{
+													"$fn": ["_", "i"],
+													"do": [
+														{
+															"let": {
+																"a": "=roll() * 7",
+																"r": "=0.5 * Math.sqrt(roll())"
+															}
+														},
+														{
+															"give": {
+																"from": "=sources[i % 4]",
+																"to": [
+																	"=Math.cos(a) * r * 1.55",
+																	"=DESK + 0.004 + 0.05 * (1 - r * 2) * roll() + 0.0007 * i",
+																	"=0.2 + Math.sin(a) * r * 0.52"
+																],
+																"late": "=i < 2 ? 0 : 0.02 * i",
+																"spin": "=(roll() - 0.5) * 9",
+																"rest": "=(roll() - 0.5) * 2.4",
+																"lean": [
+																	"=(roll() - 0.5) * 0.16",
+																	"=(roll() - 0.5) * 0.16"
+																],
+																"high": "=0.35 + 0.55 * roll()"
+															}
+														}
+													]
+												}
+											]
+										},
+										"four": {
+											"$": [
+												"FOUR.map",
+												{
+													"$fn": ["text"],
+													"do": [
+														{
+															"let": {
+																"it": "=nameTag(text, 0.27)"
+															}
+														},
+														["notes.add", "=it.object"],
+														{
+															"give": "=it"
+														}
+													]
+												}
+											]
+										},
+										"e": "=new T.Euler()",
+										"q": "=new T.Quaternion()"
+									}
+								},
+								{
+									"give": {
+										"...": "=place",
+										"spill": {
+											"$fn": ["now", "first", "second", "burst"],
+											"do": [
+												{
+													"note": "`first` と `second` は、はじめの二枚。`burst` は、あふれだした秒。`now` は今。"
+												},
+												[
+													"falls.forEach",
+													{
+														"$fn": ["it", "i"],
+														"do": [
+															{
+																"let": {
+																	"at": "=i === 0 ? first : i === 1 ? second : burst + it.late",
+																	"s": "=now - at",
+																	"u": "=clamp(s / (i < 2 ? 1.5 : 1.15))",
+																	"x": "=it.from[0] + (it.to[0] - it.from[0]) * u",
+																	"z": "=it.from[1] + (it.to[2] - it.from[1]) * u",
+																	"y": "=(DESK + 0.12) * (1 - u) + it.to[1] * u + it.high * 4 * u * (1 - u)"
+																}
+															},
+															[
+																"e.set",
+																"=it.lean[0] + (1 - u) * it.spin",
+																"=it.rest + (1 - u) * it.spin",
+																"=it.lean[1] + (1 - u) * it.spin * 0.6"
+															],
+															[
+																"m.compose",
+																"=new T.Vector3(x, y, z)",
+																"=q.setFromEuler(e)",
+																"=new T.Vector3().setScalar(s > 0 ? 1 : 0)"
+															],
+															["cards.setMatrixAt", "=i", "=m"]
+														]
+													}
+												],
+												{
+													"set": {
+														"cards.instanceMatrix.needsUpdate": true
+													}
+												}
+											],
+											"method": true
+										},
+										"four": {
+											"$fn": ["here", "flips"],
+											"do": [
+												{
+													"note": "四枚。`here` は置かれた分、`flips` は、それぞれの裏返り。"
+												},
+												[
+													"four.forEach",
+													{
+														"$fn": ["it", "i"],
+														"do": [
+															{
+																"let": {
+																	"[x, z, turn]": "=laid[i]",
+																	"u": "=ease(here, i * 0.2, i * 0.2 + 0.4)",
+																	"f": "=flips[i] ?? 0"
+																}
+															},
+															{
+																"set": {
+																	"it.object.visible": "=u > 0"
+																}
+															},
+															[
+																"it.object.position.set",
+																"=x",
+																"=DESK + 0.075 + 0.5 * (1 - u) + 0.13 * Math.sin(Math.PI * f)",
+																"=z - 0.09"
+															],
+															[
+																"it.object.rotation.set",
+																"=-Math.PI / 2",
+																0,
+																"=turn"
+															],
+															["it.write", 1],
+															["it.sway", 0],
+															["it.flip", "=f"]
+														]
+													}
+												]
+											],
+											"method": true
+										}
+									}
+								}
+							]
+						}
+					]
+				}
+			}
+		}
+	]
+}

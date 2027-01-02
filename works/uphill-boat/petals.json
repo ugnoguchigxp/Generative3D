@@ -1,0 +1,74 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/strata/kit": ["plain", "rolls"],
+		"three": ["* as T"]
+	},
+	"gives": ["blossoms"],
+	"do": [
+		{
+			"note": "散る花びら。`fall` に秒と、量（0〜1）と、降る所のまんなかを渡す。"
+		},
+		{
+			"def": "blossoms",
+			"takes": ["many"],
+			"do": [
+				{
+					"let": {
+						"dice": "=rolls(1948)",
+						"blossom": "=new T.InstancedMesh(new T.CircleGeometry(0.035, 7).scale(0.7, 1, 1), plain('#ecd3d3', 0.8, { side: T.DoubleSide, emissive: '#7a5d60', emissiveIntensity: 0.35 }), many)",
+						"[spin, turnOf, place_, drift, one]": "=[new T.Euler(), new T.Quaternion(), new T.Matrix4(), new T.Vector3(), new T.Vector3()]"
+					}
+				},
+				{
+					"let": {
+						"falls": "=Array.from({ length: many }, () => [dice(), dice(), dice(), dice()])"
+					}
+				},
+				{ "set": { "blossom.frustumCulled": false } },
+				{
+					"give": {
+						"object": "=blossom",
+						"fall": {
+							"$fn": ["t", "petals", "[cx, cy, cz]"],
+							"do": [
+								{ "set": { "blossom.visible": "=petals > 0" } },
+								{
+									"if": "petals > 0",
+									"do": [
+										{
+											"for": "[i, [a, b, c, d]]",
+											"of": "=falls.entries()",
+											"do": [
+												{
+													"let": {
+														"u": "=(((b + t * (0.05 + 0.04 * d)) % 1) + 1) % 1"
+													}
+												},
+												[
+													"spin.set",
+													"=t * (1 + a) + i",
+													"=t * 0.7 + c * 6",
+													"=a * 6"
+												],
+												["turnOf.setFromEuler", "=spin"],
+												[
+													"place_.compose",
+													"=drift.set(cx + (a - 0.5) * 22 + 1.6 * u + 0.5 * Math.sin(t + d * 6), cy + 7.5 - 9 * u, cz + (c - 0.5) * 20)",
+													"=turnOf",
+													"=one.setScalar(d < petals ? 1 : 0.0001)"
+												],
+												["blossom.setMatrixAt", "=i", "=place_"]
+											]
+										},
+										{ "set": { "blossom.instanceMatrix.needsUpdate": true } }
+									]
+								}
+							]
+						}
+					}
+				}
+			]
+		}
+	]
+}

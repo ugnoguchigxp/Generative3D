@@ -1,0 +1,356 @@
+{
+	"format": "film",
+	"needs": {
+		"./notes": ["onDesk"],
+		"./kit": ["sans"],
+		"./paper": ["ground", "sheet"],
+		"./timing": ["clamp"]
+	},
+	"gives": [
+		"NOW",
+		"POINT",
+		"RECORD",
+		"STRIDE",
+		"paced",
+		"stepsTo",
+		"EARLY_STEPS",
+		"tries"
+	],
+	"do": [
+		{
+			"note": "昔の一歩を、大きくするか、小さくするか。鉛筆で、道の上に描いて試す。"
+		},
+		{
+			"note": "二枚目の写真の年、同じ速さで戻ったときに着く年、記録の年。一歩は四十年。"
+		},
+		{
+			"let": {
+				"NOW": 1938,
+				"POINT": 1138,
+				"RECORD": 1054,
+				"STRIDE": 40
+			}
+		},
+		{
+			"note": "昔の一歩を大きくしたときに着く年。十四歩で、まんなかに着いてしまう。"
+		},
+		{
+			"let": {
+				"EARLY": 1378
+			}
+		},
+		{
+			"note": "`born` 年にまんなかを出た雲の、今とくらべた大きさ。今の一歩は、どれも写真で測った大きさ。\n昔の一歩は、`born` が POINT なら同じ、それより前なら小さく、あとなら大きい。"
+		},
+		{
+			"let": {
+				"paced": {
+					"$fn": ["born"],
+					"do": [
+						{
+							"let": {
+								"long": "=NOW - born",
+								"bend": "=long / (NOW - POINT) - 1"
+							}
+						},
+						{
+							"give": {
+								"$fn": ["year"],
+								"do": [
+									{
+										"let": {
+											"u": "=clamp((year - born) / long)"
+										}
+									},
+									{
+										"give": "=(1 - bend) * u + bend * u * u"
+									}
+								]
+							}
+						}
+					]
+				},
+				"stepsTo": "=(year) => Math.floor((NOW - year) / STRIDE + 1e-6)",
+				"SIZE": [0.27, 0.19],
+				"PX": 1500
+			}
+		},
+		{
+			"note": "紙の中の道。割合で。"
+		},
+		{
+			"let": {
+				"[LEFT, RIGHT, SAME, OWN]": [0.13, 0.9, 0.33, 0.62],
+				"RED": "#a3473b"
+			}
+		},
+		{
+			"note": "一歩の弧。`part` の所。"
+		},
+		{
+			"let": {
+				"hop": {
+					"$fn": ["a", "b", "y", "part"],
+					"do": [
+						{
+							"let": {
+								"high": "=14 + (a - b) * 0.9"
+							}
+						},
+						{
+							"give": [
+								"=a + (b - a) * part",
+								"=y - 12 - 2 * part * (1 - part) * high"
+							]
+						}
+					]
+				},
+				"across": "=(how, n) => (LEFT + (RIGHT - LEFT) * how(NOW - STRIDE * n)) * PX"
+			}
+		},
+		{
+			"def": "hops",
+			"takes": ["c", "how", "y", "many", "tone"],
+			"do": [
+				{
+					"set": {
+						"c.strokeStyle": "=tone",
+						"c.lineWidth": 7,
+						"c.lineJoin": "round",
+						"c.lineCap": "round"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=many",
+					"do": [
+						{
+							"let": {
+								"[a, b]": ["=across(how, i)", "=across(how, i + 1)"],
+								"end": "=Math.min(1, many - i)"
+							}
+						},
+						["c.beginPath"],
+						{
+							"for": "k",
+							"from": 0,
+							"to": 10,
+							"do": [["c.lineTo", "=...hop(a, b, y, k / 10 * end)"]]
+						},
+						["c.stroke"]
+					]
+				}
+			]
+		},
+		{
+			"let": {
+				"same": "=paced(POINT)",
+				"early": "=paced(EARLY)",
+				"EARLY_STEPS": "=stepsTo(EARLY)"
+			}
+		},
+		{
+			"def": "tries",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"state": {
+							"asks": 0,
+							"many": 0,
+							"told": 0
+						},
+						"paper": {
+							"$": [
+								"sheet",
+								"=SIZE",
+								"=PX",
+								[],
+								{
+									"$fn": ["c", "w", "h"],
+									"do": [
+										["ground", "=c", "=w", "=h", "#e9e2d0", 0.035],
+										{
+											"let": {
+												"say": {
+													"$fn": [
+														"text",
+														"[x, y]",
+														"size",
+														"colour = \"#33313a\"",
+														"alpha = 1"
+													],
+													"do": [
+														["c.save"],
+														{
+															"set": {
+																"c.globalAlpha": "=alpha",
+																"c.font": "=`700 ${size}px \"Hiragino Maru Gothic ProN\",\"Klee\",${sans}`",
+																"c.textAlign": "center",
+																"c.textBaseline": "middle",
+																"c.fillStyle": "=colour"
+															}
+														},
+														["c.fillText", "=text", "=x * w", "=y * h"],
+														["c.restore"]
+													]
+												}
+											}
+										},
+										{
+											"for": "y",
+											"of": ["=SAME", "=OWN"],
+											"do": [
+												{
+													"set": {
+														"c.strokeStyle": "#5b5a5e",
+														"c.lineWidth": 6
+													}
+												},
+												["c.beginPath"],
+												["c.moveTo", "=LEFT * w", "=y * h"],
+												["c.lineTo", "=RIGHT * w", "=y * h"],
+												["c.stroke"],
+												{
+													"set": {
+														"c.fillStyle": "#33313a"
+													}
+												},
+												["c.beginPath"],
+												["c.arc", "=LEFT * w", "=y * h", 13, 0, 7],
+												["c.fill"]
+											]
+										},
+										["hops", "=c", "=same", "=SAME * h", 20, "#5b5a5e"],
+										["say", "20歩", ["=LEFT + 0.03", "=SAME - 0.15"], 78],
+										["say", "まんなか", ["=LEFT", 0.77], 52],
+										["say", "いまの、ふち", ["=RIGHT - 0.03", 0.77], 52],
+										{
+											"if": "state.asks > 0",
+											"do": [
+												["c.save"],
+												{
+													"set": {
+														"c.globalAlpha": "=state.asks",
+														"c.strokeStyle": "=RED",
+														"c.lineWidth": 7
+													}
+												},
+												["c.setLineDash", [16, 13]],
+												{
+													"for": "[text, wide, x]",
+													"of": [
+														["大きく？", 0.09, 0.36],
+														["小さく？", 0.024, 0.65]
+													],
+													"do": [
+														["c.beginPath"],
+														{
+															"let": {
+																"[a, b]": [
+																	"=(x + wide / 2) * w",
+																	"=(x - wide / 2) * w"
+																]
+															}
+														},
+														{
+															"for": "k",
+															"from": 0,
+															"to": 16,
+															"do": [
+																["c.lineTo", "=...hop(a, b, OWN * h, k / 16)"]
+															]
+														},
+														["c.stroke"],
+														[
+															"say",
+															"=text",
+															["=x", "=OWN + 0.09"],
+															66,
+															"=RED",
+															"=state.asks"
+														]
+													]
+												},
+												["c.restore"]
+											]
+										},
+										["hops", "=c", "=early", "=OWN * h", "=state.many", "=RED"],
+										{
+											"if": "state.told > 0",
+											"do": [
+												[
+													"say",
+													"=`${EARLY_STEPS}歩`",
+													["=LEFT + 0.03", "=OWN - 0.15"],
+													88,
+													"=RED",
+													"=state.told"
+												]
+											]
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["paper.again", 0],
+				{
+					"give": {
+						"...": "=paper",
+						"set": {
+							"$fn": ["asks", "many", "told"],
+							"do": [
+								{
+									"note": "`asks` は二つの点線、`many` は大きい一歩で歩いた数、`told` は歩数の字。"
+								},
+								{
+									"let": {
+										"next": "=[asks, many, told].map((v) => Math.round(v * 24) / 24)"
+									}
+								},
+								{
+									"if": "next[0] === state.asks && next[1] === state.many && next[2] === state.told",
+									"do": [
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"set": {
+										"[state.asks, state.many, state.told]": "=next"
+									}
+								},
+								["paper.again", 0]
+							],
+							"method": true
+						},
+						"tip": {
+							"$fn": ["many"],
+							"do": [
+								{
+									"note": "鉛筆の先の、机の上の場所。"
+								},
+								{
+									"let": {
+										"n": "=clamp(many, 0, EARLY_STEPS - 1e-4)",
+										"i": "=Math.floor(n)",
+										"high": "=PX * SIZE[1] / SIZE[0]",
+										"[x, y]": "=hop(across(early, i), across(early, i + 1), OWN * high, n - i)"
+									}
+								},
+								{
+									"give": "=onDesk(paper, [(x / PX - 0.5) * SIZE[0], 0, (y / high - 0.5) * SIZE[1]])"
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

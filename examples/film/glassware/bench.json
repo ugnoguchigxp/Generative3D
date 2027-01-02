@@ -1,0 +1,73 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"]
+	},
+	"gives": ["bench", "shadow"],
+	"do": [
+		{
+			"def": "bench",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"material": {
+							"$": [
+								"new T.ShaderMaterial",
+								{
+									"uniforms": {
+										"day": {
+											"value": 0
+										}
+									},
+									"vertexShader": "=`\n\t\tvarying vec3 at;\n\t\tvoid main(){\n\t\t\tat=position;\n\t\t\tgl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);\n\t\t}`",
+									"fragmentShader": "=`\n\t\tvarying vec3 at;\n\t\tuniform float day;\n\t\tvoid main(){\n\t\t\tfloat wash=exp(-10.*abs(at.z+.083)-10.*pow(abs(at.x+.08),2.));\n\t\t\tfloat back=smoothstep(.08,.42,-at.z);\n\t\t\tvec3 night=mix(vec3(.030,.066,.083),vec3(.19,.273,.286),wash);\n\t\t\tvec3 bright=mix(vec3(.58,.53,.45),vec3(.88,.83,.74),wash);\n\t\t\tvec3 color=mix(night,bright,day)*mix(1.,.32,back);\n\t\t\tgl_FragColor=vec4(color,1.);\n\t\t\t#include <colorspace_fragment>\n\t\t}`"
+								}
+							]
+						},
+						"plane": "=new T.PlaneGeometry(6, 6).rotateX(-Math.PI / 2)"
+					}
+				},
+				{
+					"give": "=new T.Mesh(plane, material)"
+				}
+			]
+		},
+		{
+			"def": "shadow",
+			"takes": ["radius"],
+			"do": [
+				{
+					"let": {
+						"m": {
+							"$": [
+								"new T.ShaderMaterial",
+								{
+									"uniforms": {
+										"fade": {
+											"value": 1
+										}
+									},
+									"transparent": true,
+									"depthWrite": false,
+									"vertexShader": "=`varying vec2 p;\n\t\tvoid main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`",
+									"fragmentShader": "=`varying vec2 p; uniform float fade;\n\t\tvoid main(){\n\t\t\tfloat r=length(p)*2.65;\n\t\t\tfloat foot=exp(-pow(abs(r-.82)*6.,2.));\n\t\t\tfloat penumbra=exp(-4.*length((p-vec2(.23,.09))*vec2(.76,1.15)));\n\t\t\tfloat shade=.3*foot+.43*exp(-r*r)+.43*penumbra;\n\t\t\tgl_FragColor=vec4(.012,.019,.021,fade*shade*(1.-smoothstep(.78,1.,length(p))));\n\t\t\t#include <colorspace_fragment>\n\t\t}`"
+								}
+							]
+						},
+						"shape": "=new T.PlaneGeometry(radius * 5.3, radius * 5.3).rotateX(-Math.PI / 2)",
+						"mesh": "=new T.Mesh(shape, m)"
+					}
+				},
+				{
+					"set": {
+						"mesh.renderOrder": -1
+					}
+				},
+				{
+					"give": "=mesh"
+				}
+			]
+		}
+	]
+}

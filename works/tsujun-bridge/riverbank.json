@@ -1,0 +1,610 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/strata/kit": [
+			"rough",
+			"mesh",
+			"plain",
+			"wooden",
+			"woven",
+			"box",
+			"joined",
+			"tinted",
+			"skinned"
+		],
+		"../../src/algorithms/random": ["randomOf"],
+		"../../src/parts/trees/grove": ["grove"],
+		"../../film/stillwater": ["stillWater"],
+		"./masonry": ["rock"],
+		"../../film/ease": ["clamp", "ease"]
+	},
+	"gives": ["bank", "trial"],
+	"do": [
+		{
+			"note": "川べりの試験台と橋上の修理現場。手前一列だけ端面まで彫った石を置き、後方へ続く石は一列ずつまとめて描く。"
+		},
+		{
+			"def": "bank",
+			"takes": ["place"],
+			"do": [
+				{
+					"let": {
+						"scene": "=place.scene",
+						"rand": "=randomOf(1852,10)",
+						"earth": "=rock('#826e50')",
+						"ash": "=rock('#fcf8e2')",
+						"ground": "=mesh(box(9,.26,6).translate(0,-.151,0),earth)",
+						"trees": "=[]",
+						"distant": "=[]",
+						"rows": "=new T.Group()",
+						"water": "=stillWater(new T.PlaneGeometry(130,25).rotateX(-Math.PI/2),{colour:'#346968',thick:1,ripple:1.16,flow:[.86,.07],wide:384})"
+					}
+				},
+				{
+					"run": "=water.object.position.set(0,-.24,-10)"
+				},
+				{
+					"run": "=scene.add(ground,water.object,rows)"
+				},
+				{
+					"let": {
+						"hills": "=woven(81,51,(u,v)=>[u*220-110,-1.1+rough(u*16,v*6)*(4+v*52),-16-v*110],(u,v)=>new T.Color('#547353').multiplyScalar(.54+rough(u*18,v*23)))"
+					}
+				},
+				{
+					"run": "=scene.add(mesh(hills,plain('#ffffff',1,{vertexColors:true,side:T.DoubleSide})))"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=115",
+					"do": [
+						{
+							"let": {
+								"x": "=rand()*112-56",
+								"z": "=-16-rand()*5"
+							}
+						},
+						{
+							"run": "=trees.push({x,y:-1,z,high:3.4+rand()*8.6,turn:rand()*5})"
+						}
+					]
+				},
+				{
+					"run": "=scene.add(grove('cedar',trees),mesh(box(210,1.1,11).translate(0,-.547,-19),rock('#586449')))"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=234",
+					"do": [
+						{
+							"let": {
+								"x": "=rand()*12-6",
+								"z": "=-1.7-rand()*1.3",
+								"r": "=.024+rand()*.31"
+							}
+						},
+						{
+							"run": "=distant.push(new T.IcosahedronGeometry(r,0).scale(1.6,.96,1.21).rotateZ(rand()).translate(x,-.084,z))"
+						}
+					]
+				},
+				{
+					"run": "=scene.add(mesh(joined(distant),rock('#766e55')))"
+				},
+				{
+					"let": {
+						"blocks": "=[]",
+						"seams": "=[]",
+						"skin": "=rock('#ffffff',true,.017)"
+					}
+				},
+				{
+					"for": "z",
+					"of": "=[-2.54,-1.43,0]",
+					"do": [
+						{
+							"for": "i",
+							"of": "=Array.from({length:58},(_,n)=>n-29)",
+							"do": [
+								{
+									"if": "z!==0||i< -1||i>0",
+									"do": [
+										{
+											"let": {
+												"x": "=(i+.5)*.892"
+											}
+										},
+										{
+											"run": "=blocks.push(tinted(box(.881,.898,.896).translate(x,.443,z),new T.Color('#837e6c').multiplyScalar(.68+rand()*.44)))"
+										},
+										{
+											"run": "=seams.push(box(.041,.896,.884).translate(x+.443,.442,z))"
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"run": "=rows.add(mesh(joined(blocks),skin),mesh(joined(seams),ash))"
+				},
+				{
+					"let": {
+						"rubble": "=[]"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=470",
+					"do": [
+						{
+							"let": {
+								"r": "=.002+rand()**2*.07",
+								"x": "=rand()*13-6.5",
+								"z": "=rand()*.77+.475"
+							}
+						},
+						{
+							"run": "=rubble.push(new T.IcosahedronGeometry(r,0).scale(1.19,.83,.98).rotateX(rand()*3).translate(x,-.013,z))"
+						}
+					]
+				},
+				{
+					"run": "=rows.add(mesh(joined(rubble),rock('#695742')),mesh(box(55,.175,7).translate(0,-.135,-.64),earth))"
+				},
+				{
+					"for": "z",
+					"of": "=[1.64,-4]",
+					"do": [
+						{
+							"run": "=rows.add(mesh(box(55,.75,.77).translate(0,.28,z),earth),mesh(box(55,.12,.24).translate(0,.729,z),wooden('#725238')))"
+						}
+					]
+				},
+				{
+					"def": "at",
+					"takes": ["modern", "t"],
+					"do": [
+						{
+							"set": {
+								"rows.visible": "=modern",
+								"ground.visible": "=!modern",
+								"water.object.visible": "=!modern"
+							}
+						},
+						{
+							"if": "!modern",
+							"do": [
+								{
+									"run": "=water.light([.45,.7,.4],'#fbefd1',place.fog)"
+								},
+								{
+									"run": "=water.at(t,[])"
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=at"
+				}
+			]
+		},
+		{
+			"def": "trial",
+			"takes": ["scene"],
+			"do": [
+				{
+					"note": "曲がりを挟む四枚ずつの板を留め切りで合わせる。斜面の手前側にだけ割れを作り、割れた板と水の出口を同じ輪郭に合わせる。"
+				},
+				{
+					"let": {
+						"rig": "=new T.Group()",
+						"variants": "=[]",
+						"angle": "=.448",
+						"bend": "=.45",
+						"half": "=.21",
+						"timber": "=wooden('#8e694b')",
+						"side": "=wooden('#806047')",
+						"posts": "=wooden('#725139','y')",
+						"iron": "=plain('#4a4138',.63,{metalness:.27})",
+						"mitre": "=Math.tan(angle/2)",
+						"split": "=[.16,.148,.143,.178,.171,.118,.121,.144,.134,.127,.115]",
+						"clock": "={value:0}",
+						"strength": "={value:0}"
+					}
+				},
+				{
+					"run": "=scene.add(rig)"
+				},
+				{
+					"def": "splitAt",
+					"takes": ["f"],
+					"do": [
+						{
+							"let": {
+								"i": "=Math.min(split.length-2,Math.floor(f*(split.length-1)))"
+							}
+						},
+						{
+							"give": "=T.MathUtils.lerp(split[i],split[i+1],f*(split.length-1)-i)"
+						}
+					]
+				},
+				{
+					"def": "board",
+					"takes": ["points", "depth"],
+					"do": [
+						{
+							"let": {
+								"outline": "=new T.Shape(points.map(([x,y])=>new T.Vector2(x,y)))"
+							}
+						},
+						{
+							"give": "=new T.ExtrudeGeometry(outline,{depth,bevelEnabled:false})"
+						}
+					]
+				},
+				{
+					"note": "木口から始まる水の膜に、落下する細いしぶきを重ねる。放出時刻が試験内にある粒だけを描く。"
+				},
+				{
+					"let": {
+						"count": "=200",
+						"rand": "=randomOf(1852,3)",
+						"grains": "=Array.from({length:count},()=>[rand()*.41,rand(),rand()-.5,rand()-.5,rand()])",
+						"lines": "=new T.BufferGeometry()",
+						"positions": "=new T.BufferAttribute(new Float32Array(count*6),3)",
+						"colours": "=new T.BufferAttribute(new Float32Array(count*8),4)",
+						"spray": "=new T.LineSegments(lines,new T.LineBasicMaterial({vertexColors:true,transparent:true,depthWrite:false}))",
+						"glint": "=new T.Color('#c3dce0')",
+						"water": "=skinned({color:'#83adb3',side:T.DoubleSide,transparent:true,depthWrite:false,roughness:.22,bump:.0008,carry:'span,flight',uniforms:{clock,strength},paint:'float z=p.z-.21; vec3 q=vec3(p.x-.31*z,p.y+.49*z*z,z); float r=n3(q*vec3(116.,90.,19.)-vec3(0.,0.,clock*48.)); float edge=smoothstep(0.,.19,v_span)*(1.-smoothstep(.81,1.,v_span)); float tip=smoothstep(0.,.19,min(1.,clock/.24)-v_flight); diffuseColor.a*=edge*tip*(1.-smoothstep(.52,1.,v_flight))*strength*(.48+.47*r); c*=.69+.49*r; c+=vec3(.31,.35,.35)*smoothstep(.53,.83,r); b=r;'})"
+					}
+				},
+				{
+					"run": "=lines.setAttribute('position',positions).setAttribute('color',colours)"
+				},
+				{
+					"set": {
+						"spray.frustumCulled": "=false",
+						"spray.renderOrder": "=4"
+					}
+				},
+				{
+					"run": "=rig.add(spray)"
+				},
+				{
+					"for": "thickness",
+					"of": "=[.03,.06]",
+					"do": [
+						{
+							"let": {
+								"frame": "=new T.Group()",
+								"flap": "=new T.Group()",
+								"bore": "=half-thickness"
+							}
+						},
+						{
+							"run": "=rig.add(frame)"
+						},
+						{
+							"for": "[length,a,dir]",
+							"of": "=[[3.5,0,-1],[3.84,angle,1]]",
+							"do": [
+								{
+									"let": {
+										"part": "=new T.Group()",
+										"end": "=dir*length/2",
+										"near": "=y=>-end+dir*mitre*y+dir*.0007",
+										"rectangle": "=(lo,hi)=>[[near(lo),lo],[end,lo],[end,hi],[near(hi),hi]]",
+										"hoops": "=[]"
+									}
+								},
+								{
+									"run": "=part.position.set(Math.cos(a)*end,bend+Math.sin(a)*end,0)"
+								},
+								{
+									"set": {
+										"part.rotation.z": "=a"
+									}
+								},
+								{
+									"run": "=frame.add(part)"
+								},
+								{
+									"for": "[lo,hi]",
+									"of": "=[[-half,-bore],[bore,half]]",
+									"do": [
+										{
+											"run": "=part.add(mesh(board(rectangle(lo,hi),2*half).translate(0,0,-half),timber))"
+										}
+									]
+								},
+								{
+									"run": "=part.add(mesh(board(rectangle(-bore,bore),thickness).translate(0,0,-half),side))"
+								},
+								{
+									"if": "dir<0",
+									"do": [
+										{
+											"run": "=part.add(mesh(board(rectangle(-bore,bore),thickness).translate(0,0,bore),side))"
+										}
+									],
+									"else": [
+										{
+											"def": "edgePoint",
+											"takes": ["x", "i"],
+											"do": [
+												{ "let": { "y": "=bore*(2*i/(split.length-1)-1)" } },
+												{ "give": "=[near(y)+x,y]" }
+											]
+										},
+										{ "let": { "edge": "=split.map(edgePoint)" } },
+										{
+											"run": "=part.add(mesh(board([edge[0],[end,-bore],[end,bore],...edge.slice(1).reverse()],thickness).translate(0,0,bore),side))"
+										},
+										{
+											"run": "=flap.add(mesh(board([[near(-bore),-bore],...edge,[near(bore),bore]],thickness).translate(0,bore,-thickness),side))"
+										},
+										{
+											"run": "=flap.position.set(0,-bore,half)"
+										},
+										{
+											"run": "=part.add(flap)"
+										}
+									]
+								},
+								{
+									"for": "i",
+									"of": "=[-3,-2,-1,0,1,2,3]",
+									"do": [
+										{
+											"let": {
+												"x": "=i*.486",
+												"strap": "=.012"
+											}
+										},
+										{
+											"for": "sign",
+											"of": "=[-1,1]",
+											"do": [
+												{
+													"run": "=hoops.push(box(.031,2*(half+strap),strap).translate(x,0,sign*(half+strap/2)),box(.031,strap,2*half).translate(x,sign*(half+strap/2),0))"
+												}
+											]
+										}
+									]
+								},
+								{
+									"run": "=part.add(mesh(joined(hoops),iron))"
+								}
+							]
+						},
+						{
+							"def": "outlet",
+							"takes": ["f"],
+							"do": [
+								{
+									"let": {
+										"y": "=bore*(2*f-1)",
+										"x": "=mitre*y+splitAt(f)+.0007"
+									}
+								},
+								{
+									"give": "=[Math.cos(angle)*x-Math.sin(angle)*y,bend+Math.sin(angle)*x+Math.cos(angle)*y]"
+								}
+							]
+						},
+						{
+							"def": "sheetPoint",
+							"takes": ["f", "v"],
+							"do": [
+								{
+									"let": {
+										"h": "=.24*v",
+										"[x,y]": "=outlet(.29+.47*f)",
+										"[mid]": "=outlet(.525)",
+										"s": "=f-.5"
+									}
+								},
+								{
+									"give": "=[T.MathUtils.lerp(x,mid,ease(v,0,.54))+h*(.94+s*.54),y+(.41+s*.42)*h-4.903*h*h,half-.004+h*(3.03+.37*s+.07*Math.sin(18*f))]"
+								}
+							]
+						},
+						{
+							"let": {
+								"surface": "=woven(14,30,sheetPoint)",
+								"uv": "=surface.attributes.uv",
+								"sheet": "=new T.Mesh(surface,water)"
+							}
+						},
+						{
+							"run": "=surface.setAttribute('span',new T.Float32BufferAttribute(Array.from({length:uv.count},(_,i)=>uv.getX(i)),1))"
+						},
+						{
+							"run": "=surface.setAttribute('flight',new T.Float32BufferAttribute(Array.from({length:uv.count},(_,i)=>uv.getY(i)),1))"
+						},
+						{
+							"set": {
+								"sheet.renderOrder": "=3"
+							}
+						},
+						{
+							"run": "=frame.add(sheet)"
+						},
+						{
+							"run": "=variants.push({frame,flap,sheet,outlet})"
+						}
+					]
+				},
+				{
+					"let": {
+						"supports": "=[]"
+					}
+				},
+				{
+					"for": "[end,a]",
+					"of": "=[[-1.75,0],[1.92,angle]]",
+					"do": [
+						{
+							"for": "step",
+							"of": "=[-1,0,1]",
+							"do": [
+								{
+									"let": {
+										"s": "=end+step*1.25",
+										"x": "=Math.cos(a)*s+Math.sin(a)*(.21+.035)",
+										"y": "=bend+Math.sin(a)*s-Math.cos(a)*(.21+.035)",
+										"high": "=y-.035/Math.cos(a)+.025"
+									}
+								},
+								{
+									"for": "z",
+									"of": "=[-.147,.147]",
+									"do": [
+										{
+											"run": "=supports.push(box(.115,high,.115).translate(x,high/2-.025,z))"
+										}
+									]
+								},
+								{
+									"run": "=supports.push(box(.157,.07,.525).rotateZ(a).translate(x,y,0))"
+								}
+							]
+						}
+					]
+				},
+				{
+					"run": "=rig.add(mesh(joined(supports),posts))"
+				},
+				{
+					"def": "move",
+					"takes": ["on", "thick", "hit"],
+					"do": [
+						{
+							"set": {
+								"rig.visible": "=on"
+							}
+						},
+						{
+							"if": "!on",
+							"do": [
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"let": {
+								"current": "=variants[Number(thick)]",
+								"open": "=ease(hit,0,.155)",
+								"speed": "=ease(hit,0,.064)*(1-ease(hit,1.29,1.93))"
+							}
+						},
+						{
+							"for": "model",
+							"of": "=variants",
+							"do": [
+								{
+									"set": {
+										"model.frame.visible": "=model===current"
+									}
+								}
+							]
+						},
+						{
+							"set": {
+								"current.flap.rotation.x": "=open*(thick?.38:.49)",
+								"current.flap.position.x": "=.006*open",
+								"current.sheet.visible": "=speed>0",
+								"clock.value": "=hit",
+								"strength.value": "=speed",
+								"spray.visible": "=hit>0&&hit<2.34"
+							}
+						},
+						{
+							"run": "=current.sheet.geometry.setDrawRange(0,84*Math.ceil(30*clamp(hit/.24)))"
+						},
+						{
+							"if": "spray.visible",
+							"do": [
+								{
+									"let": {
+										"n": "=0"
+									}
+								},
+								{
+									"for": "[phase,f,side,lift,r]",
+									"of": "=grains",
+									"do": [
+										{
+											"let": {
+												"age": "=(phase+hit)%.41",
+												"birth": "=hit-age",
+												"dx": "=.99+side*1.54",
+												"dy": "=.39+lift*1.32",
+												"dz": "=2.54+1.55*r"
+											}
+										},
+										{
+											"let": {
+												"[x,y]": "=current.outlet(.24+.55*f)",
+												"visible": "=birth>=0&&birth<1.93&&y+dy*age-4.903*age*age>0"
+											}
+										},
+										{
+											"if": "visible",
+											"do": [
+												{
+													"let": {
+														"tail": "=Math.max(0,age-(.006+.022*r)*ease(age,0,.13))",
+														"alpha": "=(.25+.49*r)*ease(age,.025,.11)*(1-ease(age,.24,.41))*(1-ease(birth,1.24,1.93))"
+													}
+												},
+												{
+													"run": "=positions.setXYZ(n,x+dx*tail,y+dy*tail-4.903*tail*tail,half+dz*tail)"
+												},
+												{
+													"run": "=positions.setXYZ(n+1,x+dx*age,y+dy*age-4.903*age*age,half+dz*age)"
+												},
+												{
+													"run": "=colours.setXYZW(n,glint.r,glint.g,glint.b,0)"
+												},
+												{
+													"run": "=colours.setXYZW(n+1,glint.r,glint.g,glint.b,alpha)"
+												},
+												{
+													"set": {
+														"n": "=n+2"
+													}
+												}
+											]
+										}
+									]
+								},
+								{
+									"run": "=lines.setDrawRange(0,n)"
+								},
+								{
+									"set": {
+										"positions.needsUpdate": "=true",
+										"colours.needsUpdate": "=true"
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=move"
+				}
+			]
+		}
+	]
+}

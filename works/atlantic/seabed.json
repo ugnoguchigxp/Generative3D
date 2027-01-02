@@ -1,0 +1,191 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/algorithms/random": ["randomOf"],
+		"../../src/parts/rocks/three": ["geometryOf"],
+		"../../src/themes/submarine/ground": ["heightAt"]
+	},
+	"gives": ["seabed"],
+	"do": [
+		{
+			"note": "潜水艇の海底の起伏を、同じ座標で真上と横から見る。電線と深度の目盛りはこの上に重ねる。"
+		},
+		{
+			"def": "seabed",
+			"takes": ["renderer", "c"],
+			"do": [
+				{
+					"let": {
+						"bottom": {
+							"seed": 1866,
+							"base": -3000,
+							"deep": 1,
+							"centre": [0, 0],
+							"mode": 0,
+							"flat": 13,
+							"axis": [1, 0],
+							"side": 1,
+							"origin": [0, 0],
+							"line": 0,
+							"keep": 0,
+							"clear": 0
+						},
+						"scene": "=new T.Scene()"
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=new T.Color(0x103446)"
+					}
+				},
+				{
+					"let": {
+						"haze": "=new T.FogExp2(0x103446, 0.018)",
+						"overhead": "=new T.OrthographicCamera(-56, 56, 31.5, -31.5, 0.1, 120)"
+					}
+				},
+				{
+					"set": {
+						"overhead.position.y": 65,
+						"overhead.rotation.x": "=-Math.PI / 2"
+					}
+				},
+				{
+					"let": {
+						"side": "=new T.PerspectiveCamera(43, 16 / 9, 0.1, 175)"
+					}
+				},
+				["side.position.set", 0, 8, 37],
+				{
+					"set": {
+						"side.rotation.x": -0.044
+					}
+				},
+				{
+					"let": {
+						"sand": "=new T.PlaneGeometry(228, 158, 228, 158).rotateX(-Math.PI / 2)",
+						"vertices": "=sand.getAttribute(\"position\")",
+						"random": "=randomOf(1866, 32)",
+						"colours": []
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=vertices.count",
+					"do": [
+						{
+							"let": {
+								"h": "=heightAt(bottom, vertices.getX(i), vertices.getZ(i))"
+							}
+						},
+						["vertices.setY", "=i", "=h"],
+						{
+							"let": {
+								"tone": "=0.76 + 0.28 * random() + h * 0.08"
+							}
+						},
+						["colours.push", "=0.042 * tone", "=0.154 * tone", "=0.183 * tone"]
+					]
+				},
+				["sand.computeVertexNormals"],
+				[
+					"sand.setAttribute",
+					"color",
+					"=new T.Float32BufferAttribute(colours, 3)"
+				],
+				{
+					"let": {
+						"stones": []
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 325,
+					"do": [
+						{
+							"let": {
+								"x": "=136 * random() - 68",
+								"z": "=90 * random() - 46",
+								"width": "=0.21 + random() ** 4 * 2.8"
+							}
+						},
+						[
+							"stones.push",
+							{
+								"kind": "basalt",
+								"at": ["=x", "=heightAt(bottom, x, z) - width * 0.063", "=z"],
+								"shape": "=i % 7",
+								"width": "=width",
+								"tall": 0.72,
+								"up": [0, 1, 0],
+								"yaw": "=random() * Math.PI * 2",
+								"shade": 0.9,
+								"seed": "=i"
+							}
+						]
+					]
+				},
+				{
+					"let": {
+						"rubble": "=geometryOf(stones)",
+						"rock": {
+							"$": [
+								"new T.MeshLambertMaterial",
+								{
+									"color": "=0x345764"
+								}
+							]
+						},
+						"floor": {
+							"$": [
+								"new T.MeshLambertMaterial",
+								{
+									"vertexColors": true
+								}
+							]
+						},
+						"light": "=new T.DirectionalLight(0xc3ecfc, 3.2)"
+					}
+				},
+				["light.position.set", -2, 1.3, -1.15],
+				[
+					"scene.add",
+					"=new T.HemisphereLight(0xe7f7fb, 0x335e78, 1.14)",
+					"=light",
+					"=new T.Mesh(sand, floor)",
+					"=new T.Mesh(rubble, rock)"
+				],
+				{
+					"give": {
+						"draw": {
+							"$fn": ["top"],
+							"do": [
+								{
+									"set": {
+										"scene.fog": "=top ? null : haze"
+									}
+								},
+								["renderer.render", "=scene", "=top ? overhead : side"],
+								["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["sand.dispose"],
+								["rubble.dispose"],
+								["rock.dispose"],
+								["floor.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

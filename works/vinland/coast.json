@@ -1,0 +1,530 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/algorithms/field": ["readAt"],
+		"../../src/algorithms/mountain": ["mountain", "mountainKinds"],
+		"../../src/parts/noise": ["noise as gradient"],
+		"../../src/themes/flight/ice": ["iceDepth", "iceTop"],
+		"../../film/open-sea/ocean": ["ease", "mix", "noise"],
+		"../../src/parts/terrain/standard": ["groundSheet"]
+	},
+	"gives": [
+		"fjords",
+		"bridleway",
+		"bank",
+		"hill",
+		"skerry",
+		"littoral",
+		"foreshore"
+	],
+	"do": [
+		{
+			"note": "A continuous height field from the summit to below the tide line."
+		},
+		{
+			"note": "Cover: The rock bedding follows the fault, not the UVs of individual triangles."
+		},
+		{
+			"let": {
+				"varying": "varying vec3 bed, slope;\n",
+				"pigment": "=`\n${noise}\nvec3 ground(vec3 v,vec3 up){\n vec2 q=v.xz+vec2(.41, .83)*v.y;\n float a=mist(q*.83);\n float b=mist(q*3.3+1.7*a);\n float detail=mist(q*15.+1.3*b);\n float band=mist(vec2(v.x*.63+.34*v.z, 8.1*v.y+.91*v.x+.75*v.z)+a*2.);\n float grit=(b-.5)*.58+(detail-.5)*.5;\n float earth=up.y+grit;\n #ifdef ICE\n // Ribbons of debris follow the tongue. Crevasses cut across it.\n float across=v.x-2.8*sin(.131*v.z)+.4*(a-.5);\n float flow=mist(vec2(1.7*across,.22*v.z));\n float s=v.z+.028*across*across+.61*mist(v.xz*.44)+.18*b;\n float fissure=abs(fract(.72*s+.46*flow)-.5);\n float cut=(1.-smoothstep(.016,.077+fwidth(fissure),fissure))*smoothstep(.41,.71,a+.23*b);\n float moraine=1.-smoothstep(.055,.36,abs(across+2.7+.28*flow));\n vec3 frost=mix(vec3(.33,.48,.56),vec3(.94,.975,1.),.29+.62*flow+.23*grit);\n frost*=1.-.55*cut-.48*moraine*(.36+b);\n vec2 face=vec2(v.x+.62*v.z+.09*v.y,v.y);\n float grooves=mist(face*vec2(1.34,.23)+.21*a);\n float cleft=1.-smoothstep(.008,.08,abs(mist(face*vec2(2.25,.31)+.16*b)-.46));\n vec3 wall=mix(vec3(.071,.192,.249),vec3(.58,.766,.82),smoothstep(.16,.81,grooves+.23*grit));\n float joint=abs(mist(face*vec2(.59,.076)+.046*b)-.48);\n wall*=1.-.35*cleft-.45*(1.-smoothstep(.0,.033,joint));\n wall=mix(wall,frost,.48*smoothstep(.37,2.71,v.y+.57*a));\n return mix(wall,frost,smoothstep(.41,.89,up.y+.22*grit))*(.86+.21*band+.15*grit)*mix(.45,1.,smoothstep(.0,.44,v.y+.1*grit));\n #else\n vec3 rock=mix(vec3(.035,.04,.054),vec3(.235,.207,.175),smoothstep(.17,.89,band+.9*grit));\n vec3 moss=mix(vec3(.062,.096,.041),vec3(.36,.32,.091),smoothstep(.18,.93,a+grit));\n float grass=smoothstep(.58,.92,earth+.08*band);\n vec3 c=rock;\n #ifdef FIRN\n float frost=smoothstep(4.6,8., v.y+4.7*(a-.5)+6.*(earth-.6)+2.7*grit);\n c=mix(rock*.83,vec3(.84,.919,1.),frost);\n #elif defined(TRACK)\n float edge=abs(v.z+.10*sin(.84*v.x))+.48*(a-.5)+.33*grit;\n float dust=mist(v.xz*37.);\n vec3 soil=mix(vec3(.126,.073,.045),vec3(.48,.324,.18),.39*detail+.31*b+.3*dust);\n c=mix(soil*(.67+.57*a),mix(moss,vec3(.21,.197,.082),.48),smoothstep(.62,1.08,edge));\n c*=.59+.44*b+.49*dust;\n #elif defined(SAND) || defined(STRANDED)\n float ripple=sin(80.*v.z+7.*v.x+11.*a);\n c=mix(vec3(.34,.22,.127),vec3(.86,.68,.415),b+.075*ripple+.21*grit);\n // On the tidal flat the hull rests on wet sand until the flood.\n #ifdef STRANDED\n float toe=length((v.xz-vec2(.04,4.))/vec2(6.1,1.69));\n c*=mix(.27,1.,smoothstep(.56,1.31,toe+.08*grit));\n #endif\n #elif defined(STONE)\n c=mix(rock,vec3(.25,.24,.25),.3+.4*band);\n #elif defined(BASALT)\n c=rock*vec3(.44,.49,.59);\n #endif\n #if defined(FIRN) || defined(BASALT)\n float spray=1.-smoothstep(.012,.235,abs(v.y-.12+.14*grit));\n c*=mix(.32,1.,smoothstep(.042,.42,v.y+.21*grit));\n c+=spray*vec3(.05,.068,.077)*smoothstep(.33,.88,b+.36*grit);\n #endif\n return c*(.88+.24*detail+.35*grit);\n #endif\n}\n`"
+			}
+		},
+		{
+			"def": "material",
+			"takes": ["cover"],
+			"do": [
+				{
+					"let": {
+						"mat": {
+							"$": [
+								"new T.MeshLambertMaterial",
+								{
+									"side": "=T.DoubleSide"
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"mat.customProgramCacheKey": "=() => \"coast-\" + cover",
+						"mat.onBeforeCompile": {
+							"$fn": ["shader"],
+							"do": [
+								{
+									"set": {
+										"shader.vertexShader": "=varying + shader.vertexShader.replace(\"#include <begin_vertex>\", \"#include <begin_vertex>\\n bed=position; slope=normal;\")",
+										"shader.fragmentShader": "=varying + \"#define \" + cover.toUpperCase() + \"\\n\" + pigment + shader.fragmentShader.replace(\"#include <color_fragment>\", \"diffuseColor.rgb=ground(bed,normalize(slope));\")"
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": "=mat"
+				}
+			]
+		},
+		{
+			"def": "field",
+			"takes": ["group", "cover", "w", "d", "n", "m", "at"],
+			"do": [
+				{
+					"let": {
+						"geo": "=new T.PlaneGeometry(w, d, n, m)"
+					}
+				},
+				["geo.rotateX", "=-Math.PI / 2"],
+				{
+					"let": {
+						"p": "=geo.getAttribute(\"position\")"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=p.count",
+					"do": [["p.setY", "=i", "=at(p.getX(i), p.getZ(i))"]]
+				},
+				["geo.computeVertexNormals"],
+				["group.add", "=new T.Mesh(geo, material(cover))"]
+			]
+		},
+		{
+			"let": {
+				"n": "=(x, z) => gradient(x + 74.146, z + 99.77, 0, 0, 4096)",
+				"grain": "=(x, z) => n(x, z) + 0.47 * n(x * 2.41, z * 2.41) + 0.22 * n(x * 5.3, z * 5.3) + 0.09 * n(x * 13, z * 13)"
+			}
+		},
+		{
+			"note": "Open land of the North: a strip of stones by the water, green low down between the rocks, heath above that. `grain`:\nhow many metres one of the set stands for; the hills across the water are far smaller than they look."
+		},
+		{
+			"def": "country",
+			"takes": [
+				"group",
+				"wide",
+				"deep",
+				"step",
+				"at",
+				"{ grain: many = 1, green = 2.4 } = {  }"
+			],
+			"do": [
+				{
+					"let": {
+						"share": "=(t) => ease(Math.min(1, Math.max(0, t)))",
+						"cover": {
+							"$fn": ["x", "z", "up = 1"],
+							"do": [
+								{
+									"let": {
+										"h": "=at(x, z)",
+										"broad": "=n(x * 0.23, z * 0.23)",
+										"fine": "=n(x * 0.97, z * 0.97)",
+										"left": 1,
+										"take": {
+											"$fn": ["t"],
+											"do": [
+												{
+													"let": {
+														"got": "=left * share(t)"
+													}
+												},
+												{
+													"set": {
+														"left -": "=got"
+													}
+												},
+												{
+													"give": "=got"
+												}
+											]
+										}
+									}
+								},
+								{
+									"give": {
+										"sand": 0,
+										"weed": 0,
+										"trodden": 0,
+										"shingle": "=take((0.24 + 0.16 * fine - h) / 0.2)",
+										"rock": "=take((0.79 + 0.13 * fine + 0.1 * broad - up) / 0.13)",
+										"turf": "=take(1 + 0.8 * broad - h / green + 0.35 * fine)",
+										"moss": "=take(0.3 + broad)",
+										"heath": "=left"
+									}
+								}
+							]
+						}
+					}
+				},
+				[
+					"group.add",
+					{
+						"$": [
+							"groundSheet",
+							{
+								"height": "=at",
+								"cover": "=cover"
+							},
+							{
+								"wide": "=wide",
+								"deep": "=deep"
+							},
+							{
+								"step": "=step",
+								"water": 0,
+								"grain": "=many"
+							}
+						]
+					}
+				]
+			]
+		},
+		{
+			"let": {
+				"border": "=(x, z) => ease((1 - Math.max(Math.abs(x), Math.abs(z))) * 5)"
+			}
+		},
+		{
+			"def": "massif",
+			"takes": ["kind", "seed"],
+			"do": [
+				{
+					"let": {
+						"{ height, cells }": "=mountain(mountainKinds[kind], seed)",
+						"max": 0
+					}
+				},
+				{
+					"for": "h",
+					"of": "=height",
+					"do": [
+						{
+							"set": {
+								"max": "=Math.max(max, h)"
+							}
+						}
+					]
+				},
+				{
+					"give": "=(x, z) => readAt(height, cells, 0.5 + x, 0.5 + z) / max"
+				}
+			]
+		},
+		{
+			"note": "Two separate outlets of Flight's glacier field. Place the eroded ridges on"
+		},
+		{
+			"note": "either bank, leaving the calving face open to the approaching ship."
+		},
+		{
+			"def": "fjords",
+			"takes": ["iceland", "ice", "cape", "greenland"],
+			"do": [
+				{
+					"let": {
+						"horn": "=massif(\"horn\", 66)",
+						"ridge": "=massif(\"arete\", 118)",
+						"old": "=massif(\"old\", 41)"
+					}
+				},
+				{
+					"for": "place",
+					"of": ["=iceland", "=ice"],
+					"do": [
+						{
+							"let": {
+								"port": "=place === iceland"
+							}
+						},
+						[
+							"field",
+							"=place",
+							"firn",
+							136,
+							56,
+							512,
+							216,
+							{
+								"$fn": ["x", "z"],
+								"do": [
+									{
+										"let": {
+											"k": "=port ? -1 : 1",
+											"X": "=k * x",
+											"side": "=Math.max((port ? 14 : 20) * horn((X + 14) / 55, (z + 3) / 48), (port ? 19 : 16) * ridge((X - 17) / 50, (z + 1) / 49))",
+											"back": "=17 * ridge(x / 90, (z + 16) / 40)",
+											"coast": "=8 * old((Math.abs(x) - 37) / 56, z / 48)",
+											"y": "=Math.max(side, coast, back) + grain(0.48 * x, 0.44 * z) * 0.65"
+										}
+									},
+									{
+										"give": "=y * border(x / 68, z / 28) - 1.05"
+									}
+								]
+							}
+						],
+						[
+							"field",
+							"=place",
+							"ice",
+							38,
+							38,
+							288,
+							268,
+							{
+								"$fn": ["x", "z"],
+								"do": [
+									{
+										"let": {
+											"read": "=(m) => port ? gradient(5690 + 62 * x - 40 * z, 5510 + 52 * z + 8 * x, 0, 0, m) : gradient(3160 + 57 * x + 13 * z, 2210 + 49 * z, 0, 0, m)",
+											"into": "=iceDepth(read)",
+											"lip": "=Math.min(ease(127 * into), border(x / 19, z / 19))"
+										}
+									},
+									{
+										"note": "Preserve Flight's ice thickness, but resolve the breaks as"
+									},
+									{
+										"note": "connected troughs rather than point samples of the tallest ice."
+									},
+									{
+										"let": {
+											"across": "=x - 2.8 * Math.sin(0.131 * z)",
+											"front": "=ease((z - (port ? 2 : 7)) / 7)",
+											"lengthwise": "=grain(0.69 * across, 0.105 * z)",
+											"shear": "=z + 0.028 * across ** 2 + 0.73 * n(x * 0.24, z * 0.21) + 0.12 * lengthwise",
+											"gap": "=1 - ease(Math.abs(Math.sin(2.18 * shear)) / 0.56)",
+											"fracture": "=ease(0.6 + 1.7 * n(x * 0.46, z * 0.57)) * gap",
+											"height": "=iceTop(into, () => 0) * 0.028 + Math.max(0, 7 - z) * 0.31 + (0.17 + 0.27 * front) * lengthwise + (0.035 + 0.087 * front) * grain(2.25 * x, 1.75 * z) - (0.17 + 0.35 * front) * fracture"
+										}
+									},
+									{
+										"give": "=mix(-0.9, height, lip)"
+									}
+								]
+							}
+						],
+						{
+							"if": "port",
+							"do": [
+								[
+									"country",
+									"=place",
+									139,
+									42,
+									0.4,
+									{
+										"$fn": ["x", "z"],
+										"do": [
+											{
+												"let": {
+													"h": "=9.3 * old((x + 26) / 55, (z - 5) / 33) + 5.9 * old((x - 21) / 66, (z - 10) / 37)"
+												}
+											},
+											{
+												"give": "=(h + 1.6 * grain(x * 0.26, z * 0.26)) * border(x / 69.5, z / 21) - 0.75"
+											}
+										]
+									},
+									{
+										"grain": 4
+									}
+								]
+							]
+						}
+					]
+				},
+				[
+					"field",
+					"=greenland",
+					"firn",
+					142,
+					56,
+					458,
+					176,
+					{
+						"$fn": ["x", "z"],
+						"do": [
+							{
+								"let": {
+									"mountains": "=Math.max(17 * ridge((x + 9) / 80, (z + 8) / 54), 12 * horn((x - 20) / 60, (z + 2) / 51), 10 * old((x + 34) / 55, z / 50))"
+								}
+							},
+							{
+								"give": "=(mountains + grain(x * 0.61, z * 0.46)) * border(x / 71, z / 28) - 1"
+							}
+						]
+					}
+				],
+				[
+					"country",
+					"=greenland",
+					135,
+					43,
+					0.4,
+					{
+						"$fn": ["x", "z"],
+						"do": [
+							{
+								"let": {
+									"meadow": "=5.7 * old((x + 9) / 89, (z - 8) / 33) + 6.2 * old((x - 30) / 64, z / 47)"
+								}
+							},
+							{
+								"give": "=(meadow + grain(x * 0.28, z * 0.27)) * border(x / 67.5, z / 21.5) - 0.5"
+							}
+						]
+					},
+					{
+						"grain": 4
+					}
+				],
+				[
+					"country",
+					"=cape",
+					128,
+					48,
+					0.34,
+					{
+						"$fn": ["x", "z"],
+						"do": [
+							{
+								"let": {
+									"h": "=Math.max(10 * old((x + 19) / 61, z / 43), 6.8 * old((x - 7) / 52, (z - 4) / 44), 13 * ridge((x - 31) / 76, (z + 6) / 43), 7 * old((x + 42) / 59, (z - 5) / 40))"
+								}
+							},
+							{
+								"give": "=(h + 1.48 * grain(x * 0.19, z * 0.22) + 0.55 * grain(0.92 * x, z)) * border(x / 64, z / 24) - 0.94"
+							}
+						]
+					},
+					{
+						"grain": 3
+					}
+				]
+			]
+		},
+		{
+			"note": "Keep the full gallop on dry land and the tread level down the centre."
+		},
+		{
+			"def": "bridleway",
+			"takes": ["g"],
+			"do": [
+				[
+					"field",
+					"=g",
+					"track",
+					68,
+					27,
+					348,
+					164,
+					{
+						"$fn": ["x", "z"],
+						"do": [
+							{
+								"let": {
+									"slope": "=ease((Math.abs(z) - 0.55) / 3.7)",
+									"high": "=slope * (0.094 + 0.18 * grain(0.24 * x, 0.29 * z) + 0.038 * grain(1.4 * x, 1.4 * z))"
+								}
+							},
+							{
+								"give": "=high - 0.006 - 2 * ease((Math.max(Math.abs(x) / 34, Math.abs(z) / 13.5) - 0.69) * 3.4)"
+							}
+						]
+					}
+				]
+			]
+		},
+		{
+			"let": {
+				"bank": "=(x, z) => (2.6 + 1.7 * grain(x * 0.21, z * 0.13) + 0.41 * grain(x, z)) * ease((10.6 - Math.abs(z) + 1.7 * n(x * 0.26, z * 0.1)) / 6) * ease((61 - Math.abs(x)) * 0.16) - 0.86",
+				"hill": "=(x, z) => bank(x, z) + ease((9 - z) / 10) * ease((z + 10) / 7) * ease((60 - Math.abs(x)) / 13) * (2.9 + 2.8 * Math.cos(0.136 * x - 0.23 * z) + 0.68 * grain(x * 0.3, z * 0.46))"
+			}
+		},
+		{
+			"note": "The rock of the rescue: crags to the left, and to the right of them a ledge ten metres by nine for fifteen people and their timber."
+		},
+		{
+			"def": "skerry",
+			"takes": ["x", "z"],
+			"do": [
+				{
+					"let": {
+						"crags": "=grain(x * 0.55 + z * 0.33, z * 0.6)",
+						"joint": "=grain(1.9 * x, 1.3 * z)",
+						"lip": "=0.9 + 0.07 * joint + 0.06 * crags",
+						"high": "=2.5 + 1.35 * crags + 0.6 * joint + 0.9 * Math.sin(0.8 * x + z * 0.37)",
+						"h": "=mix(lip, high, ease((-1.2 - x) * 0.5))",
+						"r": "=Math.hypot((x + 0.6) / 12.6, (z + 0.2) / 6.4)",
+						"edge": "=ease((r - 0.76) * 3.4)"
+					}
+				},
+				{
+					"give": "=mix(h, -0.85, edge) + edge * (crags + 0.39 * joint) - 1.45 * ease((r - 0.96) * 5)"
+				}
+			]
+		},
+		{
+			"def": "littoral",
+			"takes": ["reef", "pine", "hills"],
+			"do": [
+				["field", "=reef", "basalt", 30, 16, 300, 160, "=skerry"],
+				[
+					"country",
+					"=pine",
+					124,
+					24,
+					0.25,
+					"=bank",
+					{
+						"green": 1.6
+					}
+				],
+				["country", "=hills", 124, 24, 0.25, "=hill"]
+			]
+		},
+		{
+			"def": "foreshore",
+			"takes": ["beach", "stone", "flat"],
+			"do": [
+				{
+					"for": "g",
+					"of": ["=beach", "=stone", "=flat"],
+					"do": [
+						[
+							"field",
+							"=g",
+							"=g === stone ? \"stone\" : g === flat ? \"stranded\" : \"sand\"",
+							70,
+							33,
+							340,
+							172,
+							{
+								"$fn": ["x", "z"],
+								"do": [
+									{
+										"let": {
+											"e": "=Math.max(Math.abs(z) / 16.5, Math.abs(x) / 35)",
+											"y": "=grain(0.47 * x, 0.53 * z)",
+											"r": "=ease((Math.hypot(x, z) - 3.3) / 4)",
+											"bed": "=g === stone ? 0.076 * Math.round((y + n(0.19 * x, 0.12 * z)) * 3) : y * 0.22"
+										}
+									},
+									{
+										"give": "=r * bed + 0.02 * y - 0.012 - 1.92 * ease((e - 0.63 + 0.096 * y) * 2.98)"
+									}
+								]
+							}
+						]
+					]
+				}
+			]
+		}
+	]
+}

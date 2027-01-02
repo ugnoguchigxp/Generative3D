@@ -1,0 +1,253 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/strata/kit": ["mesh", "wooden", "box", "rod", "plain", "letGo"],
+		"../../film/ease": ["ease"],
+		"../../film/staged": ["staged"],
+		"../../film/company": ["companyOf"],
+		"../../film/counting/kit": ["built"],
+		"../../src/things/inkstone": ["inkstone"],
+		"../../src/stages/rooms": ["createRoom"],
+		"./cast.json": ["default as roles"],
+		"./inkstone": ["scroll"]
+	},
+	"gives": ["office"],
+	"do": [
+		{
+			"note": "和室の机を囲む再現。名の残る人物は静止した群像として配置。文書は語り手の声で読み、視点を手紙と読み手の間で動かす。"
+		},
+		{
+			"async": "office",
+			"takes": ["renderer", "hire"],
+			"do": [
+				{
+					"let": {
+						"crew": "=await companyOf({roles,names:{},beats:[],hire,cap:()=>undefined})",
+						"day": "={time:'day',weather:'clear'}",
+						"dusk": "={time:'evening',weather:'clear'}"
+					}
+				},
+				{
+					"let": {
+						"room": "=await staged(renderer,createRoom,crew,{name:'tsujun-office',values:{style:'japanese',wide:7.2,deep:5.4,table:'none',switch:'none'},hours:[day,dusk]})"
+					}
+				},
+				{
+					"let": {
+						"table": "=new T.Group()",
+						"desktop": "=.3045",
+						"plank": "=wooden('#875838')",
+						"black": "=plain('#393434')",
+						"oak": "=wooden('#9a6c45','y')",
+						"{sheet,sketch}": "=scroll()"
+					}
+				},
+				{
+					"run": "=table.add(mesh(box(1.68,.063,.92).translate(0,desktop-.0315,0),plank))"
+				},
+				{
+					"for": "side",
+					"of": "=[-1,1]",
+					"do": [
+						{
+							"for": "z",
+							"of": "=[-.34,.34]",
+							"do": [
+								{
+									"run": "=table.add(mesh(box(.071,.26,.07).translate(.736*side,.13,z),oak))"
+								}
+							]
+						},
+						{
+							"run": "=table.add(mesh(box(.051,.146,.8).translate(.737*side,.195,0),oak))"
+						},
+						{
+							"run": "=table.add(mesh(rod(.029,.626).rotateX(1.57).translate(side*.48,.334,0),oak),mesh(rod(.017,.682).rotateX(1.57).translate(side*.48,.334,0),black))"
+						}
+					]
+				},
+				{ "run": "=sheet.position.set(0,.312,0)" },
+				{ "run": "=table.add(sheet)" },
+				{
+					"let": {
+						"writingSet": "=new T.Group()",
+						"stone": "=built(inkstone({wide:.124,long:.223,thick:.025,stick:'none'}))",
+						"brush": "=new T.Group()"
+					}
+				},
+				{ "set": { "stone.rotation.y": "=Math.PI" } },
+				{
+					"run": "=brush.add(mesh(rod(.007,.29).translate(0,.146,0),oak),mesh(rod(.011,.043).translate(0,.024,0),black),mesh(rod(.001,.045,19,.011).translate(0,-.022,0),plain('#292225')))"
+				},
+				{
+					"note": "口金は硯の手前の縁、柄尻は机に載せ、穂先は墨池の上に浮かせる。"
+				},
+				{ "run": "=brush.position.set(0,.0379,.093)" },
+				{ "set": { "brush.rotation.x": "=Math.PI/2+.107" } },
+				{ "run": "=writingSet.add(stone,brush)" },
+				{ "run": "=writingSet.position.set(.24,desktop,-.366)" },
+				{ "set": { "writingSet.rotation.y": "=-Math.PI/2" } },
+				{ "run": "=table.add(writingSet)" },
+				{
+					"for": "j",
+					"of": "=[0,1,2]",
+					"do": [
+						{
+							"run": "=table.add(mesh(box(.228,.014,.36).rotateY(.02+j*.048).translate(-.65,.314+.017*j,-.018),plain(j===2?'#415c62':'#d9c9a1')))"
+						}
+					]
+				},
+				{ "run": "=room.add(table)" },
+				{
+					"def": "shoot",
+					"takes": ["state"],
+					"do": [
+						{
+							"let": {
+								"{k,u,t,s,c,cam,phase,tag}": "=state",
+								"pair": "=k===403||k===601",
+								"p": "=ease(u,0,1)",
+								"close": "=[203,501,502,504,506,906,1004].includes(k)",
+								"face": "=k===409||k===503",
+								"question": "=k===503&&t>=state.cut.voices[1].from"
+							}
+						},
+						{
+							"set": {
+								"writingSet.visible": "=[501,506,507,1004].includes(k)"
+							}
+						},
+						{ "run": "=crew.clear()" },
+						{
+							"let": {
+								"goal": "=[.12,.325,0]",
+								"pen": "={how:'point',at:0,long:5,to:[0,.34,.03]}"
+							}
+						},
+						{
+							"run": "=crew.pose('futa',{at:[pair?-.37:-.175,-.62],sits:0,yaw:pair?.43:.26,look:goal,still:true,gesture:pair||face?undefined:pen},1.97,0)"
+						},
+						{
+							"if": "pair",
+							"do": [
+								{
+									"run": "=crew.pose('sano',{at:[.46,-.59],sits:0,yaw:-.51,look:goal,still:true,gesture:pen},1.83,0)"
+								}
+							]
+						},
+						{ "run": "=room.stand(pair?['futa','sano']:['futa'])" },
+						{ "run": "=room.sky(k===409||k===503?dusk:day)" },
+						{
+							"let": {
+								"show": "=k===1004?1:k===501?-1:k===502?(phase(2)>.06?1:phase(1)>.1?0:-1):k===506?-1:k===507?(phase(1)>.7?2:1):2"
+							}
+						},
+						{ "run": "=sketch(k,u,show)" },
+						{
+							"let": {
+								"view": "={eye:[-.48+.56*p,1.11-.2*p,1.83-.53*p],to:[-.105,.702,-.185],fov:36}"
+							}
+						},
+						{
+							"if": "pair",
+							"do": [
+								{
+									"set": {
+										"view": "={eye:[.24-.42*p,.99+.39*p,1.84-.45*p],to:[0,.7,-.24],fov:39-1*p}"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===409",
+							"do": [
+								{
+									"set": {
+										"view": "={eye:[.22+.18*p,.904,.58-.28*p],to:[-.113,.914,-.54],fov:33}"
+									}
+								}
+							]
+						},
+						{
+							"note": "試験後の正面と分ける。斜めから机と保之助を一緒に見せ、二つ目の問いが始まるところで後の地震と同じ文面へ切り返す。"
+						},
+						{
+							"if": "k===503",
+							"do": [
+								{
+									"set": {
+										"view": "=question?{eye:[.014,1.197,.19],to:[0,.313,.054],fov:36}:{eye:[1.08,.94,.51],to:[-.101,.721,-.372],fov:39}"
+									}
+								}
+							]
+						},
+						{
+							"if": "close",
+							"do": [
+								{
+									"set": {
+										"view": "={eye:[.057-.105*p,1.38-.11*p,.32-.19*p],to:[0,.31,.025],fov:38-1.35*p}"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===403||k===601",
+							"do": [
+								{ "let": { "a": "=ease(u,k===403?.339:.481,.89)" } },
+								{
+									"set": {
+										"view": "={eye:view.eye.map((x,i)=>x+([.039,1.264,.317][i]-x)*a),to:view.to.map((x,i)=>x+([.025,.313,.006][i]-x)*a),fov:38}"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===507",
+							"do": [
+								{
+									"set": {
+										"view": "={eye:[.45-.4*p,.94+.46*p,1.03-.8*p],to:[-.08+.08*p,.63-.32*p,-.29+.33*p],fov:36}"
+									}
+								}
+							]
+						},
+						{ "run": "=room.picture(c,cam,view,0)" },
+						{
+							"if": "k===202",
+							"do": [{ "run": "=tag('布田保之助　｜　惣庄屋　　再現')" }]
+						},
+						{
+							"if": "k===403&&u<.315",
+							"do": [
+								{ "run": "=tag('布田保之助　｜　再現',75,51)" },
+								{
+									"run": "=tag('佐野一郎右衛門　｜　試験の結果を伝える',1190,51)"
+								}
+							]
+						},
+						{
+							"if": "k===409||k===503",
+							"do": [
+								{
+									"run": "=tag(question?'熊本藩からの問い　｜　大意':'布田保之助　　再現')"
+								}
+							]
+						}
+					]
+				},
+				{
+					"def": "dispose",
+					"takes": [],
+					"do": [
+						{ "run": "=crew.dispose()" },
+						{ "run": "=room.dispose()" },
+						{ "run": "=letGo(table)" }
+					]
+				},
+				{ "give": "={shoot,dispose}" }
+			]
+		}
+	]
+}

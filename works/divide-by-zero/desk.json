@@ -1,0 +1,481 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/counting/kit": ["built", "drawn", "put", "released"],
+		"../../film/counting/machine": ["geared", "pocket"],
+		"../../film/writing": ["writer"],
+		"../../src/things/card": ["card"],
+		"./set": ["airs", "box", "mesh", "placeOf"]
+	},
+	"gives": ["TOP", "OLD", "PAPER", "nibAt", "desk"],
+	"do": [
+		{
+			"note": "見ている人の机。暗い部屋で、手もとだけに灯りがある。札、紙と鉛筆、今の電卓を置く。"
+		},
+		{
+			"let": {
+				"TOP": 0.72
+			}
+		},
+		{
+			"note": "見ている人のすわる所。奥（-z）を向く。"
+		},
+		{
+			"note": "暗やみの奥の計算機の場所。"
+		},
+		{
+			"let": {
+				"OLD": [0.46, "=TOP", -0.82],
+				"PAPER": {
+					"wide": 0.21,
+					"deep": 0.148
+				}
+			}
+		},
+		{
+			"note": "DeskNow\nlight: 灯りの強さと、まんなか。\ncard: 札。`stands` なら立て、寝かせた時は `flip` で裏返す。\npaper: 紙に、どこまで書いたか。\nold: 暗やみの奥の、古い計算機。`seen` は、うかび上がる明るさ。"
+		},
+		{
+			"note": "数字を書く順の線。板のまんなかから見た、右と上。1が字の高さ。"
+		},
+		{
+			"let": {
+				"three": [
+					[-0.24, 0.36],
+					[-0.12, 0.47],
+					[0.06, 0.5],
+					[0.2, 0.42],
+					[0.24, 0.28],
+					[0.18, 0.13],
+					[0.02, 0.04],
+					[0.18, -0.04],
+					[0.27, -0.2],
+					[0.22, -0.37],
+					[0.06, -0.48],
+					[-0.12, -0.47],
+					[-0.26, -0.35]
+				],
+				"curve": "=new T.CatmullRomCurve3(three.map(([x, y]) => new T.Vector3(x, y, 0)))",
+				"HIGH": 0.062
+			}
+		},
+		{
+			"note": "「3」を書く鉛筆の先。紙のまんなかから見た、右と奥。"
+		},
+		{
+			"def": "nibAt",
+			"takes": ["by"],
+			"do": [
+				{
+					"let": {
+						"p": "=curve.getPointAt(Math.min(1, Math.max(0, by)))"
+					}
+				},
+				{
+					"give": ["=p.x * HIGH", "=p.y * HIGH"]
+				}
+			]
+		},
+		{
+			"def": "desk",
+			"takes": ["models"],
+			"do": [
+				{
+					"let": {
+						"place": "=placeOf(airs.dark)",
+						"{ scene }": "=place",
+						"grain": {
+							"$": [
+								"drawn",
+								2048,
+								1024,
+								{
+									"$fn": ["c"],
+									"do": [
+										{
+											"set": {
+												"c.fillStyle": "#6a5241"
+											}
+										},
+										["c.fillRect", 0, 0, 2048, 1024],
+										{
+											"for": "i",
+											"from": 0,
+											"below": 420,
+											"do": [
+												{
+													"let": {
+														"y": "=i * 397.7 % 1024"
+													}
+												},
+												{
+													"set": {
+														"c.strokeStyle": "=i % 3 ? \"#4f3c2f2e\" : \"#8a6d5628\"",
+														"c.lineWidth": "=1 + i * 7 % 5"
+													}
+												},
+												["c.beginPath"],
+												["c.moveTo", 0, "=y"],
+												{
+													"loop": "let x = 0",
+													"while": "x <= 2048",
+													"then": "x += 128",
+													"do": [
+														[
+															"c.lineTo",
+															"=x",
+															"=y + 9 * Math.sin(x * 0.0031 + i * 0.35)"
+														]
+													]
+												},
+												["c.stroke"]
+											]
+										},
+										{
+											"note": "板の継ぎ目。"
+										},
+										{
+											"set": {
+												"c.fillStyle": "#3a2b2199"
+											}
+										},
+										{
+											"for": "y",
+											"of": [250, 512, 770],
+											"do": [["c.fillRect", 0, "=y", 2048, 3]]
+										}
+									]
+								}
+							]
+						},
+						"top": {
+							"$": [
+								"mesh",
+								"=box(3, 0.05, 1.7)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"map": "=grain.map",
+											"roughness": 0.72
+										}
+									]
+								},
+								[0, "=TOP - 0.025", -0.35]
+							]
+						},
+						"spot": "=new T.SpotLight(\"#fff0da\", 0, 4, 0.52, 0.85, 1.2)"
+					}
+				},
+				{
+					"set": {
+						"spot.castShadow": true
+					}
+				},
+				["spot.shadow.mapSize.set", 2048, 2048],
+				{
+					"set": {
+						"spot.shadow.normalBias": 0.006,
+						"spot.shadow.bias": -0.0002
+					}
+				},
+				{
+					"let": {
+						"standing": {
+							"$": [
+								"built",
+								{
+									"$": [
+										"card",
+										{
+											"stands": "propped"
+										}
+									]
+								}
+							]
+						},
+						"lying": "=new T.Group()",
+						"flat": "=built(card())"
+					}
+				},
+				{
+					"set": {
+						"flat.position.y": -0.001
+					}
+				},
+				["lying.add", "=flat"],
+				{
+					"let": {
+						"paper": "=drawn(1050, 740, () => {})",
+						"sheet": {
+							"$": [
+								"mesh",
+								"=new T.PlaneGeometry(PAPER.wide, PAPER.deep).rotateX(-Math.PI / 2)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"map": "=paper.map",
+											"roughness": 0.9
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"sheet.castShadow": false
+					}
+				},
+				{
+					"let": {
+						"calc": "=pocket()",
+						"old": "=geared()"
+					}
+				},
+				["old.root.position.set", "=...OLD"],
+				{
+					"set": {
+						"old.root.rotation.y": -0.3
+					}
+				},
+				{
+					"let": {
+						"faint": "=new T.SpotLight(\"#a9bfe0\", 0, 3.4, 0.5, 0.9, 1.2)"
+					}
+				},
+				[
+					"faint.position.set",
+					"=OLD[0] - 0.95",
+					"=TOP + 1.15",
+					"=OLD[2] + 0.75"
+				],
+				["faint.target.position.set", "=...OLD"],
+				{
+					"let": {
+						"shaft": "=models.pencil()",
+						"pen": "=writer(shaft, PAPER)"
+					}
+				},
+				{
+					"set": {
+						"shaft.visible": false
+					}
+				},
+				[
+					"scene.add",
+					"=top",
+					"=spot",
+					"=spot.target",
+					"=standing",
+					"=lying",
+					"=sheet",
+					"=calc.root",
+					"=shaft",
+					"=old.root",
+					"=faint",
+					"=faint.target"
+				],
+				{
+					"let": {
+						"known": "",
+						"write": {
+							"$fn": ["says", "by"],
+							"do": [
+								{
+									"let": {
+										"now": "=`${says}|${by}`"
+									}
+								},
+								{
+									"if": "now === known",
+									"do": [
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"set": {
+										"known": "=now"
+									}
+								},
+								[
+									"paper.again",
+									{
+										"$fn": ["c"],
+										"do": [
+											{
+												"set": {
+													"c.fillStyle": "#e9e3d3"
+												}
+											},
+											["c.fillRect", 0, 0, 1050, 740],
+											{
+												"if": "says === \"3\"",
+												"do": [
+													{
+														"let": {
+															"dots": "=1050 / PAPER.wide"
+														}
+													},
+													{
+														"set": {
+															"c.lineJoin": "round",
+															"c.lineCap": "round",
+															"c.strokeStyle": "#35322f",
+															"c.lineWidth": 20
+														}
+													},
+													["c.beginPath"],
+													{
+														"for": "i",
+														"from": 0,
+														"to": "=80 * by",
+														"do": [
+															{
+																"let": {
+																	"[x, y]": "=nibAt(i / 80)"
+																}
+															},
+															["c.lineTo", "=525 + x * dots", "=370 - y * dots"]
+														]
+													},
+													{
+														"if": "by > 0",
+														"do": [["c.stroke"]]
+													}
+												],
+												"else": [
+													{
+														"if": "says",
+														"do": [
+															[
+																"put",
+																"=c",
+																"=says",
+																[525, 370],
+																230,
+																{
+																	"colour": "#35322f",
+																	"heavy": 500
+																}
+															]
+														]
+													}
+												]
+											}
+										]
+									}
+								]
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"...": "=place",
+						"calc": "=calc",
+						"pen": "=pen",
+						"set": {
+							"$fn": ["now"],
+							"do": [
+								["place.air", "=now.air ?? airs.dark"],
+								{
+									"let": {
+										"[x, y, z]": "=now.over ?? [0, TOP, 0]"
+									}
+								},
+								["spot.position.set", "=x - 0.5", "=y + 1.55", "=z + 0.35"],
+								["spot.target.position.set", "=x", "=y", "=z"],
+								{
+									"set": {
+										"spot.intensity": "=7.5 * (now.light ?? 1)",
+										"standing.visible": "=! !now.card?.stands",
+										"lying.visible": "=! !now.card && !now.card.stands"
+									}
+								},
+								{
+									"if": "now.card",
+									"do": [
+										{
+											"let": {
+												"it": "=now.card.stands ? standing : lying"
+											}
+										},
+										["it.position.set", "=...now.card.at"],
+										[
+											"it.rotation.set",
+											0,
+											"=now.card.turn ?? 0",
+											"=now.card.flip ?? 0",
+											"YXZ"
+										]
+									]
+								},
+								{
+									"set": {
+										"sheet.visible": "=! !now.paper"
+									}
+								},
+								{
+									"if": "now.paper",
+									"do": [
+										{
+											"let": {
+												"[a, b, d]": "=now.paper.at"
+											}
+										},
+										["sheet.position.set", "=a", "=b + 0.0012", "=d"],
+										["write", "=now.paper.says", "=now.paper.by"]
+									]
+								},
+								{
+									"set": {
+										"calc.root.visible": "=! !now.calc"
+									}
+								},
+								{
+									"if": "now.calc",
+									"do": [
+										["calc.root.position.set", "=...now.calc.at"],
+										{
+											"set": {
+												"calc.root.rotation.y": "=now.calc.turn ?? 0"
+											}
+										},
+										["calc.shows", "=now.calc.sum", "=now.calc.answer"]
+									]
+								},
+								{
+									"set": {
+										"old.root.visible": "=! !now.old",
+										"faint.intensity": "=5 * (now.old?.seen ?? 0)"
+									}
+								},
+								{
+									"if": "now.old",
+									"do": [["old.set", "=now.old"]]
+								},
+								{
+									"set": {
+										"shaft.visible": false
+									}
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["calc.dispose"], ["pen.dispose"], ["released", "=scene"]],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

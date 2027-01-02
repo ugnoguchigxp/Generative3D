@@ -1,0 +1,217 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/mars": ["marsOutdoors"],
+		"../../film/strata/kit": ["tag"],
+		"../../film/ease": ["ease"],
+		"./models/martian-sample": ["martianSample"],
+		"./models/perseverance": ["loadPerseverance"]
+	},
+	"gives": ["mars"],
+	"do": [
+		{
+			"async": "mars",
+			"takes": ["renderer", "c", "view", "a"],
+			"do": [
+				{
+					"let": {
+						"place": {
+							"$": [
+								"marsOutdoors",
+								{
+									"seed": 31,
+									"free": 1.9,
+									"centre": [0.6, 1.5],
+									"rough": 0.73,
+									"strewn": [
+										{
+											"kind": "sandstone",
+											"pattern": "pebbles",
+											"at": [6, 7],
+											"across": 10
+										},
+										{
+											"kind": "sandstone",
+											"pattern": "pebbles",
+											"at": [-5, 5],
+											"across": 9
+										},
+										{
+											"kind": "fieldstone",
+											"pattern": "heap",
+											"at": [-5.5, -4],
+											"across": 5
+										},
+										{
+											"kind": "sandstone",
+											"pattern": "pebbles",
+											"at": [8, -3],
+											"across": 12
+										},
+										{
+											"kind": "fieldstone",
+											"pattern": "pebbles",
+											"at": [-8, -8],
+											"across": 14
+										}
+									]
+								}
+							]
+						},
+						"rover": "=await loadPerseverance()"
+					}
+				},
+				["place.scene.add", "=rover"],
+				{
+					"set": {
+						"rover.position.y": "=place.sandAt(0,0)"
+					}
+				},
+				["place.focus", [0, 0, 1], 5],
+				["place.mirrored", "=renderer"],
+				["rover.updateMatrixWorld", true],
+				{
+					"let": {
+						"watson": "=rover.getObjectByName('WATSON') ?? rover.getObjectByName('turret_obj')",
+						"head": "=watson?.getWorldPosition(new T.Vector3()) ?? new T.Vector3(.57,1.1,1.35)",
+						"rockX": "=head.x+.12",
+						"rockZ": "=head.z+.34",
+						"sample": "=martianSample(view.kit,[rockX,place.sandAt(rockX,rockZ),rockZ])",
+						"y": "=sample.y"
+					}
+				},
+				["place.scene.add", "=sample.object"],
+				{
+					"give": {
+						"draw": {
+							"$fn": ["n", "u", "_time", "fov"],
+							"do": [
+								{
+									"let": {
+										"near": "=n>=129&&n!==141&&n!==144",
+										"tool": "=[127,128,141].includes(n)"
+									}
+								},
+								{
+									"set": {
+										"rover.visible": "=!near&&n!==125"
+									}
+								},
+								{
+									"let": {
+										"target": "=tool?[head.x,head.y-.04,head.z]:near?[rockX,y,rockZ]:n===144?[rockX,y,rockZ]:[0,.88,.5]",
+										"eye": "=tool?[head.x+.72,head.y+.38,head.z+.66]:near?[rockX+.18,y+.23+u*.018,rockZ+.42]:n===125?[7.1,2.9,8.6]:n===144?[rockX+.7,y+.96,rockZ+1.12]:[4.55-u*.38,1.9,5.2]"
+									}
+								},
+								[
+									"view.aim",
+									"=eye",
+									"=target",
+									"=n===125?51:n===126?37:near?32:fov"
+								],
+								["view.render", "=place.scene"],
+								{
+									"if": "n===125",
+									"do": [
+										[
+											"tag",
+											"=c",
+											"火星　ジェゼロ・クレーター",
+											[106, 119],
+											1,
+											{
+												"size": 43
+											}
+										]
+									]
+								},
+								{
+									"if": "n===126",
+									"do": [
+										[
+											"tag",
+											"=c",
+											"探査車 パーサヴィアランス",
+											[106, 117],
+											1,
+											{
+												"size": 39
+											}
+										]
+									]
+								},
+								{
+									"if": "n===127||n===128",
+									"do": [
+										[
+											"tag",
+											"=c",
+											"SHERLOC（シャーロック）",
+											[107, 117],
+											1,
+											{
+												"size": 37
+											}
+										]
+									]
+								},
+								{
+									"if": "n===128",
+									"do": [
+										[
+											"tag",
+											"=c",
+											"目に見えない紫外線で調べる",
+											[107, 182],
+											1,
+											{
+												"size": 26
+											}
+										]
+									]
+								},
+								{
+									"if": "n===130||n===134||n===138",
+									"do": [
+										[
+											"tag",
+											"=c",
+											"=n===138?'水を含む鉱物の手がかり':'表面を削った跡　測定箇所の模式図'",
+											[107, 121],
+											1,
+											{
+												"size": 36
+											}
+										],
+										{
+											"let": {
+												"cx": "=n===134?855:948",
+												"cy": "=n===134?512:508"
+											}
+										},
+										["c.save"],
+										{
+											"set": {
+												"c.strokeStyle": "#fff3c7",
+												"c.lineWidth": 3
+											}
+										},
+										["c.beginPath"],
+										["c.arc", "=cx", "=cy", "=n===138?50:43", 0, "=Math.PI*2"],
+										["c.stroke"],
+										["c.restore"]
+									]
+								}
+							]
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["sample.dispose"], ["place.dispose"]]
+						}
+					}
+				}
+			]
+		}
+	]
+}

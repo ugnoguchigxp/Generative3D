@@ -1,0 +1,196 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./kit": ["rolls"]
+	},
+	"gives": ["GATE", "GUEST", "heaven"],
+	"do": [
+		{
+			"note": "星の空。1054年7月はじめの、開封の日の出の時刻の並び。明るい星ほど、朝おそくまで残る。"
+		},
+		{
+			"note": "方位（北から東へ）、高さ、明るさ（0〜1）。歳差をもどして計算した。"
+		},
+		{
+			"let": {
+				"named": [
+					[102, 40.5, 0.72],
+					[59.5, 46.5, 0.86],
+					[80.5, 38, 0.56],
+					[96, 20, 0.7],
+					[102, 25, 0.55],
+					[106, 19.5, 0.48],
+					[106, 17.5, 0.52],
+					[106, 16.5, 0.51],
+					[110, 9.5, 0.47],
+					[115, 16.5, 0.8],
+					[81.5, 17.5, 0.5],
+					[60, 16.5, 0.56],
+					[62, 12.5, 0.6],
+					[58, 39, 0.5],
+					[79, 45.5, 0.4],
+					[137, 46.5, 0.42],
+					[54, 65, 0.52],
+					[76.5, 68, 0.47],
+					[78.5, 24, 0.37],
+					[66.5, 35.5, 0.41],
+					[79.5, 25.5, 0.33],
+					[110, 14.5, 0.4],
+					[103, 54.6, 0.4],
+					[103.8, 54.2, 0.36],
+					[104.3, 55, 0.34],
+					[103.2, 53.7, 0.33],
+					[104.6, 54.4, 0.3]
+				]
+			}
+		},
+		{
+			"note": "アルデバラン"
+		},
+		{
+			"note": "カペラ"
+		},
+		{
+			"note": "エルナト"
+		},
+		{
+			"note": "ベテルギウス"
+		},
+		{
+			"note": "ベラトリックス"
+		},
+		{
+			"note": "リゲル"
+		},
+		{
+			"note": "カストル"
+		},
+		{
+			"note": "ポルックス"
+		},
+		{
+			"note": "天関。客星の、すぐそばの星。"
+		},
+		{
+			"let": {
+				"GATE": [86.4, 31.6]
+			}
+		},
+		{
+			"note": "客星。記録のとおり、天関の南東。東からのぼる空では、南東は、下の、少し右になる。日の出のころ、高さ三十度ほど。"
+		},
+		{
+			"let": {
+				"GUEST": [86.8, 30.4]
+			}
+		},
+		{
+			"def": "heaven",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"rnd": "=rolls(1054)",
+						"spots": [],
+						"bright": [],
+						"put": {
+							"$fn": ["azimuth", "up", "much"],
+							"do": [
+								{
+									"let": {
+										"[a, h]": [
+											"=azimuth * Math.PI / 180",
+											"=up * Math.PI / 180"
+										]
+									}
+								},
+								[
+									"spots.push",
+									"=1400 * Math.cos(h) * Math.cos(a)",
+									"=1400 * Math.sin(h)",
+									"=1400 * Math.cos(h) * Math.sin(a)"
+								],
+								["bright.push", "=much"]
+							]
+						}
+					}
+				},
+				{
+					"for": "it",
+					"of": "=named",
+					"do": [["put", "=...it"]]
+				},
+				["put", "=...GATE", 0.45],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 1500,
+					"do": [
+						[
+							"put",
+							"=360 * rnd()",
+							"=Math.asin(0.01 + 0.99 * rnd()) * 180 / Math.PI",
+							"=0.06 + 0.24 * rnd() ** 2.6"
+						]
+					]
+				},
+				{
+					"let": {
+						"field": "=new T.BufferGeometry()"
+					}
+				},
+				[
+					"field.setAttribute",
+					"position",
+					"=new T.Float32BufferAttribute(spots, 3)"
+				],
+				[
+					"field.setAttribute",
+					"bright",
+					"=new T.Float32BufferAttribute(bright, 1)"
+				],
+				{
+					"let": {
+						"veil": {
+							"value": 1
+						},
+						"points": {
+							"$": [
+								"new T.Points",
+								"=field",
+								{
+									"$": [
+										"new T.ShaderMaterial",
+										{
+											"uniforms": {
+												"veil": "=veil"
+											},
+											"transparent": true,
+											"depthWrite": false,
+											"fog": false,
+											"blending": "=T.AdditiveBlending",
+											"vertexShader": "=`attribute float bright;uniform float veil;varying float lit;\nvoid main(){lit=clamp((bright-(1.-veil)*1.02)/(.05+.22*veil),0.,1.)*(.35+.65*smoothstep(.05,.5,bright));\ngl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=2.2+9.5*bright*bright;}`",
+											"fragmentShader": "=`varying float lit;void main(){float r=length(gl_PointCoord-.5)*2.;float a=smoothstep(1.,.1,r);\ngl_FragColor=vec4(vec3(.93,.95,1.),a*a*lit);}`"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"points.frustumCulled": false
+					}
+				},
+				{
+					"give": {
+						"points": "=points",
+						"veil": "=veil"
+					}
+				}
+			]
+		}
+	]
+}

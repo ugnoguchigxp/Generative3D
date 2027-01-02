@@ -1,0 +1,830 @@
+{
+	"format": "film",
+	"needs": {
+		"./stage": ["paint"],
+		"./small": ["along", "between", "chance", "ease2", "mix", "plus"],
+		"../../src/algorithms/farmland": ["fieldPlan", "sownRows"]
+	},
+	"gives": [
+		"pair",
+		"halo",
+		"light",
+		"ammonia",
+		"methane",
+		"solute",
+		"convert",
+		"air",
+		"field",
+		"kitchen",
+		"dough",
+		"wall",
+		"carbonAt",
+		"carbons",
+		"patch",
+		"crack",
+		"inside"
+	],
+	"do": [
+		{
+			"note": "何度も出る形。粒の模型、麦畑、台所、鋼の壁の断面。どれも秒だけで決まる。"
+		},
+		{
+			"let": {
+				"turnY": "=(v, a) => [v[0] * Math.cos(a) + v[2] * Math.sin(a), v[1], -v[0] * Math.sin(a) + v[2] * Math.cos(a)]"
+			}
+		},
+		{
+			"note": "窒素の組。`pull` で離し、`mark` は片方の粒の印。"
+		},
+		{
+			"def": "pair",
+			"takes": [
+				"s",
+				"at",
+				"r",
+				"yaw = 0",
+				"{ pull = 0, mark = false, rise = 0 } = {  }"
+			],
+			"do": [
+				{
+					"let": {
+						"half": "=r * 1.22 + pull",
+						"arm": "=turnY([half, rise * r, 0], yaw)",
+						"a": "=plus(at, arm, -1)",
+						"b": "=plus(at, arm)"
+					}
+				},
+				["s.grain", "=a", "=r", "=paint.nitrogen"],
+				["s.grain", "=b", "=r", "=paint.nitrogen"],
+				{
+					"for": "y",
+					"of": [-0.42, 0, 0.42],
+					"do": [
+						[
+							"s.stick",
+							"=plus(a, [0, y * r, 0])",
+							"=plus(b, [0, y * r, 0])",
+							"=r * 0.11",
+							"=paint.bond"
+						]
+					]
+				},
+				{
+					"if": "mark",
+					"do": [["halo", "=s", "=b", "=r"]]
+				},
+				{
+					"give": {
+						"a": "=a",
+						"b": "=b"
+					}
+				}
+			]
+		},
+		{
+			"note": "印。粒の回りの、金色の輪。"
+		},
+		{
+			"def": "halo",
+			"takes": ["s", "at", "r", "turn = [0, 0, 0]"],
+			"do": [
+				[
+					"s.solid",
+					"band",
+					"=at",
+					["=r * 1.3", "=r * 1.3", "=r * 1.3"],
+					"=paint.mark",
+					{
+						"glow": 0.55,
+						"turn": "=turn",
+						"shadow": false
+					}
+				]
+			]
+		},
+		{
+			"def": "light",
+			"takes": ["s", "at", "r", "yaw = 0"],
+			"do": [
+				{
+					"let": {
+						"arm": "=turnY([r * 0.82, 0, 0], yaw)"
+					}
+				},
+				[
+					"s.stick",
+					"=plus(at, arm, -1)",
+					"=plus(at, arm)",
+					"=r * 0.2",
+					"=paint.bond"
+				],
+				["s.grain", "=plus(at, arm, -1)", "=r * 0.62", "=paint.hydrogen"],
+				["s.grain", "=plus(at, arm)", "=r * 0.62", "=paint.hydrogen"]
+			]
+		},
+		{
+			"let": {
+				"three": "=(i, yaw) => Math.PI / 2 + (i + 0.5) / 3 * Math.PI * 2 + 0.22 * Math.sin(yaw)"
+			}
+		},
+		{
+			"note": "一つの粒に、いくつか付いた形。アンモニアは水素が三つ、メタンは炭素に水素が四つ。"
+		},
+		{
+			"def": "around",
+			"takes": ["s", "at", "r", "core", "ends", "n", "yaw", "small = 0.58"],
+			"do": [
+				["s.grain", "=at", "=r", "=core"],
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=n",
+					"do": [
+						{
+							"note": "三つのときは、手前へ開いて、いつも三つとも見える向きにする。"
+						},
+						{
+							"let": {
+								"a": "=n > 3 ? yaw + i / n * Math.PI * 2 : three(i, yaw)",
+								"v": "=n > 3 ? [Math.cos(a) * r * 1.26, i % 2 ? r * 0.55 : -r * 0.45, Math.sin(a) * r * 1.26] : [Math.cos(a) * r * 1.2, Math.sin(a) * r * 1.2, r * 0.42]"
+							}
+						},
+						["s.stick", "=at", "=plus(at, v)", "=r * 0.14", "=paint.bond"],
+						["s.grain", "=plus(at, v)", "=r * small", "=ends"]
+					]
+				}
+			]
+		},
+		{
+			"let": {
+				"ammonia": {
+					"$fn": ["s", "at", "r", "yaw = 0", "mark = false"],
+					"do": [
+						[
+							"around",
+							"=s",
+							"=at",
+							"=r",
+							"=paint.nitrogen",
+							"=paint.hydrogen",
+							3,
+							"=yaw"
+						],
+						{
+							"if": "mark",
+							"do": [["halo", "=s", "=at", "=r"]]
+						}
+					]
+				},
+				"methane": "=(s, at, r, yaw = 0) => around(s, at, r, paint.carbon, paint.hydrogen, 4, yaw, 0.5)"
+			}
+		},
+		{
+			"note": "土の中の、水にとける形。窒素一つに、酸素三つ。"
+		},
+		{
+			"def": "solute",
+			"takes": ["s", "at", "r", "yaw = 0", "mark = false"],
+			"do": [
+				["s.grain", "=at", "=r", "=paint.nitrogen"],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 3,
+					"do": [
+						{
+							"let": {
+								"a": "=yaw + i / 3 * Math.PI * 2"
+							}
+						},
+						[
+							"s.grain",
+							"=plus(at, [Math.cos(a) * r * 1.15, Math.sin(a) * r * 1.15, -r * 0.1])",
+							"=r * 0.6",
+							"=paint.oxygen"
+						]
+					]
+				},
+				{
+					"if": "mark",
+					"do": [["halo", "=s", "=at", "=r"]]
+				}
+			]
+		},
+		{
+			"note": "組がほどけ、一つずつが、水素三つと結びつく。`t` は0から1。"
+		},
+		{
+			"def": "convert",
+			"takes": ["s", "at", "r", "t", "time", "mark = false"],
+			"do": [
+				{
+					"let": {
+						"apart": "=ease2((t - 0.12) / 0.4)",
+						"join": "=ease2((t - 0.42) / 0.4)",
+						"half": "=mix(r * 1.22, r * 3.1, apart)"
+					}
+				},
+				{
+					"for": "side",
+					"of": [-1, 1],
+					"do": [
+						{
+							"let": {
+								"n": "=plus(at, [side * half, 0, 0])"
+							}
+						},
+						["s.grain", "=n", "=r", "=paint.nitrogen"],
+						{
+							"if": "mark && side > 0",
+							"do": [["halo", "=s", "=n", "=r"]]
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 3,
+							"do": [
+								{
+									"let": {
+										"a": "=three(i, time * 0.4)",
+										"home": "=plus(n, [Math.cos(a) * r * 1.2, Math.sin(a) * r * 1.2, r * 0.42])"
+									}
+								},
+								{
+									"note": "三組の水素分子の、六つの粒。"
+								},
+								{
+									"let": {
+										"k": "=side < 0 ? i : i + 3",
+										"mol": "=Math.floor(k / 2)",
+										"from": "=plus(at, [(mol - 1) * r * 3.4 + (k % 2 ? 0.5 : -0.5) * r * 1.05, r * (2.75 + 0.25 * Math.sin(time * 1.3 + mol)), 0])",
+										"h": "=between(from, home, join)"
+									}
+								},
+								["s.grain", "=h", "=r * 0.58", "=paint.hydrogen"],
+								{
+									"if": "join > 0.96",
+									"do": [["s.stick", "=n", "=h", "=r * 0.14", "=paint.bond"]],
+									"else": [
+										{
+											"if": "k % 2 === 0 && join < 0.04",
+											"do": [
+												[
+													"s.stick",
+													"=h",
+													"=plus(h, [r * 1.05, 0, 0])",
+													"=r * 0.13",
+													"=paint.bond"
+												]
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"if": "apart < 0.25",
+					"do": [
+						{
+							"for": "y",
+							"of": [-0.42, 0, 0.42],
+							"do": [
+								[
+									"s.stick",
+									"=plus(at, [-half, y * r, 0])",
+									"=plus(at, [half, y * r, 0])",
+									"=r * 0.11 * (1 - apart * 3.6)",
+									"=paint.bond"
+								]
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"note": "漂う窒素の組。箱の右へ抜けた物は、左から戻る。"
+		},
+		{
+			"def": "air",
+			"takes": [
+				"s",
+				"n",
+				"mid",
+				"wide",
+				"time",
+				"r",
+				"speed = 0.12",
+				"seed = 0"
+			],
+			"do": [
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=n",
+					"do": [
+						{
+							"note": "同じ速さで、列と高さをずらす。組どうしが重なって、大きなかたまりに見えないように。"
+						},
+						{
+							"let": {
+								"u": "=((i + 0.5 * chance(i, seed + 1)) / n + time * speed / wide[0]) % 1",
+								"at": "=plus(mid, [(u - 0.5) * wide[0] + 0.05 * Math.sin(time * 0.7 + i * 2.3), ((i * 0.618 + 0.13 * seed) % 1 - 0.5) * wide[1] + 0.05 * Math.sin(time * 0.9 + i), (chance(i, seed + 4) - 0.5) * wide[2]])",
+								"edge": "=Math.min(1, Math.min(u, 1 - u) * 9)"
+							}
+						},
+						{
+							"note": "二つの粒が、いつも二つに見える向き。"
+						},
+						[
+							"pair",
+							"=s",
+							"=at",
+							"=r * edge",
+							"=0.75 * Math.sin(time * 0.35 + i * 1.7)",
+							{
+								"rise": "=0.6 * Math.sin(i * 2.1)"
+							}
+						]
+					]
+				}
+			]
+		},
+		{
+			"note": "麦畑。手前から奥へ、列が並ぶ。"
+		},
+		{
+			"def": "field",
+			"takes": [
+				"s",
+				"time",
+				"columns = 9",
+				"rows = 6",
+				"gap = 0.46",
+				"from = [0, 0, 0]"
+			],
+			"do": [
+				{
+					"let": {
+						"wide": "=columns*gap",
+						"deep": "=rows*gap*1.05",
+						"centre": "=from[2]-(rows-1)*gap*1.05/2",
+						"plan": "=fieldPlan({wide,deep,at:[from[0],centre]})",
+						"{ sites }": "=sownRows(plan,{row:gap,spacing:gap*1.05},1913)"
+					}
+				},
+				["s.plot", "=wide", "=deep", "=from[0]", "=from[1]", "=centre"],
+				{
+					"for": "{x,z,turn,size}",
+					"of": "=sites",
+					"do": [
+						[
+							"s.put",
+							"wheat",
+							{
+								"at": ["=from[0]+x", "=from[1]+.026", "=centre+z"],
+								"size": "=.82+.16*(size-.78)/.44",
+								"turn": [0, "=turn", "=.035+.035*Math.sin(time*1.5+x*1.1+z)"],
+								"only": ["plant"]
+							}
+						]
+					]
+				}
+			]
+		},
+		{
+			"def": "kitchen",
+			"takes": ["s", "dusk = false"],
+			"do": [
+				["s.begin", "=dusk ? \"dusk\" : \"kitchen\"", false, 3.2],
+				["s.solid", "box", [0, -0.17, 0.1], [9, 0.16, 3.4], "#75604d"],
+				[
+					"s.solid",
+					"box",
+					[0, 1.4, -2.4],
+					[16, 7, 0.1],
+					"=dusk ? \"#8a745f\" : \"#8f8b7b\""
+				],
+				["s.solid", "box", [-2.1, 1.75, -2.33], [2.05, 1.75, 0.08], "#d2c8b2"],
+				[
+					"s.solid",
+					"box",
+					[-2.1, 1.75, -2.28],
+					[1.8, 1.5, 0.06],
+					"=dusk ? \"#c9a887\" : \"#b9cdcf\"",
+					{
+						"glow": "=dusk ? 0.3 : 0.5"
+					}
+				],
+				["s.solid", "box", [-2.1, 1.75, -2.23], [0.06, 1.5, 0.05], "#d2c8b2"],
+				["s.solid", "box", [-2.1, 1.75, -2.23], [1.8, 0.06, 0.05], "#d2c8b2"],
+				[
+					"s.solid",
+					"box",
+					[2.1, 1.62, -2.15],
+					[2.3, 0.07, 0.42],
+					"#6d5846",
+					{
+						"shadow": false
+					}
+				],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 4,
+					"do": [
+						{
+							"let": {
+								"x": "=1.35 + i * 0.5",
+								"h": "=[0.42, 0.3, 0.48, 0.34][i]"
+							}
+						},
+						[
+							"s.solid",
+							"disc",
+							["=x", "=1.655 + h / 2", -2.15],
+							[0.14, "=h", 0.14],
+							"=[\"#a8967a\", \"#7f8f84\", \"#c0b292\", \"#8d6c56\"][i]",
+							{
+								"shadow": false
+							}
+						],
+						[
+							"s.solid",
+							"disc",
+							["=x", "=1.67 + h", -2.15],
+							[0.15, 0.05, 0.15],
+							"#5d4b3d",
+							{
+								"shadow": false
+							}
+						]
+					]
+				}
+			]
+		},
+		{
+			"note": "パンの生地。気体のあわを、たんぱく質のまくが包む。`up` は、ふくらみ。"
+		},
+		{
+			"def": "dough",
+			"takes": ["s", "at", "size", "up", "time", "baked = 0"],
+			"do": [
+				{
+					"let": {
+						"R": "=size * mix(0.8, 1.12, up)"
+					}
+				},
+				[
+					"s.solid",
+					"ball",
+					"=plus(at, [0, 0, -0.44 * size])",
+					["=R * 1.13", "=R * 1.02", "=0.36 * size"],
+					"=baked > 0.5 ? \"#a3734a\" : \"#c79c6b\""
+				],
+				{
+					"note": "焼けると、外がこんがりする。"
+				},
+				{
+					"if": "baked > 0",
+					"do": [
+						[
+							"s.solid",
+							"band",
+							"=plus(at, [0, 0, -0.02 * size])",
+							["=R * 1.07", "=R * 0.96", "=R * 0.5"],
+							"#a3734a",
+							{
+								"opacity": "=Math.min(1, baked * 1.2)",
+								"shadow": false
+							}
+						]
+					]
+				},
+				[
+					"s.solid",
+					"disc",
+					"=plus(at, [0, 0, -0.06 * size])",
+					["=R * 1.09", "=0.12 * size", "=R * 0.98"],
+					"=paint.crumb",
+					{
+						"turn": ["=Math.PI / 2", 0, 0]
+					}
+				],
+				{
+					"let": {
+						"bubbles": [],
+						"spots": [
+							[0, 0.02, 0.3],
+							[-0.55, 0.3, 0.2],
+							[0.55, 0.32, 0.22],
+							[-0.5, -0.36, 0.21],
+							[0.52, -0.36, 0.19],
+							[0.02, 0.62, 0.17],
+							[0.02, -0.62, 0.17],
+							[-0.86, -0.04, 0.13],
+							[0.87, -0.02, 0.13],
+							[-0.3, 0.6, 0.1],
+							[0.34, 0.62, 0.1],
+							[-0.28, -0.6, 0.1],
+							[0.32, -0.62, 0.09]
+						]
+					}
+				},
+				[
+					"spots.forEach",
+					{
+						"$fn": ["[x, y, big]", "i"],
+						"do": [
+							{
+								"let": {
+									"r": "=size * big * mix(0.34, 1.02, ease2(up * 1.3 - chance(i, 3) * 0.3))",
+									"c": "=plus(at, [x * R * 0.98, y * R * 0.92, 0.01 * size])"
+								}
+							},
+							[
+								"s.solid",
+								"disc",
+								"=c",
+								["=r", "=0.03 * size", "=r"],
+								"#f1e8d2",
+								{
+									"turn": ["=Math.PI / 2", 0, 0],
+									"shadow": false
+								}
+							],
+							[
+								"s.solid",
+								"band",
+								"=plus(c, [0, 0, 0.015 * size])",
+								["=r * 1.02", "=r * 1.02", "=r * 0.7"],
+								"=paint.gluten",
+								{
+									"shadow": false
+								}
+							],
+							[
+								"bubbles.push",
+								{
+									"at": "=c",
+									"r": "=r"
+								}
+							]
+						]
+					}
+				],
+				{
+					"note": "こうぼ。あわのわきで、気体を出す。"
+				},
+				{
+					"for": "[i, to]",
+					"of": [
+						[0, 0],
+						[1, 1],
+						[2, 2],
+						[3, 3],
+						[4, 4]
+					],
+					"do": [
+						{
+							"let": {
+								"b": "=bubbles[to]",
+								"a": "=2.2 + i * 1.9",
+								"y": "=plus(b.at, [Math.cos(a) * (b.r + 0.085 * size), Math.sin(a) * (b.r + 0.085 * size), 0.05 * size])"
+							}
+						},
+						{
+							"note": "丸い一つに、小さな一つが芽を出している。"
+						},
+						["s.grain", "=y", "=0.066 * size", "#a5796f"],
+						[
+							"s.grain",
+							"=plus(y, [0.07 * size, 0.05 * size, 0])",
+							"=0.046 * size",
+							"#b38a80"
+						],
+						{
+							"for": "q",
+							"from": 0,
+							"below": 3,
+							"do": [
+								{
+									"let": {
+										"u": "=(time * 0.42 + q / 3 + i * 0.2) % 1"
+									}
+								},
+								{
+									"if": "u < 0.9",
+									"do": [
+										[
+											"s.grain",
+											"=between(y, plus(b.at, [0, 0, 0.06 * size]), u)",
+											"=0.026 * size * Math.sin(u * Math.PI)",
+											"#fbf6e8"
+										]
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": {
+						"bubbles": "=bubbles"
+					}
+				}
+			]
+		},
+		{
+			"note": "鋼の壁を、横から切った所。左が筒の中、右が外。前の面は z=0。"
+		},
+		{
+			"let": {
+				"wall": {
+					"left": -0.75,
+					"right": 0.95,
+					"low": -0.2,
+					"high": 2.7
+				},
+				"{ low, high }": "=wall",
+				"mid": "=(low + high) / 2"
+			}
+		},
+		{
+			"def": "carbonAt",
+			"takes": ["i"],
+			"do": [
+				{
+					"let": {
+						"{ left, right }": "=wall",
+						"nx": 6,
+						"j": "=Math.floor(i / nx)"
+					}
+				},
+				{
+					"give": [
+						"=mix(left + 0.12, right - 0.12, (i % nx + 0.5 * (j % 2) + 0.55 * (chance(i, 1) - 0.5)) / (nx - 0.5))",
+						"=mix(low + 0.16, high - 0.14, (j + 0.5 + 0.7 * (chance(i, 2) - 0.5)) / 8)",
+						0.004
+					]
+				}
+			]
+		},
+		{
+			"let": {
+				"carbons": 48
+			}
+		},
+		{
+			"note": "黒いもよう一つ。`left` が0になると、消えている。"
+		},
+		{
+			"def": "patch",
+			"takes": ["s", "at", "i", "left"],
+			"do": [
+				{
+					"let": {
+						"r": "=(0.042 + 0.026 * chance(i, 5)) * left"
+					}
+				},
+				{
+					"for": "q",
+					"from": 0,
+					"below": 3,
+					"do": [
+						{
+							"let": {
+								"a": "=6.28 * chance(i, 11 + q)"
+							}
+						},
+						[
+							"s.grain",
+							"=plus(at, q ? [r * Math.cos(a), r * 0.8 * Math.sin(a), 0] : [0, 0, 0])",
+							"=r * (q ? 0.66 : 1)",
+							"#35373a",
+							[1.1, 0.9, 0.12]
+						]
+					]
+				}
+			]
+		},
+		{
+			"def": "crack",
+			"takes": ["s", "path", "open", "seed = 0"],
+			"do": [
+				{
+					"let": {
+						"n": 16,
+						"before": "=undefined"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"to": "=n * Math.min(1, open)",
+					"do": [
+						{
+							"let": {
+								"u": "=i / n",
+								"on": "=plus(along(path, u), [0.05 * (chance(i, seed) - 0.5), 0.09 * (chance(i, seed + 1) - 0.5), 0.004])"
+							}
+						},
+						{
+							"note": "切り口に入った、平たい線。影を落とさない。"
+						},
+						{
+							"if": "before",
+							"do": [
+								{
+									"let": {
+										"w": "=2 * (0.008 + 0.022 * open * Math.sin(Math.PI * Math.min(1, u + 0.12)))",
+										"[dx, dy]": ["=on[0] - before[0]", "=on[1] - before[1]"]
+									}
+								},
+								[
+									"s.solid",
+									"box",
+									"=between(before, on, 0.5)",
+									["=Math.hypot(dx, dy) + w * 0.7", "=w", 0.004],
+									"#17191c",
+									{
+										"turn": [0, 0, "=Math.atan2(dy, dx)"],
+										"shadow": false
+									}
+								]
+							]
+						},
+						{
+							"set": {
+								"before": "=on"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"note": "筒の中の気体。熱く、押し合って、速い。"
+		},
+		{
+			"def": "inside",
+			"takes": ["s", "time", "edge", "n = 13", "bands = 4"],
+			"do": [
+				{
+					"note": "熱い色の帯の数。"
+				},
+				{
+					"note": "中は、熱い。左の端まで、赤くする。"
+				},
+				{
+					"for": "[i, of]",
+					"of": "=[\"#8a5138\", \"#7a4633\", \"#68402f\", \"#573a30\"].slice(0, bands).entries()",
+					"do": [
+						[
+							"s.solid",
+							"box",
+							["=edge - 0.35 - i * 0.62", "=mid", "=-0.5 - i * 0.02"],
+							[0.72, "=high - low", 0.1],
+							"=of",
+							{
+								"glow": "=0.32 - i * 0.05",
+								"shadow": false
+							}
+						]
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=n",
+					"do": [
+						{
+							"let": {
+								"y": "=mix(low, high, (i + 0.5) / n)",
+								"swing": "=Math.sin(time * (1.7 + chance(i, 1)) + i * 2.4)",
+								"x": "=edge - 0.72 + 0.46 * swing"
+							}
+						},
+						{
+							"if": "i % 4 === 1",
+							"do": [
+								["pair", "=s", ["=x", "=y", 0.1], 0.075, "=time * 0.8 + i"]
+							],
+							"else": [
+								[
+									"light",
+									"=s",
+									["=x", "=y", "=0.08 + 0.1 * chance(i, 3)"],
+									0.058,
+									"=time * 1.3 + i"
+								]
+							]
+						}
+					]
+				}
+			]
+		}
+	]
+}

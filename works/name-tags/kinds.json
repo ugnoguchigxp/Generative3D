@@ -1,0 +1,87 @@
+{
+	"format": "film",
+	"gives": ["once", "shoot"],
+	"do": [
+		{
+			"note": "Cut: 始まりの秒と画。`fade` 秒をかけて、前の画から溶ける。`t` は通しの秒。"
+		},
+		{
+			"note": "一度だけ作り、あとは同じ物を返す。"
+		},
+		{
+			"def": "once",
+			"takes": ["make"],
+			"do": [
+				{
+					"let": {
+						"it": "=undefined"
+					}
+				},
+				{
+					"give": {
+						"$fn": ["from"],
+						"give": {
+							"$then": [
+								{
+									"$set": "it",
+									"by": "??=",
+									"is": {
+										"made": "=make(from)"
+									}
+								},
+								".made"
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "場所に人を立てて、一枚写す。`near` は、影を細かくする所と広さ。`over` は、上に重ねる板や名札。"
+		},
+		{
+			"def": "shoot",
+			"takes": [
+				"{ c, eye, crew: ours }",
+				"place",
+				"view",
+				"acts",
+				"s",
+				"t",
+				"{ near = [view.to, 7], over = [], last } = {  }"
+			],
+			"do": [
+				{
+					"note": "姿勢が決まったあと、写す前に。体に付いて動く物を置く。"
+				},
+				{
+					"let": {
+						"crew": "=place.crew ?? ours"
+					}
+				},
+				["crew.clear"],
+				{
+					"if": "!place.crew",
+					"do": [["place.scene.add", "=crew.holder"]]
+				},
+				{
+					"let": {
+						"heads": "=new Map()"
+					}
+				},
+				{
+					"for": "[role, act]",
+					"of": "=Object.entries(acts)",
+					"do": [["heads.set", "=role", "=crew.pose(role, act, s, t)"]]
+				},
+				["last?."],
+				["place.stand?.", "=Object.keys(acts)"],
+				["place.focus", "=...near"],
+				["eye.shoot", "=c", "=place", "=view", "=t", "=over"],
+				{
+					"give": "=heads"
+				}
+			]
+		}
+	]
+}

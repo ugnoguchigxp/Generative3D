@@ -1,0 +1,360 @@
+import type { Part } from "./types";
+import { circle, pi, radial } from "./kit";
+
+function cover(
+	on: string,
+	diameter: number,
+	height: number,
+	straight: number,
+): Part {
+	return {
+		id: "fairing",
+		of: "fairing",
+		at: [on, "top"],
+		diameter,
+		height,
+		straight,
+	};
+}
+function h3(long: boolean, boosters: number): Part[] {
+	const angles =
+		boosters === 4 ? [65, 115, 245, 295] : boosters ? [90, 270] : [];
+	return [
+		{
+			id: "stage-1",
+			of: "stage",
+			height: 34.6,
+			diameter: 5.2,
+			style: "foam",
+			engines: boosters ? 2 : 3,
+			bell: 2.4,
+			recess: 3.1,
+			motion: { slide: [0, -9, 0] },
+		},
+		{
+			id: "stage-2",
+			of: "stage",
+			at: ["stage-1", "top"],
+			parent: null,
+			height: 9.6,
+			diameter: 5.2,
+			style: "foam",
+			engines: 1,
+			bell: 2.2,
+		},
+		cover("stage-2", 5.2, long ? 16.4 : 10.4, long ? 10 : 4),
+		...angles.map((degree, i): Part => ({
+			id: "booster-" + (i + 1),
+			of: "side-booster",
+			diameter: 2.5,
+			height: 14,
+			at: ["stage-1", "side"],
+			yaw: (degree * pi) / 180,
+			shift: [0, -1.1, 0],
+			bell: 1,
+			style: "short",
+		})),
+	];
+}
+function falcon(heavy: boolean): Part[] {
+	const core: Part = {
+		id: "stage-1",
+		of: "stage",
+		diameter: 3.66,
+		height: 39.7,
+		engines: 9,
+		bell: 1.5,
+		style: "falcon",
+		mark: heavy ? "FH" : "F9",
+		wear: heavy ? 0.14 : 0.48,
+		grids: 4,
+		recess: 3.6,
+	};
+	const side: Part[] = [];
+	if (heavy)
+		for (const socket of ["left", "right"]) {
+			const id = "booster-" + socket;
+			side.push(
+				{ ...core, id, at: ["stage-1", socket], recess: 0 },
+				{
+					id: id + "-cap",
+					of: "nose",
+					at: [id, "top"],
+					height: 4.5,
+					diameter: 3.66,
+				},
+			);
+		}
+	return [
+		core,
+		{
+			id: "stage-2",
+			of: "stage",
+			diameter: 3.66,
+			height: 13.8,
+			bell: 3,
+			engines: 1,
+			at: ["stage-1", "top"],
+			parent: null,
+		},
+		{
+			id: "adapter",
+			of: "stage",
+			diameter: 3.66,
+			height: 1.8,
+			profile: [
+				[1.83, 0],
+				[2.6, 1.8],
+			],
+			at: ["stage-2", "top"],
+		},
+		cover("adapter", 5.2, 13.2, 7.3),
+		...side,
+	];
+}
+function pencil(n: number): Part[] {
+	if (!n)
+		return [{ id: "pencil", of: "pencil", height: 0.23, diameter: 0.018 }];
+	const gap = n === 1 ? 0 : 0.012;
+	return [
+		...circle(n).map((angle, i): Part => ({
+			id: "lower-" + (i + 1),
+			of: "pencil",
+			style: "short",
+			height: 0.15,
+			diameter: 0.018,
+			yaw: angle,
+			shift: radial(gap, angle),
+			motion: { slide: radial(3 * gap, angle, -0.045) },
+		})),
+		{
+			id: "upper",
+			of: "pencil",
+			height: 0.18,
+			diameter: 0.018,
+			shift: [0, 0.15, 0],
+		},
+	];
+}
+export const presets = {
+	"fire-arrow": [
+		{
+			id: "case",
+			of: "stage",
+			height: 0.36,
+			diameter: 0.075,
+			style: "wrapped",
+			color: "clay",
+		},
+		{
+			id: "staff",
+			of: "stick",
+			diameter: 0.016,
+			height: 1.42,
+			at: ["case", "right"],
+			shift: [0, -1.12, 0],
+		},
+	],
+	goddard: [{ id: "frame", of: "experimental", height: 2.93, diameter: 0.3 }],
+	pencil: pencil(0),
+	"pencil-two": pencil(1),
+	"pencil-cluster": pencil(3),
+	"falcon-1": [
+		{
+			id: "stage-1",
+			of: "stage",
+			diameter: 1.68,
+			height: 13.1,
+			engines: 1,
+			bell: 1.1,
+			recess: 1.6,
+			style: "striped",
+		},
+		{
+			id: "stage-2",
+			of: "stage",
+			diameter: 1.68,
+			height: 3.6,
+			at: ["stage-1", "top"],
+			parent: null,
+			engines: 1,
+			bell: 1.2,
+		},
+		cover("stage-2", 1.68, 3.5, 1.55),
+	],
+	"mv-5": [
+		{
+			id: "stage-1",
+			of: "stage",
+			diameter: 2.5,
+			height: 11.2,
+			engines: 1,
+			bell: 1.4,
+			recess: 1.8,
+			style: "truss",
+			mark: "M-V-5",
+		},
+		{
+			id: "stage-2",
+			of: "stage",
+			diameter: 2.5,
+			height: 6.2,
+			motion: { slide: [0, 0.5, 0] },
+			at: ["stage-1", "top"],
+			parent: null,
+			engines: 1,
+			bell: 1.35,
+			recess: 1.6,
+			style: "solid",
+		},
+		{
+			id: "stage-3",
+			of: "stage",
+			diameter: 2.2,
+			height: 3.85,
+			motion: { slide: [0, 3.6, 0] },
+			at: ["stage-2", "top"],
+			parent: null,
+			engines: 1,
+			bell: 1.25,
+			style: "solid",
+		},
+		{
+			id: "kick",
+			of: "kick",
+			motion: { slide: [0, 0.75, 0] },
+			diameter: 1.55,
+			height: 2.2,
+			at: ["stage-3", "top"],
+		},
+		{
+			id: "hayabusa",
+			of: "probe",
+			motion: { slide: [0, 0.7, 0] },
+			diameter: 1.75,
+			height: 1.85,
+			at: ["kick", "top"],
+		},
+		cover("stage-2", 2.5, 11.6, 7.35),
+	],
+	"h3-22s": h3(false, 2),
+	"h3-22l": h3(true, 2),
+	"h3-24l": h3(true, 4),
+	"h3-30s": h3(false, 0),
+	"falcon-9": falcon(false),
+	"falcon-heavy": falcon(true),
+	"starship-stack": [
+		{
+			id: "super-heavy",
+			of: "stage",
+			diameter: 9,
+			height: 69,
+			engines: 33,
+			bell: 2,
+			style: "heavy",
+			wear: 0.07,
+			grids: 4,
+			recess: 3.5,
+			color: "steel",
+		},
+		{
+			id: "ship",
+			of: "ship",
+			wear: 0.085,
+			diameter: 9,
+			height: 50,
+			engines: 6,
+			bell: 2.55,
+			at: ["super-heavy", "top"],
+			parent: null,
+		},
+	],
+	shuttle: [
+		{ id: "tank", of: "external-tank", motion: { slide: [0, -5, -15] } },
+		{ id: "left", of: "side-booster", at: ["tank", "left"] },
+		{ id: "right", of: "side-booster", at: ["tank", "right"] },
+		{ id: "orbiter", of: "winged-orbiter", at: ["tank", "front"] },
+	],
+	"saturn-v": [
+		{
+			id: "stage-1",
+			of: "stage",
+			diameter: 10.1,
+			height: 38.5,
+			bell: 3.5,
+			recess: 4.2,
+			engines: 5,
+			style: "saturn",
+		},
+		{
+			id: "stage-2",
+			of: "stage",
+			diameter: 10.1,
+			height: 23.2,
+			motion: { slide: [0, 1.6, 0] },
+			bell: 3,
+			engines: 5,
+			at: ["stage-1", "top"],
+			parent: null,
+			style: "saturn",
+		},
+		{
+			id: "transition",
+			of: "stage",
+			diameter: 10.1,
+			height: 5.6,
+			profile: [
+				[5.05, 0],
+				[3.3, 5.6],
+			],
+			recess: 3.5,
+			at: ["stage-2", "top"],
+			color: "pearl",
+		},
+		{
+			id: "stage-3",
+			of: "stage",
+			diameter: 6.6,
+			height: 17.7,
+			motion: { slide: [0, 11, 0] },
+			bell: 2.7,
+			engines: 1,
+			at: ["transition", "top"],
+			parent: null,
+			style: "saturn",
+		},
+		{
+			id: "adapter",
+			of: "stage",
+			diameter: 6.6,
+			height: 8.5,
+			profile: [
+				[3.3, 0],
+				[3.3, 1.2],
+				[1.95, 8.5],
+			],
+			at: ["stage-3", "top"],
+		},
+		{
+			id: "apollo",
+			of: "capsule",
+			diameter: 3.9,
+			height: 8,
+			at: ["adapter", "top"],
+		},
+		{
+			id: "escape",
+			of: "tower",
+			diameter: 1.25,
+			height: 6,
+			at: ["apollo", "top"],
+		},
+	],
+	minuteman: [{ id: "exhibit", of: "exhibit", height: 17, diameter: 1.7 }],
+	voyager: [{ id: "voyager", of: "voyager" }],
+	curiosity: [{ id: "curiosity", of: "curiosity" }],
+	hubble: [{ id: "hubble", of: "hubble" }],
+	jwst: [{ id: "jwst", of: "jwst" }],
+	iss: [{ id: "iss", of: "iss" }],
+	starlink: [{ id: "starlink", of: "starlink" }],
+} satisfies Record<string, Part[]>;

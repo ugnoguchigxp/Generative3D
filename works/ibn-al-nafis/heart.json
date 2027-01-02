@@ -1,0 +1,1562 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./forms": ["joined"],
+		"./ink": ["painted", "rolls"],
+		"./layout": [
+			"branches",
+			"doors",
+			"heartLine",
+			"leftRoom",
+			"leftTop",
+			"lungs",
+			"mirrored",
+			"pipes",
+			"RADII",
+			"rightRoom",
+			"rightTop",
+			"skinAt",
+			"woodLine"
+		],
+		"./timing": ["mix"]
+	},
+	"gives": ["DARK", "BRIGHT", "slab", "pipe", "bundle", "glass", "heartModel"],
+	"do": [
+		{
+			"note": "切り開いた、木とガラスの心臓と、うすいガラスの肺。1 は、正面の画の 100 画素（layout.json）。"
+		},
+		{
+			"note": "肺へ行く前の血と、肺を通った血と、水。"
+		},
+		{
+			"let": {
+				"DARK": "#74303a",
+				"BRIGHT": "#c4544a",
+				"FRONT": 0.8,
+				"shapeOf": {
+					"$fn": ["points", "holes = []"],
+					"do": [
+						{
+							"let": {
+								"it": "=new T.Shape(points.map(([x, y]) => new T.Vector2(x, y)))"
+							}
+						},
+						{
+							"for": "hole",
+							"of": "=holes",
+							"do": [
+								[
+									"it.holes.push",
+									"=new T.Path(hole.map(([x, y]) => new T.Vector2(x, y)))"
+								]
+							]
+						},
+						{
+							"give": "=it"
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "縁を丸めた板。`z` は、うしろの面。"
+		},
+		{
+			"def": "slab",
+			"takes": ["points", "z", "deep", "edge = 0", "holes = []"],
+			"do": [
+				{
+					"give": {
+						"$then": [
+							{
+								"$": [
+									"new T.ExtrudeGeometry",
+									"=shapeOf(points, holes)",
+									{
+										"depth": "=Math.max(0.001, deep - 2 * edge)",
+										"curveSegments": 1,
+										"bevelEnabled": "=edge > 0",
+										"bevelSize": "=edge",
+										"bevelOffset": "=-edge",
+										"bevelThickness": "=edge",
+										"bevelSegments": 4
+									}
+								]
+							},
+							[".translate", 0, 0, "=z + edge"]
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "中心の線に沿った、先の細くなる管。`aGone` は、`since` から数えた長さ。"
+		},
+		{
+			"def": "pipe",
+			"takes": ["points", "r0", "r1 = r0", "since = 0", "sides = 12"],
+			"do": [
+				{
+					"let": {
+						"position": [],
+						"normal": [],
+						"gone": [],
+						"index": [],
+						"up": "=new T.Vector3(0, 0, 1)",
+						"far": "=since"
+					}
+				},
+				{
+					"for": "[i, at]",
+					"of": "=points.entries()",
+					"do": [
+						{
+							"let": {
+								"[a, b]": [
+									"=points[Math.max(0, i - 1)]",
+									"=points[Math.min(points.length - 1, i + 1)]"
+								],
+								"way": "=b.clone().sub(a).normalize()",
+								"side": "=way.clone().cross(up).normalize()",
+								"top": "=side.clone().cross(way)"
+							}
+						},
+						{
+							"if": "i",
+							"do": [
+								{
+									"set": {
+										"far +": "=at.distanceTo(points[i - 1])"
+									}
+								}
+							]
+						},
+						{
+							"let": {
+								"r": "=mix(r0, r1, i / (points.length - 1))"
+							}
+						},
+						{
+							"for": "k",
+							"from": 0,
+							"to": "=sides",
+							"do": [
+								{
+									"let": {
+										"q": "=k / sides * 2 * Math.PI",
+										"n": "=side.clone().multiplyScalar(Math.cos(q)).addScaledVector(top, Math.sin(q))"
+									}
+								},
+								[
+									"position.push",
+									"=at.x + n.x * r",
+									"=at.y + n.y * r",
+									"=at.z + n.z * r"
+								],
+								["normal.push", "=n.x", "=n.y", "=n.z"],
+								["gone.push", "=far"],
+								{
+									"if": "!i || k === sides",
+									"do": ["continue"]
+								},
+								{
+									"let": {
+										"c": "=i * (sides + 1) + k",
+										"d": "=c - sides - 1"
+									}
+								},
+								["index.push", "=d", "=c", "=d + 1", "=c", "=c + 1", "=d + 1"]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"it": "=new T.BufferGeometry()"
+					}
+				},
+				[
+					"it.setAttribute",
+					"position",
+					"=new T.Float32BufferAttribute(position, 3)"
+				],
+				[
+					"it.setAttribute",
+					"normal",
+					"=new T.Float32BufferAttribute(normal, 3)"
+				],
+				["it.setAttribute", "aGone", "=new T.Float32BufferAttribute(gone, 1)"],
+				["it.setIndex", "=index"],
+				{
+					"give": {
+						"shape": "=it",
+						"long": "=far - since"
+					}
+				}
+			]
+		},
+		{
+			"note": "何本かの管を、一つの形に。"
+		},
+		{
+			"def": "bundle",
+			"takes": ["parts"],
+			"do": [
+				{
+					"let": {
+						"total": {
+							"position": 0,
+							"index": 0
+						}
+					}
+				},
+				{
+					"for": "it",
+					"of": "=parts",
+					"do": [
+						{
+							"set": {
+								"total.position +": "=it.getAttribute(\"position\").count",
+								"total.index +": "=it.index.count"
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"all": "=new T.BufferGeometry()",
+						"index": "=new Uint32Array(total.index)"
+					}
+				},
+				{
+					"for": "[name, size]",
+					"of": [
+						["position", 3],
+						["normal", 3],
+						["aGone", 1]
+					],
+					"do": [
+						{
+							"let": {
+								"data": "=new Float32Array(total.position * size)",
+								"at": 0
+							}
+						},
+						{
+							"for": "it",
+							"of": "=parts",
+							"do": [
+								["data.set", "=it.getAttribute(name).array", "=at"],
+								{
+									"set": {
+										"at +": "=it.getAttribute(name).array.length"
+									}
+								}
+							]
+						},
+						["all.setAttribute", "=name", "=new T.BufferAttribute(data, size)"]
+					]
+				},
+				{
+					"let": {
+						"[at, base]": [0, 0]
+					}
+				},
+				{
+					"for": "it",
+					"of": "=parts",
+					"do": [
+						{
+							"for": "k",
+							"of": "=it.index.array",
+							"do": [
+								{
+									"set": {
+										"index[at++]": "=k + base"
+									}
+								}
+							]
+						},
+						{
+							"set": {
+								"base +": "=it.getAttribute(\"position\").count"
+							}
+						},
+						["it.dispose"]
+					]
+				},
+				["all.setIndex", "=new T.BufferAttribute(index, 1)"],
+				{
+					"give": "=all"
+				}
+			]
+		},
+		{
+			"note": "Flow\nfull: どこまで来ているか。管の長さで。\ntail: どこから。流れの尻。\ngrain: 粒のすじの、濃さ。"
+		},
+		{
+			"note": "血の流れる材質。`dry` があれば、来ていない所をその色で残し、無ければ消す。"
+		},
+		{
+			"def": "flowing",
+			"takes": ["colour", "dry"],
+			"do": [
+				{
+					"let": {
+						"uniforms": {
+							"full": {
+								"value": 0
+							},
+							"tail": {
+								"value": -1
+							},
+							"time": {
+								"value": 0
+							},
+							"pinch": {
+								"value": "=new T.Vector2(0, 0)"
+							},
+							"grain": {
+								"value": 1
+							},
+							"dry": {
+								"value": "=new T.Color(dry ?? \"#fff\")"
+							}
+						},
+						"stuff": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=colour",
+									"roughness": 0.38
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"stuff.onBeforeCompile": {
+							"$fn": ["shader"],
+							"do": [
+								["Object.assign", "=shader.uniforms", "=uniforms"],
+								{
+									"set": {
+										"shader.vertexShader": "=shader.vertexShader.replace(\"#include <common>\", \"#include <common>\\nattribute float aGone;varying float vGone;uniform vec2 pinch;\").replace(\"#include <begin_vertex>\", \"#include <begin_vertex>\\nvGone=aGone;transformed-=normal*pinch.y*exp(-pow((aGone-pinch.x)/.12,2.));\")",
+										"shader.fragmentShader": "=shader.fragmentShader.replace(\"#include <common>\", `#include <common>\nvarying float vGone;uniform float full,tail,time,grain;uniform vec3 dry;\nfloat hf(float p){return fract(sin(p*91.7)*4371.3);}\nfloat nf(float p){float i=floor(p),f=fract(p);return mix(hf(i),hf(i+1.),f*f*(3.-2.*f));}`).replace(\"#include <color_fragment>\", `#include <color_fragment>\nfloat here=step(vGone,full)*step(tail,vGone);\n${dry ? \"\" : \"if(here<.5)discard;\"}\nfloat g=nf(vGone*5.-time*6.)*.6+nf(vGone*13.-time*17.)*.4;\ndiffuseColor.rgb*=1.+grain*(g-.5)*.5;\n${dry ? \"diffuseColor.rgb=mix(dry,diffuseColor.rgb,here);\" : \"\"}`)"
+									}
+								}
+							]
+						},
+						"stuff.customProgramCacheKey": "=() => dry ? \"flow-dry\" : \"flow\""
+					}
+				},
+				{
+					"give": {
+						"stuff": "=stuff",
+						"uniforms": "=uniforms"
+					}
+				}
+			]
+		},
+		{
+			"note": "すけるガラス。映りこみと、縁の濃さで見せる。"
+		},
+		{
+			"let": {
+				"glass": {
+					"$fn": ["env", "colour = \"#dfe9ea\"", "opacity = 0.2"],
+					"do": [
+						{
+							"let": {
+								"it": {
+									"$": [
+										"new T.MeshPhysicalMaterial",
+										{
+											"color": "=colour",
+											"roughness": 0.08,
+											"envMap": "=env",
+											"envMapIntensity": 0.75,
+											"transparent": true,
+											"opacity": "=opacity",
+											"depthWrite": false,
+											"clearcoat": 1,
+											"clearcoatRoughness": 0.05
+										}
+									]
+								}
+							}
+						},
+						{
+							"set": {
+								"it.onBeforeCompile": {
+									"$fn": ["shader"],
+									"do": [
+										{
+											"set": {
+												"shader.fragmentShader": "=shader.fragmentShader.replace(\"#include <opaque_fragment>\", `float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.2);\ndiffuseColor.a=clamp(diffuseColor.a+rim*.95,0.,1.);\noutgoingLight=mix(outgoingLight,outgoingLight*vec3(.42,.47,.5),rim*.8);\n#include <opaque_fragment>`)"
+											}
+										}
+									]
+								}
+							}
+						},
+						{
+							"give": "=it"
+						}
+					]
+				}
+			}
+		},
+		{
+			"def": "woody",
+			"takes": ["base", "line", "seed"],
+			"do": [
+				{
+					"let": {
+						"map": {
+							"$": [
+								"new T.CanvasTexture",
+								{
+									"$": [
+										"painted",
+										1024,
+										1024,
+										{
+											"$fn": ["c", "w", "h"],
+											"do": [
+												{
+													"set": {
+														"c.fillStyle": "=base"
+													}
+												},
+												["c.fillRect", 0, 0, "=w", "=h"],
+												{
+													"let": {
+														"next": "=rolls(seed)"
+													}
+												},
+												{
+													"for": "i",
+													"from": 0,
+													"below": 74,
+													"do": [
+														{
+															"let": {
+																"r": "=40 + i * 21 + 8 * next()"
+															}
+														},
+														{
+															"set": {
+																"c.strokeStyle": "=line",
+																"c.globalAlpha": "=0.1 + 0.26 * next()",
+																"c.lineWidth": "=2 + 6 * next()"
+															}
+														},
+														["c.beginPath"],
+														{
+															"for": "a",
+															"from": 0,
+															"to": 64,
+															"do": [
+																{
+																	"let": {
+																		"q": "=a / 64 * 2 * Math.PI",
+																		"own": "=r + 9 * Math.sin(q * 3 + i * 0.14) + 6 * Math.sin(q * 7 + i * 0.3)"
+																	}
+																},
+																[
+																	"c.lineTo",
+																	"=w * 0.34 + own * Math.cos(q)",
+																	"=h * 1.16 + own * 1.5 * Math.sin(q)"
+																]
+															]
+														},
+														["c.stroke"]
+													]
+												},
+												{
+													"for": "i",
+													"from": 0,
+													"below": 900,
+													"do": [
+														{
+															"set": {
+																"c.globalAlpha": "=0.05 + 0.12 * next()",
+																"c.lineWidth": "=1 + next()"
+															}
+														},
+														{
+															"let": {
+																"[x, y]": ["=next() * w", "=next() * h"]
+															}
+														},
+														["c.beginPath"],
+														["c.moveTo", "=x", "=y"],
+														[
+															"c.lineTo",
+															"=x + 26 + 44 * next()",
+															"=y + 6 * next() - 3"
+														],
+														["c.stroke"]
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"map.colorSpace": "=T.SRGBColorSpace",
+						"map.wrapS": "=map.wrapT = T.RepeatWrapping"
+					}
+				},
+				["map.repeat.set", "=1 / 8", "=1 / 8"],
+				["map.offset.set", 0.45, 0.6],
+				{
+					"set": {
+						"map.anisotropy": 8
+					}
+				},
+				{
+					"give": "=map"
+				}
+			]
+		},
+		{
+			"note": "部屋の中の血。水面より上は、無い。"
+		},
+		{
+			"def": "filled",
+			"takes": ["points", "colour"],
+			"do": [
+				{
+					"let": {
+						"uniforms": {
+							"level": {
+								"value": 9
+							},
+							"time": {
+								"value": 0
+							},
+							"wave": {
+								"value": 0.03
+							}
+						},
+						"stuff": {
+							"$": [
+								"new T.MeshPhysicalMaterial",
+								{
+									"color": "=colour",
+									"roughness": 0.28,
+									"clearcoat": 0.7,
+									"clearcoatRoughness": 0.2
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"stuff.onBeforeCompile": {
+							"$fn": ["shader"],
+							"do": [
+								["Object.assign", "=shader.uniforms", "=uniforms"],
+								{
+									"set": {
+										"shader.vertexShader": "=shader.vertexShader.replace(\"#include <common>\", \"#include <common>\\nvarying vec3 vOwn;\").replace(\"#include <begin_vertex>\", \"#include <begin_vertex>\\nvOwn=position;\")",
+										"shader.fragmentShader": "=shader.fragmentShader.replace(\"#include <common>\", \"#include <common>\\nvarying vec3 vOwn;uniform float level,time,wave;\").replace(\"#include <color_fragment>\", `#include <color_fragment>\nfloat top=level+wave*sin(vOwn.x*5.+time*3.1)+wave*.6*sin(vOwn.x*9.-time*4.3);\nif(vOwn.y>top)discard;\ndiffuseColor.rgb*=1.+.35*smoothstep(.09,.0,top-vOwn.y)+.1*sin(vOwn.x*3.+vOwn.y*4.+time*1.3)*sin(vOwn.y*3.-time*.9);`)"
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"let": {
+						"it": "=new T.Mesh(slab(points, -0.66, 1.16, 0.12), stuff)",
+						"ys": "=points.map(([, y]) => y)"
+					}
+				},
+				{
+					"give": {
+						"it": "=it",
+						"stuff": "=stuff",
+						"uniforms": "=uniforms",
+						"low": "=Math.min(...ys)",
+						"high": "=Math.max(...ys)"
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"vectors": "=(points, many = 14) => new T.CatmullRomCurve3(points.map((it) => new T.Vector3(...it)), false, \"centripetal\").getPoints(points.length * many)",
+				"limb": {
+					"$fn": ["{ points, from, to, since, step }", "z"],
+					"give": {
+						"$then": [
+							{
+								"$": [
+									"pipe",
+									{
+										"$": [
+											"points.map",
+											{
+												"$fn": ["[x, y]", "i"],
+												"do": [
+													{
+														"let": {
+															"near": "=step ? Math.sin(step * 2.3 + x * 1.7) * 0.12 : 0"
+														}
+													},
+													{
+														"give": "=new T.Vector3(x, y, z + near * (i / points.length))"
+													}
+												]
+											}
+										]
+									},
+									"=from * 0.82",
+									"=to * 0.82",
+									"=since",
+									"=step > 3 ? 6 : 9"
+								]
+							},
+							".shape"
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "State\nsecond: 通しの秒。流れと、ゆれ。\nflow: 管ごとの、血の来ている長さの割合。無い管は、からのガラス。\ntwigs: 肺の枝。行く管の枝と、来る管の枝の、来ている割合。\nrooms: 部屋ごとの、血の高さの割合。\nglow: 部屋の灯り。\nswell: 外がわの膜の、ふくらみ。\nrubber: 膜の色。0 で木、1 でゴム。\nlungs: 肺の見える割合。\nties: ひもの位置と、しまり具合。\nbeat: 心臓のひと打ち。0〜1。\ntieAt: ひもの場所を替える時の、管の長さの割合。\ntint: 血でない物が通る時の、管と部屋と枝の色。\noutlet: 左の部屋の、外へ出る口。"
+		},
+		{
+			"note": "ひもを、管のどこにかけるか。割合で。"
+		},
+		{
+			"let": {
+				"TIED": {
+					"out": 0.3,
+					"fromHigh": 0.62,
+					"fromLow": 0.18,
+					"back": 0.42,
+					"backRight": 0.32,
+					"body": 0.56
+				},
+				"DEEP": {
+					"out": "=DARK",
+					"outRight": "=DARK",
+					"back": "=BRIGHT",
+					"backRight": "=BRIGHT",
+					"body": "=BRIGHT",
+					"fromHigh": "=DARK",
+					"fromLow": "=DARK"
+				}
+			}
+		},
+		{
+			"note": "ひもを、管のその所へ運び、結び目を手前へ向ける。"
+		},
+		{
+			"def": "bindAt",
+			"takes": ["tie", "line", "share"],
+			"do": [
+				{
+					"let": {
+						"k": "=Math.max(1, Math.min(line.length - 2, Math.round(share * (line.length - 1))))"
+					}
+				},
+				["tie.position.copy", "=line[k]"],
+				{
+					"let": {
+						"way": "=line[k + 1].clone().sub(line[k - 1]).normalize()"
+					}
+				},
+				[
+					"tie.quaternion.setFromUnitVectors",
+					"=new T.Vector3(0, 0, 1)",
+					"=way"
+				],
+				{
+					"let": {
+						"front": "=new T.Vector3(0, -1, 0).applyQuaternion(tie.quaternion)",
+						"want": "=new T.Vector3(0, 0, 1).addScaledVector(way, -way.z).normalize()"
+					}
+				},
+				[
+					"tie.quaternion.premultiply",
+					"=new T.Quaternion().setFromUnitVectors(front, want)"
+				]
+			]
+		},
+		{
+			"def": "heartModel",
+			"takes": ["env"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"heart": "=new T.Group()",
+						"breath": "=new T.Group()"
+					}
+				},
+				["root.add", "=heart", "=breath"],
+				{
+					"let": {
+						"wood": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"map": "=woody(\"#c19a6d\", \"#7c5734\", 77)",
+									"roughness": 0.62,
+									"envMap": "=env",
+									"envMapIntensity": 0.25
+								}
+							]
+						},
+						"deep": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "#5c3a2e",
+									"roughness": 0.85
+								}
+							]
+						},
+						"add": {
+							"$fn": ["it", "stuff", "to = heart"],
+							"do": [
+								{
+									"let": {
+										"own": "=new T.Mesh(it, stuff)"
+									}
+								},
+								{
+									"set": {
+										"own.receiveShadow": true,
+										"own.castShadow": true
+									}
+								},
+								["to.add", "=own"],
+								{
+									"give": "=own"
+								}
+							]
+						}
+					}
+				},
+				[
+					"add",
+					"=slab(woodLine, -FRONT, FRONT * 2, 0.07, [leftRoom, rightTop, leftTop])",
+					"=wood"
+				],
+				["add", "=slab(heartLine, -FRONT - 0.16, 0.18, 0.03)", "=deep"],
+				{
+					"note": "上の部屋から下の部屋への、浅いみぞ。"
+				},
+				{
+					"let": {
+						"brass": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "#a98a56",
+									"roughness": 0.38,
+									"metalness": 0.6,
+									"envMap": "=env",
+									"envMapIntensity": 0.6
+								}
+							]
+						},
+						"channels": "=doors.map((points, i) => add(slab(points, FRONT - 0.02, 0.05, 0.02), i ? leftLiquid() : rightLiquid()))"
+					}
+				},
+				{
+					"def": "rightLiquid",
+					"takes": [],
+					"do": [
+						{
+							"give": {
+								"$": [
+									"new T.MeshStandardMaterial",
+									{
+										"color": "=DARK",
+										"roughness": 0.4
+									}
+								]
+							}
+						}
+					]
+				},
+				{
+					"def": "leftLiquid",
+					"takes": [],
+					"do": [
+						{
+							"give": {
+								"$": [
+									"new T.MeshStandardMaterial",
+									{
+										"color": "=BRIGHT",
+										"roughness": 0.4
+									}
+								]
+							}
+						}
+					]
+				},
+				{
+					"note": "部屋の血と、上にかぶせたガラス。"
+				},
+				{
+					"let": {
+						"rooms": {
+							"right": "=filled(rightRoom(), DARK)",
+							"left": "=filled(leftRoom, BRIGHT)",
+							"rightTop": "=filled(rightTop, DARK)",
+							"leftTop": "=filled(leftTop, BRIGHT)"
+						}
+					}
+				},
+				{
+					"for": "{ it }",
+					"of": "=Object.values(rooms)",
+					"do": [
+						{
+							"set": {
+								"it.receiveShadow": true
+							}
+						},
+						["heart.add", "=it"]
+					]
+				},
+				{
+					"let": {
+						"pane": "=glass(env, \"#e8efec\", 0.07)",
+						"panes": {
+							"$": [
+								"[[\"right\", rightRoom()], [\"left\", leftRoom], [\"rightTop\", rightTop], [\"leftTop\", leftTop]].map",
+								{
+									"$fn": ["[name, points]"],
+									"do": [
+										{
+											"let": {
+												"it": "=new T.Mesh(slab(points, 0.52, 0.34, 0.16), pane)"
+											}
+										},
+										{
+											"set": {
+												"it.renderOrder": 4
+											}
+										},
+										["heart.add", "=it"],
+										{
+											"give": ["=name", "=it"]
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "右の部屋の、外がわの膜。"
+				},
+				{
+					"let": {
+						"rows": 7,
+						"many": "=skinAt(0).length",
+						"membrane": "=new T.BufferGeometry()"
+					}
+				},
+				{
+					"do": [
+						{
+							"let": {
+								"index": [],
+								"layer": "=many * rows"
+							}
+						},
+						{
+							"for": "side",
+							"from": 0,
+							"below": 2,
+							"do": [
+								{
+									"for": "j",
+									"from": 0,
+									"below": "=rows - 1",
+									"do": [
+										{
+											"for": "i",
+											"from": 0,
+											"below": "=many - 1",
+											"do": [
+												{
+													"let": {
+														"k": "=side * layer + j * many + i",
+														"quad": [
+															"=k",
+															"=k + 1",
+															"=k + many",
+															"=k + 1",
+															"=k + many + 1",
+															"=k + many"
+														]
+													}
+												},
+												["index.push", "=...side ? quad.toReversed() : quad"]
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"note": "手前の、切り口。"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=many - 1",
+							"do": [
+								{
+									"let": {
+										"a": "=(rows - 1) * many + i",
+										"b": "=layer + a"
+									}
+								},
+								["index.push", "=a", "=a + 1", "=b", "=a + 1", "=b + 1", "=b"]
+							]
+						},
+						[
+							"membrane.setAttribute",
+							"position",
+							"=new T.BufferAttribute(new Float32Array(layer * 2 * 3), 3)"
+						],
+						["membrane.setIndex", "=index"]
+					]
+				},
+				{
+					"let": {
+						"hide": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "#b98d63",
+									"roughness": 0.55,
+									"side": "=T.DoubleSide",
+									"envMap": "=env",
+									"envMapIntensity": 0.3
+								}
+							]
+						}
+					}
+				},
+				["add", "=membrane", "=hide"],
+				{
+					"let": {
+						"swollen": -1
+					}
+				},
+				{
+					"def": "bulge",
+					"takes": ["swell"],
+					"do": [
+						{
+							"if": "Math.abs(swell - swollen) < 1e-4",
+							"do": [
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"set": {
+								"swollen": "=swell"
+							}
+						},
+						{
+							"let": {
+								"at": "=membrane.getAttribute(\"position\")",
+								"k": 0
+							}
+						},
+						{
+							"for": "thin",
+							"of": [0, 0.13],
+							"do": [
+								{
+									"for": "j",
+									"from": 0,
+									"below": "=rows",
+									"do": [
+										{
+											"let": {
+												"v": "=j / (rows - 1)",
+												"curve": "=0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, 0.12 + 0.88 * v))"
+											}
+										},
+										{
+											"for": "[x, y]",
+											"of": "=skinAt(swell * curve, thin)",
+											"do": [
+												[
+													"at.setXYZ",
+													"=k++",
+													"=x",
+													"=y",
+													"=mix(-FRONT, FRONT + 0.02, v)"
+												]
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"set": {
+								"at.needsUpdate": true
+							}
+						},
+						["membrane.computeVertexNormals"],
+						["membrane.computeBoundingSphere"],
+						{
+							"let": {
+								"points": "=rightRoom(swell)"
+							}
+						},
+						["rooms.right.it.geometry.dispose"],
+						{
+							"set": {
+								"rooms.right.it.geometry": "=slab(points, -0.66, 1.16, 0.12)"
+							}
+						},
+						{
+							"let": {
+								"pane": "=panes[0][1]"
+							}
+						},
+						["pane.geometry.dispose"],
+						{
+							"set": {
+								"pane.geometry": "=slab(points, 0.52, 0.34, 0.16)"
+							}
+						}
+					]
+				},
+				["bulge", 0],
+				{
+					"note": "管。"
+				},
+				{
+					"let": {
+						"tubes": {
+							"$": [
+								"Object.fromEntries",
+								{
+									"$": [
+										"Object.keys(pipes).map",
+										{
+											"$fn": ["name"],
+											"do": [
+												{
+													"let": {
+														"line": "=vectors(pipes[name])",
+														"r": "=RADII[name]",
+														"shell": "=glass(env, \"#dce6e6\", 0.16)",
+														"pinch": {
+															"value": "=new T.Vector2()"
+														},
+														"before": "=shell.onBeforeCompile"
+													}
+												},
+												{
+													"set": {
+														"shell.onBeforeCompile": {
+															"$fn": ["shader", "gl"],
+															"do": [
+																["before.call", "=shell", "=shader", "=gl"],
+																{
+																	"set": {
+																		"shader.uniforms.pinch": "=pinch",
+																		"shader.vertexShader": "=shader.vertexShader.replace(\"#include <common>\", \"#include <common>\\nattribute float aGone;uniform vec2 pinch;\").replace(\"#include <begin_vertex>\", \"#include <begin_vertex>\\ntransformed-=normal*pinch.y*exp(-pow((aGone-pinch.x)/.12,2.));\")"
+																	}
+																}
+															]
+														}
+													}
+												},
+												{
+													"let": {
+														"{ shape, long }": "=pipe(line, r, r, 0, 20)",
+														"outer": "=new T.Mesh(shape, shell)"
+													}
+												},
+												{
+													"set": {
+														"outer.renderOrder": 5
+													}
+												},
+												{
+													"let": {
+														"{ stuff, uniforms }": "=flowing(DEEP[name])",
+														"inner": "=new T.Mesh(pipe(line, r * 0.78, r * 0.78, 0, 14).shape, stuff)"
+													}
+												},
+												{
+													"set": {
+														"inner.castShadow": true
+													}
+												},
+												{
+													"let": {
+														"holder": "=new T.Group()"
+													}
+												},
+												["holder.add", "=outer", "=inner"],
+												{
+													"note": "肺の入り口と、切り口の、真ちゅうの輪。"
+												},
+												{
+													"for": "[i, k]",
+													"of": [
+														[0, 1],
+														["=line.length - 1", "=line.length - 2"]
+													],
+													"do": [
+														{
+															"let": {
+																"hidden": "=name === \"out\" && !i || name === \"body\" ? !i : name === \"outRight\" && !i || name.startsWith(\"back\") && ! !i || name.startsWith(\"from\") && ! !i"
+															}
+														},
+														{
+															"if": "hidden",
+															"do": ["continue"]
+														},
+														{
+															"let": {
+																"ring": "=new T.Mesh(new T.TorusGeometry(r * 1.02, 0.05, 10, 26), brass)"
+															}
+														},
+														["ring.position.copy", "=line[i]"],
+														[
+															"ring.quaternion.setFromUnitVectors",
+															"=new T.Vector3(0, 0, 1)",
+															"=line[k].clone().sub(line[i]).normalize()"
+														],
+														{
+															"set": {
+																"ring.castShadow": true
+															}
+														},
+														["holder.add", "=ring"]
+													]
+												},
+												{
+													"note": "ひも。"
+												},
+												{
+													"let": {
+														"tied": "=TIED[name]",
+														"tie": "=undefined"
+													}
+												},
+												{
+													"if": "tied !== undefined",
+													"do": [
+														{
+															"set": {
+																"tie": "=new T.Group()"
+															}
+														},
+														{
+															"let": {
+																"cord": {
+																	"$": [
+																		"new T.MeshStandardMaterial",
+																		{
+																			"color": "#8e4a3e",
+																			"roughness": 0.9
+																		}
+																	]
+																}
+															}
+														},
+														{
+															"for": "off",
+															"of": [-0.22, 0.22],
+															"do": [
+																{
+																	"let": {
+																		"loop": "=new T.Mesh(new T.TorusGeometry(1, 0.24, 8, 24), cord)"
+																	}
+																},
+																{
+																	"set": {
+																		"loop.position.z": "=off"
+																	}
+																},
+																["tie.add", "=loop"]
+															]
+														},
+														{
+															"let": {
+																"knot": "=new T.Mesh(joined([new T.SphereGeometry(0.4, 12, 9).translate(0, -1.2, 0), new T.TorusGeometry(0.62, 0.12, 6, 18).scale(1, 0.62, 1).rotateZ(0.6).translate(0.72, -1.4, 0), new T.TorusGeometry(0.62, 0.12, 6, 18).scale(1, 0.62, 1).rotateZ(-0.6).translate(-0.72, -1.4, 0)]), cord)"
+															}
+														},
+														["tie.add", "=knot"],
+														["bindAt", "=tie", "=line", "=tied"],
+														{
+															"set": {
+																"tie.visible": false
+															}
+														},
+														["holder.add", "=tie"]
+													]
+												},
+												{
+													"let": {
+														"inLung": "=name === \"outRight\" || name === \"backRight\" ? breath : heart"
+													}
+												},
+												["inLung.add", "=holder"],
+												{
+													"give": [
+														"=name",
+														{
+															"holder": "=holder",
+															"inner": "=inner",
+															"stuff": "=stuff",
+															"uniforms": "=uniforms",
+															"long": "=long",
+															"pinch": "=pinch",
+															"tie": "=tie",
+															"r": "=r",
+															"tied": "=tied ?? 0",
+															"line": "=line"
+														}
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "肺。"
+				},
+				{
+					"let": {
+						"air": "=glass(env, \"#dcb9b1\", 0.3)",
+						"frame": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "#a9825a",
+									"roughness": 0.6
+								}
+							]
+						},
+						"leaves": {
+							"$": [
+								"lungs.map",
+								{
+									"$fn": ["points"],
+									"do": [
+										{
+											"let": {
+												"it": "=new T.Mesh(slab(points, -0.75, 0.7, 0.3), air)"
+											}
+										},
+										{
+											"set": {
+												"it.renderOrder": -1
+											}
+										},
+										{
+											"let": {
+												"rim": "=new T.Mesh(pipe([...points, points[1]].map(([x, y]) => new T.Vector3(x, y, -0.4)), 0.055).shape, frame)"
+											}
+										},
+										{
+											"set": {
+												"rim.castShadow": true
+											}
+										},
+										["breath.add", "=it", "=rim"],
+										{
+											"give": "=it"
+										}
+									]
+								}
+							]
+						},
+						"trees": {
+							"$": [
+								"[\"out\", \"back\"].map",
+								{
+									"$fn": ["name"],
+									"do": [
+										{
+											"let": {
+												"{ stuff, uniforms }": "=flowing(name === \"out\" ? DARK : BRIGHT, \"#bda79d\")",
+												"z": "=name === \"out\" ? 0.16 : -0.02",
+												"shape": "=bundle([...branches[name].map((it) => limb(it, z)), ...branches[name].map((it) => limb(mirrored(it), z))])",
+												"own": "=new T.Mesh(shape, stuff)"
+											}
+										},
+										{
+											"set": {
+												"own.castShadow": true
+											}
+										},
+										["breath.add", "=own"],
+										{
+											"give": [
+												"=name",
+												"=uniforms",
+												"=stuff",
+												"=stuff.color.clone()"
+											]
+										}
+									]
+								}
+							]
+						},
+						"REACH": 5.4
+					}
+				},
+				{
+					"note": "左の部屋の切り口。"
+				},
+				{
+					"let": {
+						"spout": "=new T.Group()"
+					}
+				},
+				[
+					"spout.add",
+					"=new T.Mesh(joined([new T.CylinderGeometry(0.15, 0.15, 1.0, 20, 1, true).rotateZ(Math.PI / 2).translate(-2.6, -1.62, 0.86), new T.TorusGeometry(0.16, 0.035, 8, 22).rotateY(Math.PI / 2).translate(-3.1, -1.62, 0.86), new T.TorusGeometry(0.16, 0.035, 8, 22).rotateY(Math.PI / 2).translate(-2.1, -1.62, 0.86)]), brass)"
+				],
+				{
+					"set": {
+						"spout.visible": false
+					}
+				},
+				["heart.add", "=spout"],
+				{
+					"let": {
+						"colours": {
+							"pale": "=new T.Color(\"#b98d63\")",
+							"rubber": "=new T.Color(\"#c79a86\")"
+						}
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"heart": "=heart",
+						"breath": "=breath",
+						"wood": "=wood",
+						"tubes": "=tubes",
+						"spout": "=spout",
+						"rooms": "=rooms",
+						"set": {
+							"$fn": [
+								"{ second, flow = {  }, twigs = {  }, rooms: high = {  }, glow = {  }, swell = 0, rubber = 0, lungs: shown = 1, ties = {  }, beat = 0, outlet = false, tieAt = {  }, tint = {  } }"
+							],
+							"do": [
+								["bulge", "=swell"],
+								{
+									"set": {
+										"spout.visible": "=outlet"
+									}
+								},
+								[
+									"hide.color.copy(colours.pale).lerp",
+									"=colours.rubber",
+									"=rubber"
+								],
+								{
+									"for": "[name, room]",
+									"of": "=Object.entries(rooms)",
+									"do": [
+										[
+											"room.stuff.color.set",
+											"=tint[name] ?? (name.startsWith(\"right\") ? DARK : BRIGHT)"
+										]
+									]
+								},
+								{
+									"for": "[i, name]",
+									"of": "=[\"rightTop\", \"leftTop\"].entries()",
+									"do": [
+										[
+											"channels[i].material.color.copy",
+											"=rooms[name].stuff.color"
+										]
+									]
+								},
+								{
+									"for": "[name, room]",
+									"of": "=Object.entries(rooms)",
+									"do": [
+										{
+											"let": {
+												"u": "=high[name] ?? 0"
+											}
+										},
+										{
+											"set": {
+												"room.it.visible": "=u > 0.003",
+												"room.uniforms.level.value": "=u >= 1 ? 9 : mix(room.low, room.high, u)",
+												"room.uniforms.time.value": "=second"
+											}
+										}
+									]
+								},
+								{
+									"set": {
+										"channels[0].visible": "=(high.rightTop ?? 0) > 0.03",
+										"channels[1].visible": "=(high.leftTop ?? 0) > 0.03"
+									}
+								},
+								{
+									"for": "side",
+									"of": ["right", "left"],
+									"do": [
+										[
+											"rooms[side].stuff.emissive.copy",
+											"=rooms[side].stuff.color"
+										],
+										{
+											"set": {
+												"rooms[side].stuff.emissiveIntensity": "=1.1 * (glow[side] ?? 0)"
+											}
+										},
+										{
+											"note": "上の部屋は、木の影に入る。血の色が読めるよう、いつも少し光らせる。"
+										},
+										{
+											"let": {
+												"top": "=rooms[`${side}Top`].stuff"
+											}
+										},
+										["top.emissive.copy", "=top.color"],
+										{
+											"set": {
+												"top.emissiveIntensity": 0.34
+											}
+										}
+									]
+								},
+								{
+									"for": "[name, it]",
+									"of": "=Object.entries(tubes)",
+									"do": [
+										{
+											"let": {
+												"u": "=flow[name] ?? 0"
+											}
+										},
+										{
+											"set": {
+												"it.uniforms.full.value": "=u * it.long + (u >= 1 ? 1 : 0)",
+												"it.uniforms.time.value": "=second",
+												"it.inner.visible": "=u > 0"
+											}
+										},
+										["it.stuff.color.set", "=tint[name] ?? DEEP[name]"],
+										{
+											"let": {
+												"tight": "=ties[name] ?? 0",
+												"share": "=tieAt[name] ?? it.tied"
+											}
+										},
+										{
+											"if": "it.tie",
+											"do": [
+												["bindAt", "=it.tie", "=it.line", "=share"],
+												{
+													"set": {
+														"it.tie.visible": "=tight > 0"
+													}
+												},
+												[
+													"it.tie.scale.setScalar",
+													"=it.r * mix(2.2, 0.86, tight)"
+												]
+											]
+										},
+										[
+											"it.pinch.value.set",
+											"=share * it.long",
+											"=it.r * 0.4 * Math.max(0, tight * 2 - 1)"
+										],
+										[
+											"it.uniforms.pinch.value.set",
+											"=share * it.long",
+											"=it.r * 0.34 * Math.max(0, tight * 2 - 1)"
+										]
+									]
+								},
+								{
+									"set": {
+										"breath.visible": "=shown > 0.01",
+										"air.opacity": "=0.3 * shown"
+									}
+								},
+								{
+									"for": "[name, uniforms, stuff, own]",
+									"of": "=trees",
+									"do": [
+										{
+											"let": {
+												"other": "=tint[name === \"out\" ? \"twigsOut\" : \"twigsBack\"]"
+											}
+										},
+										{
+											"if": "other",
+											"do": [["stuff.color.set", "=other"]],
+											"else": [["stuff.color.copy", "=own"]]
+										},
+										{
+											"set": {
+												"uniforms.full.value": "=(twigs[name] ?? 0) * REACH",
+												"uniforms.time.value": "=second"
+											}
+										}
+									]
+								},
+								["heart.scale.setScalar", "=1 + 0.018 * beat"],
+								{
+									"for": "it",
+									"of": "=leaves",
+									"do": [
+										{
+											"set": {
+												"it.scale.z": "=1 + 0.06 * Math.sin(second * 1.4)"
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

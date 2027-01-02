@@ -1,0 +1,423 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/audio": ["sound"],
+		"./street": ["streetSteps"],
+		"./shots": ["shots"],
+		"./steps": ["footsteps"],
+		"./timing": ["action", "beats", "chapters", "cue", "keyDown", "keyMoment"]
+	},
+	"gives": ["soundtrack", "track"],
+	"do": [
+		{
+			"let": {
+				"music": [
+					{
+						"$asset": "./music/1.mp3"
+					},
+					{
+						"$asset": "./music/2.mp3"
+					},
+					{
+						"$asset": "./music/3.mp3"
+					},
+					{
+						"$asset": "./music/4.mp3"
+					},
+					{
+						"$asset": "./music/5.mp3"
+					},
+					{
+						"$asset": "./music/6.mp3"
+					},
+					{
+						"$asset": "./music/7.mp3"
+					},
+					{
+						"$asset": "./music/8.mp3"
+					},
+					{
+						"$asset": "./music/9.mp3"
+					},
+					{
+						"$asset": "./music/10.mp3"
+					},
+					{
+						"$asset": "./music/11.mp3"
+					},
+					{
+						"$asset": "./music/12.mp3"
+					},
+					{
+						"$asset": "./music/13.mp3"
+					}
+				],
+				"fx": {
+					"step1": {
+						"$asset": "./fx/step1.mp3"
+					},
+					"step2": {
+						"$asset": "./fx/step2.mp3"
+					},
+					"cheer": {
+						"$asset": "./fx/cheer.mp3"
+					},
+					"hook": {
+						"$asset": "./fx/hook.mp3"
+					},
+					"hull": {
+						"$asset": "./fx/hull.mp3"
+					},
+					"key": {
+						"$asset": "./fx/key.mp3"
+					},
+					"saw": {
+						"$asset": "./fx/saw.mp3"
+					},
+					"sea": {
+						"$asset": "./fx/sea.mp3"
+					},
+					"snap": {
+						"$asset": "./fx/snap.mp3"
+					},
+					"splash": {
+						"$asset": "./fx/splash.mp3"
+					},
+					"steam": {
+						"$asset": "./fx/steam.mp3"
+					},
+					"strain": {
+						"$asset": "./fx/strain.mp3"
+					}
+				},
+				"when": {
+					"$fn": ["view", "progress = 0"],
+					"do": [
+						{
+							"let": {
+								"{ start, end }": "=cue(view)"
+							}
+						},
+						{
+							"give": "=start + (end - start) * progress"
+						}
+					]
+				}
+			}
+		},
+		{
+			"def": "soundtrack",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"voices": {
+							"$": [
+								"beats.flatMap",
+								{
+									"$fn": ["{ speech }"],
+									"do": [
+										{
+											"if": "!speech",
+											"do": [
+												{
+													"give": []
+												}
+											]
+										},
+										{
+											"let": {
+												"{ start, take: { url, offset, seconds, gain } }": "=speech"
+											}
+										},
+										{
+											"give": [
+												{
+													"url": "=url",
+													"start": "=start",
+													"offset": "=offset",
+													"duration": "=seconds",
+													"gain": "=gain",
+													"fades": [0.003, 0.009]
+												}
+											]
+										}
+									]
+								}
+							]
+						},
+						"score": {
+							"$": [
+								"chapters.map",
+								{
+									"$fn": ["{ start, end }", "n"],
+									"give": {
+										"url": "=music[n]",
+										"start": "=start",
+										"duration": "=Math.min(end, when(\"credit\")) - start",
+										"fades": [0.3, 0.92]
+									}
+								}
+							]
+						},
+						"effects": []
+					}
+				},
+				{
+					"def": "hit",
+					"takes": ["id", "start", "gain", "rate = 1", "duration"],
+					"do": [
+						[
+							"effects.push",
+							{
+								"url": "=fx[id]",
+								"start": "=start",
+								"gain": "=gain",
+								"rate": "=rate",
+								"...": {
+									"$&&": [
+										"=duration",
+										{
+											"duration": "=duration",
+											"fades": [0.002, "=Math.min(0.12, duration / 4)"]
+										}
+									]
+								}
+							}
+						]
+					]
+				},
+				{
+					"def": "sea",
+					"takes": ["id", "begin", "end", "gain"],
+					"do": [
+						{
+							"let": {
+								"length": "=id === \"steam\" ? 15 : 30"
+							}
+						},
+						{
+							"loop": "let start = begin",
+							"while": "start < end",
+							"then": "start += length - 1.5",
+							"do": [
+								{
+									"let": {
+										"duration": "=Math.min(end - start, length)"
+									}
+								},
+								[
+									"effects.push",
+									{
+										"url": "=fx[id]",
+										"start": "=start",
+										"gain": "=gain",
+										"duration": "=duration",
+										"fades": [
+											"=start === begin ? 0.48 : 1.5",
+											"=start + duration >= end ? 1.15 : 1.5"
+										]
+									}
+								],
+								{
+									"if": "start + duration >= end",
+									"do": ["break"]
+								}
+							]
+						}
+					]
+				},
+				{
+					"note": "海中へ潜ると船上の音は遠のく。海図、机上の模型、岸の計器では波を止める。"
+				},
+				["sea", "sea", 0, "=when(\"depth\", 0.4)", 1.02],
+				["sea", "sea", "=when(\"family\")", "=when(\"ocean\")", 0.42],
+				["sea", "hull", "=when(\"pay\")", "=when(\"station\")", 0.58],
+				["sea", "hull", "=when(\"eastern\")", "=when(\"fault\")", 0.82],
+				["sea", "sea", "=when(\"fault\")", "=when(\"diameter\")", 0.74],
+				[
+					"sea",
+					"steam",
+					"=when(\"lift\")",
+					"=when(\"link\", action.link)",
+					0.67
+				],
+				["sea", "sea", "=when(\"empty\")", "=when(\"plan\")", 0.68],
+				["sea", "hull", "=when(\"drum\")", "=when(\"laying\")", 0.62],
+				["sea", "sea", "=when(\"laying\")", "=when(\"united\")", 0.73],
+				["sea", "sea", "=when(\"albany\")", "=when(\"move\")", 0.85],
+				["sea", "hull", "=when(\"move\")", "=when(\"rise\")", 0.74],
+				[
+					"sea",
+					"steam",
+					"=when(\"break\", 0.04)",
+					"=when(\"break\", action.break)",
+					0.83
+				],
+				["sea", "sea", "=when(\"rise\")", "=when(\"test\")", 0.87],
+				["sea", "sea", "=when(\"door\", 0.09)", "=when(\"splice\")", 0.37],
+				["sea", "sea", "=when(\"storm\")", "=when(\"land\", 0.56)", 0.78],
+				["sea", "hull", "=when(\"storm\")", "=when(\"answer\")", 0.54],
+				["sea", "sea", "=when(\"detour\")", "=when(\"baggage\")", 0.56],
+				{
+					"for": "{ time, index, other, far }",
+					"of": "=streetSteps",
+					"do": [
+						[
+							"hit",
+							"=index % 2 ? \"step2\" : \"step1\"",
+							"=time",
+							"=(other ? 0.54 : 0.68) * (1 - far * 0.78)",
+							"=other ? 1.14 : 0.91"
+						]
+					]
+				},
+				{
+					"for": "{ angle, start, end }",
+					"of": "=shots",
+					"do": [
+						{
+							"if": "angle !== \"boots\" && angle !== \"leaving\" && angle !== \"acrossDeck\"",
+							"do": ["continue"]
+						},
+						{
+							"let": {
+								"length": "=angle === \"boots\" ? cue(\"laying\").end - start : end - start"
+							}
+						},
+						{
+							"for": "[second, id]",
+							"of": "=footsteps[angle]",
+							"do": [
+								{
+									"if": "second < length",
+									"do": [
+										[
+											"hit",
+											"=id",
+											"=start + second",
+											"=angle === \"boots\" ? 0.67 : 0.44",
+											"=angle === \"acrossDeck\" ? 0.95 : 1"
+										]
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"for": "v",
+					"of": ["code", "call"],
+					"do": [
+						{
+							"let": {
+								"count": "=keyDown[v]"
+							}
+						},
+						{
+							"for": "j",
+							"from": 0,
+							"below": "=count",
+							"do": [
+								{
+									"let": {
+										"t": "=when(v, keyMoment(v, j + 0.2))"
+									}
+								},
+								{
+									"note": "一押しにつき、真鍮の接点が閉じる音と、離れる小さな音。"
+								},
+								["hit", "key", "=t", 1.12, "=j % 2 ? 0.97 : 1.03", 0.14],
+								[
+									"hit",
+									"key",
+									"=when(v, keyMoment(v, j + 0.48))",
+									0.61,
+									1.14,
+									0.11
+								]
+							]
+						}
+					]
+				},
+				["hit", "snap", "=when(\"jam\", 0.04)", 0.83],
+				["hit", "strain", "=when(\"brake\", 0.28)", 0.4, 1, 2],
+				[
+					"hit",
+					"strain",
+					"=when(\"running\")",
+					0.58,
+					1,
+					"=when(\"part\", action.part) - when(\"running\")"
+				],
+				["hit", "snap", "=when(\"part\", action.part) - 0.07", 1.15],
+				["hit", "strain", "=when(\"snap\", 0.05)", 0.64, 0.94, 2.9],
+				["hit", "snap", "=when(\"snap\", action.snap) - 0.07", 0.95],
+				["hit", "hook", "=when(\"catch\", action.catch)", 1.15, 0.88, 0.35],
+				["hit", "strain", "=when(\"lift\", 0.18)", 0.51, 0.98, 3],
+				["hit", "hook", "=when(\"link\", action.link)", 1.3, 1.25],
+				["hit", "splash", "=when(\"slip\", action.slip + 0.25)", 0.66, 1.03],
+				["hit", "splash", "=when(\"rock\") + 0.65", 0.31, 1.23, 0.85],
+				["hit", "strain", "=when(\"both\", 0.27)", 0.54, 0.89, 2.62],
+				["hit", "hook", "=when(\"both\", action.buoy)", 0.9, 0.87, 0.39],
+				["hit", "hook", "=when(\"both\", action.centerHook)", 1.1, 1, 0.4],
+				["hit", "hook", "=when(\"both\", action.leftHook)", 1.05, 0.94, 0.43],
+				[
+					"hit",
+					"strain",
+					"=when(\"break\", 0.2)",
+					0.73,
+					0.84,
+					"=(when(\"break\", action.break) - when(\"break\", 0.2)) * 0.84"
+				],
+				["hit", "snap", "=when(\"break\", action.break) - 0.08", 1.12, 0.83],
+				["hit", "splash", "=when(\"rise\", 0.73)", 0.42, 0.88, 1.47],
+				{
+					"let": {
+						"saw": "=when(\"saw\", action.saw)",
+						"cut": "=when(\"saw\", action.cut)"
+					}
+				},
+				["hit", "saw", "=saw", 0.95, "=3.6 / (cut - saw)", 3.6],
+				["hit", "snap", "=cut - 0.05", 0.64, 1.18],
+				["hit", "splash", "=cut + 0.44", 0.49, 0.82],
+				["hit", "hook", "=when(\"deck\", 0.86)", 0.83, 0.72, 0.5],
+				{
+					"note": "船上で返事を確認した後。光点そのものには音を付けない。"
+				},
+				["hit", "cheer", "=when(\"celebrate\")", 0.55, 1, 2.16],
+				["hit", "hook", "=when(\"door\") - 0.18", 0.58, 1.28, 0.27],
+				["hit", "hook", "=cue(\"fix\").speech.start - 0.09", 0.57, 0.9, 0.41],
+				[
+					"hit",
+					"cheer",
+					"=when(\"surface\", 0.85)",
+					0.33,
+					0.95,
+					"=Math.min(1.7, when(\"slip\", 0.1) - when(\"surface\", 0.85))"
+				],
+				{
+					"give": {
+						"voices": "=voices",
+						"score": "=score",
+						"effects": "=effects"
+					}
+				}
+			]
+		},
+		{
+			"def": "track",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"{ voices, score, effects }": "=soundtrack()"
+					}
+				},
+				{
+					"give": "=sound([...voices, ...score, ...effects])"
+				}
+			]
+		}
+	]
+}

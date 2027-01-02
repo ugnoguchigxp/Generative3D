@@ -1,0 +1,1456 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/tabletop": ["pointed"],
+		"three": ["* as T"],
+		"three/examples/jsm/libs/meshopt_decoder.module.js": ["MeshoptDecoder"],
+		"three/examples/jsm/loaders/GLTFLoader.js": ["GLTFLoader"],
+		"three/examples/jsm/utils/BufferGeometryUtils.js": ["toCreasedNormals"],
+		"../../src/parts/rooms/kinds": ["roomAlbedo"],
+		"../../src/rooms": ["buildRoom", "planRoom"],
+		"../../src/algorithms/vector": ["smooth"],
+		"./assets": ["assets"],
+		"./ink": ["card", "countAt", "detector", "page", "slate"],
+		"./lettering": ["desk"],
+		"./timing": ["startOf"]
+	},
+	"gives": ["exhibition"],
+	"do": [
+		{
+			"let": {
+				"table": 0.81,
+				"toWorld": {
+					"$fn": [
+						"g",
+						"x",
+						"y",
+						"z",
+						"size",
+						"yaw = 0",
+						"tilt = 0",
+						"roll = 0"
+					],
+					"do": [
+						{
+							"set": {
+								"g.visible": true
+							}
+						},
+						["g.scale.setScalar", "=size"],
+						["g.position.set", "=x", "=y", "=z"],
+						["g.rotation.set", "=tilt", "=yaw", "=roll", "YXZ"]
+					]
+				}
+			}
+		},
+		{
+			"def": "hall",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"group": "=new T.Group()",
+						"room": {
+							"$": [
+								"buildRoom",
+								{
+									"$": [
+										"planRoom",
+										{
+											"style": "western",
+											"wide": 11,
+											"deep": 6.7,
+											"high": 3.45,
+											"windows": 4,
+											"windowWide": 1.54,
+											"windowLow": 0.98,
+											"windowHigh": 1.91,
+											"window": "sash",
+											"beams": "beams",
+											"wallStuff": "blue-wall",
+											"dado": "timber-wall",
+											"dadoHigh": 0.94,
+											"windowStuff": "walnut",
+											"trimStuff": "walnut",
+											"floorStuff": "dark-floor",
+											"lamps": 2,
+											"doors": 1
+										},
+										1989
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"for": "{ role, shape, stuff }",
+					"of": "=room.pieces",
+					"do": [
+						{
+							"if": "role === \"unseen\" || role === \"clear\"",
+							"do": ["continue"]
+						},
+						{
+							"let": {
+								"g": "=new T.BufferGeometry()"
+							}
+						},
+						[
+							"g.setAttribute",
+							"position",
+							"=new T.BufferAttribute(shape.position, 3)"
+						],
+						[
+							"g.setAttribute",
+							"normal",
+							"=new T.BufferAttribute(shape.normal, 3)"
+						],
+						["g.setIndex", "=new T.BufferAttribute(shape.index, 1)"],
+						{
+							"let": {
+								"m": {
+									"$": [
+										"new T.Mesh",
+										"=g",
+										{
+											"$": [
+												"new T.MeshStandardMaterial",
+												{
+													"color": "=new T.Color(...roomAlbedo(stuff))",
+													"roughness": 0.84
+												}
+											]
+										}
+									]
+								}
+							}
+						},
+						{
+							"set": {
+								"m.receiveShadow": true
+							}
+						},
+						["group.add", "=m"]
+					]
+				},
+				{
+					"def": "block",
+					"takes": ["x", "y", "z", "w", "h", "d", "tint"],
+					"do": [
+						{
+							"let": {
+								"mesh": {
+									"$": [
+										"new T.Mesh",
+										"=new T.BoxGeometry(w, h, d)",
+										{
+											"$": [
+												"new T.MeshStandardMaterial",
+												{
+													"color": "=tint",
+													"roughness": 0.8
+												}
+											]
+										}
+									]
+								}
+							}
+						},
+						["mesh.position.set", "=x", "=y", "=z"],
+						{
+							"set": {
+								"mesh.castShadow": true,
+								"mesh.receiveShadow": true
+							}
+						},
+						["group.add", "=mesh"],
+						{
+							"give": "=mesh"
+						}
+					]
+				},
+				{
+					"for": "x",
+					"of": [-2.45, 0, 2.45],
+					"do": [
+						[
+							"block",
+							"=x",
+							"=table - 0.04",
+							0.59,
+							2.445,
+							0.08,
+							0.94,
+							"=0x83583e"
+						],
+						[
+							"block",
+							"=x",
+							"=table - 0.091",
+							0.59,
+							2.44,
+							0.022,
+							0.92,
+							"=0xb78c61"
+						],
+						[
+							"block",
+							"=x",
+							"=table - 0.18",
+							0.59,
+							2.32,
+							0.16,
+							0.83,
+							"=0x34515b"
+						],
+						{
+							"for": "side",
+							"of": [-1, 1],
+							"do": [
+								{
+									"for": "z",
+									"of": [0.23, 0.95],
+									"do": [
+										[
+											"block",
+											"=x + side * 1.08",
+											0.329,
+											"=z",
+											0.082,
+											0.658,
+											0.082,
+											"=0x34404a"
+										]
+									]
+								}
+							]
+						},
+						{
+							"note": "Shallow specimen drawers below the window line."
+						},
+						["block", "=x", 0.42, -2.92, 2.43, 0.84, 0.58, "=0x3b3f44"],
+						["block", "=x", 0.875, -2.92, 2.44, 0.07, 0.63, "=0x93664a"],
+						{
+							"for": "i",
+							"from": 0,
+							"below": 5,
+							"do": [
+								{
+									"for": "j",
+									"from": 0,
+									"below": 3,
+									"do": [
+										{
+											"let": {
+												"dx": "=x + 0.47 * (i - 2)",
+												"dy": "=0.2 + 0.249 * j"
+											}
+										},
+										[
+											"block",
+											"=dx",
+											"=dy",
+											-2.616,
+											0.454,
+											0.226,
+											0.044,
+											"=0x5f7272"
+										],
+										[
+											"block",
+											"=dx",
+											"=dy",
+											-2.58,
+											0.12,
+											0.038,
+											0.038,
+											"=0xc19d6a"
+										]
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"note": "窓の外。遠くの並木は明るくかすませ、移動中は窓枠との視差だけを残す。"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 29,
+					"do": [
+						{
+							"let": {
+								"far": "=i % 2 === 0",
+								"crown": {
+									"$": [
+										"new T.Mesh",
+										"=new T.IcosahedronGeometry(1, 1)",
+										{
+											"$": [
+												"new T.MeshBasicMaterial",
+												{
+													"color": "=far ? 0xb8ceca : 0xa3bdb1"
+												}
+											]
+										}
+									]
+								}
+							}
+						},
+						[
+							"crown.position.set",
+							"=(i - 14) * 0.89",
+							"=(far ? 0.68 : 0.28) + 0.48 * Math.sin(i * 4.15)",
+							"=far ? -8 : -5.3"
+						],
+						["crown.scale.set", 1.44, "=1.42 + 0.25 * Math.cos(i)", 0.89],
+						["group.add", "=crown"]
+					]
+				},
+				{
+					"note": "窓の間の時計は実時間で九時へ。箱の一時間を早回しする懐中時計とは別。"
+				},
+				{
+					"let": {
+						"dial": {
+							"$": [
+								"new T.Mesh",
+								"=new T.CylinderGeometry(0.27, 0.27, 0.066, 48)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": "=0xefe0ba"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"dial.rotation.x": "=Math.PI / 2"
+					}
+				},
+				["dial.position.set", 0, 2.08, -3.22],
+				{
+					"let": {
+						"rim": {
+							"$": [
+								"new T.Mesh",
+								"=new T.CylinderGeometry(0.295, 0.295, 0.14, 48)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": "=0x775443"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"rim.rotation.x": "=Math.PI / 2"
+					}
+				},
+				["rim.position.set", 0, 2.08, -3.27],
+				{
+					"set": {
+						"rim.castShadow": true
+					}
+				},
+				["group.add", "=dial", "=rim"],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 12,
+					"do": [
+						{
+							"let": {
+								"a": "=i * Math.PI / 6"
+							}
+						},
+						{
+							"set": {
+								"block(0.223 * Math.sin(a), 2.08 + 0.223 * Math.cos(a), -3.181, 0.012, i % 3 ? 0.026 : 0.047, 0.008, 0x654939).rotation.z": "=-a"
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"hand": {
+							"$fn": ["length", "width", "z"],
+							"do": [
+								{
+									"let": {
+										"bar": "=block(0, 2.08, z, width, length, 0.009, 0x3a3535)"
+									}
+								},
+								["bar.geometry.translate", 0, "=length / 2", 0],
+								{
+									"give": "=bar"
+								}
+							]
+						},
+						"minutes": "=hand(0.198, 0.014, -3.168)",
+						"hours": "=hand(0.145, 0.024, -3.154)",
+						"lights": {
+							"$": [
+								"[-1, 1].map",
+								{
+									"$fn": ["side"],
+									"do": [
+										{
+											"let": {
+												"x": "=side * 0.82"
+											}
+										},
+										[
+											"block",
+											"=x",
+											1.91,
+											-3.275,
+											0.156,
+											0.42,
+											0.14,
+											"=0x674d3b"
+										],
+										{
+											"for": "end",
+											"of": [-1, 1],
+											"do": [
+												[
+													"block",
+													"=x",
+													"=1.91 + 0.16 * end",
+													-3.166,
+													0.164,
+													0.034,
+													0.101,
+													"=0xab8553"
+												]
+											]
+										},
+										{
+											"give": "=block(x, 1.91, -3.17, 0.124, 0.29, 0.085, 0xc5aa89)"
+										}
+									]
+								}
+							]
+						},
+						"morning": {
+							"$fn": ["seconds"],
+							"do": [
+								{
+									"let": {
+										"toNine": "=startOf.welcome - 1.3 - seconds"
+									}
+								},
+								{
+									"set": {
+										"minutes.rotation.z": "=toNine * Math.PI / 1800",
+										"hours.rotation.z": "=Math.PI / 2 + minutes.rotation.z / 12"
+									}
+								},
+								{
+									"for": "light",
+									"of": "=lights",
+									"do": [
+										[
+											"light.material.emissive.setHex(0xffd894).multiplyScalar",
+											"=smooth(-0.3, 0, -toNine)"
+										]
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"group": "=group",
+						"morning": "=morning"
+					}
+				}
+			]
+		},
+		{
+			"async": "exhibition",
+			"takes": ["scene"],
+			"do": [
+				{
+					"let": {
+						"{ group: stage, morning }": "=hall()"
+					}
+				},
+				["scene.add", "=stage"],
+				{
+					"let": {
+						"clay": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"vertexColors": true,
+									"roughness": 0.7
+								}
+							]
+						},
+						"loader": "=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)",
+						"stock": {}
+					}
+				},
+				[
+					"await Promise.all",
+					{
+						"$": [
+							"Object.keys(assets).map",
+							{
+								"$async": ["name"],
+								"do": [
+									{
+										"let": {
+											"glb": "=await loader.loadAsync(assets[name].href)",
+											"root": "=new T.Group()"
+										}
+									},
+									{
+										"if": "name === \"pen\"",
+										"do": [
+											{
+												"set": {
+													"glb.scene.getObjectByName(\"cap\").visible": false
+												}
+											},
+											{
+												"let": {
+													"pen": "=pointed(glb.scene, 0.501, 0.139)"
+												}
+											},
+											{
+												"set": {
+													"pen.rotation.x": "=Math.PI / 2"
+												}
+											},
+											[
+												"pen.traverse",
+												{
+													"$fn": ["o"],
+													"do": [
+														{
+															"if": "o instanceof T.Mesh",
+															"do": [
+																{
+																	"set": {
+																		"o.receiveShadow": true,
+																		"o.castShadow": true
+																	}
+																}
+															]
+														}
+													]
+												}
+											],
+											["root.add", "=pen"]
+										],
+										"else": [
+											{
+												"for": "node",
+												"of": "=glb.scene.children.slice()",
+												"do": [
+													{
+														"if": "!(node instanceof T.Mesh)",
+														"do": [
+															{
+																"fail": "=new Error(name)"
+															}
+														]
+													},
+													{
+														"let": {
+															"mesh": "=node.geometry"
+														}
+													},
+													{
+														"set": {
+															"node.geometry": "=toCreasedNormals(mesh, 0.64)"
+														}
+													},
+													["mesh.dispose"],
+													["node.material.dispose"],
+													{
+														"set": {
+															"node.material": "=clay",
+															"node.castShadow": true,
+															"node.receiveShadow": true
+														}
+													},
+													{
+														"let": {
+															"pivot": "=new T.Group()"
+														}
+													},
+													{
+														"set": {
+															"pivot.name": "=node.name"
+														}
+													},
+													["root.add", "=pivot.add(node)"]
+												]
+											}
+										]
+									},
+									{
+										"set": {
+											"stock[name]": "=root"
+										}
+									},
+									["scene.add", "=root"]
+								]
+							}
+						]
+					}
+				],
+				{
+					"let": {
+						"holds": {
+							"$fn": ["x"],
+							"give": {
+								"left": {
+									"palm": ["=x", -0.025, -0.032],
+									"into": [0, 1, 0]
+								},
+								"right": {
+									"palm": ["=-x", -0.025, -0.032],
+									"into": [0, 1, 0]
+								},
+								"tilt": 0.1
+							}
+						},
+						"sign": {
+							"object": "=new T.Group().add(stock.sign)",
+							"lies": 0.096,
+							"floats": 0,
+							"grips": "=holds(0.151)",
+							"uses": {
+								"show": {
+									"at": [0, 0, 0]
+								}
+							},
+							"bulks": "=() => []",
+							"dispose": {
+								"$fn": [],
+								"do": [],
+								"method": true
+							}
+						}
+					}
+				},
+				["scene.add", "=sign.object"],
+				{
+					"let": {
+						"penProp": {
+							"object": "=stock.pen",
+							"lies": 0,
+							"floats": 0,
+							"grips": {
+								"right": {
+									"palm": [0, 0, -0.042],
+									"into": [0, 1, 0],
+									"along": [0, 0, 1]
+								}
+							},
+							"uses": {
+								"write": {
+									"at": [0, 0, 0]
+								}
+							},
+							"bulks": "=() => []",
+							"dispose": {
+								"$fn": [],
+								"do": [],
+								"method": true
+							}
+						},
+						"maps": []
+					}
+				},
+				{
+					"def": "paint",
+					"takes": ["name", "w", "h", "z"],
+					"do": [
+						{
+							"let": {
+								"canvas": "=document.createElement(\"canvas\")"
+							}
+						},
+						{
+							"set": {
+								"canvas.width": 1200,
+								"canvas.height": "=name === \"sign\" ? 320 : 640"
+							}
+						},
+						{
+							"let": {
+								"texture": "=new T.CanvasTexture(canvas)"
+							}
+						},
+						{
+							"set": {
+								"texture.colorSpace": "=T.SRGBColorSpace",
+								"texture.anisotropy": 4
+							}
+						},
+						["maps.push", "=texture"],
+						{
+							"let": {
+								"panel": {
+									"$": [
+										"new T.Mesh",
+										"=new T.PlaneGeometry(w, h)",
+										{
+											"$": [
+												"new T.MeshBasicMaterial",
+												{
+													"map": "=texture",
+													"transparent": true,
+													"depthWrite": false
+												}
+											]
+										}
+									]
+								}
+							}
+						},
+						["stock[name].add", "=panel"],
+						{
+							"set": {
+								"panel.position.z": "=z"
+							}
+						},
+						{
+							"if": "z < 0",
+							"do": [
+								{
+									"set": {
+										"panel.rotation.y": "=Math.PI"
+									}
+								}
+							]
+						},
+						{
+							"let": {
+								"pen": "=canvas.getContext(\"2d\")",
+								"last": "=undefined"
+							}
+						},
+						{
+							"give": {
+								"$fn": ["key", "draw"],
+								"do": [
+									{
+										"if": "key === last",
+										"do": [
+											{
+												"give": "=undefined"
+											}
+										]
+									},
+									["draw", "=pen"],
+									{
+										"set": {
+											"texture.needsUpdate": true,
+											"last": "=key"
+										}
+									}
+								]
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"screen": "=paint(\"monitor\", 1.028, 0.57, 0.002)",
+						"board": "=paint(\"slate\", 1.274, 0.588, 0.004)",
+						"paper": "=paint(\"letter\", 1.12, 0.56, 0.003)",
+						"heading": "=paint(\"sign\", 0.681, 0.201, 0.011)",
+						"clean": {
+							"$": [
+								"new T.Mesh",
+								"=new T.BoxGeometry(0.78, 0.25, 0.007)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": "=0xeddcb7"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"clean.position.z": -0.04
+					}
+				},
+				["stock.sign.add", "=clean"],
+				{
+					"let": {
+						"reverse": "=paint(\"sign\", 0.681, 0.201, -0.045)",
+						"minute": "=stock.watch.getObjectByName(\"minute\")",
+						"hour": "=stock.watch.getObjectByName(\"hour\")",
+						"fill": "=new T.HemisphereLight(0xfff6e6, 0xb3b9c1, 1.68)",
+						"lamp": "=new T.DirectionalLight(0xffe3bd, 2.05)"
+					}
+				},
+				{
+					"set": {
+						"lamp.castShadow": true
+					}
+				},
+				["lamp.shadow.mapSize.set", 1536, 1536],
+				{
+					"set": {
+						"lamp.shadow.bias": -0.0003,
+						"lamp.shadow.normalBias": 0.002
+					}
+				},
+				{
+					"let": {
+						"rim": "=new T.DirectionalLight(0xcee7fc, 1.1)"
+					}
+				},
+				["rim.position.set", 3, 4, -5],
+				{
+					"let": {
+						"backdrop": {
+							"$": [
+								"new T.Mesh",
+								"=new T.PlaneGeometry(4, 2)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": "=0x213a42"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"backdrop.receiveShadow": true,
+						"backdrop.position.z": -0.09
+					}
+				},
+				["scene.add", "=lamp", "=lamp.target", "=fill", "=rim", "=backdrop"],
+				{
+					"let": {
+						"sky": "=new T.Color(0xc8dddb)",
+						"sun": "=new T.Color(0xffdda1)",
+						"outside": "=new T.Color(0xffefd3)"
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=sky"
+					}
+				},
+				{
+					"let": {
+						"small": "=new T.OrthographicCamera(-0.96, 0.96, 0.54, -0.54, 0.01, 6)"
+					}
+				},
+				{
+					"set": {
+						"small.position.z": 3
+					}
+				},
+				{
+					"def": "prepare",
+					"takes": ["s", "insert", "senders"],
+					"do": [
+						{
+							"let": {
+								"{ lens, view, time, u }": "=s"
+							}
+						},
+						{
+							"set": {
+								"stage.visible": "=!insert",
+								"backdrop.visible": "=insert",
+								"backdrop.position.z": -0.09
+							}
+						},
+						{
+							"let": {
+								"d": "=insert ? 1.33 : 4.7"
+							}
+						},
+						["morning", "=time"],
+						{
+							"let": {
+								"day": "=insert ? 0 : smooth(0, startOf.welcome, time)",
+								"open": "=insert ? 0 : smooth(startOf.welcome - 1.6, startOf.welcome - 0.62, time)"
+							}
+						},
+						["sky.setHex(0xb8d5dc).lerp", "=outside", "=day"],
+						[
+							"lamp.position.set",
+							"=-d * (0.78 - 0.26 * day)",
+							"=d",
+							"=d * 0.96"
+						],
+						["rim.position.set", "=3 - 1.6 * day", 4, -5],
+						["rim.color.setHex(0xcee7fc).lerp", "=sun", "=day"],
+						{
+							"set": {
+								"rim.intensity": "=1.1 + 1.36 * day",
+								"fill.intensity": "=1.68 + 0.24 * day + 0.43 * open",
+								"lamp.intensity": "=2.05 + 0.48 * open"
+							}
+						},
+						[
+							"Object.assign",
+							"=lamp.shadow.camera",
+							{
+								"left": "=-d",
+								"right": "=d",
+								"bottom": "=-d",
+								"top": "=d",
+								"near": 0.02,
+								"far": "=4 * d"
+							}
+						],
+						["lamp.shadow.camera.updateProjectionMatrix"],
+						{
+							"let": {
+								"n": "=countAt(time)"
+							}
+						},
+						{
+							"if": "!insert || lens === \"monitor\" || lens === \"detail\"",
+							"do": [
+								{
+									"if": "time >= startOf.rewind && time < startOf.frames",
+									"do": [["screen", "=time", "=(c) => slate(c, s)"]],
+									"else": [
+										{
+											"let": {
+												"drawing": "=view === \"cheat\" || view === \"small\" || view === \"bet\""
+											}
+										},
+										[
+											"screen",
+											"=view + (drawing ? time : n)",
+											"=(c) => detector(c, s, n)"
+										]
+									]
+								}
+							]
+						},
+						{
+							"if": "!insert || lens === \"slate\"",
+							"do": [
+								{
+									"let": {
+										"moving": "=time >= startOf.rewind && time < startOf.pattern || view === \"remember\""
+									}
+								},
+								["board", "=moving ? time : view", "=(c) => slate(c, s)"]
+							]
+						},
+						{
+							"if": {
+								"$||": [
+									"=!insert",
+									{
+										"$then": [
+											["title", "letter", "watch", "cat", "box"],
+											[".includes", "=lens"]
+										]
+									}
+								]
+							},
+							"do": [["paper", "=view + lens", "=(c) => page(c, s, senders)"]]
+						},
+						{
+							"if": "!insert || lens === \"sign\"",
+							"do": [
+								["heading", 0, "=(c) => card(c, time, false)"],
+								[
+									"reverse",
+									"=time < startOf.write ? 0 : view === \"write\" ? time : 1",
+									"=(c) => card(c, time, true)"
+								]
+							]
+						},
+						{
+							"let": {
+								"turn": "=smooth(startOf.clock, startOf.safe - 0.45, time)"
+							}
+						},
+						{
+							"set": {
+								"minute.rotation.z": "=-2 * Math.PI * turn",
+								"hour.rotation.z": "=-2 * Math.PI * (0.25 + turn / 12)"
+							}
+						},
+						{
+							"let": {
+								"{ monitor, biprism, microscope, letter, cat, watch, pen, box }": "=stock"
+							}
+						},
+						{
+							"for": "p",
+							"of": "=Object.values(stock)",
+							"do": [
+								{
+									"set": {
+										"p.visible": false
+									}
+								}
+							]
+						},
+						["sign.object.position.set", 0, 0, 0],
+						["sign.object.scale.setScalar", 1],
+						["sign.object.rotation.set", 0, 0, 0],
+						{
+							"if": "!insert",
+							"do": [
+								[
+									"toWorld",
+									"=monitor",
+									0,
+									"=table + 0.492 * 0.49",
+									0.31,
+									0.49,
+									"=Math.PI"
+								],
+								[
+									"toWorld",
+									"=microscope",
+									-2.58,
+									"=table + 0.598 * 0.51",
+									0.413,
+									0.51,
+									"=Math.PI"
+								],
+								[
+									"toWorld",
+									"=biprism",
+									-2.045,
+									"=table + 0.356 * 0.46",
+									0.416,
+									0.46,
+									"=Math.PI"
+								],
+								[
+									"toWorld",
+									"=stock.slate",
+									0.93,
+									"=table + 0.024",
+									0.56,
+									0.54,
+									"=Math.PI",
+									"=-Math.PI / 2"
+								],
+								[
+									"toWorld",
+									"=letter",
+									2.44,
+									"=table + 0.058 * 0.64",
+									0.49,
+									0.64,
+									"=Math.PI",
+									"=-Math.PI / 2"
+								],
+								{
+									"if": "time >= startOf.paperCat && view !== \"sum\"",
+									"do": [
+										[
+											"toWorld",
+											"=cat",
+											2.61,
+											"=table + 0.041",
+											0.48,
+											0.42,
+											"=Math.PI",
+											"=-Math.PI / 2"
+										]
+									]
+								},
+								[
+									"toWorld",
+									"=watch",
+									2.24,
+									"=table + 0.004",
+									0.84,
+									0.38,
+									"=Math.PI",
+									"=-Math.PI / 2"
+								],
+								[
+									"toWorld",
+									"=pen",
+									2.9,
+									"=table + 0.014",
+									0.38,
+									0.4,
+									0,
+									"=-Math.PI / 2",
+									0.28
+								],
+								[
+									"toWorld",
+									"=box",
+									1.74,
+									"=table + 0.1",
+									0.64,
+									0.5,
+									"=Math.PI"
+								],
+								{
+									"if": "view === \"first\" || view === \"pitch\" || view === \"flip\" || view === \"welcome\"",
+									"do": [
+										[
+											"toWorld",
+											"=stock.sign",
+											0,
+											0,
+											0,
+											0.48,
+											"=Math.PI",
+											"=-Math.PI / 2"
+										],
+										{
+											"let": {
+												"turn": "=view === \"welcome\" ? 1 : view === \"flip\" ? smooth(0.58, 2.04, s.local) : 0"
+											}
+										},
+										{
+											"note": "看板の厚みの中心を両手の間に保ち、上辺を手前に返す。"
+										},
+										{
+											"let": {
+												"pivot": "=0.016 * 0.48"
+											}
+										},
+										["stock.sign.translateZ", "=-pivot"],
+										{
+											"if": "view === \"flip\"",
+											"do": [["stock.sign.rotateX", "=Math.PI * turn"]],
+											"else": [["stock.sign.rotateY", "=Math.PI * turn"]]
+										},
+										["stock.sign.translateZ", "=pivot"],
+										{
+											"let": {
+												"grip": "=0.151 + 0.052 * Math.sin(Math.PI * turn)"
+											}
+										},
+										{
+											"set": {
+												"sign.grips": "=holds(grip)"
+											}
+										}
+									],
+									"else": [
+										{
+											"if": "time >= startOf.flip",
+											"do": [
+												[
+													"toWorld",
+													"=stock.sign",
+													"=desk.x",
+													"=desk.y",
+													"=desk.z",
+													0.48,
+													0,
+													"=Math.PI / 2"
+												]
+											],
+											"else": [
+												[
+													"toWorld",
+													"=stock.sign",
+													-0.86,
+													"=table + 0.205 * 0.48",
+													0.61,
+													0.48
+												]
+											]
+										}
+									]
+								}
+							],
+							"else": [
+								{
+									"if": "lens === \"title\"",
+									"do": [
+										["toWorld", "=letter", 0.27, -0.14, 0, 0.74, 0, 0, -0.1],
+										[
+											"toWorld",
+											"=cat",
+											0.31,
+											-0.12,
+											0.022,
+											"=0.9 + 0.04 * u",
+											0,
+											0,
+											-0.1
+										],
+										["toWorld", "=pen", 0.52, -0.2, 0.05, 0.75, 0, 0, -0.24],
+										["toWorld", "=watch", 0.04, -0.32, 0.038, 0.53, 0, 0, 0.21]
+									],
+									"else": [
+										{
+											"if": "lens === \"monitor\" || lens === \"detail\"",
+											"do": [
+												{
+													"set": {
+														"backdrop.position.z": -0.94
+													}
+												},
+												{
+													"let": {
+														"zoom": "=lens === \"detail\"",
+														"size": "=zoom ? 2.55 + 0.16 * u : 1.27"
+													}
+												},
+												[
+													"toWorld",
+													"=monitor",
+													"=zoom ? -0.11 : 0",
+													0.065,
+													0,
+													"=size"
+												]
+											],
+											"else": [
+												{
+													"if": "lens === \"sign\"",
+													"do": [
+														[
+															"toWorld",
+															"=stock.sign",
+															0,
+															0.056,
+															0,
+															1.94,
+															"=time >= startOf.answer ? Math.PI : 0"
+														],
+														{
+															"if": "time >= startOf.answer",
+															"do": [
+																[
+																	"toWorld",
+																	"=cat",
+																	0.733,
+																	0.321,
+																	-0.076,
+																	0.58,
+																	0,
+																	0,
+																	-0.16
+																]
+															]
+														}
+													],
+													"else": [
+														{
+															"if": "lens === \"scope\"",
+															"do": [
+																{
+																	"set": {
+																		"backdrop.position.z": -0.48
+																	}
+																},
+																{
+																	"let": {
+																		"zoom": "=view === \"flight\""
+																	}
+																},
+																[
+																	"toWorld",
+																	"=microscope",
+																	-0.31,
+																	"=zoom ? -0.315 + 0.7 * u : 0.045",
+																	0,
+																	"=zoom ? 1.11 : 0.72",
+																	"=-0.63 + 0.54 * u"
+																]
+															],
+															"else": [
+																{
+																	"if": "lens === \"wire\"",
+																	"do": [
+																		{
+																			"set": {
+																				"backdrop.position.z": -0.49
+																			}
+																		},
+																		[
+																			"toWorld",
+																			"=biprism",
+																			0,
+																			0.067,
+																			0,
+																			1.12,
+																			"=view === \"wire\" ? 0.64 * (1 - u) : 0"
+																		]
+																	],
+																	"else": [
+																		{
+																			"if": "lens === \"slate\"",
+																			"do": [
+																				[
+																					"toWorld",
+																					"=stock.slate",
+																					0,
+																					0.06,
+																					0,
+																					1.21
+																				]
+																			],
+																			"else": [
+																				[
+																					"toWorld",
+																					"=letter",
+																					0,
+																					0.068,
+																					0,
+																					1.18
+																				],
+																				[
+																					"toWorld",
+																					"=pen",
+																					0.79,
+																					-0.298,
+																					0.045,
+																					1.16,
+																					0,
+																					0,
+																					-0.145
+																				],
+																				{
+																					"if": "lens === \"cat\"",
+																					"do": [
+																						[
+																							"toWorld",
+																							"=cat",
+																							-0.323,
+																							0.042,
+																							0.022,
+																							1.13,
+																							0,
+																							0,
+																							"=-0.09 + 0.055 * u"
+																						]
+																					]
+																				},
+																				{
+																					"if": "lens === \"watch\"",
+																					"do": [
+																						[
+																							"toWorld",
+																							"=watch",
+																							-0.306,
+																							0.022,
+																							0.023,
+																							1.43
+																						]
+																					]
+																				},
+																				{
+																					"if": "lens === \"box\"",
+																					"do": [
+																						{
+																							"set": {
+																								"backdrop.position.z": -0.46
+																							}
+																						},
+																						[
+																							"toWorld",
+																							"=box",
+																							-0.306,
+																							0.025,
+																							0.339,
+																							0.87,
+																							"=-0.25 + 0.21 * u",
+																							0.24
+																						]
+																					]
+																				}
+																			]
+																		}
+																	]
+																}
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"give": "=n"
+						}
+					]
+				},
+				{
+					"give": {
+						"prepare": "=prepare",
+						"sign": "=sign",
+						"pen": "=penProp",
+						"small": "=small",
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "map",
+									"of": "=maps",
+									"do": [["map.dispose"]]
+								},
+								["lamp.shadow.dispose"],
+								[
+									"scene.traverse",
+									{
+										"$fn": ["o"],
+										"do": [
+											{
+												"if": "o instanceof T.Mesh",
+												"do": [
+													["o.geometry.dispose"],
+													{
+														"if": "o.material !== clay",
+														"do": [["o.material.dispose"]]
+													}
+												]
+											}
+										]
+									}
+								],
+								["clay.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

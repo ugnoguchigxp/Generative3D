@@ -1,0 +1,71 @@
+{
+	"format": "film",
+	"needs": {
+		"./timing": ["cue", "ease"]
+	},
+	"gives": ["streetSteps"],
+	"do": [
+		{
+			"note": "靴の跡と靴音を同じ時刻から作る。ロンドンでは語りが途切れても二人が歩き続ける。"
+		},
+		{
+			"def": "walk",
+			"takes": ["first", "last", "other"],
+			"do": [
+				{
+					"let": {
+						"start": "=cue(first).start",
+						"end": "=cue(last).end",
+						"period": "=other ? 0.527 : 0.55",
+						"from": "=start + (other ? 0.37 : 0.12)"
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"Array.from",
+							{
+								"length": "=Math.ceil((end - from) / period)"
+							},
+							{
+								"$fn": ["_", "index"],
+								"do": [
+									{
+										"let": {
+											"time": "=from + index * period",
+											"u": "=(time - start) / (end - start)",
+											"far": "=first === \"avoid\" && other ? ease((u - 0.23) / 0.48) : 0",
+											"returnPath": "=first === \"avoid\" && other"
+										}
+									},
+									{
+										"give": {
+											"first": "=first",
+											"time": "=time",
+											"index": "=index",
+											"other": "=other",
+											"far": "=far",
+											"x": "=returnPath ? 1580 - 1190 * u : 310 + 1190 * u",
+											"y": "=(other ? 445 : 624) + (index % 2 ? 23 : -23) - far * 265",
+											"angle": "=returnPath ? Math.PI + 0.85 * Math.sin(far * Math.PI) : 0"
+										}
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"streetSteps": [
+					"=...walk(\"avoid\", \"avoid\", false)",
+					"=...walk(\"avoid\", \"avoid\", true)",
+					"=...walk(\"tandem\", \"stride\", false)",
+					"=...walk(\"tandem\", \"stride\", true)"
+				]
+			}
+		}
+	]
+}

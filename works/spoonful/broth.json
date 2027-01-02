@@ -1,0 +1,214 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./grain": ["colours", "crowd", "fog"],
+		"./kit": ["chance", "picture"],
+		"./props": ["fluff"],
+		"./within": ["motes", "shafts"]
+	},
+	"gives": ["broth"],
+	"do": [
+		{
+			"note": "カビの下の、汁の中。新しい粒が、ぽんぽん生まれる所。"
+		},
+		{
+			"let": {
+				"MANY": 54,
+				"seats": {
+					"$run": {
+						"$fn": [],
+						"do": [
+							{
+								"let": {
+									"next": "=chance(41)",
+									"all": []
+								}
+							},
+							{
+								"while": "all.length < MANY",
+								"do": [
+									{
+										"let": {
+											"[x, y, z]": [
+												"=(next() - 0.5) * 19",
+												"=0.6 + next() * 7",
+												"=-5 + 5.2 * next()"
+											]
+										}
+									},
+									{
+										"note": "手前のまん中は、名前のある粒のために空けておく。"
+									},
+									{
+										"if": "z > -2 && Math.abs(x) < 3.1 && y > 2 && y < 6.4",
+										"do": ["continue"]
+									},
+									{
+										"if": "all.some(([a, b, c]) => Math.hypot(a - x, b - y, (c - z) * 0.6) < 1.12)",
+										"do": ["continue"]
+									},
+									["all.push", ["=x", "=y", "=z", "=next() * 100"]]
+								]
+							},
+							{
+								"give": "=all"
+							}
+						]
+					},
+					"with": []
+				}
+			}
+		},
+		{
+			"def": "broth",
+			"takes": ["s"],
+			"do": [
+				{
+					"let": {
+						"scene": "=new T.Scene()",
+						"back": "=new T.Color(0x86693d)"
+					}
+				},
+				{
+					"set": {
+						"scene.background": {
+							"$": [
+								"picture",
+								1,
+								1,
+								256,
+								{
+									"$fn": ["c", "w", "h"],
+									"do": [
+										{
+											"let": {
+												"g": "=c.createLinearGradient(0, 0, 0, h)"
+											}
+										},
+										["g.addColorStop", 0, "#c2a266"],
+										["g.addColorStop", 0.5, "#97763f"],
+										["g.addColorStop", 1, "#5d4526"],
+										{
+											"set": {
+												"c.fillStyle": "=g"
+											}
+										},
+										["c.fillRect", 0, 0, "=w", "=h"]
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"let": {
+						"sun": "=new T.DirectionalLight(0xfff0d0, 2.2)"
+					}
+				},
+				["sun.position.set", -3, 9, 7],
+				[
+					"scene.add",
+					"=sun",
+					"=new T.HemisphereLight(0xffeecb, 0xb59a6c, 1.5)"
+				],
+				{
+					"let": {
+						"roof": "=fluff(30, 13, 12, 1.9, 0xaebcaa)"
+					}
+				},
+				{
+					"set": {
+						"roof.mesh.rotation.x": "=Math.PI"
+					}
+				},
+				["roof.mesh.position.set", 0, 9.9, -2.5],
+				["scene.add", "=roof.mesh"],
+				{
+					"let": {
+						"dust": "=motes(90, [24, 9, 9], 0xf0dca6, 0.1)",
+						"light": "=shafts(10, 0xffe6ae)"
+					}
+				},
+				["scene.add", "=dust.root", "=light.root"],
+				{
+					"let": {
+						"many": "=crowd(MANY, () => colours.fresh)"
+					}
+				},
+				["scene.add", "=many.root"],
+				{
+					"let": {
+						"guests": "=new Set()"
+					}
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["t", "mould", "each", "cast = []"],
+							"do": [
+								["fog.uFogColor.value.copy", "=back"],
+								{
+									"set": {
+										"fog.uFogNear.value": 13,
+										"fog.uFogFar.value": 26
+									}
+								},
+								["roof.grow", "=mould"],
+								["dust.set", "=t", 0.06],
+								["light.set", "=t", 0.55],
+								{
+									"for": "[i, [x, y, z, seed]]",
+									"of": "=seats.entries()",
+									"do": [
+										[
+											"many.set",
+											"=i",
+											{
+												"$": [
+													"each",
+													"=i",
+													{
+														"at": [
+															"=x + 0.1 * Math.sin(t * 0.6 + seed)",
+															"=y + 0.12 * Math.sin(t * 0.8 + seed * 2)",
+															"=z"
+														],
+														"turn": "=0.25 * Math.sin(t * 0.5 + seed) - x * 0.02",
+														"lean": "=0.08 * Math.sin(t * 0.7 + seed)",
+														"size": "=0.62 + 0.12 * Math.sin(seed)"
+													},
+													"=seed"
+												]
+											}
+										]
+									]
+								},
+								["many.done"],
+								{
+									"for": "it",
+									"of": "=guests",
+									"do": [["it.away"]]
+								},
+								{
+									"for": "[it, pose]",
+									"of": "=cast",
+									"do": [
+										{
+											"if": "it.root.parent !== scene",
+											"do": [["scene.add", "=it.root"]]
+										},
+										["guests.add", "=it"],
+										["it.pose", "=pose"]
+									]
+								}
+							],
+							"method": true
+						},
+						"shoot": "=(view) => s.shoot(scene, view)"
+					}
+				}
+			]
+		}
+	]
+}

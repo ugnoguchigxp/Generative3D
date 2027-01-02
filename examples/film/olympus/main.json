@@ -1,0 +1,231 @@
+{
+	"format": "film",
+	"needs": {
+		"../../../src/algorithms/olympus/views": ["views"],
+		"../../../src/algorithms/olympus/walk": [
+			"EYES",
+			"onWay",
+			"PACE",
+			"procession"
+		],
+		"../../../src/stages/olympus": ["olympusStage"]
+	},
+	"do": [
+		{
+			"note": "Out of the clouds through the gate, up the great stairs to the empty throne; then some of the houses, as the day goes by."
+		},
+		{
+			"note": "Metres along the way to its `i`th corner."
+		},
+		{
+			"let": {
+				"corner": "=(i) => onWay(procession.slice(0, i + 1), 0).whole"
+			}
+		},
+		{
+			"note": "Whoever goes there, so many metres on: over the steps as evenly as a head is carried, with the eyes on where the way leads."
+		},
+		{
+			"def": "walking",
+			"takes": ["{ floorAt }", "metres"],
+			"do": [
+				{
+					"let": {
+						"at": {
+							"$fn": ["s", "over"],
+							"do": [
+								{
+									"let": {
+										"y": 0
+									}
+								},
+								{
+									"for": "k",
+									"from": -5,
+									"to": 5,
+									"do": [
+										{
+											"set": {
+												"y +": "=floorAt(...onWay(procession, s + k * 0.2).at) / 11"
+											}
+										}
+									]
+								},
+								{
+									"let": {
+										"[x, z]": "=onWay(procession, s).at"
+									}
+								},
+								{
+									"give": ["=x", "=y + over", "=z"]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"eye": "=at(metres, EYES)",
+						"to": "=at(metres + 7, EYES + 0.7)",
+						"fov": 57
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"walk": {
+					"$fn": ["from", "long = 8", "time = \"day\""],
+					"give": {
+						"long": "=long",
+						"time": "=time",
+						"seen": "=(city, t) => walking(city, from + t * PACE)"
+					}
+				}
+			}
+		},
+		{
+			"note": "A place as the page shows it, while one takes two steps to the side."
+		},
+		{
+			"let": {
+				"place": {
+					"$fn": ["name", "time", "aside"],
+					"give": {
+						"long": 5,
+						"time": "=time",
+						"seen": {
+							"$fn": ["city", "t"],
+							"do": [
+								{
+									"let": {
+										"{ eye, to }": "=views[name].seen(city)",
+										"[dx, dz]": ["=to[0] - eye[0]", "=to[2] - eye[2]"],
+										"by": "=aside * (t / 5 - 0.5) / Math.hypot(dx, dz)"
+									}
+								},
+								{
+									"give": {
+										"eye": [
+											"=eye[0] - dz * by",
+											"=eye[1]",
+											"=eye[2] + dx * by"
+										],
+										"to": ["=...to"],
+										"fov": 57
+									}
+								}
+							]
+						}
+					}
+				},
+				"cuts": [
+					{
+						"long": 7,
+						"time": "day",
+						"seen": {
+							"$fn": ["_", "t"],
+							"do": [
+								{
+									"let": {
+										"a": "=0.42 + t * 0.045"
+									}
+								},
+								{
+									"give": {
+										"eye": [
+											"=Math.sin(a) * 205",
+											"=46 - t * 1.5",
+											"=Math.cos(a) * 205"
+										],
+										"to": [2, -8, 4],
+										"fov": 46
+									}
+								}
+							]
+						}
+					},
+					"=walk(0)",
+					"=walk(corner(2) - 26)",
+					"=walk(corner(4) - 8)",
+					"=walk(corner(5) - 6)",
+					"=walk(corner(9) - 7)",
+					"=walk(corner(13) - 24)",
+					"=place(\"porch\", \"evening\", 0.9)",
+					"=place(\"poseidon\", \"evening\", 0.7)",
+					"=place(\"aphrodite\", \"evening\", 0.8)",
+					"=place(\"hephaestus\", \"night\", 0.5)",
+					"=place(\"square\", \"night\", 1.2)"
+				],
+				"starts": "=cuts.map((_, i) => cuts.slice(0, i).reduce((sum, { long }) => sum + long, 0))",
+				"film": {
+					"size": [1920, 1080],
+					"fps": 24,
+					"seed": 41,
+					"duration": "=cuts.reduce((sum, { long }) => sum + long, 0)",
+					"create": {
+						"$async": ["{ renderer, width, height, seed }"],
+						"do": [
+							{
+								"let": {
+									"stage": {
+										"$": [
+											"olympusStage",
+											"=renderer",
+											{
+												"seed": "=seed"
+											}
+										]
+									}
+								}
+							},
+							["stage.resize", "=width", "=height", 1],
+							[
+								"await stage.prepare",
+								"=undefined",
+								[
+									{
+										"time": "evening",
+										"weather": "clear"
+									},
+									{
+										"time": "night",
+										"weather": "clear"
+									}
+								]
+							],
+							{
+								"give": {
+									"draw": {
+										"$fn": ["{ time: t }"],
+										"do": [
+											{
+												"let": {
+													"i": "=Math.max(0, starts.findLastIndex((from) => from <= t))",
+													"{ time, seen }": "=cuts[i]"
+												}
+											},
+											[
+												"stage.draw",
+												"=seen(stage.city, t - starts[i])",
+												"=t",
+												{
+													"time": "=time",
+													"weather": "clear"
+												}
+											]
+										],
+										"method": true
+									},
+									"dispose": "=() => stage.dispose()"
+								}
+							}
+						],
+						"method": true
+					}
+				}
+			}
+		}
+	],
+	"film": "=film"
+}

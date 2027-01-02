@@ -1,0 +1,1183 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./chart": ["chart"],
+		"./kit": [
+			"add",
+			"box",
+			"chance",
+			"clamp",
+			"glass",
+			"group",
+			"halo",
+			"matte",
+			"metal",
+			"mix",
+			"picture",
+			"post",
+			"smooth",
+			"tube",
+			"turned"
+		],
+		"./vessel": ["drip", "syringe", "vial"]
+	},
+	"gives": ["HIGH", "VIAL", "CLOCK", "CHART", "clock", "ward"],
+	"do": [
+		{
+			"note": "病室。長さはメートル。頭を左にして寝る人と、枕もとの台、点滴、壁の熱の表。"
+		},
+		{
+			"let": {
+				"BACK": -1.7
+			}
+		},
+		{
+			"note": "寝る所の高さと、枕もとの台の上のびん。"
+		},
+		{
+			"let": {
+				"HIGH": 0.68,
+				"VIAL": [-1.62, 0.845, 0.02],
+				"CLOCK": [-0.98, 2.3, "=BACK + 0.05"],
+				"CHART": [0.42, 1.93, "=BACK + 0.05"]
+			}
+		},
+		{
+			"note": "毛布。体のふくらみの上に、布をかけた面。すわると足だけがふくらみ、だれもいなければ平ら。"
+		},
+		{
+			"def": "blanket",
+			"takes": ["color", "how", "wide = 0", "strip"],
+			"do": [
+				{
+					"let": {
+						"sits": "=how === \"sits\"",
+						"[nx, nz]": [90, 64],
+						"[from, to]": "=sits ? [-0.62, 1.02] : [-0.5, 1.02]",
+						"[left, right]": "=strip ?? [from, to]",
+						"half": "=strip ? 0.6 : 0.86",
+						"shape": "=new T.PlaneGeometry(1, 1, nx, nz)",
+						"at": "=shape.attributes.position",
+						"next": "=chance(5)",
+						"folds": {
+							"$": [
+								"Array.from",
+								{
+									"length": 7
+								},
+								"=() => [next() * 9 + 5, next() * 7, next() * 6, next()]"
+							]
+						},
+						"EDGE": 0.47
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=at.count",
+					"do": [
+						{
+							"let": {
+								"[u, v]": ["=at.getX(i) + 0.5", "=at.getY(i)"],
+								"x": "=mix(left, right, u)"
+							}
+						},
+						{
+							"note": "台の外へ出た分は、横へたれる。"
+						},
+						{
+							"let": {
+								"s": "=v * 2 * half",
+								"flat": "=clamp(Math.abs(s), 0, EDGE) * Math.sign(s)",
+								"hang": "=Math.max(0, Math.abs(s) - EDGE)",
+								"along": "=clamp((x - from) / (to - from))",
+								"thick": "=sits ? 0.21 * smooth((along - 0.02) / 0.16) * (1 - 0.35 * smooth((along - 0.5) / 0.4)) : 0.265 * (1 - 0.4 * smooth((along - 0.35) / 0.5))",
+								"feet": "=0.09 * Math.exp(-(((x - 0.84) / 0.075) ** 2))",
+								"girth": "=sits ? 0.24 : 0.33 + wide - 0.09 * along",
+								"swell": "=how === \"flat\" ? 0.012 : (thick + feet) * Math.exp(-((flat / girth) ** 4) * 0.9)",
+								"crease": 0
+							}
+						},
+						{
+							"for": "[fx, fz, phase, much]",
+							"of": "=folds",
+							"do": [
+								{
+									"set": {
+										"crease +": "=Math.sin(x * fx + s * fz + phase) * much"
+									}
+								}
+							]
+						},
+						{
+							"let": {
+								"loose": "=0.0045 * crease * (hang > 0 ? 1.7 : 1)"
+							}
+						},
+						[
+							"at.setXYZ",
+							"=i",
+							"=x",
+							"=HIGH + (strip ? 0.019 : 0.012) + swell - hang * 0.97 + loose",
+							"=flat + Math.sign(s) * (hang * 0.16 + 0.02 * Math.min(1, hang * 12)) + (hang ? loose * 2 : 0)"
+						]
+					]
+				},
+				["shape.computeVertexNormals"],
+				{
+					"give": {
+						"$": [
+							"new T.Mesh",
+							"=shape",
+							{
+								"$": [
+									"new T.MeshStandardMaterial",
+									{
+										"color": "=color",
+										"roughness": 0.96,
+										"side": "=T.DoubleSide"
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"def": "bed",
+			"takes": ["sheet", "cover", "wide"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"iron": "=matte(0xb9b8ac, 0.5)",
+						"[head, foot]": [-1.12, 1.1]
+					}
+				},
+				{
+					"for": "[x, high]",
+					"of": [
+						["=head", 1.2],
+						["=foot", 0.98]
+					],
+					"do": [
+						{
+							"for": "z",
+							"of": [-0.47, 0.47],
+							"do": [
+								[
+									"add",
+									"=root",
+									"=post(0.021, 0.021, high, 16)",
+									"=iron",
+									["=x", "=high / 2", "=z"]
+								]
+							]
+						},
+						[
+							"add",
+							"=root",
+							"=post(0.019, 0.019, 0.94, 14).rotateX(Math.PI / 2)",
+							"=iron",
+							["=x", "=high", 0]
+						],
+						[
+							"add",
+							"=root",
+							"=post(0.014, 0.014, 0.94, 12).rotateX(Math.PI / 2)",
+							"=iron",
+							["=x", 0.52, 0]
+						],
+						{
+							"for": "i",
+							"from": 1,
+							"below": 6,
+							"do": [
+								[
+									"add",
+									"=root",
+									"=post(0.009, 0.009, high - 0.52, 10)",
+									"=iron",
+									["=x", "=(high + 0.52) / 2", "=-0.47 + i * 0.94 / 6"]
+								]
+							]
+						}
+					]
+				},
+				["add", "=root", "=box(2.2, 0.05, 0.94, 0.02)", "=iron", [0, 0.44, 0]],
+				[
+					"add",
+					"=root",
+					"=box(2.14, 0.2, 0.92, 0.07)",
+					"=matte(sheet, 0.95)",
+					[0, "=HIGH - 0.1", 0]
+				],
+				{
+					"let": {
+						"pillow": "=add(root, new T.SphereGeometry(1, 36, 20), matte(0xd8d6cb, 0.95), [-0.86, HIGH + 0.065, 0])",
+						"at": "=pillow.geometry.attributes.position"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=at.count",
+					"do": [
+						{
+							"let": {
+								"[x, y, z]": ["=at.getX(i)", "=at.getY(i)", "=at.getZ(i)"],
+								"square": "=(k) => Math.sign(k) * Math.abs(k) ** 0.45"
+							}
+						},
+						[
+							"at.setXYZ",
+							"=i",
+							"=square(x) * 0.215",
+							"=y * 0.095",
+							"=square(z) * 0.36"
+						]
+					]
+				},
+				["pillow.geometry.computeVertexNormals"],
+				{
+					"note": "毛布と、折り返した白い上がけ。"
+				},
+				{
+					"let": {
+						"covers": {
+							"$": [
+								"[\"lies\", \"sits\", \"flat\"].map",
+								{
+									"$fn": ["how"],
+									"do": [
+										{
+											"let": {
+												"made": "=group(root)",
+												"edge": "=how === \"sits\" ? [-0.63, -0.47] : [-0.53, -0.33]"
+											}
+										},
+										[
+											"made.add",
+											"=blanket(cover, how, wide)",
+											"=blanket(0xdedcd1, how, wide, edge)"
+										],
+										{
+											"for": "it",
+											"of": "=made.children",
+											"do": [
+												{
+													"set": {
+														"it.receiveShadow": true,
+														"it.castShadow": true
+													}
+												}
+											]
+										},
+										{
+											"give": "=made"
+										}
+									]
+								}
+							]
+						},
+						"back": "=add(root, box(0.13, 0.52, 0.66, 0.06), matte(0xd8d6cb, 0.95), [-0.86, HIGH + 0.3, 0])"
+					}
+				},
+				{
+					"set": {
+						"back.rotation.z": 0.32
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"set": {
+							"$fn": ["how"],
+							"do": [
+								{
+									"for": "[i, it]",
+									"of": "=covers.entries()",
+									"do": [
+										{
+											"set": {
+												"it.visible": "=i === [\"lies\", \"sits\", \"flat\"].indexOf(how)"
+											}
+										}
+									]
+								},
+								{
+									"set": {
+										"back.visible": "=how === \"sits\"",
+										"pillow.visible": "=how !== \"sits\""
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "針の動く時計。`hour` は 0 から 24。"
+		},
+		{
+			"def": "clock",
+			"takes": ["r"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()"
+					}
+				},
+				[
+					"add",
+					"=root",
+					"=post(r * 1.1, r * 1.1, r * 0.16, 48).rotateX(Math.PI / 2)",
+					"=matte(0x5b4a3b, 0.6)"
+				],
+				{
+					"let": {
+						"dial": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"roughness": 0.8,
+									"map": {
+										"$": [
+											"picture",
+											1,
+											1,
+											512,
+											{
+												"$fn": ["c", "w"],
+												"do": [
+													{
+														"set": {
+															"c.fillStyle": "#e8e0cd"
+														}
+													},
+													["c.fillRect", 0, 0, "=w", "=w"],
+													["c.translate", "=w / 2", "=w / 2"],
+													{
+														"set": {
+															"c.strokeStyle": "#3d342c",
+															"c.fillStyle": "#3d342c",
+															"c.textAlign": "center",
+															"c.textBaseline": "middle",
+															"c.font": "=`600 ${w * 0.105}px \"Hiragino Mincho ProN\",serif`"
+														}
+													},
+													{
+														"for": "i",
+														"from": 0,
+														"below": 60,
+														"do": [
+															{
+																"let": {
+																	"a": "=i * Math.PI / 30"
+																}
+															},
+															{
+																"set": {
+																	"c.lineWidth": "=i % 5 ? 2 : 6"
+																}
+															},
+															["c.beginPath"],
+															[
+																"c.moveTo",
+																"=Math.sin(a) * w * 0.47",
+																"=-Math.cos(a) * w * 0.47"
+															],
+															[
+																"c.lineTo",
+																"=Math.sin(a) * w * 0.44",
+																"=-Math.cos(a) * w * 0.44"
+															],
+															["c.stroke"],
+															{
+																"if": "i % 5 === 0",
+																"do": [
+																	[
+																		"c.fillText",
+																		"=String(i / 5 || 12)",
+																		"=Math.sin(a) * w * 0.36",
+																		"=-Math.cos(a) * w * 0.36"
+																	]
+																]
+															}
+														]
+													}
+												]
+											}
+										]
+									}
+								}
+							]
+						}
+					}
+				},
+				[
+					"add",
+					"=root",
+					"=new T.CircleGeometry(r, 48)",
+					"=dial",
+					[0, 0, "=r * 0.085"]
+				],
+				{
+					"let": {
+						"ink": "=matte(0x38302a, 0.5)",
+						"hands": {
+							"$": [
+								"[[0.52, 0.075], [0.8, 0.045]].map",
+								{
+									"$fn": ["[long, wide]", "i"],
+									"do": [
+										{
+											"let": {
+												"hand": "=group(root, [0, 0, r * (0.1 + 0.02 * i)])"
+											}
+										},
+										[
+											"add",
+											"=hand",
+											"=box(r * wide, r * long, r * 0.02, 0.001)",
+											"=ink",
+											[0, "=r * long / 2 - r * 0.06", 0]
+										],
+										{
+											"give": "=hand"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				[
+					"add",
+					"=root",
+					"=post(r * 0.05, r * 0.05, r * 0.05, 16).rotateX(Math.PI / 2)",
+					"=ink",
+					[0, 0, "=r * 0.13"]
+				],
+				{
+					"give": {
+						"root": "=root",
+						"set": {
+							"$fn": ["hour"],
+							"do": [
+								{
+									"set": {
+										"hands[0].rotation.z": "=-hour / 12 * Math.PI * 2",
+										"hands[1].rotation.z": "=-hour * Math.PI * 2"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "Hour\nnight: 0 が昼、1 が夜。\ndawn: 朝日の色。"
+		},
+		{
+			"def": "ward",
+			"takes": ["s", "people", "who"],
+			"do": [
+				{
+					"let": {
+						"{ grey = false }": "=who",
+						"tone": {
+							"$fn": ["hex"],
+							"do": [
+								{
+									"let": {
+										"c": "=new T.Color(hex)"
+									}
+								},
+								{
+									"if": "grey",
+									"do": [["c.lerp", "=new T.Color(0x77787a)", 0.42]]
+								},
+								{
+									"give": "=c.getHex()"
+								}
+							]
+						},
+						"{ scene, key, fill }": {
+							"$": [
+								"s.set",
+								{
+									"back": "=0x4d4a43",
+									"warm": 0.2,
+									"reach": 3.4,
+									"from": [-3.1, 4.1, 3.4]
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "壁と床。腰から下は、色の濃い塗り壁。"
+				},
+				{
+					"let": {
+						"wall": "=matte(tone(0xb4b09f), 0.95)"
+					}
+				},
+				{
+					"set": {
+						"add(scene, box(15, 3.6, 0.1, 0.01), wall, [0.6, 1.8, BACK - 0.05]).castShadow": false
+					}
+				},
+				[
+					"add",
+					"=scene",
+					"=box(15, 1.18, 0.03, 0.005)",
+					"=matte(tone(0x7d8a80), 0.85)",
+					[0.6, 0.59, "=BACK + 0.012"]
+				],
+				[
+					"add",
+					"=scene",
+					"=box(15, 0.05, 0.05, 0.01)",
+					"=matte(tone(0x65736a), 0.7)",
+					[0.6, 1.2, "=BACK + 0.02"]
+				],
+				{
+					"note": "左の壁。"
+				},
+				{
+					"set": {
+						"add(scene, box(0.1, 3.6, 9, 0.01), wall, [-4.4, 1.8, 2.8]).castShadow": false,
+						"add(scene, box(0.03, 1.18, 9, 0.005), matte(tone(0x7d8a80), 0.85), [-4.34, 0.59, 2.8]).castShadow": false
+					}
+				},
+				{
+					"of": {
+						"$": [
+							"add",
+							"=scene",
+							"=new T.PlaneGeometry(16, 12).rotateX(-Math.PI / 2)",
+							{
+								"$": [
+									"new T.MeshStandardMaterial",
+									{
+										"roughness": 0.72,
+										"map": {
+											"$": [
+												"picture",
+												4,
+												3,
+												1024,
+												{
+													"$fn": ["c", "w", "h"],
+													"do": [
+														{
+															"let": {
+																"size": "=w / 20"
+															}
+														},
+														{
+															"for": "i",
+															"from": 0,
+															"below": 20,
+															"do": [
+																{
+																	"for": "j",
+																	"from": 0,
+																	"below": 15,
+																	"do": [
+																		{
+																			"let": {
+																				"dark": "=(i + j) % 2"
+																			}
+																		},
+																		{
+																			"set": {
+																				"c.fillStyle": "=grey ? dark ? \"#62625f\" : \"#7a7a76\" : dark ? \"#6d6656\" : \"#8b8471\""
+																			}
+																		},
+																		[
+																			"c.fillRect",
+																			"=i * size",
+																			"=j * h / 15",
+																			"=size + 1",
+																			"=h / 15 + 1"
+																		]
+																	]
+																}
+															]
+														}
+													]
+												}
+											]
+										}
+									}
+								]
+							},
+							[0, 0, 1.2]
+						]
+					},
+					"set": {
+						"castShadow": false
+					}
+				},
+				{
+					"note": "窓。外の明るさで、昼と夜。"
+				},
+				{
+					"let": {
+						"pane": {
+							"$": [
+								"new T.MeshBasicMaterial",
+								{
+									"color": "=0xffffff"
+								}
+							]
+						},
+						"window": "=group(scene, [-2.35, 1.9, BACK + 0.03])",
+						"glassy": "=add(window, new T.PlaneGeometry(1.12, 1.7), pane)"
+					}
+				},
+				{
+					"set": {
+						"glassy.castShadow": false
+					}
+				},
+				{
+					"let": {
+						"frame": "=matte(tone(0xcbc7b8), 0.7)",
+						"bars": {
+							"$then": [
+								[
+									[1.28, 0.08, 0, 0.88],
+									[1.4, 0.07, 0, -0.89],
+									[0.08, 1.8, -0.6, 0],
+									[0.08, 1.8, 0.6, 0],
+									[0.035, 1.7, 0, 0],
+									[1.12, 0.045, 0, 0.02]
+								],
+								[
+									".map",
+									"=([w, h, x, y]) => add(window, box(w, h, 0.07, 0.01), frame, [x, y, 0.02])"
+								]
+							]
+						},
+						"sash": "=bars.at(-1)",
+						"cloths": {
+							"$": [
+								"[-1, 1].map",
+								{
+									"$fn": ["side"],
+									"do": [
+										{
+											"let": {
+												"shape": "=new T.PlaneGeometry(0.42, 2.05, 40, 1)",
+												"at": "=shape.attributes.position"
+											}
+										},
+										{
+											"for": "i",
+											"from": 0,
+											"below": "=at.count",
+											"do": [
+												[
+													"at.setZ",
+													"=i",
+													"=0.03 * Math.sin(at.getX(i) * 52) + 0.08"
+												]
+											]
+										},
+										["shape.computeVertexNormals"],
+										{
+											"let": {
+												"cloth": {
+													"$": [
+														"add",
+														"=window",
+														"=shape",
+														{
+															"$": [
+																"new T.MeshStandardMaterial",
+																{
+																	"color": "=tone(0xa9ab98)",
+																	"roughness": 0.95,
+																	"side": "=T.DoubleSide"
+																}
+															]
+														},
+														["=side * 0.72", 0.02, 0]
+													]
+												}
+											}
+										},
+										{
+											"set": {
+												"cloth.receiveShadow": true
+											}
+										},
+										{
+											"give": "=cloth"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "ベッド"
+				},
+				{
+					"let": {
+						"couch": "=bed(tone(0xcfcec3), tone(0x8b9a94), who.role === \"alexander\" ? 0.09 : 0.02)"
+					}
+				},
+				["scene.add", "=couch.root"],
+				{
+					"note": "枕もとの台。水さしと、灯り。"
+				},
+				{
+					"let": {
+						"table": "=group(scene, [-1.62, 0, 0])",
+						"white": "=matte(tone(0xb8b5a6), 0.6)"
+					}
+				},
+				[
+					"add",
+					"=table",
+					"=box(0.5, 0.028, 0.44, 0.008)",
+					"=white",
+					[0, 0.831, 0]
+				],
+				[
+					"add",
+					"=table",
+					"=box(0.44, 0.2, 0.38, 0.01)",
+					"=white",
+					[0, 0.71, 0]
+				],
+				[
+					"add",
+					"=table",
+					"=box(0.17, 0.018, 0.014, 0.006)",
+					"=metal(0x8d8a80, 0.4)",
+					[0, 0.71, 0.2]
+				],
+				{
+					"for": "x",
+					"of": [-0.2, 0.2],
+					"do": [
+						{
+							"for": "z",
+							"of": [-0.17, 0.17],
+							"do": [
+								[
+									"add",
+									"=table",
+									"=post(0.014, 0.011, 0.62, 12)",
+									"=white",
+									["=x", 0.31, "=z"]
+								]
+							]
+						}
+					]
+				},
+				[
+					"add",
+					"=table",
+					"=box(0.44, 0.02, 0.38, 0.006)",
+					"=white",
+					[0, 0.24, 0]
+				],
+				{
+					"let": {
+						"lampAt": "=group(table, [-0.15, 0.845, -0.1])"
+					}
+				},
+				[
+					"add",
+					"=lampAt",
+					"=post(0.045, 0.055, 0.016, 24)",
+					"=metal(tone(0x8a7a58), 0.45)",
+					[0, 0.008, 0]
+				],
+				[
+					"add",
+					"=lampAt",
+					"=post(0.007, 0.007, 0.2, 12)",
+					"=metal(tone(0x8a7a58), 0.45)",
+					[0, 0.11, 0]
+				],
+				{
+					"let": {
+						"shade": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=tone(0xd0bf98)",
+									"roughness": 0.9,
+									"side": "=T.DoubleSide",
+									"emissive": "=0xffc77e",
+									"emissiveIntensity": 0
+								}
+							]
+						}
+					}
+				},
+				[
+					"add",
+					"=lampAt",
+					"=new T.CylinderGeometry(0.045, 0.092, 0.1, 32, 1, true)",
+					"=shade",
+					[0, 0.235, 0]
+				],
+				{
+					"let": {
+						"bulb": "=new T.PointLight(0xffc98a, 0, 5, 1.7)"
+					}
+				},
+				["bulb.position.set", -1.72, 1.12, 0.06],
+				["scene.add", "=bulb"],
+				{
+					"let": {
+						"bloom": "=halo(0xffcf8c, 0.62, 0)"
+					}
+				},
+				["bloom.position.set", -1.77, 1.085, -0.06],
+				["scene.add", "=bloom"],
+				{
+					"let": {
+						"cup": "=group(table, [0.17, 0.845, -0.11])"
+					}
+				},
+				[
+					"add",
+					"=cup",
+					{
+						"$": [
+							"turned",
+							[
+								[0, 0.0015],
+								[0.028, 0.0015],
+								[0.032, 0],
+								[0.036, 0.005],
+								[0.04, 0.1],
+								[0.042, 0.11],
+								[0.0415, 0.111],
+								[0.04, 0.111],
+								[0.0395, 0.11],
+								[0.034, 0.006],
+								[0.032, 0.004],
+								[0, 0.004]
+							]
+						]
+					},
+					"=glass(0xcfdcd8, 0.6, 0.06)"
+				],
+				{
+					"note": "小びんと注射器"
+				},
+				{
+					"let": {
+						"small": "=vial()"
+					}
+				},
+				["small.root.position.set", "=...VIAL"],
+				["scene.add", "=small.root"],
+				{
+					"let": {
+						"spare": {
+							"$": [
+								"Array.from",
+								{
+									"length": 5
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"it": "=vial(12)"
+											}
+										},
+										[
+											"it.root.position.set",
+											"=VIAL[0] + 0.075 + 0.056 * i - (i > 2 ? 0.13 : 0)",
+											"=VIAL[1]",
+											"=VIAL[2] + (i > 2 ? 0.055 : -0.035)"
+										],
+										{
+											"set": {
+												"it.root.visible": false
+											}
+										},
+										["scene.add", "=it.root"],
+										{
+											"give": "=it"
+										}
+									]
+								}
+							]
+						},
+						"needle": "=syringe()"
+					}
+				},
+				{
+					"set": {
+						"needle.root.visible": false
+					}
+				},
+				["scene.add", "=needle.root"],
+				{
+					"let": {
+						"line": {
+							"$": [
+								"drip",
+								[
+									[-1.1, 1.62, -0.3],
+									[-1.1, 1.42, -0.29],
+									[-1.07, 1.1, -0.12],
+									[-0.94, 0.94, 0.3],
+									[-0.62, 0.9, 0.42],
+									[-0.42, 0.89, 0.33],
+									[-0.3, 0.885, 0.26]
+								],
+								[-1.1, 1.75, -0.3]
+							]
+						}
+					}
+				},
+				["scene.add", "=line.root"],
+				{
+					"note": "腕に管をとめた、布。"
+				},
+				{
+					"let": {
+						"tape": "=add(scene, tube([[-0.36, 0.888, 0.29], [-0.28, 0.886, 0.25]], 0.016, 12), matte(tone(0xdedacb), 0.95))"
+					}
+				},
+				{
+					"note": "熱の表と時計"
+				},
+				{
+					"let": {
+						"sheet": "=chart(who.course)"
+					}
+				},
+				["sheet.root.position.set", "=...CHART"],
+				["scene.add", "=sheet.root"],
+				{
+					"if": "grey",
+					"do": [["sheet.paper.color.set", "=0xb9bcbc"]]
+				},
+				{
+					"let": {
+						"dial": "=clock(0.17)"
+					}
+				},
+				["dial.root.position.set", "=...CLOCK"],
+				["scene.add", "=dial.root"],
+				{
+					"let": {
+						"sky": {
+							"day": "=new T.Color(tone(0xe6ebe4))",
+							"night": "=new T.Color(tone(0x232d3b))",
+							"dawn": "=new T.Color(tone(0xf2d3a4))"
+						},
+						"sun": "=new T.Color(tone(0xfff0dc))"
+					}
+				},
+				{
+					"give": {
+						"scene": "=scene",
+						"sheet": "=sheet",
+						"small": "=small",
+						"dial": "=dial",
+						"spare": "=spare",
+						"needle": "=needle",
+						"line": "=line",
+						"cup": "=cup",
+						"hour": {
+							"$fn": ["{ night, dawn = 0 }", "at"],
+							"do": [
+								{
+									"note": "光の時刻と、時計の針。"
+								},
+								[
+									"pane.color.copy(sky.day).lerp(sky.night, night).lerp",
+									"=sky.dawn",
+									"=dawn"
+								],
+								{
+									"set": {
+										"key.intensity": "=mix(2.3, 0.55, night) + 0.5 * dawn"
+									}
+								},
+								[
+									"key.color.copy(sun).lerp(new T.Color(tone(0xffd9a6)), 0.4 * night).lerp",
+									"=new T.Color(tone(0xffd09a))",
+									"=dawn"
+								],
+								{
+									"set": {
+										"fill.intensity": "=mix(0.95, 0.42, night)",
+										"bulb.intensity": "=0.7 * night * (grey ? 0.75 : 1)",
+										"shade.emissiveIntensity": "=0.95 * night",
+										"bloom.material.opacity": "=0.5 * night"
+									}
+								},
+								[
+									"sheet.paper.color.set(tone(0xffffff)).multiplyScalar",
+									"=mix(grey ? 0.92 : 1, 0.64, night)"
+								],
+								["dial.set", "=at"]
+							],
+							"method": true
+						},
+						"window": {
+							"$fn": ["open", "t"],
+							"do": [
+								{
+									"note": "窓を上げる。風で、カーテンと熱の表がゆれる。"
+								},
+								{
+									"set": {
+										"sash.position.y": "=0.02 + 0.6 * open"
+									}
+								},
+								{
+									"for": "[i, it]",
+									"of": "=cloths.entries()",
+									"do": [
+										{
+											"set": {
+												"it.rotation.x": "=-0.16 * open * (0.7 + 0.3 * Math.sin(t * 2.1 + i))",
+												"it.rotation.z": "=0.02 * open * Math.sin(t * 2.7 + i * 2)",
+												"it.position.z": "=0.12 * open"
+											}
+										}
+									]
+								},
+								[
+									"sheet.root.rotation.set",
+									"=-0.03 * open * (1 + Math.sin(t * 2.4))",
+									0,
+									"=0.012 * open * Math.sin(t * 3.1)"
+								]
+							],
+							"method": true
+						},
+						"dim": {
+							"$fn": ["k"],
+							"do": [
+								{
+									"note": "部屋ごと、暗くしていく。"
+								},
+								{
+									"for": "it",
+									"of": ["=key", "=fill", "=bulb"],
+									"do": [
+										{
+											"set": {
+												"it.intensity *": "=1 - 0.8 * k"
+											}
+										}
+									]
+								},
+								{
+									"set": {
+										"shade.emissiveIntensity *": "=1 - 0.9 * k",
+										"bloom.material.opacity *": "=1 - 0.9 * k"
+									}
+								},
+								["sheet.paper.color.multiplyScalar", "=1 - 0.6 * k"]
+							],
+							"method": true
+						},
+						"lies": {
+							"$fn": ["t", "role = who.role"],
+							"do": [
+								["couch.set", "lies"],
+								{
+									"set": {
+										"tape.visible": true,
+										"line.root.visible": true
+									}
+								},
+								[
+									"people.lies",
+									"=scene",
+									"=role",
+									[0.84, "=HIGH + 0.02", 0],
+									"under",
+									"=t"
+								]
+							],
+							"method": true
+						},
+						"empty": {
+							"$fn": [],
+							"do": [
+								{
+									"note": "だれも寝ていない、ととのえたベッド。"
+								},
+								["couch.set", "flat"],
+								{
+									"set": {
+										"line.root.visible": false,
+										"tape.visible": false
+									}
+								}
+							],
+							"method": true
+						},
+						"sits": {
+							"$fn": ["t", "act", "role = who.role"],
+							"do": [
+								{
+									"note": "枕によりかかって、すわる。"
+								},
+								["couch.set", "sits"],
+								{
+									"set": {
+										"line.root.visible": false,
+										"tape.visible": false
+									}
+								},
+								{
+									"give": "=people.act(scene, role, act, t)"
+								}
+							],
+							"method": true
+						},
+						"left": {
+							"$fn": ["share", "t", "bright = 1"],
+							"do": [
+								{
+									"note": "小びんの残りと、粒の光。"
+								},
+								[
+									"small.set",
+									"=share > 0.004 ? share : 0",
+									"=t",
+									"=bright",
+									"=0.25 + 0.75 * share"
+								]
+							],
+							"method": true
+						},
+						"shoot": "=(view) => s.plain(scene, view)",
+						"view": "=scene"
+					}
+				}
+			]
+		}
+	]
+}

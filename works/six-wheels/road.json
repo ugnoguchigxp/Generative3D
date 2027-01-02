@@ -1,0 +1,1058 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./kit": [
+			"faded",
+			"flag",
+			"gauge",
+			"mix3",
+			"photo",
+			"pull",
+			"push",
+			"tag",
+			"tones"
+		],
+		"./places": ["onWheel"],
+		"./timing": ["clamp", "mix"]
+	},
+	"gives": [
+		"SIDE",
+		"NEAR",
+		"road",
+		"onScreen",
+		"forces",
+		"mix2",
+		"bones",
+		"DIALS",
+		"dials",
+		"all",
+		"names",
+		"label",
+		"board",
+		"snapshot",
+		"exposed",
+		"tones",
+		"plan",
+		"spotlight",
+		"drawing"
+	],
+	"do": [
+		{
+			"note": "何度も出る図。道のりの線、上と下の真横の図、六つの計器、写真。"
+		},
+		{
+			"note": "真横。車はいつも右を向く。第5場と第11場は、この同じ構図で撮る。"
+		},
+		{
+			"let": {
+				"SIDE": {
+					"eye": [-9.4, 0.82, -0.62],
+					"to": [0, 0.82, -0.62],
+					"fov": 20
+				}
+			}
+		},
+		{
+			"note": "右の前の車輪と、とがった石。"
+		},
+		{
+			"let": {
+				"NEAR": {
+					"eye": [-4.6, 0.36, -0.12],
+					"to": [-1.1, 0.3, -0.12],
+					"fov": 24
+				}
+			}
+		},
+		{
+			"note": "四角い道の上の、目標までの線。`km` は車の印の所。"
+		},
+		{
+			"def": "road",
+			"takes": [
+				"{ c, lens, at }",
+				"km",
+				"alpha = 1",
+				"{ words = `${Math.round(km)}キロ`, traced = 0 } = {  }"
+			],
+			"do": [
+				{
+					"let": {
+						"{ plains }": "=at"
+					}
+				},
+				{
+					"set": {
+						"at.rover.object.visible": false
+					}
+				},
+				["plains.focus", [-3, 0, -4], 9],
+				[
+					"lens.shoot",
+					"=c",
+					"=plains",
+					{
+						"eye": [-3, 15, -6.2],
+						"to": [-3, 0, -4],
+						"fov": 36
+					}
+				],
+				{
+					"set": {
+						"c.fillStyle": "rgba(38,28,24,.34)"
+					}
+				},
+				["c.fillRect", 0, 0, 1920, 1080],
+				{
+					"let": {
+						"point": {
+							"$fn": ["k"],
+							"do": [
+								{
+									"let": {
+										"u": "=k / 22"
+									}
+								},
+								{
+									"give": [
+										"=230 + 1440 * u",
+										"=640 + 74 * Math.sin(u * 7.2) + 46 * Math.sin(u * 15 + 1) - 120 * u"
+									]
+								}
+							]
+						},
+						"line": {
+							"$fn": ["to", "tone", "wide"],
+							"do": [
+								["c.beginPath"],
+								{
+									"for": "i",
+									"from": 0,
+									"to": 120,
+									"do": [
+										{
+											"let": {
+												"p": "=point(to * i / 120)"
+											}
+										},
+										{
+											"if": "i",
+											"do": [["c.lineTo", "=...p"]],
+											"else": [["c.moveTo", "=...p"]]
+										}
+									]
+								},
+								{
+									"set": {
+										"c.strokeStyle": "=tone",
+										"c.lineWidth": "=wide"
+									}
+								},
+								["c.stroke"]
+							]
+						}
+					}
+				},
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"set": {
+									"c.lineJoin": "round",
+									"c.lineCap": "round"
+								}
+							},
+							["c.setLineDash", [4, 26]],
+							["line", 21.2, "rgba(244,234,216,.75)", 9],
+							["c.setLineDash", []],
+							["line", "=km", "rgba(32,22,18,.6)", 24],
+							["line", "=km", "#e0b48c", 13],
+							{
+								"for": "k",
+								"of": [0, 5, 10, 15, 20],
+								"do": [
+									{
+										"let": {
+											"[x, y]": "=point(k)"
+										}
+									},
+									{
+										"set": {
+											"c.fillStyle": "#efe4cf"
+										}
+									},
+									["c.beginPath"],
+									["c.arc", "=x", "=y", 9, 0, 7],
+									["c.fill"],
+									{
+										"if": "k && k < 20",
+										"do": [
+											[
+												"tag",
+												"=c",
+												"=`${k}`",
+												["=x", "=y + 52"],
+												0.85,
+												{
+													"size": 34,
+													"align": "center"
+												}
+											]
+										]
+									}
+								]
+							},
+							[
+								"tag",
+								"=c",
+								"着いた所",
+								["=point(0)[0]", "=point(0)[1] + 60"],
+								0.9,
+								{
+									"size": 34,
+									"align": "center"
+								}
+							],
+							["flag", "=c", "=point(20)", 190, "目標　20キロ"],
+							{
+								"let": {
+									"[x, y]": "=point(km)"
+								}
+							},
+							["little", "=c", ["=x", "=y - 16"], 1.05],
+							{
+								"if": "words",
+								"do": [
+									[
+										"tag",
+										"=c",
+										"=words",
+										["=x", "=y - 126"],
+										1,
+										{
+											"size": 50,
+											"align": "center"
+										}
+									]
+								]
+							},
+							{
+								"if": "traced",
+								"do": [
+									[
+										"tag",
+										"=c",
+										"キュリオシティが走った道のり",
+										[112, 116],
+										"=traced",
+										{
+											"size": 40
+										}
+									]
+								]
+							}
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "車の、小さな印。"
+		},
+		{
+			"def": "little",
+			"takes": ["c", "[x, y]", "k"],
+			"do": [
+				["c.save"],
+				["c.translate", "=x", "=y"],
+				["c.scale", "=k", "=k"],
+				{
+					"set": {
+						"c.lineCap": "round",
+						"c.lineJoin": "round"
+					}
+				},
+				{
+					"for": "[grow, tone]",
+					"of": [
+						[10, "rgba(30,20,16,.65)"],
+						[0, "#f3ead8"]
+					],
+					"do": [
+						{
+							"set": {
+								"c.fillStyle": "=c.strokeStyle = tone",
+								"c.lineWidth": "=grow"
+							}
+						},
+						["c.beginPath"],
+						["c.roundRect", -34, -44, 62, 20, 4],
+						["c.roundRect", 12, -76, 18, 13, 3],
+						["c.rect", 18, -66, 5, 24],
+						{
+							"for": "at",
+							"of": [-32, 0, 32],
+							"do": [["c.roundRect", "=at - 11", -20, 22, 22, 11]]
+						},
+						["c.fill"],
+						{
+							"if": "grow",
+							"do": [["c.stroke"]]
+						}
+					]
+				},
+				["c.restore"]
+			]
+		},
+		{
+			"note": "模型の車輪の傷が、画の中のどこにあるか。"
+		},
+		{
+			"def": "onScreen",
+			"takes": ["{ lens }", "object", "x", "angle"],
+			"do": [
+				["object.updateWorldMatrix", true, false],
+				{
+					"let": {
+						"p": "=object.localToWorld(new T.Vector3(...onWheel(x, angle, 0.245)))"
+					}
+				},
+				{
+					"give": "=lens.spot([p.x, p.y, p.z])"
+				}
+			]
+		},
+		{
+			"note": "三つの腕を通る力。前とまんなかは押され、後ろは引かれる。うしろ向きなら、逆になる。"
+		},
+		{
+			"def": "forces",
+			"takes": [
+				"{ c, lens }",
+				"it",
+				"t",
+				"much",
+				"{ back = false, size = 17, grown = 1 } = {  }"
+			],
+			"do": [
+				{
+					"let": {
+						"[body, joint]": ["=lens.spot(it.body)", "=lens.spot(it.joint)"],
+						"ends": {
+							"front": "=body",
+							"middle": "=joint",
+							"rear": "=joint"
+						}
+					}
+				},
+				{
+					"for": "place",
+					"of": ["rear", "middle", "front"],
+					"do": [
+						{
+							"let": {
+								"how": "=much[place] ?? 0"
+							}
+						},
+						{
+							"if": "how <= 0.01",
+							"do": ["continue"]
+						},
+						{
+							"let": {
+								"hub": "=lens.spot(it[place])",
+								"pushed": "=place !== \"rear\" !== back"
+							}
+						},
+						{
+							"if": "pushed",
+							"do": [
+								[
+									"push",
+									"=c",
+									["=ends[place]", "=hub"],
+									"=Math.min(1, how * 3)",
+									{
+										"size": "=size * how",
+										"t": "=t",
+										"grown": "=grown"
+									}
+								]
+							],
+							"else": [
+								[
+									"pull",
+									"=c",
+									["=hub", "=mix2(hub, ends[place], grown)"],
+									"=Math.min(1, how * 3)",
+									{
+										"size": "=size * 0.62 * how",
+										"t": "=t"
+									}
+								]
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"let": {
+				"mix2": "=(a, b, u) => [mix(a[0], b[0], u), mix(a[1], b[1], u)]"
+			}
+		},
+		{
+			"note": "腕だけを、光る線で。"
+		},
+		{
+			"def": "bones",
+			"takes": [
+				"{ c, lens }",
+				"it",
+				"alpha",
+				"which = [\"front\", \"middle\", \"rear\"]",
+				"colour = \"#f6e2b4\""
+			],
+			"do": [
+				{
+					"let": {
+						"[body, joint]": ["=lens.spot(it.body)", "=lens.spot(it.joint)"]
+					}
+				},
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"set": {
+									"c.lineJoin": "round",
+									"c.lineCap": "round"
+								}
+							},
+							{
+								"for": "[wide, tone]",
+								"of": [
+									[26, "rgba(46,30,20,.55)"],
+									[13, "=colour"]
+								],
+								"do": [
+									{
+										"for": "place",
+										"of": "=which",
+										"do": [
+											{
+												"let": {
+													"hub": "=lens.spot(it[place])"
+												}
+											},
+											{
+												"set": {
+													"c.strokeStyle": "=c.fillStyle = tone",
+													"c.lineWidth": "=wide"
+												}
+											},
+											["c.beginPath"],
+											["c.moveTo", "=...place === \"front\" ? body : joint"],
+											["c.lineTo", "=...hub"],
+											["c.stroke"],
+											["c.beginPath"],
+											["c.arc", "=...hub", "=wide * 0.95", 0, 7],
+											["c.fill"]
+										]
+									}
+								]
+							}
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "計器の置き場所。上から見た車のとおりで、右が前。"
+		},
+		{
+			"let": {
+				"DIALS": {
+					"$then": [
+						[0, 1, 2, 3, 4, 5],
+						[
+							".map",
+							"=(i) => [1364 + Math.floor(i / 2) * 204, 166 + i % 2 * 204]"
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "六つの計器。上の段が向こう側、下の段が手前の車輪で、並びは画の車と同じ。"
+		},
+		{
+			"def": "dials",
+			"takes": ["{ c }", "values", "t", "alpha = 1", "{ marked } = {  }"],
+			"do": [
+				{
+					"let": {
+						"r": 82
+					}
+				},
+				[
+					"tag",
+					"=c",
+					"車輪の回る速さ",
+					["=DIALS[2][0]", 42],
+					"=alpha",
+					{
+						"size": 38,
+						"align": "center"
+					}
+				],
+				{
+					"for": "[i, name]",
+					"of": {
+						"$then": [
+							[
+								"left-rear",
+								"right-rear",
+								"left-middle",
+								"right-middle",
+								"left-front",
+								"right-front"
+							],
+							[".entries"]
+						]
+					},
+					"do": [
+						{
+							"let": {
+								"[x, y]": "=DIALS[i]",
+								"trembling": "=0.008 * Math.sin(t * 41 + i * 2.1) * (values[name] > 0.9 ? 1 : 0.4)"
+							}
+						},
+						[
+							"gauge",
+							"=c",
+							["=x", "=y"],
+							"=r",
+							"=values[name] + trembling",
+							"=alpha",
+							{
+								"marked": "=marked === name"
+							}
+						]
+					]
+				},
+				{
+					"for": "[i, words]",
+					"of": "=[\"後ろ\", \"まんなか\", \"前\"].entries()",
+					"do": [
+						[
+							"tag",
+							"=c",
+							"=words",
+							["=DIALS[i * 2 + 1][0]", "=DIALS[1][1] + 124"],
+							"=alpha",
+							{
+								"size": 38,
+								"align": "center"
+							}
+						]
+					]
+				}
+			]
+		},
+		{
+			"let": {
+				"all": {
+					"$fn": ["value"],
+					"give": {
+						"left-front": "=value",
+						"left-middle": "=value",
+						"left-rear": "=value",
+						"right-front": "=value",
+						"right-middle": "=value",
+						"right-rear": "=value"
+					}
+				}
+			}
+		},
+		{
+			"note": "車輪の下に置く名前。"
+		},
+		{
+			"def": "names",
+			"takes": ["{ c, lens }", "it", "alpha"],
+			"do": [
+				{
+					"for": "[place, words]",
+					"of": [
+						["front", "前"],
+						["middle", "まんなか"],
+						["rear", "後ろ"]
+					],
+					"do": [
+						{
+							"let": {
+								"[x, y]": "=lens.spot([it[place][0], 0, it[place][2]])"
+							}
+						},
+						[
+							"tag",
+							"=c",
+							"=words",
+							["=x", "=y + 54"],
+							"=alpha",
+							{
+								"size": 42,
+								"align": "center"
+							}
+						]
+					]
+				}
+			]
+		},
+		{
+			"note": "写真の左下に入れる、日付。"
+		},
+		{
+			"def": "label",
+			"takes": ["{ c }", "words", "{ x, y, h }", "alpha"],
+			"do": [
+				[
+					"tag",
+					"=c",
+					"=words",
+					["=x + 30", "=y + h - 40"],
+					"=alpha",
+					{
+						"size": 42
+					}
+				]
+			]
+		},
+		{
+			"note": "写真のうしろの、暗い地。"
+		},
+		{
+			"def": "board",
+			"takes": ["{ c }"],
+			"do": [
+				{
+					"set": {
+						"c.fillStyle": "#2f2a28"
+					}
+				},
+				["c.fillRect", 0, 0, 1920, 1080]
+			]
+		},
+		{
+			"note": "火星の野外に置いた一つの車輪を、写真として撮る。車輪の名前と、見る向き。"
+		},
+		{
+			"def": "snapshot",
+			"takes": [
+				"kit",
+				"name",
+				"rect",
+				"{ alpha = 1, shown = 1, ...how } = {  }"
+			],
+			"do": [
+				{
+					"let": {
+						"{ c }": "=kit"
+					}
+				},
+				[
+					"photo",
+					"=c",
+					"=rect",
+					{
+						"$fn": ["w", "h"],
+						"do": [
+							{
+								"set": {
+									"c.fillStyle": "#2c2522"
+								}
+							},
+							["c.fillRect", 0, 0, "=w", "=h"],
+							["c.save"],
+							["c.beginPath"],
+							["c.rect", 0, 0, "=w", "=h * clamp(shown)"],
+							["c.clip"],
+							[
+								"exposed",
+								"=kit",
+								"=name",
+								{
+									"x": 0,
+									"y": 0,
+									"w": "=w",
+									"h": "=h"
+								},
+								"=how"
+							],
+							["c.restore"]
+						]
+					},
+					"=alpha"
+				]
+			]
+		},
+		{
+			"note": "その写真の中の画だけ。"
+		},
+		{
+			"def": "exposed",
+			"takes": [
+				"{ c, lens, at }",
+				"name",
+				"rect",
+				"{ turn = -0.25, close = 1 } = {  }"
+			],
+			"do": [
+				{
+					"let": {
+						"spot": [-8.4, 0, -5.2],
+						"foot": "=at.plains.sandAt(spot[0], spot[2])"
+					}
+				},
+				{
+					"for": "[own, it]",
+					"of": "=Object.entries(at.lone)",
+					"do": [
+						{
+							"set": {
+								"it.object.visible": "=own === name"
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"{ object }": "=at.lone[name]"
+					}
+				},
+				["object.position.set", "=spot[0]", "=foot + 0.243", "=spot[2]"],
+				["object.rotation.set", "=turn", "=Math.PI - 0.42", 0],
+				{
+					"let": {
+						"rover": "=at.rover.object.visible"
+					}
+				},
+				{
+					"set": {
+						"at.rover.object.visible": false
+					}
+				},
+				["at.plains.focus", ["=spot[0]", "=foot", "=spot[2]"], 1.2],
+				[
+					"lens.shoot",
+					"=c",
+					"=at.plains",
+					{
+						"eye": "=mix3([spot[0], foot + 0.34, spot[2]], [spot[0] - 0.3, foot + 0.72, spot[2] + 1.2], 1 / close)",
+						"to": ["=spot[0]", "=foot + 0.245", "=spot[2]"],
+						"fov": 24
+					},
+					"=rect"
+				],
+				{
+					"set": {
+						"at.lone[name].object.visible": false,
+						"at.rover.object.visible": "=rover"
+					}
+				}
+			]
+		},
+		{
+			"note": "上から見た、六つの車輪の小さな図。画の車と同じに、右が前。`lit` は橙に光る度合い。"
+		},
+		{
+			"def": "plan",
+			"takes": [
+				"{ c }",
+				"lit",
+				"alpha",
+				"{ at = [1590, 170], held = 0 } = {  }"
+			],
+			"do": [
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							["c.translate", "=...at"],
+							{
+								"set": {
+									"c.fillStyle": "rgba(28,24,24,.72)"
+								}
+							},
+							["c.beginPath"],
+							["c.roundRect", -250, -112, 500, 224, 20],
+							["c.fill"],
+							{
+								"set": {
+									"c.fillStyle": "#8d857b"
+								}
+							},
+							["c.beginPath"],
+							["c.roundRect", -120, -34, 236, 68, 10],
+							["c.fill"],
+							["c.beginPath"],
+							["c.moveTo", 148, -16],
+							["c.lineTo", 176, 0],
+							["c.lineTo", 148, 16],
+							["c.fill"],
+							{
+								"for": "[name, x, y]",
+								"of": [
+									["left-rear", -150, -70],
+									["left-middle", 0, -70],
+									["left-front", 150, -70],
+									["right-rear", -150, 70],
+									["right-middle", 0, 70],
+									["right-front", 150, 70]
+								],
+								"do": [
+									{
+										"let": {
+											"much": "=lit[name] ?? 0"
+										}
+									},
+									{
+										"set": {
+											"c.fillStyle": "#c9c2b5"
+										}
+									},
+									["c.beginPath"],
+									["c.roundRect", "=x - 44", "=y - 23", 88, 46, 9],
+									["c.fill"],
+									[
+										"faded",
+										"=c",
+										"=much",
+										{
+											"$fn": [],
+											"do": [
+												{
+													"set": {
+														"c.fillStyle": "=tones.push"
+													}
+												},
+												["c.beginPath"],
+												["c.roundRect", "=x - 44", "=y - 23", 88, 46, 9],
+												["c.fill"]
+											]
+										}
+									],
+									{
+										"if": "name === \"right-front\" && held",
+										"do": [
+											[
+												"faded",
+												"=c",
+												"=held",
+												{
+													"$fn": [],
+													"do": [
+														{
+															"set": {
+																"c.strokeStyle": "=tones.cord",
+																"c.lineWidth": 11,
+																"c.lineCap": "round"
+															}
+														},
+														["c.beginPath"],
+														["c.moveTo", "=x + 62", "=y - 28"],
+														["c.lineTo", "=x + 62", "=y + 28"],
+														["c.stroke"]
+													]
+												}
+											]
+										]
+									}
+								]
+							}
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "明かりの輪の外を、暗くする。"
+		},
+		{
+			"def": "spotlight",
+			"takes": ["{ c }", "lights", "much", "sheet"],
+			"do": [
+				{
+					"set": {
+						"sheet.globalCompositeOperation": "source-over"
+					}
+				},
+				["sheet.clearRect", 0, 0, 480, 270],
+				{
+					"set": {
+						"sheet.fillStyle": "=`rgba(10,10,13,${much})`"
+					}
+				},
+				["sheet.fillRect", 0, 0, 480, 270],
+				{
+					"set": {
+						"sheet.globalCompositeOperation": "destination-out"
+					}
+				},
+				{
+					"for": "[[x, y], r, on]",
+					"of": "=lights",
+					"do": [
+						{
+							"let": {
+								"g": "=sheet.createRadialGradient(x / 4, y / 4, r / 4 * 0.55, x / 4, y / 4, r / 4)"
+							}
+						},
+						["g.addColorStop", 0, "=`rgba(0,0,0,${on})`"],
+						["g.addColorStop", 1, "rgba(0,0,0,0)"],
+						{
+							"set": {
+								"sheet.fillStyle": "=g"
+							}
+						},
+						["sheet.fillRect", 0, 0, 480, 270]
+					]
+				},
+				["c.drawImage", "=sheet.canvas", 0, 0, 1920, 1080]
+			]
+		},
+		{
+			"note": "腕と車体と車輪を、線だけで。`arcs` は、腕のつけ根の角度の弧。"
+		},
+		{
+			"def": "drawing",
+			"takes": [
+				"{ c, lens }",
+				"it",
+				"alpha",
+				"{ wheels = 1, colour = \"#e9dfc8\", dashed = false } = {  }"
+			],
+			"do": [
+				{
+					"let": {
+						"p": "=(v) => lens.spot(v)"
+					}
+				},
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"set": {
+									"c.lineJoin": "round",
+									"c.lineCap": "round",
+									"c.strokeStyle": "=colour",
+									"c.lineWidth": 8
+								}
+							},
+							{
+								"if": "dashed",
+								"do": [["c.setLineDash", [16, 16]]]
+							},
+							["c.beginPath"],
+							["c.moveTo", "=...p(it.front)"],
+							["c.lineTo", "=...p(it.body)"],
+							["c.lineTo", "=...p(it.joint)"],
+							["c.moveTo", "=...p(it.middle)"],
+							["c.lineTo", "=...p(it.joint)"],
+							["c.lineTo", "=...p(it.rear)"],
+							["c.stroke"],
+							{
+								"note": "車体は、前後のかたむきの付いた箱。"
+							},
+							{
+								"let": {
+									"[nose, tail]": ["=p(it.nose)", "=p(it.tail)"],
+									"a": "=Math.atan2(nose[1] - tail[1], nose[0] - tail[0])",
+									"long": "=Math.hypot(nose[0] - tail[0], nose[1] - tail[1])"
+								}
+							},
+							["c.save"],
+							["c.translate", "=...tail"],
+							["c.rotate", "=a"],
+							["c.beginPath"],
+							["c.roundRect", 0, "=-long * 0.22", "=long", "=long * 0.22", 10],
+							["c.moveTo", "=long * 0.84", "=-long * 0.22"],
+							["c.lineTo", "=long * 0.84", "=-long * 0.5"],
+							[
+								"c.roundRect",
+								"=long * 0.76",
+								"=-long * 0.57",
+								"=long * 0.17",
+								"=long * 0.08",
+								5
+							],
+							["c.stroke"],
+							["c.restore"],
+							{
+								"let": {
+									"r": "=Math.abs(p([it.front[0], it.front[1] + 0.25, it.front[2]])[1] - p(it.front)[1])"
+								}
+							},
+							[
+								"faded",
+								"=c",
+								"=wheels",
+								{
+									"$fn": [],
+									"do": [
+										{
+											"for": "at",
+											"of": ["=it.front", "=it.middle", "=it.rear"],
+											"do": [
+												["c.beginPath"],
+												["c.arc", "=...p(at)", "=r", 0, 7],
+												["c.stroke"]
+											]
+										}
+									]
+								}
+							],
+							["c.setLineDash", []],
+							{
+								"set": {
+									"c.fillStyle": "=colour"
+								}
+							},
+							{
+								"for": "at",
+								"of": [
+									"=it.front",
+									"=it.middle",
+									"=it.rear",
+									"=it.body",
+									"=it.joint"
+								],
+								"do": [
+									["c.beginPath"],
+									["c.arc", "=...p(at)", 11, 0, 7],
+									["c.fill"]
+								]
+							}
+						]
+					}
+				]
+			]
+		}
+	]
+}

@@ -1,0 +1,95 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/poster": ["aside", "poster"],
+		"./cast.json": ["default as roles"],
+		"./claw": ["claws", "train"],
+		"./old-desk": ["candle"],
+		"./script": ["announced"],
+		"./timing": ["cover"]
+	},
+	"gives": ["front"],
+	"do": [
+		{
+			"note": "始めの5秒の題。うしろで、三つの9が0へ倒れて、1が立つ。"
+		},
+		{
+			"async": "front",
+			"takes": ["renderer", "s"],
+			"do": [
+				{
+					"let": {
+						"{ scene }": {
+							"$": [
+								"s.desk",
+								{
+									"warm": 0.75,
+									"top": "walnut",
+									"back": "=0x2a211b",
+									"reach": 5
+								}
+							]
+						},
+						"machine": "=claws(s.stuff, 4)"
+					}
+				},
+				{
+					"set": {
+						"machine.root.position.y": 0.99
+					}
+				},
+				{
+					"let": {
+						"light": "=candle(s.stuff)"
+					}
+				},
+				["light.root.position.set", 3.7, 0, -1],
+				["scene.add", "=machine.root", "=light.root"],
+				{
+					"let": {
+						"falls": "=train([9, 9, 9, 0], [2.3], 0.7)",
+						"made": {
+							"$await": {
+								"$": [
+									"poster",
+									"=renderer",
+									{
+										"...": "=announced",
+										"who": "=roles.pascal",
+										"feels": "glad"
+									}
+								]
+							}
+						}
+					}
+				},
+				{
+					"give": {
+						"behind": {
+							"$fn": ["time"],
+							"do": [
+								["machine.pose", "=falls", "=time"],
+								["light.burn", "=time"],
+								[
+									"aside",
+									"=s.camera",
+									{
+										"eye": [0.5, 1.9, 7.6],
+										"to": [0, 0.95, 0],
+										"fov": 32
+									},
+									"=time / cover"
+								],
+								["renderer.render", "=scene", "=s.camera"],
+								["s.c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080]
+							],
+							"method": true
+						},
+						"over": "=(time) => made.over(s.c, time, time / cover)",
+						"dispose": "=() => made.dispose()"
+					}
+				}
+			]
+		}
+	]
+}

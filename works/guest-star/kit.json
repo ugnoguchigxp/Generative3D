@@ -1,0 +1,884 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"three/examples/jsm/utils/BufferGeometryUtils.js": ["mergeGeometries"],
+		"../../src/parts/household/kinds": ["stuffOf"],
+		"./timing": ["mix"]
+	},
+	"gives": [
+		"tones",
+		"mix3",
+		"dolly",
+		"rolls",
+		"noise",
+		"rough",
+		"box",
+		"rod",
+		"ball",
+		"turned",
+		"bar",
+		"joined",
+		"tinted",
+		"woven",
+		"mesh",
+		"plain",
+		"skinned",
+		"wooden",
+		"painted",
+		"sans",
+		"serif",
+		"faded",
+		"tag",
+		"pointer",
+		"arrow",
+		"edge",
+		"letGo",
+		"built"
+	],
+	"do": [
+		{
+			"note": "形、色、紙の絵、画の上の札。どの場所でも使う物だけを置く。"
+		},
+		{
+			"note": "画の約束。青は見たこと、黄は考えたこと、赤は一歩。"
+		},
+		{
+			"let": {
+				"tones": {
+					"seen": "#6c8ba6",
+					"thought": "#c9a552",
+					"step": "#c0604f",
+					"paper": "#e9dfc6",
+					"ink": "#26221f",
+					"pale": "#f4eedf"
+				},
+				"mix3": "=(a, b, u) => [mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u)]",
+				"dolly": {
+					"$fn": ["a", "b", "u"],
+					"give": {
+						"eye": "=mix3(a.eye, b.eye, u)",
+						"to": "=mix3(a.to, b.to, u)",
+						"fov": "=mix(a.fov, b.fov, u)",
+						"roll": "=mix(a.roll ?? 0, b.roll ?? 0, u)"
+					}
+				}
+			}
+		},
+		{
+			"note": "種から決まる乱数。"
+		},
+		{
+			"def": "rolls",
+			"takes": ["seed"],
+			"do": [
+				{
+					"let": {
+						"s": "=seed >>> 0"
+					}
+				},
+				{
+					"give": {
+						"$fn": [],
+						"do": [
+							{
+								"set": {
+									"s": "=s + 0x6d2b79f5 >>> 0"
+								}
+							},
+							{
+								"let": {
+									"t": "=Math.imul(s ^ s >>> 15, 1 | s)"
+								}
+							},
+							{
+								"set": {
+									"t": "=t + Math.imul(t ^ t >>> 7, 61 | t) ^ t"
+								}
+							},
+							{
+								"give": "=((t ^ t >>> 14) >>> 0) / 4294967296"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"hash": {
+					"$fn": ["x", "y"],
+					"do": [
+						{
+							"let": {
+								"h": "=Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263)"
+							}
+						},
+						{
+							"set": {
+								"h": "=Math.imul(h ^ h >>> 13, 1274126177)"
+							}
+						},
+						{
+							"give": "=((h ^ h >>> 16) >>> 0) / 4294967296"
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "なめらかな乱れ。0から1。"
+		},
+		{
+			"def": "noise",
+			"takes": ["x", "y"],
+			"do": [
+				{
+					"let": {
+						"[i, j]": ["=Math.floor(x)", "=Math.floor(y)"],
+						"[p, q]": ["=x - i", "=y - j"],
+						"[u, v]": ["=p * p * (3 - 2 * p)", "=q * q * (3 - 2 * q)"]
+					}
+				},
+				{
+					"give": "=mix(mix(hash(i, j), hash(i + 1, j), u), mix(hash(i, j + 1), hash(i + 1, j + 1), u), v)"
+				}
+			]
+		},
+		{
+			"let": {
+				"rough": "=(x, y) => 0.55 * noise(x, y) + 0.28 * noise(x * 2.1 + 7.3, y * 2.1) + 0.17 * noise(x * 4.3, y * 4.3 + 1.7)",
+				"box": "=(w, h, d) => new T.BoxGeometry(w, h, d)",
+				"rod": "=(round, high, sides = 20, top = round) => new T.CylinderGeometry(top, round, high, sides)",
+				"ball": "=(round, sides = 24) => new T.SphereGeometry(round, sides, Math.ceil(sides * 0.7))",
+				"turned": "=(line, sides = 40) => new T.LatheGeometry(line.map((p) => new T.Vector2(...p)), sides)"
+			}
+		},
+		{
+			"note": "a から b へ渡した棒。"
+		},
+		{
+			"def": "bar",
+			"takes": ["a", "b", "round", "end = round", "sides = 12"],
+			"do": [
+				{
+					"let": {
+						"[from, to]": ["=new T.Vector3(...a)", "=new T.Vector3(...b)"],
+						"way": "=to.clone().sub(from)"
+					}
+				},
+				{
+					"give": "=rod(round, way.length(), sides, end).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), way.clone().normalize())).translate(...from.add(to).multiplyScalar(0.5).toArray())"
+				}
+			]
+		},
+		{
+			"note": "形を一つにまとめる。色を付けた物は、色も残る。"
+		},
+		{
+			"def": "joined",
+			"takes": ["parts"],
+			"do": [
+				{
+					"let": {
+						"flat": {
+							"$": [
+								"parts.map",
+								{
+									"$fn": ["it"],
+									"do": [
+										{
+											"let": {
+												"one": "=it.index ? it.toNonIndexed() : it.clone()"
+											}
+										},
+										{
+											"for": "name",
+											"of": "=Object.keys(one.attributes)",
+											"do": [
+												{
+													"if": "!/position|normal|color/.test(name)",
+													"do": [["one.deleteAttribute", "=name"]]
+												}
+											]
+										},
+										{
+											"give": "=one"
+										}
+									]
+								}
+							]
+						},
+						"all": "=mergeGeometries(flat)"
+					}
+				},
+				{
+					"for": "it",
+					"of": ["=...flat", "=...parts"],
+					"do": [["it.dispose"]]
+				},
+				{
+					"give": "=all"
+				}
+			]
+		},
+		{
+			"def": "tinted",
+			"takes": ["shape", "colour"],
+			"do": [
+				{
+					"let": {
+						"rgb": "=new T.Color(colour).toArray()",
+						"many": "=shape.getAttribute(\"position\").count"
+					}
+				},
+				[
+					"shape.setAttribute",
+					"color",
+					{
+						"$": [
+							"new T.BufferAttribute",
+							{
+								"$": [
+									"Float32Array.from",
+									{
+										"length": "=many * 3"
+									},
+									"=(_, i) => rgb[i % 3]"
+								]
+							},
+							3
+						]
+					}
+				],
+				{
+					"give": "=shape"
+				}
+			]
+		},
+		{
+			"note": "面を網で張る。`at` は 0〜1 の二つの値から点を返す。"
+		},
+		{
+			"def": "woven",
+			"takes": ["across", "along", "at", "colour"],
+			"do": [
+				{
+					"let": {
+						"p": [],
+						"uv": [],
+						"c": [],
+						"index": []
+					}
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"to": "=along",
+					"do": [
+						{
+							"for": "i",
+							"from": 0,
+							"to": "=across",
+							"do": [
+								{
+									"let": {
+										"[u, v]": ["=i / across", "=j / along"],
+										"q": "=at(u, v)"
+									}
+								},
+								["p.push", "=...q"],
+								["uv.push", "=u", "=v"],
+								{
+									"if": "colour",
+									"do": [["c.push", "=...colour(u, v, q).toArray()"]]
+								},
+								{
+									"if": "i < across && j < along",
+									"do": [
+										{
+											"let": {
+												"k": "=j * (across + 1) + i"
+											}
+										},
+										[
+											"index.push",
+											"=k",
+											"=k + 1",
+											"=k + across + 2",
+											"=k",
+											"=k + across + 2",
+											"=k + across + 1"
+										]
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"it": "=new T.BufferGeometry()"
+					}
+				},
+				["it.setAttribute", "position", "=new T.Float32BufferAttribute(p, 3)"],
+				["it.setAttribute", "uv", "=new T.Float32BufferAttribute(uv, 2)"],
+				{
+					"if": "colour",
+					"do": [
+						["it.setAttribute", "color", "=new T.Float32BufferAttribute(c, 3)"]
+					]
+				},
+				["it.setIndex", "=index"],
+				["it.computeVertexNormals"],
+				{
+					"give": "=it"
+				}
+			]
+		},
+		{
+			"def": "mesh",
+			"takes": ["shape", "material"],
+			"do": [
+				{
+					"let": {
+						"it": "=new T.Mesh(shape, material)"
+					}
+				},
+				{
+					"set": {
+						"it.receiveShadow": true,
+						"it.castShadow": true
+					}
+				},
+				{
+					"give": "=it"
+				}
+			]
+		},
+		{
+			"let": {
+				"plain": {
+					"$fn": ["color", "roughness = 0.85", "more = {  }"],
+					"give": {
+						"$": [
+							"new T.MeshStandardMaterial",
+							{
+								"color": "=color",
+								"roughness": "=roughness",
+								"...": "=more"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "岩、土、木、ろう。場所の座標から肌を描き、細かいでこぼこも同じ乱れで付ける。"
+		},
+		{
+			"let": {
+				"skin": "=`\nfloat h3(vec3 p){p=fract(p*vec3(.1031,.11369,.13787));p+=dot(p,p.yzx+19.19);return fract((p.x+p.y)*p.z);}\nfloat n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);\n return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),\n mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}\nfloat f3(vec3 p){return .53*n3(p)+.27*n3(p*2.13+4.1)+.13*n3(p*4.41+9.7)+.07*n3(p*9.2);}`"
+			}
+		},
+		{
+			"note": "glsl"
+		},
+		{
+			"note": "Skinned\npaint: `vec3 c`（元の色）と `vec3 p`（場所）を読み、c と、でこぼこ `float b` を書き換える GLSL。\nown: 動く物では、置いた所でなく、その物の中の座標で描く。\ncarry: 頂点に付けた値を、面の側へ渡す。"
+		},
+		{
+			"def": "skinned",
+			"takes": [
+				"{ paint, bump = 0, uniforms = {  }, own, carry = \"\", ...rest }"
+			],
+			"do": [
+				{
+					"let": {
+						"it": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"roughness": 0.92,
+									"...": "=rest"
+								}
+							]
+						},
+						"kinds": "=Object.entries(uniforms).map(([name, { value }]) => typeof value === \"number\" ? `uniform float ${name};` : value instanceof T.Color || value instanceof T.Vector3 ? `uniform vec3 ${name};` : `uniform sampler2D ${name};`).join(\"\")",
+						"passed": "=carry.split(\",\").filter(Boolean).map((name) => [name, `v_${name}`])"
+					}
+				},
+				{
+					"set": {
+						"it.onBeforeCompile": {
+							"$fn": ["shader"],
+							"do": [
+								["Object.assign", "=shader.uniforms", "=uniforms"],
+								{
+									"set": {
+										"shader.vertexShader": "=shader.vertexShader.replace(\"#include <common>\", `#include <common>\\nvarying vec3 vAt;${passed.map(([a, v]) => `attribute float ${a};varying float ${v};`).join(\"\")}`).replace(\"#include <begin_vertex>\", `#include <begin_vertex>\nvec4 spot=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nspot=instanceMatrix*spot;\n#endif\nvAt=${own ? \"spot.xyz\" : \"(modelMatrix*spot).xyz\"};${passed.map(([a, v]) => `${v}=${a};`).join(\"\")}`)",
+										"shader.fragmentShader": "=shader.fragmentShader.replace(\"#include <common>\", `#include <common>\\nvarying vec3 vAt;${passed.map(([, v]) => `varying float ${v};`).join(\"\")}${kinds}${skin}\\nfloat bumped=0.;`).replace(\"#include <color_fragment>\", `#include <color_fragment>\\n{vec3 c=diffuseColor.rgb;vec3 p=vAt;float b=0.;${paint}\\ndiffuseColor.rgb=c;bumped=b;}`).replace(\"#include <normal_fragment_maps>\", `#include <normal_fragment_maps>\n{vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);\n vec3 r1=cross(dy,normal),r2=cross(normal,dx);float det=dot(dx,r1);\n float bx=dFdx(bumped),by=dFdy(bumped);\n vec3 g=sign(det)*(bx*r1+by*r2)*${bump.toFixed(4)};\n normal=normalize(abs(det)*normal-g);}`)"
+									}
+								}
+							]
+						},
+						"it.customProgramCacheKey": "=() => paint + bump + carry + kinds + ! !own"
+					}
+				},
+				{
+					"give": "=it"
+				}
+			]
+		},
+		{
+			"note": "木目。いちばん長い向きは `way` で決める。"
+		},
+		{
+			"let": {
+				"wooden": {
+					"$fn": ["color", "way = \"x\"", "roughness = 0.7"],
+					"do": [
+						{
+							"let": {
+								"[a, b]": "=way === \"x\" ? [\"p.x\", \"p.yz\"] : way === \"y\" ? [\"p.y\", \"p.xz\"] : [\"p.z\", \"p.xy\"]"
+							}
+						},
+						{
+							"give": {
+								"$": [
+									"skinned",
+									{
+										"color": "=color",
+										"roughness": "=roughness",
+										"own": true,
+										"bump": 0.0009,
+										"paint": "=`vec2 q=${b};float w=n3(vec3(${a}*1.3,q*7.));float v=n3(vec3(${a}*2.2,(q+w*.03)*62.))*.6+n3(vec3(${a}*6.,(q+w*.03)*170.))*.4;\nc*=.78+.4*v;c*=.9+.2*w;b=v;`"
+									}
+								]
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "絵を描いた面。"
+		},
+		{
+			"def": "painted",
+			"takes": ["wide", "high", "run"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=wide",
+						"canvas.height": "=high"
+					}
+				},
+				["run", "=canvas.getContext(\"2d\")", "=wide", "=high"],
+				{
+					"let": {
+						"map": "=new T.CanvasTexture(canvas)"
+					}
+				},
+				{
+					"set": {
+						"map.colorSpace": "=T.SRGBColorSpace",
+						"map.anisotropy": 8
+					}
+				},
+				{
+					"give": "=map"
+				}
+			]
+		},
+		{
+			"let": {
+				"sans": "=`\"Hiragino Sans\",\"Yu Gothic\",sans-serif`",
+				"serif": "=`\"Hiragino Mincho ProN\",\"Yu Mincho\",\"Songti SC\",serif`"
+			}
+		},
+		{
+			"def": "faded",
+			"takes": ["c", "alpha", "run"],
+			"do": [
+				{
+					"if": "alpha <= 0.002",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				["c.save"],
+				{
+					"set": {
+						"c.globalAlpha *": "=Math.min(1, alpha)"
+					}
+				},
+				["run"],
+				["c.restore"]
+			]
+		},
+		{
+			"note": "画の上の、場所と年の札。字の下に、うすい影を敷く。"
+		},
+		{
+			"def": "tag",
+			"takes": [
+				"c",
+				"text",
+				"[x, y]",
+				"alpha = 1",
+				"{ size = 44, align = \"left\", colour = \"#f4eedf\" } = {  }"
+			],
+			"do": [
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"set": {
+									"c.font": "=`600 ${size}px ${sans}`",
+									"c.textAlign": "=align",
+									"c.textBaseline": "middle",
+									"c.shadowColor": "rgba(16,18,24,.85)",
+									"c.shadowBlur": "=size * 0.36",
+									"c.lineJoin": "round",
+									"c.strokeStyle": "rgba(24,26,32,.62)",
+									"c.lineWidth": "=size * 0.15"
+								}
+							},
+							["c.strokeText", "=text", "=x", "=y"],
+							{
+								"set": {
+									"c.shadowBlur": 0,
+									"c.fillStyle": "=colour"
+								}
+							},
+							["c.fillText", "=text", "=x", "=y"]
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "札から物へ引く、細い線。"
+		},
+		{
+			"def": "pointer",
+			"takes": ["c", "from", "to", "alpha = 1", "colour = \"#f4eedf\""],
+			"do": [
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"for": "[wide, tone]",
+								"of": [
+									[7, "rgba(24,26,32,.55)"],
+									[3, "=colour"]
+								],
+								"do": [
+									{
+										"set": {
+											"c.strokeStyle": "=tone",
+											"c.lineWidth": "=wide"
+										}
+									},
+									["c.beginPath"],
+									["c.moveTo", "=...from"],
+									["c.lineTo", "=...to"],
+									["c.stroke"]
+								]
+							},
+							{
+								"set": {
+									"c.fillStyle": "=colour"
+								}
+							},
+							["c.beginPath"],
+							["c.arc", "=...to", 6, 0, 7],
+							["c.fill"]
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "向きのある、太い矢。"
+		},
+		{
+			"def": "arrow",
+			"takes": [
+				"c",
+				"from",
+				"to",
+				"alpha = 1",
+				"colour = \"#f6dfab\"",
+				"size = 7"
+			],
+			"do": [
+				{
+					"let": {
+						"a": "=Math.atan2(to[1] - from[1], to[0] - from[0])"
+					}
+				},
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"set": {
+									"c.lineJoin": "round",
+									"c.lineCap": "round"
+								}
+							},
+							{
+								"for": "[wide, tone]",
+								"of": [
+									["=size * 2", "rgba(20,22,28,.55)"],
+									["=size", "=colour"]
+								],
+								"do": [
+									{
+										"set": {
+											"c.strokeStyle": "=tone",
+											"c.lineWidth": "=wide"
+										}
+									},
+									["c.beginPath"],
+									["c.moveTo", "=...from"],
+									["c.lineTo", "=...to"],
+									{
+										"for": "s",
+										"of": [-1, 1],
+										"do": [
+											["c.moveTo", "=...to"],
+											[
+												"c.lineTo",
+												"=to[0] - Math.cos(a + 0.62 * s) * size * 5",
+												"=to[1] - Math.sin(a + 0.62 * s) * size * 5"
+											]
+										]
+									},
+									["c.stroke"]
+								]
+							}
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "画のふちを、うすく落とす。"
+		},
+		{
+			"def": "edge",
+			"takes": ["c", "much = 0.32"],
+			"do": [
+				{
+					"let": {
+						"g": "=c.createRadialGradient(960, 520, 520, 960, 540, 1180)"
+					}
+				},
+				["g.addColorStop", 0, "rgba(14,14,20,0)"],
+				["g.addColorStop", 1, "=`rgba(14,14,20,${much})`"],
+				{
+					"set": {
+						"c.fillStyle": "=g"
+					}
+				},
+				["c.fillRect", 0, 0, 1920, 1080]
+			]
+		},
+		{
+			"def": "letGo",
+			"takes": ["root"],
+			"do": [
+				[
+					"root.traverse",
+					{
+						"$fn": ["it"],
+						"do": [
+							{
+								"note": "水にうつる絵の、描き先。"
+							},
+							{
+								"if": "\"getRenderTarget\" in it && \"dispose\" in it",
+								"do": [["it.dispose"]]
+							},
+							{
+								"if": "it instanceof T.Mesh || it instanceof T.Sprite || it instanceof T.Line || it instanceof T.Points",
+								"do": [
+									["it.geometry.dispose"],
+									{
+										"for": "material",
+										"of": "=[it.material].flat()",
+										"do": [
+											{
+												"for": "value",
+												"of": "=Object.values(material)",
+												"do": [
+													{
+														"if": "value instanceof T.Texture",
+														"do": [["value.dispose"]]
+													}
+												]
+											},
+											["material.dispose"]
+										]
+									}
+								]
+							}
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "共通の小物の関数が返した形を、部位の名前と継ぎ目の付いた物にする。"
+		},
+		{
+			"def": "built",
+			"takes": ["thing", "over = {  }"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"joints": "=new Map()"
+					}
+				},
+				{
+					"for": "{ name, at }",
+					"of": "=thing.joints ?? []",
+					"do": [
+						{
+							"let": {
+								"it": "=new T.Group()"
+							}
+						},
+						["it.position.set", "=...at"],
+						["joints.set", "=name", "=it"],
+						["root.add", "=it"]
+					]
+				},
+				{
+					"for": "{ name, stuff, shape, on }",
+					"of": ["=...thing.parts", "=...thing.seconds ?? []"],
+					"do": [
+						{
+							"let": {
+								"it": "=new T.BufferGeometry()"
+							}
+						},
+						[
+							"it.setAttribute",
+							"position",
+							"=new T.BufferAttribute(shape.position, 3)"
+						],
+						[
+							"it.setAttribute",
+							"normal",
+							"=new T.BufferAttribute(shape.normal, 3)"
+						],
+						["it.setIndex", "=new T.BufferAttribute(shape.index, 1)"],
+						{
+							"let": {
+								"{ colour, rough: dull, metal, hides, lit }": "=stuffOf(stuff)",
+								"tone": "=new T.Color().setRGB(...colour.map((c) => c / 255), T.SRGBColorSpace)",
+								"own": {
+									"$": [
+										"mesh",
+										"=it",
+										{
+											"$??": [
+												"=over[name]",
+												{
+													"$": [
+														"new T.MeshStandardMaterial",
+														{
+															"color": "=tone",
+															"roughness": "=Math.max(0.32, dull)",
+															"metalness": "=metal ? 0.45 : 0",
+															"...": {
+																"$&&": [
+																	"=lit",
+																	{
+																		"emissive": "=tone",
+																		"emissiveIntensity": 0.9
+																	}
+																]
+															},
+															"...1": {
+																"$&&": [
+																	"=hides !== undefined",
+																	{
+																		"transparent": true,
+																		"opacity": "=hides",
+																		"depthWrite": false
+																	}
+																]
+															}
+														}
+													]
+												}
+											]
+										}
+									]
+								}
+							}
+						},
+						{
+							"if": "hides !== undefined",
+							"do": [
+								{
+									"set": {
+										"own.castShadow": false
+									}
+								}
+							]
+						},
+						{
+							"set": {
+								"own.name": "=name"
+							}
+						},
+						{
+							"let": {
+								"joint": "=on ? joints.get(on) : undefined"
+							}
+						},
+						{
+							"if": "joint",
+							"do": [
+								["own.position.copy(joint.position).negate"],
+								["joint.add", "=own"]
+							],
+							"else": [["root.add", "=own"]]
+						}
+					]
+				},
+				{
+					"give": {
+						"root": "=root",
+						"joints": "=joints"
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,333 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/workshop": ["group"],
+		"./light": ["soft", "canvasOf", "sheet"],
+		"../../src/algorithms/random": ["randomOf"]
+	},
+	"gives": ["outflow"],
+	"do": [
+		{
+			"note": "六門のうち、通水式の写真で水の見える一、三、四、六番から放水。噴流の上下、飛沫、着水点から下流へ伸びる泡を独立して計算。"
+		},
+		{
+			"def": "outflow",
+			"takes": ["w", "g"],
+			"do": [
+				{
+					"let": {
+						"jets": "=group(g)",
+						"seed": "=randomOf(515,1930)",
+						"total": 3980,
+						"stamp": "=canvasOf(96,96)",
+						"c": "=stamp.getContext('2d')",
+						"sprite": "=new T.PlaneGeometry(2,2)",
+						"glow": "=c.createRadialGradient(48,48,3,48,48,48)"
+					}
+				},
+				{
+					"run": "=glow.addColorStop(0,'#faffffff')"
+				},
+				{
+					"run": "=glow.addColorStop(.23,'#f1ffffe2')"
+				},
+				{
+					"run": "=glow.addColorStop(.54,'#f5ffff91')"
+				},
+				{
+					"run": "=glow.addColorStop(.8,'#e0f6f437')"
+				},
+				{
+					"run": "=glow.addColorStop(1,'#ecffff00')"
+				},
+				{
+					"set": {
+						"c.fillStyle": "=glow"
+					}
+				},
+				{
+					"run": "=c.fillRect(0,0,96,96)"
+				},
+				{
+					"let": {
+						"spray": "=new T.InstancedMesh(sprite,new T.MeshBasicMaterial({map:sheet(stamp),transparent:true,opacity:.73,depthWrite:false}),total)"
+					}
+				},
+				{
+					"set": {
+						"spray.frustumCulled": false
+					}
+				},
+				{
+					"run": "=jets.add(spray)"
+				},
+				{
+					"let": {
+						"foam": "=canvasOf(256,512)",
+						"pen": "=foam.getContext('2d')"
+					}
+				},
+				{
+					"set": {
+						"pen.fillStyle": "#aad7d6"
+					}
+				},
+				{
+					"run": "=pen.fillRect(0,0,256,512)"
+				},
+				{
+					"loop": "let i=0",
+					"while": "i<4800",
+					"then": "i++",
+					"do": [
+						{
+							"set": {
+								"pen.fillStyle": "=i%2?'#effff666':'#f2faf544'"
+							}
+						},
+						{
+							"run": "=pen.fillRect(seed()*256,seed()*512,seed()*4,seed()*45)"
+						}
+					]
+				},
+				{
+					"let": {
+						"flowMap": "=sheet(foam)"
+					}
+				},
+				{
+					"set": {
+						"flowMap.wrapT": "=T.RepeatWrapping"
+					}
+				},
+				{
+					"run": "=flowMap.repeat.set(3,2)"
+				},
+				{
+					"let": {
+						"mat": "=new T.MeshPhongMaterial({map:flowMap,color:0xb5d7d5,emissive:0x315969,specular:0xe0f8f9,shininess:21,side:T.DoubleSide})",
+						"pipes": "=[]",
+						"mouths": "=[-7.5,-1.5,1.5,7.5]"
+					}
+				},
+				{
+					"for": "x",
+					"of": "=mouths",
+					"do": [
+						{
+							"let": {
+								"geo": "=new T.CylinderGeometry(1,1,1,24,29,true)",
+								"tube": "=w.mesh(jets,geo,mat,x,0,0)"
+							}
+						},
+						{
+							"set": {
+								"tube.castShadow": false,
+								"tube.frustumCulled": false,
+								"tube.receiveShadow": false
+							}
+						},
+						{
+							"run": "=pipes.push(geo)"
+						}
+					]
+				},
+				{
+					"let": {
+						"make": "=(i)=>({x:mouths[i%4],phi:seed()*6.283,shift:seed(),vel:6.4+seed()*3.7,width:seed(),radius:.028+seed()*.09})",
+						"drops": "=Array.from({length:total},(_,i)=>make(i))",
+						"pt": "=new T.Object3D()",
+						"behind": "=new T.MeshBasicMaterial({color:0xe7ffff,transparent:true,opacity:.56,depthWrite:false})",
+						"ripple": "=new T.InstancedMesh(new T.DodecahedronGeometry(1,0),behind,560)"
+					}
+				},
+				{
+					"set": {
+						"ripple.frustumCulled": false
+					}
+				},
+				{
+					"run": "=jets.add(ripple)"
+				},
+				{
+					"def": "wash",
+					"takes": ["elapsed"],
+					"do": [
+						{
+							"set": {
+								"jets.visible": "=elapsed>=0"
+							}
+						},
+						{
+							"if": "elapsed<0",
+							"do": [
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"set": {
+								"flowMap.offset.y": "=elapsed*1.83"
+							}
+						},
+						{
+							"for": "[i,geo]",
+							"of": "=pipes.entries()",
+							"do": [
+								{
+									"let": {
+										"pos": "=geo.getAttribute('position')",
+										"opened": "=Math.min(1,elapsed*1.45)"
+									}
+								},
+								{
+									"loop": "let j=0",
+									"while": "j<pos.count",
+									"then": "j++",
+									"do": [
+										{
+											"let": {
+												"a": "=6.283185*(j%25)/24",
+												"s": "=Math.floor(j/25)/29",
+												"u": "=s*opened",
+												"fall": "=soft(s,.81,1)",
+												"crest": "=.128*Math.sin(5*a-18*elapsed+i)+.071*Math.cos(8*a+25*elapsed)",
+												"r": "=(.664+.305*u+soft(s,0,.27)*(.092*Math.sin(12*u-14*elapsed+i)+crest*.561))*(1-fall*.995)*soft(elapsed,0,.22)"
+											}
+										},
+										{
+											"run": "=pos.setXYZ(j,Math.cos(a)*r,1.79+.36*u-2.27*u*u+Math.sin(a)*r,1.466+5.62*u+opened*fall*crest)"
+										}
+									]
+								},
+								{
+									"set": {
+										"pos.needsUpdate": true
+									}
+								},
+								["geo.computeVertexNormals"]
+							]
+						},
+						{
+							"let": {
+								"i": 0
+							}
+						},
+						{
+							"for": "p",
+							"of": "=drops",
+							"do": [
+								{
+									"let": {
+										"haze": "=i>=1860",
+										"frost": "=i>=2960",
+										"dt": "=(elapsed*(haze?.91:1.23)+p.shift)%1",
+										"age": "=haze?dt*.94:dt*.83",
+										"r": "=p.radius*(frost?.49:haze?4.41:1.53)*(.82+dt)*Math.sin(.22+2.91*dt)",
+										"spread": "=.575+dt*(haze?3.45:1.19)"
+									}
+								},
+								{
+									"if": "i>=3290&&elapsed<.91",
+									"do": [
+										{
+											"let": {
+												"u": "=Math.min(1,elapsed*1.45)",
+												"rim": "=p.width**.59*(.77+.45*u)",
+												"a": "=p.phi+.62*u",
+												"part": "=soft(elapsed,0,.19)*(1-soft(elapsed,.65,.91))"
+											}
+										},
+										{
+											"run": "=pt.position.set(p.x+Math.sin(a)*rim,1.79+.36*u-2.27*u*u+Math.cos(a)*rim,1.53+5.62*u+u*(.93*p.shift-.27))"
+										},
+										{
+											"run": "=pt.scale.setScalar(part*(.075+.125*p.shift))"
+										},
+										{
+											"set": {
+												"pt.rotation.z": "=a"
+											}
+										}
+									],
+									"else": [
+										{
+											"run": "=pt.position.set(p.x+Math.sin(p.phi)*spread*(haze?p.width:.64+p.width*.51),haze?.09+age*(p.vel*(frost?.63:.49)-5.81*age):1.78+Math.cos(p.phi)*spread*.89+age*(.47+p.width*.59-4.9*age),haze?5.4+p.width*2+dt*3.49:1.44+age*p.vel)"
+										},
+										{
+											"run": "=pt.scale.setScalar(elapsed>age+(haze?.45:0)?r:.0001)"
+										},
+										{
+											"set": {
+												"pt.scale.y *": "=frost?1.16:haze?1:.57",
+												"pt.rotation.z": "=p.phi+age*3"
+											}
+										}
+									]
+								},
+								["pt.updateMatrix"],
+								{
+									"run": "=spray.setMatrixAt(i,pt.matrix)"
+								},
+								{
+									"set": {
+										"i +": 1
+									}
+								}
+							]
+						},
+						{
+							"set": {
+								"spray.instanceMatrix.needsUpdate": true
+							}
+						},
+						{
+							"loop": "let j=0",
+							"while": "j<560",
+							"then": "j++",
+							"do": [
+								{
+									"let": {
+										"p": "=drops[j]",
+										"h": "=((elapsed*.7+p.shift)%1)"
+									}
+								},
+								{
+									"run": "=pt.position.set(p.x+Math.sin(p.phi)*(1.2+2*h),.11+Math.sin(h*7+p.x)*.051,5.49+8*h)"
+								},
+								{
+									"run": "=pt.scale.set(.031+p.width*(.42-.32*h),.067*(1-h),.052+.38*p.width)"
+								},
+								{
+									"if": "h*1.8+.53>elapsed",
+									"do": [
+										{
+											"run": "=pt.scale.setScalar(.0001)"
+										}
+									]
+								},
+								{
+									"run": "=pt.rotation.set(-.082*Math.sin(j+elapsed),.34*Math.sin(j*13)+.13*Math.sin(h*5),.03)"
+								},
+								["pt.updateMatrix"],
+								{
+									"run": "=ripple.setMatrixAt(j,pt.matrix)"
+								}
+							]
+						},
+						{
+							"set": {
+								"ripple.instanceMatrix.needsUpdate": true
+							}
+						}
+					]
+				},
+				{
+					"give": "=wash"
+				}
+			]
+		}
+	]
+}

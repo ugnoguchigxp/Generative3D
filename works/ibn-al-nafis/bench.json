@@ -1,0 +1,483 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./plain": ["FAR as AWAY"],
+		"./jug": ["pitcher"],
+		"./study": ["BENCH", "SCALE", "study", "TOP"],
+		"./timing": ["clamp", "ease", "mix"]
+	},
+	"gives": [
+		"TABLE",
+		"BAG",
+		"LIP",
+		"WET",
+		"PINK",
+		"inBench",
+		"benchView",
+		"bench"
+	],
+	"do": [
+		{
+			"note": "ハーヴィーの実験台。水の袋、管、ふき出す水、水さし。長さは、模型の 1（layout.json）で測る。"
+		},
+		{
+			"note": "机の面の高さ。"
+		},
+		{
+			"let": {
+				"TABLE": "=(TOP - BENCH[1]) / SCALE",
+				"BAG": [4.9, "=TABLE + 0.78", 1.5]
+			}
+		},
+		{
+			"note": "口金の、水が出る所。"
+		},
+		{
+			"let": {
+				"LIP": [-3.12, -1.62, 0.86],
+				"WET": "#a7c4cc",
+				"PINK": "#b9716a"
+			}
+		},
+		{
+			"note": "模型の点の、部屋の中の場所。"
+		},
+		{
+			"let": {
+				"inBench": "=([x, y, z]) => [BENCH[0] + x * SCALE, BENCH[1] + y * SCALE, BENCH[2] + z * SCALE]"
+			}
+		},
+		{
+			"note": "正面から写す。`onto(at, near)` の画素と、ぴったり合う。"
+		},
+		{
+			"let": {
+				"benchView": {
+					"$fn": ["[x, y]", "near"],
+					"give": {
+						"eye": "=inBench([x, y, AWAY / near])",
+						"to": "=inBench([x, y, 0])",
+						"fov": 22
+					}
+				},
+				"curve": "=(points) => new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)))"
+			}
+		},
+		{
+			"def": "bench",
+			"takes": ["{ env }"],
+			"do": [
+				{
+					"let": {
+						"place": "=study(env, \"england\")",
+						"root": "=new T.Group()"
+					}
+				},
+				["root.position.set", "=...BENCH"],
+				["root.scale.setScalar", "=SCALE"],
+				["place.scene.add", "=root"],
+				{
+					"let": {
+						"skin": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "#b99a7c",
+									"roughness": 0.42,
+									"envMap": "=env",
+									"envMapIntensity": 0.35
+								}
+							]
+						},
+						"hose": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "#9c7f62",
+									"roughness": 0.5
+								}
+							]
+						},
+						"brass": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "#a98a56",
+									"roughness": 0.38,
+									"metalness": 0.6,
+									"envMap": "=env",
+									"envMapIntensity": 0.6
+								}
+							]
+						},
+						"cast": {
+							"$fn": ["it"],
+							"do": [
+								{
+									"set": {
+										"it.receiveShadow": true,
+										"it.castShadow": true
+									}
+								},
+								{
+									"give": "=it"
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "袋。底は平らで、口が左へのびる。"
+				},
+				{
+					"let": {
+						"ball": "=new T.SphereGeometry(1, 48, 32)",
+						"at": "=ball.getAttribute(\"position\")"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=at.count",
+					"do": [
+						{
+							"let": {
+								"[x, y, z]": ["=at.getX(i)", "=at.getY(i)", "=at.getZ(i)"],
+								"neck": "=Math.max(0, -x) ** 6",
+								"crease": "=0.018 * Math.sin(9 * Math.atan2(z, y)) * Math.abs(x)"
+							}
+						},
+						[
+							"at.setXYZ",
+							"=i",
+							"=x * 1.35 - 0.24 * neck",
+							"=(Math.max(y, -0.86) * 0.9 + crease) * (1 - 0.62 * neck) - 0.1 * neck",
+							"=z * (1 - 0.6 * neck) * 0.98 + crease"
+						]
+					]
+				},
+				["ball.computeVertexNormals"],
+				{
+					"let": {
+						"bag": "=cast(new T.Mesh(ball, skin))"
+					}
+				},
+				["root.add", "=bag"],
+				{
+					"let": {
+						"mouth": ["=BAG[0] - 1.45", "=BAG[1] - 0.1", "=BAG[2]"]
+					}
+				},
+				{
+					"note": "一回目は、下の太い管の口へ。二回目は、肺へ行く管へ。"
+				},
+				{
+					"let": {
+						"ways": [
+							[
+								"=mouth",
+								["=mouth[0] - 0.34", "=mouth[1] - 0.12", 1.1],
+								[3, "=TABLE + 0.2", 0.1],
+								[3.02, -3.86, -0.5],
+								[3.04, -3.4, -0.6]
+							],
+							[
+								"=mouth",
+								[3, -2.9, 1.9],
+								[2.62, -1.4, 2.3],
+								[2, 0.3, 2.2],
+								[1.2, 1.24, 1.75],
+								[0.4, 1.14, 1.06]
+							]
+						],
+						"hoses": {
+							"$": [
+								"ways.map",
+								{
+									"$fn": ["points"],
+									"do": [
+										{
+											"let": {
+												"line": "=curve(points)",
+												"own": "=new T.Group()",
+												"end": "=line.getPoint(1)",
+												"ring": "=cast(new T.Mesh(new T.TorusGeometry(0.2, 0.07, 10, 24), brass))"
+											}
+										},
+										["ring.position.copy", "=end"],
+										[
+											"ring.quaternion.setFromUnitVectors",
+											"=new T.Vector3(0, 0, 1)",
+											"=line.getTangent(1).normalize()"
+										],
+										[
+											"own.add",
+											"=cast(new T.Mesh(new T.TubeGeometry(line, 60, 0.15, 14), hose))",
+											"=ring"
+										],
+										["root.add", "=own"],
+										{
+											"give": "=own"
+										}
+									]
+								}
+							]
+						},
+						"water": {
+							"$": [
+								"new T.MeshPhysicalMaterial",
+								{
+									"color": "=PINK",
+									"roughness": 0.12,
+									"transparent": true,
+									"opacity": 0.86,
+									"envMap": "=env",
+									"envMapIntensity": 0.5
+								}
+							]
+						},
+						"jet": "=cast(new T.Mesh(new T.BufferGeometry(), water))",
+						"drops": "=new T.InstancedMesh(new T.SphereGeometry(1, 10, 8), water, 46)"
+					}
+				},
+				{
+					"set": {
+						"drops.castShadow": true,
+						"drops.frustumCulled": false
+					}
+				},
+				{
+					"let": {
+						"pool": "=new T.Mesh(new T.CircleGeometry(1, 60).rotateX(-Math.PI / 2), water)"
+					}
+				},
+				{
+					"do": [
+						{
+							"let": {
+								"at": "=pool.geometry.getAttribute(\"position\")"
+							}
+						},
+						{
+							"for": "i",
+							"from": 1,
+							"below": "=at.count",
+							"do": [
+								{
+									"let": {
+										"a": "=Math.atan2(at.getZ(i), at.getX(i))",
+										"r": "=1 + 0.12 * Math.sin(a * 3 + 1) + 0.07 * Math.sin(a * 7)"
+									}
+								},
+								["at.setX", "=i", "=at.getX(i) * r"],
+								["at.setZ", "=i", "=at.getZ(i) * r"]
+							]
+						}
+					]
+				},
+				["root.add", "=jet", "=drops", "=pool"],
+				{
+					"let": {
+						"jug": "=pitcher(\"#8d8f86\", \"#b9ad8e\")"
+					}
+				},
+				["jug.scale.setScalar", "=0.8 / SCALE"],
+				["root.add", "=jug"],
+				{
+					"let": {
+						"one": "=new T.Matrix4()"
+					}
+				},
+				{
+					"give": {
+						"...": "=place",
+						"jug": "=jug",
+						"lay": {
+							"$fn": [
+								"{ press = 0, way = 0, burst = -1, end = 99, jugAt = [-8.3, 0.7] }"
+							],
+							"do": [
+								{
+									"note": "`press` は袋のへこみ、`way` は管のつなぎ先、`burst` は水がふき出してからの秒。"
+								},
+								[
+									"bag.scale.set",
+									"=1 + 0.1 * press",
+									"=1 - 0.4 * press",
+									"=1 + 0.12 * press"
+								],
+								[
+									"bag.position.set",
+									"=BAG[0]",
+									"=TABLE + 0.78 * (1 - 0.4 * press)",
+									"=BAG[2]"
+								],
+								{
+									"for": "[i, it]",
+									"of": "=hoses.entries()",
+									"do": [
+										{
+											"set": {
+												"it.visible": "=i === way"
+											}
+										}
+									]
+								},
+								{
+									"let": {
+										"power": "=ease(burst, 0, 0.35) * (1 - ease(burst, end, end + 1.2))"
+									}
+								},
+								{
+									"set": {
+										"jet.visible": "=burst > 0 && power > 0.02"
+									}
+								},
+								{
+									"note": "口から、横へ飛び出して、机へ落ちる。"
+								},
+								{
+									"let": {
+										"speed": "=7.2 * power * (1 + 0.05 * Math.sin(burst * 19))",
+										"drop": "=LIP[1] - TABLE",
+										"G": 26,
+										"long": "=Math.sqrt(2 * drop / G)",
+										"reach": "=Math.min(1, burst / long)"
+									}
+								},
+								{
+									"if": "jet.visible",
+									"do": [
+										["jet.geometry.dispose"],
+										{
+											"set": {
+												"jet.geometry": {
+													"$": [
+														"new T.TubeGeometry",
+														{
+															"$": [
+																"new T.CatmullRomCurve3",
+																{
+																	"$": [
+																		"Array.from",
+																		{
+																			"length": 12
+																		},
+																		{
+																			"$fn": ["_", "i"],
+																			"do": [
+																				{
+																					"let": {
+																						"s": "=i / 11 * long * reach"
+																					}
+																				},
+																				{
+																					"give": "=new T.Vector3(LIP[0] - speed * s, LIP[1] - 0.5 * G * s * s, LIP[2] + 0.9 * s + 0.05 * Math.sin(burst * 23 + i))"
+																				}
+																			]
+																		}
+																	]
+																}
+															]
+														},
+														40,
+														"=0.13 * (0.5 + 0.5 * power)",
+														12
+													]
+												}
+											}
+										}
+									]
+								},
+								{
+									"set": {
+										"drops.visible": "=jet.visible"
+									}
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": "=drops.count",
+									"do": [
+										{
+											"let": {
+												"a": "=Math.sin(i * 12.99) * 43758.5",
+												"k": "=a - Math.floor(a)",
+												"b": "=Math.sin(i * 78.2) * 12543.1",
+												"m": "=b - Math.floor(b)",
+												"life": "=0.55 + 0.35 * m",
+												"s": "=(burst * 1.0 + k * life) % life",
+												"born": "=burst - s > long * 0.9",
+												"[x, z]": [
+													"=LIP[0] - speed * long",
+													"=LIP[2] + 0.9 * long"
+												],
+												"angle": "=i * 2.4",
+												"out": "=2.2 + 3.4 * m",
+												"y": "=TABLE + 0.1 + (3.4 + 4.6 * k) * s - 0.5 * G * s * s",
+												"r": "=born && y > TABLE ? 0.05 + 0.07 * m : 0"
+											}
+										},
+										["one.makeScale", "=r", "=r", "=r"],
+										[
+											"one.setPosition",
+											"=x + Math.cos(angle) * out * s",
+											"=y",
+											"=z + Math.sin(angle) * out * s * 0.8"
+										],
+										["drops.setMatrixAt", "=i", "=one"]
+									]
+								},
+								{
+									"set": {
+										"drops.instanceMatrix.needsUpdate": true
+									}
+								},
+								{
+									"let": {
+										"wide": "=clamp((burst - 0.3) / 3.4) ** 0.6 * 3.0"
+									}
+								},
+								{
+									"set": {
+										"pool.visible": "=wide > 0.05"
+									}
+								},
+								["pool.scale.set", "=wide", 1, "=wide * 0.72"],
+								[
+									"pool.position.set",
+									"=LIP[0] - 7.2 * long",
+									"=TABLE + 0.02",
+									"=LIP[2] + 0.4"
+								],
+								{
+									"note": "水におされて、たおれる。"
+								},
+								{
+									"let": {
+										"fall": "=ease(burst, 1.1, 1.75) ** 2",
+										"rock": "=burst > 1.75 ? 0.12 * Math.sin((burst - 1.75) * 9) * Math.exp(-(burst - 1.75) * 2.4) : 0"
+									}
+								},
+								[
+									"jug.position.set",
+									"=jugAt[0] - 0.9 * fall",
+									"=TABLE + 1.05 * fall",
+									"=jugAt[1] + 0.2 * fall"
+								],
+								[
+									"jug.rotation.set",
+									0,
+									"=mix(0.4, 0.15, fall)",
+									"=(Math.PI / 2 + 0.06) * fall + rock"
+								]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

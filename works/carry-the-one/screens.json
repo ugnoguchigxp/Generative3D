@@ -1,0 +1,464 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/workbench/kit": ["chance", "over", "sans"]
+	},
+	"gives": ["homeScreen", "rounded"],
+	"do": [
+		{
+			"note": "家のコンピュータの画面。手紙と、宇宙船の遊び。"
+		},
+		{
+			"let": {
+				"[W, H]": [960, 720],
+				"letter": [
+					"おばあちゃんへ",
+					"",
+					"お元気ですか。",
+					"きのう、学校で星を見ました。",
+					"こんど、いっしょに見ようね。"
+				]
+			}
+		},
+		{
+			"def": "homeScreen",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"[canvas.width, canvas.height]": ["=W", "=H"]
+					}
+				},
+				{
+					"let": {
+						"c": "=canvas.getContext(\"2d\")",
+						"map": "=new T.CanvasTexture(canvas)"
+					}
+				},
+				{
+					"set": {
+						"map.colorSpace": "=T.SRGBColorSpace",
+						"map.anisotropy": 8
+					}
+				},
+				{
+					"let": {
+						"stars": {
+							"$": [
+								"Array.from",
+								{
+									"length": 70
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"next": "=chance(300 + i)"
+											}
+										},
+										{
+											"give": ["=next() * W", "=next() * H", "=0.4 + next()"]
+										}
+									]
+								}
+							]
+						},
+						"rocks": {
+							"$": [
+								"Array.from",
+								{
+									"length": 7
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"next": "=chance(700 + i)"
+											}
+										},
+										{
+											"give": {
+												"from": "=1.1 * i",
+												"y": "=110 + i * 251 % 500",
+												"r": "=38 + 34 * next()",
+												"turn": "=next() * 6",
+												"lumps": {
+													"$": [
+														"Array.from",
+														{
+															"length": 9
+														},
+														"=() => 0.76 + 0.3 * next()"
+													]
+												}
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "岩をよける道。近づく岩の反対側へ、なめらかに寄る。"
+				},
+				{
+					"let": {
+						"dodge": {
+							"$fn": ["t"],
+							"do": [
+								{
+									"let": {
+										"y": "=H / 2"
+									}
+								},
+								{
+									"for": "rock",
+									"of": "=rocks",
+									"do": [
+										{
+											"let": {
+												"near": "=over(t, rock.from + 0.35, 0.8) * (1 - over(t, rock.from + 1.75, 0.8))"
+											}
+										},
+										{
+											"set": {
+												"y +": "=near * (rock.y > H / 2 ? -165 : 165)"
+											}
+										}
+									]
+								},
+								{
+									"give": "=Math.min(H - 90, Math.max(90, y))"
+								}
+							]
+						},
+						"rock": {
+							"$fn": ["x", "y", "r", "turn", "lumps"],
+							"do": [
+								["c.beginPath"],
+								{
+									"for": "[i, k]",
+									"of": "=lumps.entries()",
+									"do": [
+										{
+											"let": {
+												"a": "=turn + i / lumps.length * Math.PI * 2"
+											}
+										},
+										[
+											"c.lineTo",
+											"=x + r * k * Math.cos(a)",
+											"=y + r * k * Math.sin(a)"
+										]
+									]
+								},
+								["c.closePath"],
+								["c.fill"],
+								["c.stroke"]
+							]
+						},
+						"material": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": 0,
+									"emissive": "=0xffffff",
+									"emissiveMap": "=map",
+									"emissiveIntensity": 0.95,
+									"roughness": 0.25
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"material": "=material",
+						"dark": {
+							"$fn": [],
+							"do": [
+								{
+									"set": {
+										"c.fillStyle": "#15191b"
+									}
+								},
+								["c.fillRect", 0, 0, "=W", "=H"],
+								{
+									"set": {
+										"map.needsUpdate": true
+									}
+								}
+							],
+							"method": true
+						},
+						"letter": {
+							"$fn": ["typed", "t"],
+							"do": [
+								{
+									"note": "`typed` 文字まで打った手紙。"
+								},
+								{
+									"set": {
+										"c.fillStyle": "#d9d6ca"
+									}
+								},
+								["c.fillRect", 0, 0, "=W", "=H"],
+								{
+									"set": {
+										"c.fillStyle": "#4c5760"
+									}
+								},
+								["c.fillRect", 0, 0, "=W", 74],
+								{
+									"set": {
+										"c.textBaseline": "middle",
+										"c.textAlign": "left",
+										"c.font": "=`600 40px ${sans}`",
+										"c.fillStyle": "#e6e2d4"
+									}
+								},
+								["c.fillText", "手紙", 34, 39],
+								{
+									"set": {
+										"c.fillStyle": "#2b2f33",
+										"c.font": "=`500 50px ${sans}`"
+									}
+								},
+								{
+									"let": {
+										"left": "=Math.floor(typed)",
+										"[x, y]": [64, 160]
+									}
+								},
+								{
+									"for": "[i, row]",
+									"of": "=letter.entries()",
+									"do": [
+										{
+											"if": "left < 0",
+											"do": ["break"]
+										},
+										{
+											"let": {
+												"shown": "=row.slice(0, left)"
+											}
+										},
+										{
+											"set": {
+												"y": "=160 + 98 * i"
+											}
+										},
+										["c.fillText", "=shown", 64, "=y"],
+										{
+											"set": {
+												"x": "=64 + c.measureText(shown).width",
+												"left -": "=row.length + 1"
+											}
+										}
+									]
+								},
+								{
+									"if": "Math.sin(t * 7) > -0.2",
+									"do": [["c.fillRect", "=x + 8", "=y - 28", 7, 56]]
+								},
+								{
+									"set": {
+										"map.needsUpdate": true
+									}
+								}
+							],
+							"method": true
+						},
+						"game": {
+							"$fn": ["t", "leaves"],
+							"do": [
+								{
+									"note": "宇宙船が岩をよける。`leaves` で、画面の外へ飛び去る。"
+								},
+								{
+									"set": {
+										"c.fillStyle": "#1a2027"
+									}
+								},
+								["c.fillRect", 0, 0, "=W", "=H"],
+								{
+									"set": {
+										"c.fillStyle": "#b9bfc0"
+									}
+								},
+								{
+									"for": "[x, y, fast]",
+									"of": "=stars",
+									"do": [
+										[
+											"c.fillRect",
+											"=((x - t * 130 * fast) % W + W) % W",
+											"=y",
+											"=3 * fast + 1",
+											"=3 * fast + 1"
+										]
+									]
+								},
+								{
+									"set": {
+										"c.fillStyle": "#8c7a66",
+										"c.strokeStyle": "#c0ac90",
+										"c.lineWidth": 5
+									}
+								},
+								{
+									"for": "{ from, y, r, turn, lumps }",
+									"of": "=rocks",
+									"do": [
+										{
+											"let": {
+												"x": "=W + 100 - (t - from) * 560"
+											}
+										},
+										{
+											"if": "x > -120 && x < W + 120",
+											"do": [["rock", "=x", "=y", "=r", "=turn + t", "=lumps"]]
+										}
+									]
+								},
+								{
+									"let": {
+										"comes": "=over(t, 0.1, 0.6)",
+										"[x, y]": [
+											"=-120 + 330 * comes + leaves * 1000",
+											"=dodge(t)"
+										],
+										"lean": "=(dodge(t + 0.05) - dodge(t - 0.05)) * 0.012"
+									}
+								},
+								["c.save"],
+								["c.translate", "=x", "=y"],
+								["c.rotate", "=lean"],
+								{
+									"set": {
+										"c.fillStyle": "#d9a662"
+									}
+								},
+								["c.beginPath"],
+								["c.moveTo", -62, -14],
+								["c.lineTo", "=-96 - 24 * Math.abs(Math.sin(t * 31))", 0],
+								["c.lineTo", -62, 14],
+								["c.fill"],
+								{
+									"set": {
+										"c.fillStyle": "#cfd4d0"
+									}
+								},
+								["c.beginPath"],
+								["c.moveTo", 78, 0],
+								["c.quadraticCurveTo", 20, -34, -62, -26],
+								["c.lineTo", -62, 26],
+								["c.quadraticCurveTo", 20, 34, 78, 0],
+								["c.fill"],
+								{
+									"set": {
+										"c.fillStyle": "#97695c"
+									}
+								},
+								{
+									"for": "side",
+									"of": [-1, 1],
+									"do": [
+										["c.beginPath"],
+										["c.moveTo", -10, "=side * 22"],
+										["c.lineTo", -66, "=side * 58"],
+										["c.lineTo", -58, "=side * 20"],
+										["c.fill"]
+									]
+								},
+								{
+									"set": {
+										"c.fillStyle": "#5e8390"
+									}
+								},
+								["c.beginPath"],
+								["c.ellipse", 24, -4, 19, 11, 0, 0, 7],
+								["c.fill"],
+								["c.restore"],
+								{
+									"set": {
+										"map.needsUpdate": true
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "角の丸い、画面のガラス。"
+		},
+		{
+			"def": "rounded",
+			"takes": ["w", "h", "r"],
+			"do": [
+				{
+					"let": {
+						"shape": "=new T.Shape()"
+					}
+				},
+				["shape.moveTo", "=-w / 2 + r", "=-h / 2"],
+				["shape.lineTo", "=w / 2 - r", "=-h / 2"],
+				[
+					"shape.quadraticCurveTo",
+					"=w / 2",
+					"=-h / 2",
+					"=w / 2",
+					"=-h / 2 + r"
+				],
+				["shape.lineTo", "=w / 2", "=h / 2 - r"],
+				["shape.quadraticCurveTo", "=w / 2", "=h / 2", "=w / 2 - r", "=h / 2"],
+				["shape.lineTo", "=-w / 2 + r", "=h / 2"],
+				[
+					"shape.quadraticCurveTo",
+					"=-w / 2",
+					"=h / 2",
+					"=-w / 2",
+					"=h / 2 - r"
+				],
+				["shape.lineTo", "=-w / 2", "=-h / 2 + r"],
+				[
+					"shape.quadraticCurveTo",
+					"=-w / 2",
+					"=-h / 2",
+					"=-w / 2 + r",
+					"=-h / 2"
+				],
+				{
+					"let": {
+						"made": "=new T.ShapeGeometry(shape, 12)",
+						"at": "=made.getAttribute(\"position\")",
+						"uv": "=made.getAttribute(\"uv\")"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=at.count",
+					"do": [
+						["uv.setXY", "=i", "=at.getX(i) / w + 0.5", "=at.getY(i) / h + 0.5"]
+					]
+				},
+				{
+					"give": "=made"
+				}
+			]
+		}
+	]
+}

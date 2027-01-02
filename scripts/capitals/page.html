@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="ja">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>中国の都を歩く　唐・宋・元・明</title>
+		<style>
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				background: #252827;
+				color: #f6f1e5;
+				font:
+					14px/1.5 system-ui,
+					sans-serif;
+			}
+			canvas {
+				display: block;
+				width: 100vw;
+				height: 100dvh;
+				touch-action: none;
+				cursor: grab;
+			}
+			canvas:active {
+				cursor: grabbing;
+			}
+			header,
+			aside,
+			output,
+			#open {
+				position: fixed;
+				left: 22px;
+				background: rgba(24, 31, 30, 0.91);
+				border: 1px solid #efe8d43d;
+				box-shadow: 0 5px 18px #16181736;
+				border-radius: 8px;
+				backdrop-filter: blur(10px);
+			}
+			header {
+				top: 20px;
+				padding: 5px;
+			}
+			aside,
+			output,
+			#open {
+				bottom: 20px;
+			}
+			aside {
+				width: min(462px, calc(100vw - 44px));
+				padding: 13px 16px;
+				max-height: 66dvh;
+				overflow: auto;
+			}
+			output {
+				bottom: 46dvh;
+				padding: 14px;
+				max-width: 90vw;
+			}
+			nav,
+			section,
+			form,
+			header,
+			footer,
+			.title {
+				display: flex;
+				align-items: center;
+				gap: 6px;
+				flex-wrap: wrap;
+			}
+			[hidden] {
+				display: none !important;
+			}
+			button,
+			input,
+			summary {
+				font: inherit;
+				color: inherit;
+				cursor: pointer;
+			}
+			button,
+			input {
+				border: 1px solid transparent;
+				border-radius: 4px;
+				background: #fffffe0e;
+				padding: 5px 10px;
+			}
+			input {
+				width: 72px;
+				cursor: text;
+				border-color: #fff3;
+			}
+			button:hover,
+			summary:hover {
+				color: #f5d49b;
+				background: #ffffff19;
+			}
+			header button {
+				background: none;
+				letter-spacing: 0.09em;
+				font:
+					600 16px "Yu Mincho",
+					serif;
+				padding: 8px 12px;
+			}
+			header button[aria-pressed="true"] {
+				background: #a44832;
+				color: #fff8e8;
+			}
+			#mode {
+				margin-top: 10px;
+				border-bottom: 1px solid #fff2;
+				gap: 16px;
+			}
+			#mode button {
+				background: none;
+				padding: 5px 0;
+				color: #e0dbcd;
+				border-radius: 0;
+				border-bottom: 2px solid transparent;
+			}
+			#mode button[aria-pressed="true"] {
+				color: #ffe2ae;
+				border-bottom-color: #e1b273;
+			}
+			#here {
+				margin-left: auto;
+				font-size: 12px;
+				font-variant-numeric: tabular-nums;
+				color: #e5c68d;
+			}
+			nav,
+			#shots,
+			#travel {
+				margin: 9px 0;
+			}
+			#travel input {
+				width: 82px;
+			}
+			#travel {
+				font-size: 13px;
+				gap: 4px;
+				padding: 0;
+			}
+			#travel button {
+				padding: 5px 6px;
+			}
+			#shots {
+				gap: 4px;
+			}
+			nav button {
+				border-color: #ffffff1c;
+			}
+			button[aria-pressed="true"],
+			#walk {
+				background: #e9d8af;
+				color: #29271e;
+			}
+			.title {
+				gap: 10px;
+			}
+			h1 {
+				font:
+					600 22px "Yu Mincho",
+					serif;
+				letter-spacing: 0.13em;
+				margin: 0;
+			}
+			#lead {
+				font:
+					14px "Yu Mincho",
+					serif;
+				color: #e5c68d;
+			}
+			#hide,
+			details {
+				margin-left: auto;
+			}
+			details[open] {
+				width: 100%;
+				margin-top: 4px;
+			}
+			summary {
+				padding: 4px 0;
+				color: #d8d4c8;
+			}
+			form {
+				padding: 9px 0 3px;
+				gap: 8px;
+			}
+			label {
+				display: flex;
+				align-items: center;
+				gap: 6px;
+			}
+			footer {
+				font-size: 12px;
+				color: #bfbfb5;
+				letter-spacing: 0.04em;
+				margin-top: 10px;
+				border-top: 1px solid #fff2;
+				padding-top: 8px;
+			}
+			#map {
+				position: fixed;
+				right: 22px;
+				top: 20px;
+				width: 186px;
+				border: 1px solid #efe8d43d;
+				border-radius: 8px;
+				background: #181f1ee8;
+				overflow: hidden;
+				pointer-events: none;
+				box-shadow: 0 5px 18px #16181736;
+			}
+			#map svg {
+				display: block;
+				width: 100%;
+			}
+			#map span {
+				position: absolute;
+				top: 6px;
+				right: 9px;
+				font-size: 11px;
+				color: #e9d8af;
+			}
+			#routes {
+				margin: 10px 0 0;
+				gap: 4px;
+			}
+			#routes button {
+				padding: 4px 8px;
+			}
+			#routes small {
+				color: #e5c68d;
+				margin-right: 4px;
+			}
+			@media (max-width: 700px) {
+				#map {
+					top: 76px;
+					right: 10px;
+					width: 122px;
+				}
+			}
+			@media (max-width: 560px) {
+				header,
+				aside,
+				#open {
+					left: 10px;
+				}
+				header {
+					top: 10px;
+					max-width: calc(100vw - 20px);
+					gap: 1px;
+				}
+				aside {
+					width: calc(100vw - 20px);
+					padding: 10px;
+					bottom: 10px;
+				}
+				header button {
+					font-size: 13px;
+					letter-spacing: 0;
+					padding: 7px 5px;
+				}
+				body {
+					font-size: 13px;
+				}
+				button {
+					padding: 5px 7px;
+				}
+				footer {
+					font-size: 11px;
+				}
+				#lead {
+					font-size: 12px;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<canvas
+			aria-label="中国の五つの都　ドラッグで見回し、矢印キーで歩く"
+		></canvas>
+		<header aria-label="都を選ぶ" hidden></header>
+		<div id="map" hidden>
+			<svg
+				role="img"
+				aria-label="北が上。歩ける道、散歩の予定経路、現在地"
+				viewBox="-55 -58 110 94"
+			>
+				<path id="roads" fill="#847969" />
+				<path
+					id="course"
+					stroke="#ffdda2"
+					stroke-width="1.05"
+					stroke-dasharray="2.3 1.5"
+					fill="none"
+				/>
+				<g id="you">
+					<circle r="4.4" fill="#252827" stroke="#fff4ce" stroke-width=".65" />
+					<path d="M0 -4.7 L3 2.8 L0 1.5 L-3 2.8Z" fill="#ffbf76" />
+				</g>
+			</svg>
+			<span>北 ↑</span>
+		</div>
+		<aside hidden>
+			<div class="title">
+				<h1></h1>
+				<span id="lead"></span><button id="hide">隠す</button>
+			</div>
+			<section id="mode" aria-label="使い方">
+				<button id="fixed">城内</button>
+				<button id="stage">舞台</button>
+				<button id="path">散歩道</button>
+				<span id="here"></span>
+			</section>
+			<nav aria-label="視点"></nav>
+			<section id="shots" hidden>
+				<button data-shot="wide">引き</button>
+				<button data-shot="medium">寄り</button>
+				<button data-shot="reverse">切り返し</button>
+				<button data-shot="above">俯瞰</button>
+				<button id="marks" aria-pressed="true">立ち位置</button>
+			</section>
+			<section id="routes" aria-label="自動散歩の経路" hidden>
+				<small>進路</small>
+				<button data-via="auto">おまかせ</button>
+				<button data-via="west">西の路地</button>
+				<button data-via="main">大通り</button>
+				<button data-via="east">東の路地</button>
+			</section>
+			<form id="travel" hidden>
+				<button type="button" id="fork">次の分岐へ</button>
+				<button type="button" id="back">前の街区</button>
+				<button type="button" id="forward">次の街区</button>
+				<label
+					>距離 m<input type="number" step="any" id="metres" value="0" required
+				/></label>
+				<button>移動</button>
+			</form>
+			<section>
+				<button id="walk">入城散策</button>
+				<button id="cut" hidden>ここを舞台に</button>
+				<button id="evening" aria-pressed="false">夕景</button>
+				<button id="letters" aria-pressed="true">看板の字</button>
+				<details>
+					<summary>街路と保存</summary>
+					<form id="options">
+						<label
+							>道幅 m<input id="street" type="number" min="9" max="13" required
+						/></label>
+						<label>種<input id="seed" type="number" required /></label>
+						<button>組み替え</button>
+						<button type="button" id="save">保存</button
+						><button type="button" id="load">読込</button>
+						<input id="file" type="file" accept=".json" hidden />
+					</form>
+				</details>
+			</section>
+			<footer>ドラッグで見回す　矢印 / WASD で歩く　H で表示切替</footer>
+		</aside>
+		<button id="open" hidden>視点を選ぶ</button>
+		<output role="status">都を組み立てています…</output>
+		<script type="application/json" id="settings">
+			/*settings*/
+		</script>
+		<script type="module">
+			/*code*/
+		</script>
+	</body>
+</html>

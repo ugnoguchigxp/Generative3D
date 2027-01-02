@@ -1,0 +1,913 @@
+{
+	"format": "film",
+	"needs": {
+		"./arc": ["abjad"],
+		"../../film/writing": ["LINES"],
+		"./ink": ["NASKH", "painted", "rolls"]
+	},
+	"gives": [
+		"paper",
+		"scrawl",
+		"LETTER",
+		"SOLVING",
+		"letter",
+		"puzzle",
+		"tally",
+		"grid",
+		"names",
+		"opening",
+		"tablePage",
+		"EDGE",
+		"MOUND",
+		"along",
+		"deed"
+	],
+	"do": [
+		{
+			"note": "紙の上の絵。手紙、解きかけの問題、王の本、古い書類。読める字は、数え字と、三人の名だけ。"
+		},
+		{
+			"let": {
+				"PAPER": "#e9dcc0",
+				"INK": "#3a2c22"
+			}
+		},
+		{
+			"def": "paper",
+			"takes": ["c", "w", "h", "seed = 3", "colour = PAPER"],
+			"do": [
+				{
+					"set": {
+						"c.fillStyle": "=colour"
+					}
+				},
+				["c.fillRect", 0, 0, "=w", "=h"],
+				{
+					"let": {
+						"next": "=rolls(seed * 97 + 11)"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 260,
+					"do": [
+						{
+							"set": {
+								"c.strokeStyle": "=next() < 0.5 ? \"#b99f7414\" : \"#fff6de1c\"",
+								"c.lineWidth": "=1 + 2 * next()"
+							}
+						},
+						{
+							"let": {
+								"[x, y]": ["=next() * w", "=next() * h"]
+							}
+						},
+						["c.beginPath"],
+						["c.moveTo", "=x", "=y"],
+						["c.lineTo", "=x + 60 * next() - 30", "=y + 16 * next() - 8"],
+						["c.stroke"]
+					]
+				},
+				{
+					"let": {
+						"edge": "=c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.32, w / 2, h / 2, Math.hypot(w, h) * 0.56)"
+					}
+				},
+				["edge.addColorStop", 0, "#a07f4a00"],
+				["edge.addColorStop", 1, "#a07f4a52"],
+				{
+					"set": {
+						"c.fillStyle": "=edge"
+					}
+				},
+				["c.fillRect", 0, 0, "=w", "=h"]
+			]
+		},
+		{
+			"note": "読めない、続け字に見える一行。右から左へ書く。`much` は書けた割合。"
+		},
+		{
+			"def": "scrawl",
+			"takes": [
+				"c",
+				"right",
+				"y",
+				"long",
+				"size",
+				"seed",
+				"much = 1",
+				"colour = INK"
+			],
+			"do": [
+				{
+					"let": {
+						"next": "=rolls(seed * 131 + 7)"
+					}
+				},
+				{
+					"set": {
+						"c.strokeStyle": "=c.fillStyle = colour",
+						"c.lineJoin": "round",
+						"c.lineCap": "round"
+					}
+				},
+				{
+					"let": {
+						"x": "=right",
+						"end": "=right - long",
+						"stop": "=right - long * much"
+					}
+				},
+				{
+					"while": "x > end",
+					"do": [
+						{
+							"let": {
+								"wide": "=Math.min(x - end, size * (0.7 + 2.1 * next()))",
+								"kind": "=next()",
+								"dots": "=next()"
+							}
+						},
+						{
+							"if": "x - wide * 0.5 < stop",
+							"do": ["break"]
+						},
+						{
+							"set": {
+								"c.lineWidth": "=size * 0.13"
+							}
+						},
+						["c.beginPath"],
+						["c.moveTo", "=x", "=y - size * 0.1"],
+						{
+							"if": "kind < 0.24",
+							"do": [["c.lineTo", "=x - size * 0.06", "=y - size * 0.95"]],
+							"else": [
+								{
+									"if": "kind < 0.6",
+									"do": [
+										[
+											"c.bezierCurveTo",
+											"=x - wide * 0.2",
+											"=y + size * 0.3",
+											"=x - wide * 0.7",
+											"=y + size * 0.36",
+											"=x - wide",
+											"=y - size * 0.16"
+										]
+									],
+									"else": [
+										[
+											"c.quadraticCurveTo",
+											"=x - wide * 0.3",
+											"=y - size * 0.55",
+											"=x - wide * 0.5",
+											"=y"
+										],
+										[
+											"c.quadraticCurveTo",
+											"=x - wide * 0.75",
+											"=y + size * 0.62",
+											"=x - wide",
+											"=y + size * 0.1"
+										]
+									]
+								}
+							]
+						},
+						["c.stroke"],
+						{
+							"if": "dots > 0.5",
+							"do": [
+								{
+									"for": "i",
+									"from": 0,
+									"below": "=dots > 0.8 ? 2 : 1",
+									"do": [
+										["c.beginPath"],
+										[
+											"c.arc",
+											"=x - wide * 0.45 - i * size * 0.22",
+											"=y + (dots > 0.7 ? 0.62 : -0.62) * size",
+											"=size * 0.075",
+											0,
+											7
+										],
+										["c.fill"]
+									]
+								}
+							]
+						},
+						{
+							"set": {
+								"x -": "=wide + size * (0.12 + 0.3 * next())"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"note": "書く手（film/writing.ts）の四行と、同じ所に来る行。紙の右はし、書く一行目の高さ、長さ、行の間を、絵の画素で返す。\n`off` は、紙のまんなかから、書くかたまりのまんなかまで（書く人の右と、手前へのメートル）。"
+		},
+		{
+			"let": {
+				"onPage": {
+					"$fn": ["wide", "pixels", "{ right, near, high }"],
+					"do": [
+						{
+							"let": {
+								"k": "=pixels / wide"
+							}
+						},
+						{
+							"give": [
+								"=(wide / 2 + right + LINES.long / 2) * k",
+								"=(high / 2 + near - LINES.first) * k",
+								"=LINES.long * k",
+								"=LINES.below * k"
+							]
+						}
+					]
+				},
+				"LETTER": {
+					"right": 0,
+					"near": 0,
+					"high": 0.29
+				}
+			}
+		},
+		{
+			"note": "解き方の紙は、右がわに図の説明を書く。"
+		},
+		{
+			"let": {
+				"SOLVING": {
+					"right": 0.066,
+					"near": 0.012,
+					"high": 0.2
+				}
+			}
+		},
+		{
+			"note": "手紙。はじめの四行に続けて、`rows` 行目まで書いてある。"
+		},
+		{
+			"let": {
+				"letter": {
+					"$fn": ["rows"],
+					"give": {
+						"$": [
+							"painted",
+							700,
+							960,
+							{
+								"$fn": ["c", "w", "h"],
+								"do": [
+									["paper", "=c", "=w", "=h", 5],
+									{
+										"let": {
+											"[x, y, long, step]": "=onPage(0.21, w, LETTER)"
+										}
+									},
+									{
+										"for": "i",
+										"from": 0,
+										"below": "=rows",
+										"do": [
+											[
+												"scrawl",
+												"=c",
+												"=x",
+												"=y + (i - 4) * step",
+												"=long",
+												34,
+												"=i + 2",
+												"=rows - i"
+											]
+										]
+									}
+								]
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "解きかけで止まった問題。円や三角の図と、とちゅうの式に、消した線。"
+		},
+		{
+			"let": {
+				"puzzle": {
+					"$fn": ["seed", "rows = 0"],
+					"give": {
+						"$": [
+							"painted",
+							700,
+							520,
+							{
+								"$fn": ["c", "w", "h"],
+								"do": [
+									{
+										"let": {
+											"solved": "=rows > 0"
+										}
+									},
+									["paper", "=c", "=w", "=h", "=seed"],
+									{
+										"let": {
+											"next": "=rolls(seed * 41)"
+										}
+									},
+									{
+										"set": {
+											"c.strokeStyle": "=INK",
+											"c.lineWidth": 4
+										}
+									},
+									{
+										"let": {
+											"[x, y, r]": ["=w * 0.27", "=h * 0.42", 104]
+										}
+									},
+									["c.beginPath"],
+									["c.arc", "=x", "=y", "=r", 0, 7],
+									["c.stroke"],
+									{
+										"let": {
+											"at": "=(a) => [x + r * Math.cos(a), y + r * Math.sin(a)]",
+											"corners": {
+												"$": [
+													"Array.from",
+													{
+														"length": "=seed % 2 ? 3 : 5"
+													},
+													"=(_, i) => at(i * (2 * Math.PI / (seed % 2 ? 3 : 5)) + 0.4 + seed)"
+												]
+											}
+										}
+									},
+									["c.beginPath"],
+									{
+										"for": "p",
+										"of": "=corners",
+										"do": [["c.lineTo", "=...p"]]
+									},
+									["c.closePath"],
+									["c.stroke"],
+									{
+										"for": "[i, p]",
+										"of": "=corners.entries()",
+										"do": [
+											{
+												"set": {
+													"c.font": "=`600 34px ${NASKH}`",
+													"c.fillStyle": "=INK",
+													"c.textAlign": "center"
+												}
+											},
+											[
+												"c.fillText",
+												"=abjad(i + 1)",
+												"=x + (p[0] - x) * 1.22",
+												"=y + (p[1] - y) * 1.22 + 10"
+											]
+										]
+									},
+									{
+										"if": "solved",
+										"do": [
+											{
+												"let": {
+													"[x, y, long, step]": "=onPage(0.27, w, SOLVING)"
+												}
+											},
+											{
+												"for": "i",
+												"from": 0,
+												"below": "=rows",
+												"do": [
+													[
+														"scrawl",
+														"=c",
+														"=x",
+														"=y + (i - 3) * step",
+														"=long",
+														26,
+														"=seed * 7 + i",
+														"=rows - i"
+													]
+												]
+											}
+										],
+										"else": [
+											{
+												"for": "i",
+												"from": 0,
+												"below": 5,
+												"do": [
+													[
+														"scrawl",
+														"=c",
+														"=w - 46",
+														"=70 + i * 52",
+														"=300 - 70 * next()",
+														24,
+														"=seed * 7 + i"
+													]
+												]
+											}
+										]
+									},
+									{
+										"if": "!solved",
+										"do": [
+											{
+												"set": {
+													"c.strokeStyle": "#7c3a2c",
+													"c.lineWidth": 6
+												}
+											},
+											{
+												"for": "dy",
+												"of": [0, 1],
+												"do": [
+													["c.beginPath"],
+													["c.moveTo", "=w - 360", "=262 + dy * 26"],
+													[
+														"c.bezierCurveTo",
+														"=w - 250",
+														"=240 + dy * 30",
+														"=w - 150",
+														"=300 + dy * 20",
+														"=w - 40",
+														"=252 + dy * 28"
+													],
+													["c.stroke"]
+												]
+											},
+											["c.beginPath"],
+											["c.moveTo", "=w - 330", 330],
+											["c.lineTo", "=w - 70", 220],
+											["c.stroke"]
+										],
+										"else": [
+											{
+												"set": {
+													"c.strokeStyle": "#8a6a2c",
+													"c.lineWidth": 5
+												}
+											},
+											{
+												"if": "rows >= 8",
+												"do": [["c.strokeRect", "=w - 330", 424, 292, 58]]
+											}
+										]
+									}
+								]
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "数を書きとめる紙。`rows` 段まで、うまっている。"
+		},
+		{
+			"let": {
+				"tally": {
+					"$fn": ["rows", "seed = 2"],
+					"give": {
+						"$": [
+							"painted",
+							700,
+							960,
+							{
+								"$fn": ["c", "w", "h"],
+								"do": [
+									["paper", "=c", "=w", "=h", "=seed"],
+									{
+										"let": {
+											"[x, y, long, step]": "=onPage(0.21, w, LETTER)",
+											"row": "=Math.floor(rows)"
+										}
+									},
+									[
+										"grid",
+										"=c",
+										"=x - long - 20",
+										"=y - 4.5 * step",
+										"=long + 40",
+										"=11 * step",
+										4,
+										11,
+										"=seed",
+										"=4 * row + Math.floor((rows - row) * 4)"
+									]
+								]
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "数え字の表。"
+		},
+		{
+			"def": "grid",
+			"takes": ["c", "x", "y", "w", "h", "wide", "high", "seed", "many = 1e9"],
+			"do": [
+				{
+					"let": {
+						"next": "=rolls(seed * 577 + 3)"
+					}
+				},
+				{
+					"set": {
+						"c.strokeStyle": "#9b4a38",
+						"c.lineWidth": 2.5
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"to": "=wide",
+					"do": [
+						["c.beginPath"],
+						["c.moveTo", "=x + w * i / wide", "=y"],
+						["c.lineTo", "=x + w * i / wide", "=y + h"],
+						["c.stroke"]
+					]
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"to": "=high",
+					"do": [
+						["c.beginPath"],
+						["c.moveTo", "=x", "=y + h * j / high"],
+						["c.lineTo", "=x + w", "=y + h * j / high"],
+						["c.stroke"]
+					]
+				},
+				{
+					"set": {
+						"c.fillStyle": "=INK",
+						"c.textAlign": "center",
+						"c.textBaseline": "middle",
+						"c.font": "=`600 ${Math.round(h / high * 0.56)}px ${NASKH}`"
+					}
+				},
+				{
+					"for": "k",
+					"from": 0,
+					"below": "=wide * high",
+					"do": [
+						{
+							"let": {
+								"n": "=1 + Math.floor(next() * 59)"
+							}
+						},
+						{
+							"if": "k >= many",
+							"do": ["break"]
+						},
+						[
+							"c.fillText",
+							"=abjad(n)",
+							"=x + w * (wide - 0.5 - k % wide) / wide",
+							"=y + h * (Math.floor(k / wide) + 0.52) / high"
+						]
+					]
+				}
+			]
+		},
+		{
+			"note": "王の本に名のある三人。字は、伝わる名のとおり。"
+		},
+		{
+			"let": {
+				"names": [
+					"صلاح الدین موسی قاضی‌زاده رومی",
+					"غیاث الدین جمشید",
+					"علی بن محمد قوشجی"
+				]
+			}
+		},
+		{
+			"note": "本の、はじめのページ。`gold` は、二つ目の名に乗る光。"
+		},
+		{
+			"let": {
+				"opening": {
+					"$fn": ["gold = 0"],
+					"give": {
+						"$": [
+							"painted",
+							700,
+							960,
+							{
+								"$fn": ["c", "w", "h"],
+								"do": [
+									["paper", "=c", "=w", "=h", 9, "#eadfc4"],
+									{
+										"set": {
+											"c.strokeStyle": "#3c5a86",
+											"c.lineWidth": 9
+										}
+									},
+									["c.strokeRect", 44, 44, "=w - 88", "=h - 88"],
+									{
+										"set": {
+											"c.strokeStyle": "#b08d45",
+											"c.lineWidth": 4
+										}
+									},
+									["c.strokeRect", 58, 58, "=w - 116", "=h - 116"],
+									{
+										"set": {
+											"c.fillStyle": "#35507a"
+										}
+									},
+									["c.fillRect", 66, 66, "=w - 132", 120],
+									{
+										"set": {
+											"c.fillStyle": "#c9a45a"
+										}
+									},
+									{
+										"for": "i",
+										"from": 0,
+										"below": 5,
+										"do": [
+											["c.save"],
+											["c.translate", "=w / 2 + (i - 2) * 105", 126],
+											{
+												"for": "a",
+												"of": [0, "=Math.PI / 4"],
+												"do": [
+													["c.rotate", "=a"],
+													["c.fillRect", -17, -17, 34, 34]
+												]
+											},
+											["c.restore"]
+										]
+									},
+									{
+										"for": "y",
+										"of": [250, 300, 800, 850],
+										"do": [
+											["scrawl", "=c", "=w - 96", "=y", "=w - 200", 27, "=y"]
+										]
+									},
+									{
+										"set": {
+											"c.textAlign": "center",
+											"c.textBaseline": "middle"
+										}
+									},
+									{
+										"for": "[i, name]",
+										"of": "=names.entries()",
+										"do": [
+											{
+												"let": {
+													"y": "=400 + i * 135"
+												}
+											},
+											{
+												"if": "i === 1 && gold > 0",
+												"do": [
+													{
+														"let": {
+															"g": "=c.createRadialGradient(w / 2, y, 10, w / 2, y, 300)"
+														}
+													},
+													[
+														"g.addColorStop",
+														0,
+														"=`rgba(240,190,90,${0.75 * gold})`"
+													],
+													["g.addColorStop", 1, "rgba(240,190,90,0)"],
+													{
+														"set": {
+															"c.fillStyle": "=g"
+														}
+													},
+													["c.fillRect", 66, "=y - 75", "=w - 132", 150]
+												]
+											},
+											{
+												"set": {
+													"c.fillStyle": "=i === 1 ? \"#5a2f1c\" : INK",
+													"c.font": "=`700 ${i === 0 ? 37 : 58}px ${NASKH}`",
+													"c.direction": "rtl"
+												}
+											},
+											["c.fillText", "=name", "=w / 2", "=y"]
+										]
+									}
+								]
+							}
+						]
+					}
+				},
+				"tablePage": {
+					"$fn": ["seed"],
+					"give": {
+						"$": [
+							"painted",
+							700,
+							960,
+							{
+								"$fn": ["c", "w", "h"],
+								"do": [
+									["paper", "=c", "=w", "=h", "=seed", "#eadfc4"],
+									{
+										"set": {
+											"c.fillStyle": "#35507a"
+										}
+									},
+									["c.fillRect", 60, 60, "=w - 120", 64],
+									[
+										"grid",
+										"=c",
+										60,
+										130,
+										"=w - 120",
+										"=h - 200",
+										7,
+										17,
+										"=seed"
+									]
+								]
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "土地の境目を書いた、古い書類。`trace` は、指がたどった割合。"
+		},
+		{
+			"let": {
+				"EDGE": [
+					[610, 300],
+					[566, 214],
+					[402, 196],
+					[262, 236],
+					[150, 330],
+					[128, 470],
+					[214, 590],
+					[372, 632],
+					[520, 588],
+					[622, 470]
+				],
+				"MOUND": [372, 420],
+				"along": {
+					"$fn": ["u"],
+					"do": [
+						{
+							"let": {
+								"v": "=u * EDGE.length",
+								"i": "=Math.min(EDGE.length - 1, Math.floor(v))",
+								"[a, b]": ["=EDGE[i]", "=EDGE[(i + 1) % EDGE.length]"],
+								"k": "=v - i"
+							}
+						},
+						{
+							"give": ["=a[0] + (b[0] - a[0]) * k", "=a[1] + (b[1] - a[1]) * k"]
+						}
+					]
+				},
+				"deed": {
+					"$fn": ["trace", "found = 0"],
+					"give": {
+						"$": [
+							"painted",
+							760,
+							1000,
+							{
+								"$fn": ["c", "w", "h"],
+								"do": [
+									["paper", "=c", "=w", "=h", 21, "#d9c49a"],
+									{
+										"for": "i",
+										"from": 0,
+										"below": 3,
+										"do": [
+											[
+												"scrawl",
+												"=c",
+												"=w - 70",
+												"=70 + i * 46",
+												"=w - 150",
+												25,
+												"=60 + i"
+											]
+										]
+									},
+									{
+										"let": {
+											"line": {
+												"$fn": ["to", "colour", "thick"],
+												"do": [
+													{
+														"set": {
+															"c.strokeStyle": "=colour",
+															"c.lineWidth": "=thick",
+															"c.lineCap": "round",
+															"c.lineJoin": "round"
+														}
+													},
+													["c.beginPath"],
+													{
+														"for": "k",
+														"from": 0,
+														"to": "=100 * to",
+														"do": [["c.lineTo", "=...along(k / 100)"]]
+													},
+													["c.stroke"]
+												]
+											}
+										}
+									},
+									["line", 1, "#5b4330", 5],
+									{
+										"if": "trace > 0",
+										"do": [["line", "=trace", "#b5702f", 11]]
+									},
+									{
+										"let": {
+											"[x, y]": "=MOUND"
+										}
+									},
+									{
+										"set": {
+											"c.strokeStyle": "#5b4330",
+											"c.lineWidth": 4
+										}
+									},
+									{
+										"for": "i",
+										"from": 0,
+										"below": 3,
+										"do": [
+											["c.beginPath"],
+											[
+												"c.ellipse",
+												"=x",
+												"=y + 8 - i * 9",
+												"=84 - i * 24",
+												"=34 - i * 9",
+												0,
+												"=Math.PI",
+												"=2 * Math.PI"
+											],
+											["c.stroke"]
+										]
+									},
+									{
+										"if": "found > 0",
+										"do": [
+											{
+												"set": {
+													"c.strokeStyle": "=`rgba(178,92,40,${found})`",
+													"c.lineWidth": 9
+												}
+											},
+											["c.beginPath"],
+											["c.arc", "=x", "=y - 6", 112, 0, 7],
+											["c.stroke"]
+										]
+									},
+									{
+										"for": "i",
+										"from": 0,
+										"below": 6,
+										"do": [
+											[
+												"scrawl",
+												"=c",
+												"=w - 70",
+												"=712 + i * 44",
+												"=w - 150 - i * 77 % 120",
+												25,
+												"=80 + i"
+											]
+										]
+									}
+								]
+							}
+						]
+					}
+				}
+			}
+		}
+	]
+}

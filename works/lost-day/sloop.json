@@ -1,0 +1,289 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/things/boat": ["boat"],
+		"../../src/parts/household/kinds": ["stuffs"]
+	},
+	"gives": ["sloop"],
+	"do": [
+		{
+			"note": "The deck that carries both actors and the hull in the long shot are one boat."
+		},
+		{
+			"note": "Rotate +Z (bow) to port screen-left and place the actor origin at deck level."
+		},
+		{
+			"def": "sloop",
+			"takes": ["k", "ship"],
+			"do": [
+				{
+					"let": {
+						"palette": {
+							"paint-blue": "=0x214456",
+							"walnut": "=0x64392b",
+							"oak": "=0xbb7540",
+							"beech": "=0xce955a",
+							"brass": "=0xd6a358",
+							"rush": "=0xb18b55",
+							"canvas": "=0xffe8bb",
+							"clay-red": "=0xa94135"
+						},
+						"decking": {
+							"$": [
+								"k.paper",
+								1024,
+								1024,
+								{
+									"$fn": ["c"],
+									"do": [
+										{
+											"set": {
+												"c.fillStyle": "#765037"
+											}
+										},
+										["c.fillRect", 0, 0, 1024, 1024],
+										{
+											"for": "i",
+											"from": 0,
+											"below": 16,
+											"do": [
+												{
+													"let": {
+														"y": "=i * 64"
+													}
+												},
+												{
+													"set": {
+														"c.fillStyle": {
+															"$then": [
+																[
+																	"#e6bd8a",
+																	"#e1b37e",
+																	"#e0b384",
+																	"#d5a778",
+																	"#dbaf78"
+																],
+																"[i % 5]"
+															]
+														}
+													}
+												},
+												["c.fillRect", 0, "=y", 1024, 61],
+												{
+													"for": "j",
+													"from": 0,
+													"below": 13,
+													"do": [
+														{
+															"set": {
+																"c.strokeStyle": "#84461527"
+															}
+														},
+														["c.beginPath"],
+														["c.moveTo", 0, "=y + j * 4.7"],
+														[
+															"c.bezierCurveTo",
+															295,
+															"=y + j * 4.8 + Math.sin(j * i) * 14",
+															630,
+															"=y + j * 4.62 - 5",
+															1024,
+															"=y + j * 4.7"
+														],
+														["c.stroke"]
+													]
+												},
+												{
+													"let": {
+														"x": "=97 + i * 313 % 811"
+													}
+												},
+												{
+													"set": {
+														"c.fillStyle": "#6b432c"
+													}
+												},
+												["c.fillRect", "=x", "=y", 2, 62],
+												{
+													"for": "h",
+													"of": [11, 50],
+													"do": [
+														{
+															"for": "d",
+															"of": [-8, 8],
+															"do": [
+																["c.beginPath"],
+																[
+																	"c.arc",
+																	"=x + d",
+																	"=y + h",
+																	2.8,
+																	0,
+																	"=Math.PI * 2"
+																],
+																["c.fill"]
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"decking.wrapS": "=decking.wrapT = T.RepeatWrapping"
+					}
+				},
+				{
+					"let": {
+						"sailing": {
+							"$": [
+								"boat",
+								{
+									"kind": "sail",
+									"rig": "gaff",
+									"paint": "blue"
+								}
+							]
+						},
+						"floor": "=sailing.spots.deck.at[1]",
+						"set": {
+							"$then": [
+								[
+									"=sailing",
+									{
+										"$": [
+											"boat",
+											{
+												"kind": "sail",
+												"rig": "gaff-furled",
+												"paint": "blue"
+											}
+										]
+									}
+								],
+								[
+									".map",
+									{
+										"$fn": ["model"],
+										"do": [
+											{
+												"let": {
+													"root": "=k.node(ship, [0, -floor, 0])"
+												}
+											},
+											{
+												"set": {
+													"root.rotation.y": "=-Math.PI / 2"
+												}
+											},
+											{
+												"for": "{ shape, stuff }",
+												"of": "=model.parts",
+												"do": [
+													{
+														"let": {
+															"g": "=new T.BufferGeometry()"
+														}
+													},
+													[
+														"g.setAttribute",
+														"position",
+														"=new T.BufferAttribute(shape.position, 3)"
+													],
+													[
+														"g.setAttribute",
+														"normal",
+														"=new T.BufferAttribute(shape.normal, 3)"
+													],
+													[
+														"g.setIndex",
+														"=new T.BufferAttribute(shape.index, 1)"
+													],
+													{
+														"let": {
+															"boards": "=stuff === \"beech\""
+														}
+													},
+													{
+														"if": "boards",
+														"do": [
+															{
+																"let": {
+																	"coords": []
+																}
+															},
+															{
+																"loop": "let i = 0",
+																"while": "i < shape.position.length",
+																"then": "i += 3",
+																"do": [
+																	[
+																		"coords.push",
+																		"=shape.position[i + 2] / 3.2",
+																		"=shape.position[i] / 2.65"
+																	]
+																]
+															},
+															[
+																"g.setAttribute",
+																"uv",
+																"=new T.Float32BufferAttribute(coords, 2)"
+															]
+														]
+													},
+													{
+														"let": {
+															"material": {
+																"$": [
+																	"new T.MeshStandardMaterial",
+																	{
+																		"color": "=boards ? 0xffffff : palette[stuff] ?? new T.Color(...stuffs[stuff].colour.map((v) => v / 255)).convertSRGBToLinear()",
+																		"map": "=boards ? decking : null",
+																		"roughness": "=stuff === \"brass\" ? 0.38 : 0.76",
+																		"metalness": "=stuff === \"brass\" ? 0.42 : 0"
+																	}
+																]
+															}
+														}
+													},
+													["root.add", "=new T.Mesh(g, material)"]
+												]
+											},
+											{
+												"give": "=root"
+											}
+										]
+									}
+								]
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"freeboard": "=floor - sailing.draught",
+						"moored": {
+							"$fn": ["tied"],
+							"do": [
+								{
+									"set": {
+										"set[0].visible": "=!tied",
+										"set[1].visible": "=tied"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

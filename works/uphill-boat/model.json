@@ -1,0 +1,475 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/current": ["current"],
+		"../../film/ease": ["clamp", "mix"],
+		"../../film/jointed": ["jointed"],
+		"../../film/rope": ["hung", "rope"],
+		"../../film/strata/kit": [
+			"bar",
+			"box",
+			"joined",
+			"mesh",
+			"plain",
+			"rod",
+			"skinned",
+			"soft",
+			"wooden",
+			"woven"
+		],
+		"../../film/strata/set": ["setOf"],
+		"../../film/workbench/hand": ["reach as touch"],
+		"../../src/things/boatcart": ["boatcart"],
+		"./cast.json": ["default as roles"],
+		"./crew": ["handy"],
+		"./houses": ["brickHouse"],
+		"./model-parts": [
+			"BACK",
+			"EDGE",
+			"FACE",
+			"FOOT",
+			"LAKE",
+			"LANES",
+			"TOP",
+			"TOWN",
+			"height",
+			"loom",
+			"millRace",
+			"sheave"
+		],
+		"./slope-parts": ["laden"],
+		"three": ["* as T"],
+		"./model-town": ["townOnModel"]
+	},
+	"gives": ["sections"],
+	"do": [
+		{
+			"async": "sections",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"place": "=setOf({ low: '#4a463f', high: '#262522', from: [-0.42, 0.8, 0.62], sun: '#ffefd8', power: 2.9, above: '#b8bfc6', below: '#7a6a56', soft: 1.25 })",
+						"scene": "=place.scene"
+					}
+				},
+				[
+					"scene.add",
+					"=mesh(box(9, 0.1, 5).translate(0, -0.05, -0.4), wooden('#5a4636', 'x', 0.62))"
+				],
+				{ "note": "土地。上は草、切り口は土と岩の層。" },
+				{
+					"let": {
+						"turf": "=skinned({ color: '#7f8557', bump: 0.004, side: T.DoubleSide, vertexColors: true, paint: `float g=f3(p*9.);float d=n3(p*60.);c*=.62+.5*g+.3*d;b=d;` })",
+						"cutting": "=skinned({ color: '#ffffff', bump: 0.004, side: T.DoubleSide, paint: `float w=f3(p*vec3(2.4,9.,2.4));float y=p.y+.05*(w-.5);float l=fract(y*11.);vec3 k=mix(vec3(.2,.135,.08),vec3(.29,.215,.14),smoothstep(.2,.8,l));float s=smoothstep(.66,.7,n3(p*vec3(26.,40.,26.)))*smoothstep(.35,.6,n3(p*5.));k=mix(k,vec3(.27,.255,.23),s*.8);c*=k*(.7+.5*w);b=w+.6*s;` })",
+						"top": "=new T.Mesh(new T.BufferGeometry(), turf)",
+						"face": "=new T.Mesh(new T.BufferGeometry(), cutting)",
+						"left": "=new T.Mesh(new T.BufferGeometry(), cutting)",
+						"green": "=new T.Color('#ffffff')",
+						"woodland": "=new T.Color('#5d7050')",
+						"rock": "=new T.Color('#b3a184')"
+					}
+				},
+				["scene.add", "=top", "=face", "=left"],
+				{
+					"for": "it",
+					"of": "=[top, face, left]",
+					"do": [{ "set": { "it.castShadow": true, "it.receiveShadow": true } }]
+				},
+				{
+					"let": {
+						"shaped": -1,
+						"XS": "=[...Array.from({ length: 61 }, (_, i) => -1.7 + i * 0.0229), EDGE - 0.013, EDGE - 0.001, ...Array.from({ length: 76 }, (_, i) => EDGE + i * 0.0243)]"
+					}
+				},
+				{
+					"set": {
+						"XS": "=XS.filter((x) => x <= 1.52).sort((a, b) => a - b)"
+					}
+				},
+				{
+					"def": "shape",
+					"takes": ["ramp"],
+					"do": [
+						{
+							"if": "Math.abs(ramp - shaped) < 0.0005",
+							"do": [{ "give": "=undefined" }]
+						},
+						{ "set": { "shaped": "=ramp" } },
+						{
+							"for": "it",
+							"of": "=[top, face, left]",
+							"do": [["it.geometry.dispose"]]
+						},
+						{
+							"let": {
+								"n": "=XS.length - 1",
+								"x": "=(u) => XS[Math.round(u * n)]"
+							}
+						},
+						{
+							"set": {
+								"top.geometry": "=woven(n, 16, (u, v) => [x(u), height(x(u), mix(FACE, BACK, v), ramp), mix(FACE, BACK, v)], (u, v, [a, h]) => green.clone().lerp(woodland, soft(TOP + 0.03, TOP + 0.12, h) * soft(1.02, 0.9, a)).lerp(rock, ramp < 0.98 && a > EDGE - 0.02 && a < EDGE ? 0.9 : 0))"
+							}
+						},
+						{
+							"set": {
+								"face.geometry": "=woven(n, 1, (u, v) => [x(u), v ? height(x(u), FACE, ramp) : 0, FACE])",
+								"left.geometry": "=woven(1, 1, (u, v) => [-1.7, v ? TOWN : 0, mix(FACE, BACK, u)])"
+							}
+						}
+					]
+				},
+				["shape", 0],
+				{ "note": "湖の水と、山をくぐる水の道。切り口に、道の内側が見える。" },
+				{
+					"let": {
+						"flowing": "={ second: { value: 0 }, reach: { value: 0 }, fall: { value: 0 } }"
+					}
+				},
+				{
+					"let": {
+						"blue": "=skinned({ color: '#3f7391', roughness: 0.25, side: T.DoubleSide, uniforms: { second: flowing.second, reach: flowing.reach }, paint: `if(p.x<reach)discard;float s=(p.x+second*.16);float w=n3(vec3(s*16.,p.y*60.,p.z*40.))*.6+n3(vec3(s*40.,p.y*120.,3.))*.4;c*=.78+.6*smoothstep(.35,.85,w);c+=vec3(.1,.16,.18)*exp(-(p.x-reach)*26.);` })",
+						"drop": "=skinned({ color: '#4b84a2', emissive: '#2c5a74', emissiveIntensity: 0.5, roughness: 0.25, side: T.DoubleSide, uniforms: { second: flowing.second, fall: flowing.fall }, paint: `if(p.y<mix(.47,.11,fall))discard;float s=p.y+second*.7;float w=n3(vec3(p.z*70.,s*22.,p.x*30.))*.6+n3(vec3(p.z*150.,s*46.,1.))*.4;c*=.7+.9*smoothstep(.35,.85,w);` })",
+						"level": "=(x) => mix(TOP - 0.008, LAKE, clamp((x - EDGE) / 1.32))"
+					}
+				},
+				[
+					"scene.add",
+					"=mesh(box(0.5, 0.002, 0.68).translate(1.27, LAKE, -0.02), plain('#4a7c98', 0.18))",
+					"=mesh(woven(1, 1, (u, v) => [mix(1.04, 1.52, u), mix(LAKE - 0.15, LAKE, v), FACE + 0.001]), plain('#44728c', 0.3))"
+				],
+				[
+					"scene.add",
+					"=mesh(woven(60, 1, (u, v) => [mix(0.1, 1.02, u), level(mix(0.1, 1.02, u)) + mix(-0.034, 0.036, v), FACE + 0.0014]), plain('#2b2622', 0.95, { side: T.DoubleSide }))"
+				],
+				[
+					"scene.add",
+					"=mesh(woven(100, 1, (u, v) => [mix(EDGE, 1.05, u), level(mix(EDGE, 1.05, u)) + mix(-0.032, 0, v), FACE + 0.0026]), blue)",
+					"=mesh(woven(100, 1, (u, v) => [mix(EDGE, 0.12, u), level(mix(EDGE, 0.12, u)) + 0.012, mix(FACE, 0.18, v)]), blue)"
+				],
+				{
+					"let": {
+						"fallen": "=mesh(joined([woven(1, 12, (u, v) => [EDGE - 0.014 - 0.022 * v, mix(TOP + 0.006, TOWN, v), mix(FACE - 0.004, 0.19, u)]), woven(1, 12, (u, v) => [EDGE - 0.009 - 0.004 * v - (0.03 + 0.014 * v) * u, mix(TOP + 0.004, TOWN - 0.018, v), FACE + 0.003])]), drop)",
+						"[river, brook]": "=[EDGE - 0.03, FOOT - 0.015].map((end) => mesh(joined([woven(40, 1, (u, v) => [mix(-1.7, end, u), TOWN + 0.012, mix(FACE, 0.24, v)]), woven(40, 1, (u, v) => [mix(-1.7, end, u), mix(TOWN - 0.02, TOWN + 0.012, v), FACE + 0.002])]), plain('#48798f', 0.25, { side: T.DoubleSide })))"
+					}
+				},
+				["scene.add", "=fallen", "=river", "=brook"],
+				{ "note": "町の家、山の木、今のビル。" },
+				{ "let": { "{ roofs, windows, tower }": "=townOnModel(scene)" } },
+				{ "note": "坂の線路と、二台の台車。船は荷物ごと。" },
+				{
+					"let": {
+						"track": "=mesh(joined(LANES.flatMap((z) => [-0.027, 0.027].map((d) => bar([FOOT - 0.1, TOWN + 0.008, z + d], [FOOT, TOWN + 0.008, z + d], 0.003)).concat([-0.027, 0.027].map((d) => bar([FOOT, TOWN + 0.008, z + d], [EDGE + 0.02, TOP + 0.01, z + d], 0.003))).concat(Array.from({ length: 24 }, (_, i) => box(0.008, 0.005, 0.08).translate(mix(FOOT, EDGE, i / 23), mix(TOWN, TOP, i / 23) + 0.004, z))))), plain('#6b5c4d', 0.7))",
+						"lean": "=Math.atan((TOP - TOWN) / (EDGE - FOOT))"
+					}
+				},
+				["scene.add", "=track"],
+				{
+					"let": {
+						"cars": {
+							"$then": [
+								"=LANES",
+								[
+									".map",
+									{
+										"$fn": ["z", "i"],
+										"do": [
+											{
+												"let": {
+													"own": "=jointed(boatcart({}, 5 + i), { along: 2 })",
+													"root": "=new T.Group()",
+													"boat": "=laden(i ? 'bales' : 'cloth', 5 + i, i ? 'walnut' : 'bark')",
+													"cable": "=rope({ round: 0.0034, colour: '#c9b58c', most: 40, sides: 7 })"
+												}
+											},
+											{
+												"set": {
+													"own.object.rotation.y": "=Math.PI / 2",
+													"boat.position.y": 0.666
+												}
+											},
+											["root.add", "=own.object", "=boat"],
+											["root.scale.setScalar", 0.0205],
+											["scene.add", "=root", "=cable.object"],
+											{
+												"give": {
+													"own": "=own",
+													"root": "=root",
+													"boat": "=boat",
+													"cable": "=cable",
+													"z": "=z"
+												}
+											}
+										]
+									}
+								]
+							]
+						},
+						"wheel": "=sheave(0.085, 0.24)",
+						"stand": "=mesh(joined([box(0.02, 0.12, 0.02).translate(-0.05, 0.02, -0.19), box(0.02, 0.12, 0.02).translate(0.05, 0.02, -0.19), box(0.02, 0.12, 0.02).translate(-0.05, 0.02, 0.13), box(0.02, 0.12, 0.02).translate(0.05, 0.02, 0.13)]), plain('#6d5a45'))"
+					}
+				},
+				{ "let": { "HUB": "=[-0.17, TOP + 0.1, -0.03]" } },
+				{
+					"let": {
+						"race": "=millRace(HUB)"
+					}
+				},
+				["wheel.position.set", "=...HUB"],
+				["stand.position.set", "=HUB[0]", "=TOP + 0.03", 0],
+				["scene.add", "=wheel", "=race.object", "=stand"],
+				{ "note": "水の道を流れてくる、小さな船。" },
+				{
+					"let": {
+						"floats": {
+							"$then": [
+								"=[0, 1, 2, 3, 4, 5, 6]",
+								[
+									".map",
+									{
+										"$fn": ["i"],
+										"do": [
+											{
+												"let": {
+													"it": "=laden(i % 2 ? 'bales' : 'cloth', 20 + i, 'bark')"
+												}
+											},
+											["it.scale.set", 0.0125, 0.016, 0.0125],
+											["scene.add", "=it"],
+											{ "give": "=it" }
+										]
+									}
+								]
+							]
+						}
+					}
+				},
+				{ "note": "発電所の小さな模型と、落ちる水の管、金色の線。" },
+				{
+					"let": {
+						"plant": "=brickHouse({ wide: 27, deep: 12, high: 6.8, rise: 3.2, windows: 8, door: 8.6, tone: '#a4695a' })",
+						"PLANT": "=[FOOT - 0.12, TOWN + 0.002, 0.2]"
+					}
+				},
+				["plant.object.scale.setScalar", 0.0072],
+				["scene.add", "=plant.object"],
+				{
+					"let": {
+						"pipe": "=current([[EDGE + 0.05, TOP + 0.004, 0.22], [EDGE - 0.01, TOP + 0.012, 0.19], [mix(FOOT, EDGE, 0.5), mix(TOWN, TOP, 0.5) + 0.02, 0.185], [FOOT, TOWN + 0.026, 0.19], [PLANT[0] + 0.08, TOWN + 0.022, 0.2]], { round: 0.0125, kind: 'water', apart: 0.05, speed: 0.4 })"
+					}
+				},
+				{
+					"let": {
+						"pegs": "=Array.from({ length: 8 }, (_, i) => mix(FOOT - 0.02, EDGE - 0.02, i / 7)).map((x) => [x, height(x, -0.25, 1), -0.25])"
+					}
+				},
+				{
+					"let": {
+						"line": "=current([[PLANT[0], TOWN + 0.06, 0.18], [FOOT - 0.06, TOWN + 0.1, -0.1], ...pegs.flatMap(([x, y, z], i) => (i ? hung([pegs[i - 1][0], pegs[i - 1][1] + 0.1, z], [x, y + 0.1, z], 0.008, 4).slice(1) : [[x, y + 0.1, z]])), [HUB[0] - 0.02, TOP + 0.12, -0.2], [HUB[0], TOP + 0.1, -0.14]], { round: 0.0042, apart: 0.12, speed: 0.55 })",
+						"posts": "=mesh(joined(pegs.map(([x, y, z]) => rod(0.0036, 0.11, 8).translate(x, y + 0.05, z))), plain('#6d5a45'))"
+					}
+				},
+				{
+					"let": {
+						"spread": "=[[[PLANT[0], TOWN + 0.06, 0.16], [-1.42, TOWN + 0.085, 0.09], [-1.52, TOWN + 0.08, 0.02]], [[PLANT[0], TOWN + 0.06, 0.16], [-1.4, TOWN + 0.09, -0.06], [-1.6, TOWN + 0.08, -0.14]], [[PLANT[0], TOWN + 0.06, 0.16], [-1.44, TOWN + 0.085, 0.13], [-1.64, TOWN + 0.075, 0.1]]].map((it) => current(it, { round: 0.0038, apart: 0.1, speed: 0.5 }))"
+					}
+				},
+				[
+					"scene.add",
+					"=pipe.object",
+					"=line.object",
+					"=posts",
+					"=...spread.map((it) => it.object)"
+				],
+				{ "note": "はた織り機が二つ。水車のとなりと、離れた家。" },
+				{ "let": { "looms": "=[loom('#8d6c4a'), loom('#7e6248')]" } },
+				{
+					"for": "[i, [x, y, z]]",
+					"of": "=[[-0.03, TOP + 0.006, 0.08], [-1.44, TOWN + 0.002, 0.2]].entries()",
+					"do": [
+						["looms[i].object.position.set", "=x", "=y", "=z"],
+						["looms[i].object.scale.setScalar", 0.075],
+						["scene.add", "=looms[i].object"]
+					]
+				},
+				{ "note": "人の手。模型をつまんで置く。袖は、その役の服。" },
+				{ "let": { "make": { "$await": "=handy()" } } },
+				{
+					"let": {
+						"holding": "=make.hand('pinch', roles.tanabe, { from: [0.35, 0.75, 0.75] })",
+						"showing": "=make.hand('point', roles.takagi, { from: [-0.5, 0.5, 1] })"
+					}
+				},
+				["holding.root.scale.setScalar", 0.1],
+				["showing.root.scale.setScalar", 0.1],
+				["holding.root.rotation.set", -2.5, 0.2, 0.1],
+				["showing.root.rotation.set", -2.1, -0.3, 0.2],
+				["scene.add", "=holding.root", "=showing.root"],
+				["place.focus", [-0.1, 0.4, 0], 1.75],
+				{
+					"give": {
+						"...": "=place",
+						"HUB": "=HUB",
+						"PLANT": "=PLANT",
+						"looms": "=looms",
+						"lane": "=(i, u) => [mix(FOOT, EDGE, u), mix(TOWN, TOP, u) + 0.03, LANES[i]]",
+						"level": "=level",
+						"exposure": 1.05,
+						"set": {
+							"$fn": [
+								"t",
+								"{ ramp = 0, reach = 0, fall = 0, tall = 0, cars: us, loads = [1, 1], turn = 0, milled = false, floats: xs = [], plant: put, pipe: piped = 0, line: lined = 0, spread: out = 0, weave = [], hold, show, lamps = 0, poles = false }"
+							],
+							"do": [
+								["shape", "=ramp"],
+								["race.at", "=t", "=turn", "=milled"],
+								{ "note": "`reach` は、湖から段のふちまで水が来た割合。" },
+								{
+									"set": {
+										"flowing.second.value": "=t",
+										"flowing.reach.value": "=mix(1.06, milled ? 0.102 : EDGE - 0.02, reach)",
+										"flowing.fall.value": "=fall"
+									}
+								},
+								{
+									"set": {
+										"fallen.visible": "=fall > 0 && ramp < 0.02",
+										"river.visible": "=fall > 0.9 && ramp < 0.02",
+										"brook.visible": "=ramp > 0.98",
+										"tower.visible": "=tall > 0",
+										"windows.needsUpdate": false
+									}
+								},
+								["tower.scale.set", 1, "=Math.max(0.001, tall)", 1],
+								{
+									"set": {
+										"track.visible": "=ramp > 0.98",
+										"wheel.visible": "=!!us",
+										"stand.visible": "=!!us"
+									}
+								},
+								{
+									"for": "[i, { own, root, boat, cable, z }]",
+									"of": "=cars.entries()",
+									"do": [
+										{
+											"set": {
+												"root.visible": "=!!us",
+												"cable.object.visible": "=!!us"
+											}
+										},
+										{ "if": "!us", "do": ["continue"] },
+										{ "let": { "u": "=us[i]" } },
+										[
+											"root.position.set",
+											"=mix(FOOT, EDGE, u)",
+											"=mix(TOWN, TOP, u) + 0.011",
+											"=z"
+										],
+										{
+											"set": {
+												"root.rotation.z": "=lean",
+												"boat.visible": "=loads[i] > 0"
+											}
+										},
+										{
+											"for": "k",
+											"from": 0,
+											"below": 4,
+											"do": [
+												[
+													"own.turn",
+													"=`axle-${k}`",
+													"=(u * (EDGE - FOOT)) / 0.0205 / 0.34"
+												]
+											]
+										},
+										[
+											"cable.lay",
+											"=[...Array.from({ length: 10 }, (_, k) => mix(u + 0.095, 1.02, k / 9)).map((q) => [mix(FOOT, EDGE, q), mix(TOWN, TOP, q) + 0.022, z]), [HUB[0] - 0.03, HUB[1] + (i ? 0.085 : -0.085), z]]",
+											"=(i ? -1 : 1) * u"
+										]
+									]
+								},
+								{
+									"set": {
+										"wheel.rotation.z": "=-turn"
+									}
+								},
+								{
+									"for": "[i, it]",
+									"of": "=floats.entries()",
+									"do": [
+										{ "let": { "f": "=xs[i]" } },
+										{
+											"set": {
+												"it.visible": "=f !== undefined && (f.much ?? 1) > 0.02"
+											}
+										},
+										{
+											"if": "it.visible",
+											"do": [
+												[
+													"it.position.set",
+													"=f.x",
+													"=(f.y ?? level(f.x)) - 0.004",
+													"=f.z ?? FACE - 0.05 + (f.x > 0.1 ? 0.052 : 0)"
+												],
+												[
+													"it.scale.set",
+													"=0.0125 * (f.much ?? 1)",
+													"=0.016 * (f.much ?? 1)",
+													"=0.0125 * (f.much ?? 1)"
+												]
+											]
+										}
+									]
+								},
+								{ "set": { "plant.object.visible": "=!!put" } },
+								{
+									"if": "put",
+									"do": [["plant.object.position.set", "=...put"]]
+								},
+								["plant.lit", "=lamps"],
+								["roofs.lit", "=lamps"],
+								["pipe.at", "=t", "=piped"],
+								["line.at", "=t", "=lined"],
+								{ "set": { "posts.visible": "=poles || lined > 0" } },
+								{
+									"for": "it",
+									"of": "=spread",
+									"do": [["it.at", "=t", "=out"]]
+								},
+								{
+									"for": "[i, it]",
+									"of": "=looms.entries()",
+									"do": [
+										{
+											"set": {
+												"it.object.visible": "=weave[i] !== undefined"
+											}
+										},
+										{
+											"if": "it.object.visible",
+											"do": [["it.run", "=weave[i]"]]
+										}
+									]
+								},
+								{
+									"set": {
+										"holding.root.visible": "=!!hold",
+										"showing.root.visible": "=!!show"
+									}
+								},
+								{ "if": "hold", "do": [["touch", "=holding", "=hold"]] },
+								{ "if": "show", "do": [["touch", "=showing", "=show"]] }
+							]
+						},
+						"dispose": { "$fn": [], "do": [["make.dispose"]] }
+					}
+				}
+			]
+		}
+	]
+}

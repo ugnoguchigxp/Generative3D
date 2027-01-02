@@ -1,0 +1,304 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/audio": ["sound"],
+		"./timing": ["beats", "chapters", "starts", "fps"],
+		"./takes": ["takes"],
+		"./cuts": ["cuts"]
+	},
+	"gives": ["soundtrack", "track"],
+	"do": [
+		{
+			"let": {
+				"score": [
+					{
+						"$asset": "./music/1.mp3"
+					},
+					{
+						"$asset": "./music/2.mp3"
+					},
+					{
+						"$asset": "./music/3.mp3"
+					},
+					{
+						"$asset": "./music/4.mp3"
+					},
+					{
+						"$asset": "./music/5.mp3"
+					},
+					{
+						"$asset": "./music/6.mp3"
+					},
+					{
+						"$asset": "./music/7.mp3"
+					},
+					{
+						"$asset": "./music/8.mp3"
+					},
+					{
+						"$asset": "./music/9.mp3"
+					},
+					{
+						"$asset": "./music/10.mp3"
+					},
+					{
+						"$asset": "./music/11.mp3"
+					},
+					{
+						"$asset": "./music/12.mp3"
+					}
+				],
+				"fx": {
+					"page": {
+						"$asset": "./fx/page.mp3"
+					},
+					"paper": {
+						"$asset": "./fx/paper.mp3"
+					},
+					"stepA": {
+						"$asset": "./fx/stepA.mp3"
+					},
+					"stepB": {
+						"$asset": "./fx/stepB.mp3"
+					},
+					"wheel": {
+						"$asset": "./fx/wheel.mp3"
+					},
+					"pen": {
+						"$asset": "./fx/pen.mp3"
+					},
+					"stack": {
+						"$asset": "./fx/stack.mp3"
+					},
+					"tick": {
+						"$asset": "./fx/tick.mp3"
+					},
+					"key": {
+						"$asset": "./fx/key.mp3"
+					},
+					"motor": {
+						"$asset": "./fx/motor.mp3"
+					},
+					"fork": {
+						"$asset": "./fx/fork.mp3"
+					}
+				}
+			}
+		},
+		{
+			"def": "soundtrack",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"speech": [],
+						"bed": {
+							"$": [
+								"chapters.map",
+								{
+									"$fn": ["{ start, end }", "i"],
+									"give": {
+										"url": "=score[i]",
+										"start": "=start",
+										"duration": "=end - start",
+										"fades": [0.14, 1]
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"for": "b",
+					"of": "=beats",
+					"do": [
+						{
+							"if": "!b.speech",
+							"do": ["continue"]
+						},
+						{
+							"let": {
+								"{ take, start }": "=b.speech"
+							}
+						},
+						[
+							"speech.push",
+							{
+								"...": "=take",
+								"start": "=start",
+								"duration": "=take.seconds",
+								"fades": [0.004, 0.012]
+							}
+						],
+						{
+							"for": "{ start, rate }",
+							"of": "=b.demos",
+							"do": [
+								[
+									"speech.push",
+									{
+										"...": "=takes.sample",
+										"start": "=start",
+										"rate": "=rate",
+										"duration": "=takes.sample.seconds",
+										"fades": [0.003, 0.009]
+									}
+								]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"cue": {
+							"$fn": ["name", "start", "gain = 1", "rate = 1"],
+							"do": [
+								[
+									"bed.push",
+									{
+										"url": "=fx[name]",
+										"start": "=start",
+										"gain": "=gain",
+										"rate": "=rate",
+										"fades": [0.006, 0.08]
+									}
+								]
+							]
+						}
+					}
+				},
+				["cue", "paper", "=starts.soot", 0.84],
+				["cue", "page", "=starts.earBook - 0.27"],
+				["cue", "pen", "=starts.patent + 0.52", 0.77],
+				{
+					"for": "cut",
+					"of": "=cuts",
+					"do": [
+						{
+							"let": {
+								"time": "=cut.from / fps"
+							}
+						},
+						{
+							"choose": "cut.angle",
+							"cases": [
+								{
+									"is": "walk",
+									"do": [
+										{
+											"for": "i",
+											"from": 0,
+											"below": 5,
+											"do": [
+												[
+													"cue",
+													"=i % 2 ? \"stepA\" : \"stepB\"",
+													"=time + 0.27 + i * 0.44",
+													0.73
+												],
+												[
+													"cue",
+													"=i % 2 ? \"stepB\" : \"stepA\"",
+													"=time + 0.48 + i * 0.44",
+													0.54,
+													0.94
+												]
+											]
+										},
+										"break"
+									]
+								},
+								{
+									"is": "machine",
+									"do": [
+										{
+											"if": "cut.view === \"upgrade\"",
+											"do": [["cue", "wheel", "=time"]]
+										},
+										"break"
+									]
+								},
+								{
+									"is": "needle",
+									"do": [["cue", "pen", "=time", 0.78, 1.2], "break"]
+								},
+								{
+									"is": "crank",
+									"do": [["cue", "wheel", "=time", 0.9, 0.88], "break"]
+								},
+								{
+									"is": "box",
+									"do": [["cue", "stack", "=time", 0.75], "break"]
+								},
+								{
+									"is": "scan",
+									"do": [["cue", "motor", "=time", 0.81], "break"]
+								},
+								{
+									"is": "fork",
+									"do": [["cue", "fork", "=time + 0.34"], "break"]
+								},
+								{
+									"is": "clock",
+									"do": [["cue", "tick", "=time", 0.76], "break"]
+								},
+								{
+									"is": "play",
+									"do": [["cue", "key", "=time"], "break"]
+								},
+								{
+									"is": "press",
+									"do": [["cue", "page", "=time"], "break"]
+								},
+								{
+									"is": "printRun",
+									"do": [["cue", "stack", "=time"], "break"]
+								},
+								{
+									"is": "margin",
+									"do": [
+										{
+											"if": "cut.view === \"aminta\"",
+											"do": [["cue", "paper", "=time - 0.24"]]
+										},
+										"break"
+									]
+								},
+								{
+									"is": "last",
+									"do": [
+										{
+											"if": "cut.view === \"finale\"",
+											"do": [["cue", "paper", "=time", 0.48, 0.84]]
+										},
+										"break"
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": {
+						"speech": "=speech",
+						"bed": "=bed"
+					}
+				}
+			]
+		},
+		{
+			"def": "track",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"{ speech, bed }": "=soundtrack()"
+					}
+				},
+				{
+					"give": "=sound([...bed, ...speech])"
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,704 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/strata/kit": ["arrow", "dolly", "edge", "mix3", "tag"],
+		"./crag": ["HERO", "skies", "skyBetween"],
+		"./cuts-4": ["river"],
+		"./ledge": ["onLedge", "shoot"],
+		"./times": [
+			"CHIP",
+			"CLOUDS",
+			"CUP",
+			"DRIP",
+			"DRIPS",
+			"EAST",
+			"FLY",
+			"LAPS",
+			"LOOKUP",
+			"MIRROR",
+			"MUDDY",
+			"OCEAN",
+			"RILL",
+			"RIPPLES",
+			"SPILL",
+			"TOWN"
+		],
+		"./timing": ["clamp", "during", "ease", "mix", "off", "on", "ramp"],
+		"./today": ["standing"],
+		"./views": ["ABOVE", "BESIDE", "CLOSE", "shifted"]
+	},
+	"gives": ["eighth"],
+	"do": [
+		{
+			"note": "第8場。海から来た水が、貝の口にたまる。ひとかけらが、海の方へ流れていく。"
+		},
+		{
+			"note": "海の上の日は、うしろの高い所。前から来ると、海が光りすぎる。"
+		},
+		{
+			"let": {
+				"HIGH_SUN": [-0.35, 0.8, 0.45],
+				"wet": {
+					"sky": "=skies.rain",
+					"wet": 0.9,
+					"half": 1.2
+				}
+			}
+		},
+		{
+			"note": "いちばん新しい雨つぶ。落ちる所は、毎回少し変える。"
+		},
+		{
+			"def": "dropped",
+			"takes": ["kit", "t", "all"],
+			"do": [
+				{
+					"let": {
+						"{ drop }": "=kit.at.ledge.mouth.uniforms",
+						"i": "=all.findLastIndex((at) => at <= t)",
+						"{ middle }": "=kit.at.ledge.mouth"
+					}
+				},
+				[
+					"drop.value.set",
+					"=i < 0 ? -1 : t - all[i]",
+					"=(middle.x + 0.02 + 0.012 * Math.sin(i * 2.4)) / 0.13",
+					"=(middle.z + 0.014 * Math.cos(i * 3.1)) / 0.13"
+				]
+			]
+		},
+		{
+			"let": {
+				"SPOTS": [
+					["=HERO[0] + 0.1", "=HERO[1] + 0.075", 0.045],
+					["=HERO[0] + 0.095", "=HERO[1] - 0.075", -0.1],
+					["=HERO[0] + 0.075", "=HERO[1] + 0.03", 0.1]
+				]
+			}
+		},
+		{
+			"note": "水面を、横から低く見る。波が寄せて返す。"
+		},
+		{
+			"let": {
+				"WATER": {
+					"eye": ["=HERO[0] + 0.3", "=HERO[1] + 0.075", -0.05],
+					"to": ["=HERO[0] + 0.08", "=HERO[1] - 0.112", -0.035],
+					"fov": 26
+				}
+			}
+		},
+		{
+			"note": "くぼみの水の、寄せて返すかたむき。波の画と、同じ速さ。"
+		},
+		{
+			"let": {
+				"rocking": "=(t) => 0.13 * Math.sin(t * 2.1)",
+				"steady": {
+					"$fn": ["from", "to", "every"],
+					"give": {
+						"$": [
+							"Array.from",
+							{
+								"length": "=Math.max(0, Math.floor((to - from) / every))"
+							},
+							"=(_, i) => from + i * every + 0.13 * Math.sin(i * 5)"
+						]
+					}
+				},
+				"FILLING": "=steady(CUP + 0.3, LAPS, 0.62)",
+				"eighth": [
+					{
+						"at": "=DRIP",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "ぽつ。ぽつ、ぽつ。"
+								},
+								{
+									"let": {
+										"it": "=onLedge(kit)"
+									}
+								},
+								["it.splash", "=SPOTS", "=DRIPS", "=t"],
+								{
+									"let": {
+										"more": "=ease(t, off(\"8-1\"), LOOKUP)"
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									"=dolly(CLOSE, shifted(CLOSE, [-0.06, 0.02, 0], [0, 0, 0]), ramp(t, DRIP, LOOKUP))",
+									{
+										"...": "=wet",
+										"wet": "=mix(0.2, 0.9, more)",
+										"drops": "=0.8 * more",
+										"room": 3,
+										"pool": "=0.12 * more"
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=LOOKUP",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "空を見上げる。右から、厚い雲。"
+								},
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"s": "=t - LOOKUP",
+										"head": {
+											"$": [
+												"kit.people.pose",
+												"finder",
+												{
+													"...": "=standing(1.3, 0.5, [9, 7.5, 1.5])",
+													"yaw": 0.75,
+													"from": [2, 1.4, 3],
+													"turn": 0.2,
+													"slow": 0.8
+												},
+												"=s",
+												"=t"
+											]
+										}
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									{
+										"eye": [
+											"=head[0] + 0.25",
+											"=head[1] - 0.28",
+											"=head[2] + 1.45"
+										],
+										"to": ["=head[0] + 0.22", "=head[1] + 0.06", "=head[2]"],
+										"fov": 38
+									},
+									{
+										"...": "=wet",
+										"now": true,
+										"drops": 1,
+										"focus": "=head",
+										"half": 1.8
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=CLOUDS",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"u": "=ease(t, CLOUDS, FLY)"
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									"=dolly(shifted(BESIDE, [0, 0, 0], [0, 0.6, 0]), shifted(BESIDE, [0.1, 0.05, 0], [0.7, 1.25, 0]), u)",
+									{
+										"...": "=wet",
+										"drops": 1,
+										"half": 5
+									}
+								],
+								{
+									"let": {
+										"{ c }": "=kit"
+									}
+								},
+								[
+									"arrow",
+									"=c",
+									[1700, 250],
+									[1420, 250],
+									"=during(t, off(\"8-3\") - 0.2, FLY, 0.4)",
+									"#d6e6ee",
+									11
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=FLY",
+						"fade": 0.6,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "雲を、右へ、右へ、さかのぼる。"
+								},
+								{
+									"let": {
+										"it": "=kit.at.skyway",
+										"u": "=0.985 * ease(t, FLY - 0.6, OCEAN + 1.6)",
+										"fair": "=ease(u, 0.3, 0.9)"
+									}
+								},
+								[
+									"it.air",
+									{
+										"$": [
+											"skyBetween",
+											{
+												"...": "=skies.rain",
+												"fog": 0.0009,
+												"power": 1.7,
+												"from": "=HIGH_SUN"
+											},
+											{
+												"...": "=skies.after",
+												"fog": 0.0007,
+												"from": "=HIGH_SUN"
+											},
+											"=fair"
+										]
+									},
+									"=t"
+								],
+								{
+									"let": {
+										"view": "=it.along(u, t, 1 - fair)"
+									}
+								},
+								["it.focus", ["=view.eye[0] + 200", 0, 0], 320],
+								["kit.lens.shoot", "=kit.c", "=it", "=view", 1],
+								["edge", "=kit.c", 0.26],
+								[
+									"tag",
+									"=kit.c",
+									"東へ",
+									[960, 120],
+									"=during(t, FLY + 0.7, FLY + 4)",
+									{
+										"size": 50,
+										"align": "center"
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=OCEAN + 1.6",
+						"fade": 0.8,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "海の面から、水の気が立ちのぼって、雲になる。"
+								},
+								{
+									"let": {
+										"it": "=kit.at.skyway"
+									}
+								},
+								[
+									"it.air",
+									{
+										"...": "=skies.after",
+										"fog": 0.0006,
+										"from": "=HIGH_SUN"
+									},
+									"=t"
+								],
+								["it.along", 1, "=t"],
+								["it.focus", [5400, 0, 0], 420],
+								{
+									"let": {
+										"u": "=ramp(t, OCEAN + 1.6, CUP)"
+									}
+								},
+								[
+									"kit.lens.shoot",
+									"=kit.c",
+									"=it",
+									{
+										"eye": ["=mix(4940, 4990, u)", 26, 60],
+										"to": [5700, "=mix(70, 100, u)", 20],
+										"fov": 48
+									},
+									1
+								],
+								["edge", "=kit.c", 0.26],
+								{
+									"let": {
+										"seen": "=during(t, OCEAN + 2, CUP - 0.1, 0.4)"
+									}
+								},
+								[
+									"tag",
+									"=kit.c",
+									"海からのぼった水が、雲になる",
+									[960, 130],
+									"=seen",
+									{
+										"size": 48,
+										"align": "center"
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=CUP",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "雨つぶが、くぼみに、たまっていく。"
+								},
+								["onLedge", "=kit"],
+								["dropped", "=kit", "=t", "=FILLING"],
+								{
+									"set": {
+										"kit.at.ledge.mouth.uniforms.grey.value": 0.85,
+										"kit.at.ledge.mouth.uniforms.lap.value": 0
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									"=dolly(shifted(ABOVE, [0.1, 0.06, 0.02]), ABOVE, ramp(t, CUP, LAPS))",
+									{
+										"...": "=wet",
+										"drops": 0.9,
+										"room": 3,
+										"half": 0.8,
+										"pool": "=mix(0.15, 0.86, ramp(t, CUP, LAPS))"
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=LAPS",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "小さな水たまり。ちいさな波が、寄せて、返す。"
+								},
+								["onLedge", "=kit"],
+								["dropped", "=kit", "=t", "=RIPPLES"],
+								{
+									"let": {
+										"{ uniforms }": "=kit.at.ledge.mouth",
+										"sea": "=ease(t, LAPS + 0.2, LAPS + 2.2)"
+									}
+								},
+								{
+									"set": {
+										"uniforms.grey.value": "=mix(0.85, 0.2, sea)",
+										"uniforms.lap.value": "=0.7 * (1 - sea)",
+										"uniforms.sea.value": "=sea"
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									"=dolly(shifted(WATER, [0.08, 0.05, 0]), WATER, ease(t, LAPS, on(\"8-7\") + 1))",
+									{
+										"...": "=wet",
+										"sky": "=skyBetween(skies.rain, skies.after, 0.75 * sea)",
+										"half": 0.6,
+										"pool": "=mix(0.86, 0.93, ramp(t, LAPS, SPILL))",
+										"tilt": "=rocking(t) * sea"
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=SPILL",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "あふれて、ふちが、ほんのひとかけら、けずれる。"
+								},
+								{
+									"let": {
+										"it": "=onLedge(kit)",
+										"{ uniforms }": "=it.mouth"
+									}
+								},
+								{
+									"set": {
+										"uniforms.drop.value.x": -1,
+										"uniforms.grey.value": 0.2,
+										"uniforms.lap.value": 0.3,
+										"uniforms.sea.value": 0.8
+									}
+								},
+								{
+									"let": {
+										"flow": "=0.03 + 0.97 * ease(t, SPILL + 0.4, SPILL + 2.2)"
+									}
+								},
+								["it.course.run", "=flow", "=t"],
+								{
+									"let": {
+										"{ chip }": "=it.things",
+										"s": "=t - CHIP",
+										"from": [
+											"=it.mouth.lip.x + 0.004",
+											"=it.mouth.lip.y + 0.002",
+											"=it.mouth.lip.z"
+										]
+									}
+								},
+								{
+									"set": {
+										"chip.visible": true
+									}
+								},
+								{
+									"let": {
+										"slid": "=clamp(s / 1.5)"
+									}
+								},
+								[
+									"chip.position.set",
+									"=...s < 0 ? from : mix3(from, it.course.at(0.02 + 0.2 * slid ** 1.6), ease(slid, 0, 0.25))"
+								],
+								[
+									"chip.rotation.set",
+									"=s < 0 ? 0 : 3 * slid",
+									"=s < 0 ? 0 : 5 * slid",
+									0
+								],
+								{
+									"let": {
+										"tick": "=s > 0 ? 0.0016 * Math.exp(-s * 12) * Math.sin(s * 90) : 0"
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									{
+										"eye": ["=HERO[0] + 0.52", "=HERO[1] + 0.05 + tick", -0.17],
+										"to": ["=HERO[0] + 0.1", "=HERO[1] - 0.115 + tick", -0.09],
+										"fov": 29
+									},
+									{
+										"...": "=wet",
+										"sky": "=skyBetween(skies.rain, skies.after, 0.75)",
+										"half": 0.7,
+										"pool": 1
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=RILL",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "かけらが、水といっしょに、崖を流れ落ちる。"
+								},
+								{
+									"let": {
+										"it": "=onLedge(kit)"
+									}
+								},
+								["it.course.run", 1, "=t"],
+								{
+									"let": {
+										"u": "=0.14 + 0.46 * ramp(t, RILL, MUDDY + 0.4) ** 1.15",
+										"at": "=it.course.at(u)",
+										"{ chip }": "=it.things"
+									}
+								},
+								{
+									"set": {
+										"chip.visible": true
+									}
+								},
+								["chip.position.set", "=at[0] + 0.006", "=at[1]", "=at[2]"],
+								["chip.rotation.set", "=u * 26", "=u * 17", "=u * 9"],
+								{
+									"let": {
+										"late": "=it.course.at(Math.max(0.1, u - 0.05))"
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									{
+										"eye": [
+											"=late[0] + 0.62",
+											"=late[1] + 0.13",
+											"=late[2] - 0.12"
+										],
+										"to": ["=late[0]", "=late[1] - 0.05", "=late[2]"],
+										"fov": 34
+									},
+									{
+										"...": "=wet",
+										"sky": "=skyBetween(skies.rain, skies.after, 0.75)",
+										"half": 0.9,
+										"pool": 1,
+										"focus": "=at"
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=MUDDY",
+						"fade": 0.9,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "谷川から、にごった川へ。本の字が、川の上に、うかぶ。"
+								},
+								{
+									"let": {
+										"s": "=t - MUDDY"
+									}
+								},
+								[
+									"river",
+									"=kit",
+									"=t",
+									"=s + 2",
+									"其泥歲東流",
+									"=during(t, MUDDY + 0.6, EAST, 0.8)"
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=EAST",
+						"fade": 1.1,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "川は、東へ。平らな土地を、うねって進む。遠くに、青い線。"
+								},
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"u": "=ramp(t, EAST, MIRROR + 0.5)",
+										"x": "=mix(700, 1250, u)",
+										"z": "=-170 + 120 * Math.sin((x + 420) * 0.0085) + 60 * Math.sin((x + 420) * 0.021)",
+										"high": "=mix(-92, -58, ease(u, 0, 1))"
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									{
+										"eye": ["=x", "=high", "=mix(-90, z * 0.35 - 60, 0.6)"],
+										"to": [
+											"=x + 700",
+											"=high - mix(105, 74, ease(u, 0.1, 0.9))",
+											-170
+										],
+										"fov": 46
+									},
+									{
+										"sky": {
+											"...": "=skies.after",
+											"fog": 0.00042,
+											"from": "=HIGH_SUN"
+										},
+										"sea": true,
+										"focus": ["=x + 300", -150, -150],
+										"half": 320,
+										"near": 1
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=MIRROR",
+						"fade": 0.9,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "くぼみの水が、青い空を映している。"
+								},
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"{ uniforms }": "=kit.at.ledge.mouth"
+									}
+								},
+								{
+									"set": {
+										"uniforms.grey.value": 0,
+										"uniforms.lap.value": 0.5,
+										"uniforms.drop.value.x": -1
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									{
+										"$": [
+											"dolly",
+											"=shifted(CLOSE, [0.02, 0.16, 0], [0, 0, 0])",
+											{
+												"...": "=WATER",
+												"eye": ["=HERO[0] + 0.25", "=HERO[1] + 0.2", -0.07],
+												"fov": 26
+											},
+											"=ease(t, on(\"8-12\") - 0.6, TOWN + 0.8)"
+										]
+									},
+									{
+										"sky": "=skies.after",
+										"wet": 0.4,
+										"half": 0.9,
+										"pool": 1
+									}
+								]
+							],
+							"method": true
+						}
+					}
+				]
+			}
+		}
+	]
+}

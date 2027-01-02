@@ -1,0 +1,314 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/strata/kit": [
+			"mesh",
+			"wooden",
+			"plain",
+			"joined",
+			"box",
+			"letGo"
+		],
+		"../../film/strata/set": ["setOf", "airs"],
+		"../../film/ease": ["ease"],
+		"../../src/algorithms/random": ["randomOf"],
+		"./masonry": ["rock"],
+		"./cast.json": ["default as roles"]
+	},
+	"gives": ["palm", "grip"],
+	"do": [
+		{
+			"def": "grip",
+			"takes": ["k", "u"],
+			"do": [
+				{
+					"let": {
+						"closing": "=k===705?ease(u,.469,.627):k===1005?ease(u,.676,.868):1",
+						"release": "=k===705?ease(u,.703,.911):k===706?1:k===1006?ease(u,.03,.139):0"
+					}
+				},
+				{
+					"let": {
+						"opening": "=1-closing+release",
+						"part": "=k===705?ease(u,.928,.998):k===706?1:k===1006?ease(u,.15,.196):0",
+						"split": "=k===706?ease(u,.34,.48):0"
+					}
+				},
+				{
+					"give": "={opening,closing,part,split}"
+				}
+			]
+		},
+		{
+			"note": "粉を握って手を緩めたところで初めて割れる。全粒を掌の同じ座標系で押し固め、江戸の手だけ、三片のうち一片がさらに割れる。"
+		},
+		{
+			"def": "palm",
+			"takes": ["make"],
+			"do": [
+				{
+					"let": {
+						"sky": "={...airs.desk,from:[-.52,.86,1.1],power:2.88,soft:1.53}",
+						"place": "=setOf(sky)",
+						"world": "=place.scene",
+						"sand": "=rock('#d2ba8c',false,.0018)",
+						"oak": "=wooden('#734f31','x')",
+						"rng": "=randomOf(1854,2016)"
+					}
+				},
+				{
+					"let": {
+						"before": "=make.hand('cup',roles.mason)",
+						"today": "=make.hand('cup',roles.repair)",
+						"mound": "=new T.Group()",
+						"ash": "=[]"
+					}
+				},
+				{
+					"run": "=world.add(before.root,today.root,mound)"
+				},
+				{
+					"run": "=place.focus([0,.68,0],1.89)"
+				},
+				{
+					"set": {
+						"place.key.shadow.normalBias": "=.002"
+					}
+				},
+				{
+					"for": "[i,h]",
+					"of": "=[before,today].entries()",
+					"do": [
+						{
+							"let": {
+								"sleeve": "=mesh(new T.CylinderGeometry(.32,.47,.96,24).translate(0,-.63,0),plain(i?'#527a98':'#505e4b'))",
+								"seam": "=mesh(new T.CylinderGeometry(.343,.355,.07,24).translate(0,-.194,0),plain(i?'#7692a3':'#cfc3a4'))"
+							}
+						},
+						{
+							"run": "=h.root.add(sleeve,seam)"
+						},
+						{
+							"run": "=h.root.traverse(o=>o.isMesh&&Object.assign(o,{castShadow:true,receiveShadow:true}))"
+						}
+					]
+				},
+				{
+					"let": {
+						"boards": "=[]"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=9",
+					"do": [
+						{
+							"run": "=boards.push(box(8,.56,.14).translate(0,-1.54+.576*i,-1.04))"
+						}
+					]
+				},
+				{
+					"run": "=world.add(mesh(joined(boards),oak))"
+				},
+				{
+					"let": {
+						"pan": "=wooden('#ad8356','x')",
+						"tray": "=new T.Group()"
+					}
+				},
+				{
+					"run": "=tray.add(mesh(box(2.76,2.04,.08),pan))"
+				},
+				{
+					"for": "a",
+					"of": "=[-1,1]",
+					"do": [
+						{
+							"run": "=tray.add(mesh(box(.06,2.05,.22).translate(a*1.35,0,.105),pan),mesh(box(2.7,.055,.22).translate(0,a*.99,.105),pan))"
+						}
+					]
+				},
+				{
+					"run": "=tray.position.set(-1.62,.6,-.931)"
+				},
+				{
+					"set": {
+						"tray.rotation.z": "=.15"
+					}
+				},
+				{
+					"run": "=world.add(tray)"
+				},
+				{
+					"let": {
+						"dregs": "=[]",
+						"grain": "=new T.IcosahedronGeometry(1,0)"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=1300",
+					"do": [
+						{
+							"let": {
+								"x": "=rng()*2.42-1.21",
+								"y": "=rng()*1.79-.895",
+								"r": "=.023+rng()*.064"
+							}
+						},
+						{
+							"run": "=dregs.push(grain.clone().scale(r,r,r*.79).translate(x,y,.055+Math.max(0,1-x*x*.82-y*y)*.14*rng()))"
+						}
+					]
+				},
+				{
+					"run": "=tray.add(mesh(joined(dregs),sand))"
+				},
+				{
+					"run": "=world.add(mesh(box(1.31,2.7,.5).translate(1.68,.61,-.7),rock('#676558')),mesh(box(.06,2.71,.5).translate(1.6,.61,-.69),plain('#443a31')))"
+				},
+				{
+					"note": "掌を向く側は局所座標の −Z。盛った粒を切れ目ごとにまとめる。下の二片は三つ目として一緒に動く。"
+				},
+				{
+					"let": {
+						"pieces": "=[[],[],[],[]]"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=940",
+					"do": [
+						{
+							"let": {
+								"a": "=rng()*Math.PI*2",
+								"r": "=Math.sqrt(rng())",
+								"size": "=.012+rng()*.013"
+							}
+						},
+						{
+							"let": {
+								"x": "=.185*r*Math.cos(a)",
+								"y": "=.162*r*Math.sin(a)",
+								"z": "=-.012-rng()*.102*Math.sqrt(1-r*r)",
+								"sector": "=a+.12*Math.sin(15*r)"
+							}
+						},
+						{
+							"let": {
+								"index": "=sector<Math.PI/2||sector>=Math.PI*11/6?0:sector<Math.PI*7/6?1:sector<Math.PI*1.5?2:3"
+							}
+						},
+						{
+							"run": "=pieces[index].push(grain.clone().scale(size,size,size*.88).translate(x,y,z))"
+						}
+					]
+				},
+				{
+					"for": "bits",
+					"of": "=pieces",
+					"do": [
+						{
+							"let": {
+								"q": "=mesh(joined(bits),sand)"
+							}
+						},
+						{
+							"run": "=mound.add(q)"
+						},
+						{
+							"run": "=ash.push(q)"
+						}
+					]
+				},
+				{
+					"run": "=grain.dispose()"
+				},
+				{
+					"def": "shoot",
+					"takes": ["state"],
+					"do": [
+						{
+							"let": {
+								"{k,c,cam,t,u}": "=state",
+								"modern": "=k>900",
+								"which": "=modern?today:before",
+								"wide": "=k===1005||k===705"
+							}
+						},
+						{
+							"let": {
+								"{opening,closing,part,split}": "=grip(k,u)"
+							}
+						},
+						{
+							"set": {
+								"today.root.visible": "=modern",
+								"before.root.visible": "=!modern"
+							}
+						},
+						{
+							"run": "=which.root.rotation.set(.04,.03+Math.PI-.2*(1-opening),.19-.17*opening,'ZXY')"
+						},
+						{
+							"run": "=which.root.position.set(.12,.02+.034*Math.sin(t*1.6),0)"
+						},
+						{
+							"run": "=which.bend('fist','open',.06+.84*opening)"
+						},
+						{
+							"run": "=mound.position.copy(which.root.position)"
+						},
+						{
+							"run": "=mound.quaternion.copy(which.root.quaternion)"
+						},
+						{
+							"let": {
+								"loose": "=1-closing",
+								"spread": "=1+.31*loose-.19*(1-opening)"
+							}
+						},
+						{
+							"for": "[i,m]",
+							"of": "=ash.entries()",
+							"do": [
+								{
+									"let": {
+										"dx": "=[.093,-.093,0,0][i]*part+(i===2?-.061:i===3?.061:0)*split",
+										"dy": "=(i<2?.056:-.072)*part"
+									}
+								},
+								{
+									"run": "=m.position.set(dx-.014,.554+dy,-.161-.022*opening-(i>=2?.054*part:0))"
+								},
+								{
+									"run": "=m.scale.set(spread,spread,1-.38*loose)"
+								},
+								{
+									"set": {
+										"m.rotation.z": "=(i<2?(i?-.09:.07)*part:(i===2?-.08:.08)*split)"
+									}
+								}
+							]
+						},
+						{
+							"let": {
+								"f": "=wide?38-4*u:34-2*ease(u,0,.7)"
+							}
+						},
+						{
+							"run": "=cam.shoot(c,place,{eye:[wide?-.14+.24*u:.1,.82,3.65],to:[.072,.66+opening*.215,0],fov:f},.08)"
+						}
+					]
+				},
+				{
+					"give": "={shoot,dispose:()=>letGo(world)}"
+				}
+			]
+		}
+	]
+}

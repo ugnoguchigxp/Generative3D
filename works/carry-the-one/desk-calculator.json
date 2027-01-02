@@ -1,0 +1,1302 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/workbench/kit": [
+			"add",
+			"box",
+			"chance",
+			"lamp",
+			"over",
+			"picture",
+			"route",
+			"sans",
+			"tag"
+		],
+		"./parts": ["die"]
+	},
+	"gives": [
+		"program",
+		"rolls",
+		"manyChips",
+		"fewBoxes",
+		"prototype",
+		"reader",
+		"drawing"
+	],
+	"do": [
+		{
+			"note": "印刷する電卓の試作機と、その中の指示。二つの案の図。"
+		},
+		{
+			"note": "縦に並ぶ指示と、いま読んでいる所。"
+		},
+		{
+			"def": "program",
+			"takes": ["stuff", "words", "w = 2.1"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"step": 0.5,
+						"high": "=words.length * step"
+					}
+				},
+				[
+					"add",
+					"=root",
+					"=box(w + 0.5, high + 0.24, 0.08, 0.03)",
+					"=stuff.walnut",
+					[0, 0, -0.08]
+				],
+				{
+					"let": {
+						"y": "=(i) => high / 2 - step * (i + 0.5)",
+						"cards": {
+							"$": [
+								"words.map",
+								{
+									"$fn": ["text", "i"],
+									"do": [
+										{
+											"let": {
+												"card": {
+													"$": [
+														"tag",
+														"=text",
+														"=w",
+														0.41,
+														{
+															"size": 0.56
+														}
+													]
+												}
+											}
+										},
+										["card.position.set", 0.14, "=y(i)", 0],
+										["root.add", "=card"],
+										{
+											"give": "=card"
+										}
+									]
+								}
+							]
+						},
+						"light": "=lamp(0.085)"
+					}
+				},
+				["light.set", 1],
+				["root.add", "=light.mesh"],
+				{
+					"give": {
+						"root": "=root",
+						"pose": {
+							"$fn": ["filled", "now"],
+							"do": [
+								{
+									"note": "`filled` はしまい終わった数。`now` は読んでいる段。負なら、まだ読んでいない。"
+								},
+								{
+									"for": "[i, card]",
+									"of": "=cards.entries()",
+									"do": [
+										{
+											"let": {
+												"p": "=over(filled, i, 1)"
+											}
+										},
+										{
+											"set": {
+												"card.visible": "=p > 0",
+												"card.position.x": "=0.14 + 1.6 * (1 - p)"
+											}
+										},
+										[
+											"card.scale.setScalar",
+											"=Math.round(now) === i ? 1.04 : 1"
+										]
+									]
+								},
+								{
+									"set": {
+										"light.mesh.visible": "=now >= 0"
+									}
+								},
+								[
+									"light.mesh.position.set",
+									"=-w / 2 - 0.08",
+									"=y(Math.max(0, now))",
+									0.03
+								]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "大きな数字の窓。けたごとに、数字の帯が下から上へ送られる。右が一の位。"
+		},
+		{
+			"def": "rolls",
+			"takes": ["stuff", "count"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"apart": 0.78
+					}
+				},
+				[
+					"add",
+					"=root",
+					"=box(count * apart + 0.16, 1.12, 0.14, 0.04)",
+					"=stuff.oldBrass",
+					[0, 0, -0.08]
+				],
+				{
+					"let": {
+						"strip": {
+							"$": [
+								"picture",
+								1,
+								11,
+								2048,
+								{
+									"$fn": ["c", "w", "h"],
+									"do": [
+										{
+											"set": {
+												"c.fillStyle": "#e6dcc6"
+											}
+										},
+										["c.fillRect", 0, 0, "=w", "=h"],
+										{
+											"set": {
+												"c.fillStyle": "#2f2a28",
+												"c.textAlign": "center",
+												"c.textBaseline": "middle",
+												"c.font": "=`600 ${h / 11 * 0.86}px ${sans}`"
+											}
+										},
+										{
+											"for": "i",
+											"from": 0,
+											"to": 10,
+											"do": [
+												[
+													"c.fillText",
+													"=String(i % 10)",
+													"=w / 2",
+													"=h * (i + 0.54) / 11"
+												]
+											]
+										}
+									]
+								}
+							]
+						},
+						"faces": {
+							"$": [
+								"Array.from",
+								{
+									"length": "=count"
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"map": "=strip.clone()"
+											}
+										},
+										{
+											"set": {
+												"map.repeat.y": "=1 / 11"
+											}
+										},
+										{
+											"let": {
+												"face": {
+													"$": [
+														"add",
+														"=root",
+														"=new T.PlaneGeometry(0.66, 0.92)",
+														{
+															"$": [
+																"new T.MeshStandardMaterial",
+																{
+																	"map": "=map",
+																	"roughness": 0.85
+																}
+															]
+														},
+														["=((count - 1) / 2 - i) * apart", 0, 0.005]
+													]
+												}
+											}
+										},
+										{
+											"set": {
+												"face.castShadow": false
+											}
+										},
+										{
+											"give": "=map"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"apart": "=apart",
+						"pose": {
+							"$fn": ["digits"],
+							"do": [
+								{
+									"for": "[i, map]",
+									"of": "=faces.entries()",
+									"do": [
+										{
+											"set": {
+												"map.offset.y": "=(10 - ((digits[i] ?? 0) % 10 + 10) % 10) / 11"
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "嶋の案。大きな指示を一つ受け取ると、いくつものチップがいっせいに働く。"
+		},
+		{
+			"def": "manyChips",
+			"takes": ["stuff"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()"
+					}
+				},
+				[
+					"add",
+					"=root",
+					"=box(6.4, 3.3, 0.1, 0.04)",
+					"=stuff.paper",
+					[0, 0, -0.1]
+				],
+				{
+					"let": {
+						"live": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x5d6469",
+									"emissive": "=0xe6a24e",
+									"emissiveIntensity": 0,
+									"roughness": 0.6
+								}
+							]
+						},
+						"chips": {
+							"$then": [
+								[
+									["指示を受け持つ", -1.9, 0.75],
+									["指示を受け持つ", 0.1, 0.75],
+									["計算する", 2.1, 0.75],
+									["計算する", -1.9, -0.65],
+									["数をしまう", 0.1, -0.65],
+									["印刷する", 2.1, -0.65]
+								],
+								[
+									".map",
+									{
+										"$fn": ["[text, x, y]"],
+										"do": [
+											{
+												"let": {
+													"chip": "=new T.Group()"
+												}
+											},
+											["chip.position.set", "=x", "=y", 0.02],
+											["root.add", "=chip"],
+											[
+												"add",
+												"=chip",
+												"=box(1.5, 0.72, 0.13, 0.03)",
+												"=stuff.ink"
+											],
+											{
+												"for": "i",
+												"from": 0,
+												"below": 8,
+												"do": [
+													{
+														"for": "side",
+														"of": [-1, 1],
+														"do": [
+															[
+																"add",
+																"=chip",
+																"=box(0.07, 0.13, 0.04, 0.008)",
+																"=stuff.steel",
+																["=-0.63 + 0.18 * i", "=side * 0.4", -0.02]
+															]
+														]
+													}
+												]
+											},
+											{
+												"let": {
+													"name": {
+														"$": [
+															"tag",
+															"=text",
+															1.3,
+															0.34,
+															{
+																"size": 0.6
+															}
+														]
+													}
+												}
+											},
+											{
+												"set": {
+													"name.position.z": 0.07
+												}
+											},
+											["chip.add", "=name"],
+											{
+												"let": {
+													"light": "=lamp(0.055)"
+												}
+											},
+											["light.mesh.position.set", 0.66, 0.28, 0.09],
+											["chip.add", "=light.mesh"],
+											{
+												"give": "=light"
+											}
+										]
+									}
+								]
+							]
+						},
+						"next": "=chance(1969)",
+						"xs": [-1.9, 0.1, 2.1]
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 46,
+					"do": [
+						{
+							"let": {
+								"[a, b]": [
+									"=Math.floor(next() * 3)",
+									"=Math.floor(next() * 3)"
+								],
+								"lane": "=-0.2 + 0.5 * next()",
+								"from": "=xs[a] - 0.63 + 0.18 * Math.floor(next() * 8)",
+								"to": "=xs[b] - 0.63 + 0.18 * Math.floor(next() * 8)",
+								"line": "=new T.Mesh(new T.TubeGeometry(route([[from, 0.36], [from, lane], [to, lane], [to, -0.26]], -0.02 + 0.03 * next(), 0.05), 60, 0.011, 6), live)"
+							}
+						},
+						["root.add", "=line"]
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 16,
+					"do": [
+						{
+							"let": {
+								"top": "=next() < 0.5",
+								"lane": "=(top ? 1.24 : -1.16) + (top ? 1 : -1) * 0.2 * next()",
+								"[a, b]": ["=Math.floor(next() * 2)", 0],
+								"from": "=xs[a] + 0.63 - 0.18 * Math.floor(next() * 8)",
+								"to": "=xs[a + 1 + b] + 0.63 - 0.18 * Math.floor(next() * 8)",
+								"edge": "=top ? 1.15 : -1.05"
+							}
+						},
+						[
+							"root.add",
+							"=new T.Mesh(new T.TubeGeometry(route([[from, edge], [from, lane], [to, lane], [to, edge]], 0, 0.05), 60, 0.011, 6), live)"
+						]
+					]
+				},
+				{
+					"give": {
+						"root": "=root",
+						"pose": {
+							"$fn": ["on"],
+							"do": [
+								{
+									"set": {
+										"live.emissiveIntensity": "=1.1 * on"
+									}
+								},
+								{
+									"for": "light",
+									"of": "=chips",
+									"do": [["light.set", "=on"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "ホフの案。箱が三つだけの図。"
+		},
+		{
+			"def": "fewBoxes",
+			"takes": [],
+			"do": [
+				{
+					"give": {
+						"$": [
+							"new T.MeshStandardMaterial",
+							{
+								"roughness": 0.94,
+								"map": {
+									"$": [
+										"picture",
+										3,
+										2,
+										1300,
+										{
+											"$fn": ["c", "w", "h"],
+											"do": [
+												{
+													"set": {
+														"c.fillStyle": "#e6dcc6"
+													}
+												},
+												["c.fillRect", 0, 0, "=w", "=h"],
+												{
+													"set": {
+														"c.fillStyle": "#3b3632",
+														"c.strokeStyle": "#3b3632",
+														"c.lineWidth": 7,
+														"c.textAlign": "center",
+														"c.textBaseline": "middle",
+														"c.font": "=`600 ${h * 0.085}px ${sans}`"
+													}
+												},
+												{
+													"for": "[text, x, y]",
+													"of": [
+														["計算のしくみ", 0.5, 0.3],
+														["指示", 0.24, 0.72],
+														["数", 0.76, 0.72]
+													],
+													"do": [
+														[
+															"c.strokeRect",
+															"=w * (x - 0.17)",
+															"=h * (y - 0.12)",
+															"=w * 0.34",
+															"=h * 0.24"
+														],
+														["c.fillText", "=text", "=w * x", "=h * y"]
+													]
+												},
+												{
+													"for": "[x, to]",
+													"of": [
+														[0.3, 0.42],
+														[0.7, 0.58]
+													],
+													"do": [
+														["c.beginPath"],
+														["c.moveTo", "=w * x", "=h * 0.6"],
+														["c.lineTo", "=w * to", "=h * 0.42"],
+														["c.stroke"]
+													]
+												}
+											]
+										}
+									]
+								}
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "机の上の試作機。数字のキー、表示、印刷機、4004の載った板、赤いボタン。"
+		},
+		{
+			"def": "prototype",
+			"takes": ["stuff"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"shell": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0xb4ab98",
+									"roughness": 0.6
+								}
+							]
+						},
+						"dark": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x4a4e4f",
+									"roughness": 0.6
+								}
+							]
+						}
+					}
+				},
+				["add", "=root", "=box(4.2, 0.5, 3.0, 0.1)", "=shell", [0, 0.25, 0.2]],
+				[
+					"add",
+					"=root",
+					"=box(4.2, 0.72, 1.15, 0.12)",
+					"=shell",
+					[0, 0.72, -0.75]
+				],
+				{
+					"note": "印刷機。黒いみぞから、紙が上がってくる。"
+				},
+				[
+					"add",
+					"=root",
+					"=box(1.9, 0.08, 0.36, 0.03)",
+					"=dark",
+					[0.95, 1.09, -0.82]
+				],
+				{
+					"let": {
+						"roller": "=add(root, new T.CylinderGeometry(0.1, 0.1, 1.7, 28).rotateZ(Math.PI / 2), stuff.ink, [0.95, 1.13, -0.95])",
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"[canvas.width, canvas.height]": [768, 768]
+					}
+				},
+				{
+					"let": {
+						"c": "=canvas.getContext(\"2d\")",
+						"map": "=new T.CanvasTexture(canvas)"
+					}
+				},
+				{
+					"set": {
+						"map.colorSpace": "=T.SRGBColorSpace",
+						"map.anisotropy": 8
+					}
+				},
+				{
+					"let": {
+						"paper": {
+							"$": [
+								"add",
+								"=root",
+								"=new T.PlaneGeometry(1.5, 1.5)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"map": "=map",
+											"roughness": 0.92,
+											"side": "=T.DoubleSide"
+										}
+									]
+								},
+								[0.95, 0.6, -0.8]
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"paper.rotation.x": -0.14
+					}
+				},
+				{
+					"note": "表示。"
+				},
+				{
+					"let": {
+						"screen": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"[screen.width, screen.height]": [768, 192]
+					}
+				},
+				{
+					"let": {
+						"d": "=screen.getContext(\"2d\")",
+						"shown": "=new T.CanvasTexture(screen)"
+					}
+				},
+				{
+					"set": {
+						"shown.colorSpace": "=T.SRGBColorSpace"
+					}
+				},
+				[
+					"add",
+					"=root",
+					"=box(1.7, 0.5, 0.06, 0.03)",
+					"=stuff.ink",
+					[-0.98, 0.79, -0.17]
+				],
+				{
+					"let": {
+						"glass": {
+							"$": [
+								"add",
+								"=root",
+								"=new T.PlaneGeometry(1.56, 0.39)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": 0,
+											"emissive": "=0xffffff",
+											"emissiveMap": "=shown",
+											"emissiveIntensity": 0.9
+										}
+									]
+								},
+								[-0.98, 0.79, -0.136]
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"glass.castShadow": false
+					}
+				},
+				{
+					"let": {
+						"keys": {
+							"$": [
+								"Array.from(\"789−456÷123×0.＋計\").map",
+								{
+									"$fn": ["sign", "i"],
+									"do": [
+										{
+											"let": {
+												"key": "=new T.Group()"
+											}
+										},
+										[
+											"key.position.set",
+											"=0.1 + 0.52 * (i % 4)",
+											0.55,
+											"=0.22 + 0.42 * Math.floor(i / 4)"
+										],
+										["root.add", "=key"],
+										[
+											"add",
+											"=key",
+											"=box(0.42, 0.16, 0.34, 0.05)",
+											"=i % 4 === 3 || sign === \"＋\" ? stuff.oldBrass : stuff.ivory"
+										],
+										{
+											"let": {
+												"name": {
+													"$": [
+														"tag",
+														"=sign",
+														0.26,
+														0.24,
+														{
+															"size": 0.86,
+															"back": "=i % 4 === 3 || sign === \"＋\" ? \"#8f7449\" : \"#ddd0b6\""
+														}
+													]
+												}
+											}
+										},
+										{
+											"set": {
+												"name.rotation.x": "=-Math.PI / 2",
+												"name.position.y": 0.075
+											}
+										},
+										["key.add", "=name"],
+										{
+											"give": {
+												"key": "=key",
+												"sign": "=sign"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "4004の載った板。"
+				},
+				{
+					"let": {
+						"green": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x566b5d",
+									"roughness": 0.6
+								}
+							]
+						}
+					}
+				},
+				[
+					"add",
+					"=root",
+					"=box(1.72, 0.05, 1.25, 0.02)",
+					"=green",
+					[-0.98, 0.53, 0.86]
+				],
+				{
+					"let": {
+						"chip": "=new T.Group()"
+					}
+				},
+				["chip.position.set", -0.98, 0.57, 0.78],
+				["root.add", "=chip"],
+				[
+					"add",
+					"=chip",
+					"=box(0.95, 0.09, 0.38, 0.02)",
+					"=stuff.ivory",
+					[0, 0.03, 0]
+				],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 8,
+					"do": [
+						{
+							"for": "side",
+							"of": [-1, 1],
+							"do": [
+								[
+									"add",
+									"=chip",
+									"=box(0.045, 0.05, 0.08, 0.008)",
+									"=stuff.brass",
+									["=-0.4 + 0.114 * i", 0, "=side * 0.22"]
+								]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"heart": "=die(stuff, 4004, 5)"
+					}
+				},
+				["heart.scale.setScalar", 0.27],
+				{
+					"set": {
+						"heart.position.y": 0.07
+					}
+				},
+				["chip.add", "=heart"],
+				{
+					"let": {
+						"name": {
+							"$": [
+								"tag",
+								"4004",
+								0.52,
+								0.2,
+								{
+									"size": 0.8
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"name.rotation.x": "=-Math.PI / 2"
+					}
+				},
+				["name.position.set", -0.98, 0.565, 1.28],
+				["root.add", "=name"],
+				{
+					"let": {
+						"busy": "=lamp(0.055)"
+					}
+				},
+				["busy.mesh.position.set", -0.36, 0.6, 1.26],
+				["root.add", "=busy.mesh"],
+				{
+					"note": "リセット・ボタンは、線の先の小さな箱に。"
+				},
+				{
+					"let": {
+						"side": "=new T.Group()"
+					}
+				},
+				["side.position.set", 3.05, 0, 1],
+				["root.add", "=side"],
+				["add", "=side", "=box(1.15, 0.34, 0.95, 0.06)", "=dark", [0, 0.17, 0]],
+				[
+					"add",
+					"=side",
+					"=new T.CylinderGeometry(0.27, 0.27, 0.07, 48)",
+					"=stuff.steel",
+					[0, 0.36, -0.08]
+				],
+				{
+					"let": {
+						"button": "=add(side, new T.CylinderGeometry(0.2, 0.22, 0.17, 48), stuff.red, [0, 0.46, -0.08])",
+						"reset": {
+							"$": [
+								"tag",
+								"リセット・ボタン",
+								1.02,
+								0.26,
+								{
+									"size": 0.62
+								}
+							]
+						}
+					}
+				},
+				["reset.position.set", 0, 0.17, 0.49],
+				["side.add", "=reset"],
+				[
+					"add",
+					"=root",
+					"=new T.TubeGeometry(new T.CatmullRomCurve3([[2.05, 0.2, 0.7], [2.25, 0.05, 0.95], [2.5, 0.12, 1.0]].map(([x, y, z]) => new T.Vector3(x, y, z))), 30, 0.035, 8)",
+					"=stuff.ink"
+				],
+				{
+					"let": {
+						"seen": ""
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"button": "=new T.Vector3(3.05, 0.55, 0.92)",
+						"keyAt": {
+							"$fn": ["sign"],
+							"do": [
+								{
+									"let": {
+										"{ key }": "=keys.find((it) => it.sign === sign)"
+									}
+								},
+								{
+									"give": "=key.position.clone().add(new T.Vector3(0, 0.09, 0))"
+								}
+							],
+							"method": true
+						},
+						"pose": {
+							"$fn": ["now"],
+							"do": [
+								{
+									"note": "`printed` は印字した行。`fed` は、いちばん下の行が上がり切った割合。"
+								},
+								{
+									"let": {
+										"{ digits, held, printed, fed, pressed, works = 0 }": "=now"
+									}
+								},
+								{
+									"set": {
+										"button.position.y": "=0.46 - 0.08 * held"
+									}
+								},
+								["busy.set", "=works"],
+								{
+									"for": "{ key, sign }",
+									"of": "=keys",
+									"do": [
+										{
+											"set": {
+												"key.position.y": "=sign === pressed ? 0.5 : 0.55"
+											}
+										}
+									]
+								},
+								{
+									"let": {
+										"up": "=Math.max(0, printed.length - 1 + fed) * 0.22"
+									}
+								},
+								{
+									"set": {
+										"paper.position.y": "=0.62 + up",
+										"paper.position.z": "=-0.8 - 0.14 * up",
+										"roller.rotation.x": "=up * 9"
+									}
+								},
+								{
+									"let": {
+										"key": "=JSON.stringify([digits, printed])"
+									}
+								},
+								{
+									"if": "key === seen",
+									"do": [
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"set": {
+										"seen": "=key",
+										"d.fillStyle": "#1d2322"
+									}
+								},
+								["d.fillRect", 0, 0, 768, 192],
+								{
+									"set": {
+										"d.fillStyle": "#a9d8b6",
+										"d.font": "600 140px \"Courier New\",monospace",
+										"d.textAlign": "right",
+										"d.textBaseline": "middle"
+									}
+								},
+								["d.fillText", "=digits", 740, 104],
+								{
+									"set": {
+										"shown.needsUpdate": true,
+										"map.needsUpdate": true,
+										"c.fillStyle": "#e8e0cd"
+									}
+								},
+								["c.fillRect", 0, 0, 768, 768],
+								{
+									"set": {
+										"c.fillStyle": "#3b3a44",
+										"c.font": "700 92px \"Courier New\",monospace",
+										"c.textAlign": "right",
+										"c.textBaseline": "middle"
+									}
+								},
+								{
+									"note": "1行目がいちばん上。1行ぶんが、紙の0.22。"
+								},
+								{
+									"for": "[i, row]",
+									"of": "=printed.entries()",
+									"do": [["c.fillText", "=row", 690, "=78 + 113 * i"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "穴の開いたカードを読む機械。"
+		},
+		{
+			"def": "reader",
+			"takes": ["stuff"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"shell": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x8b9290",
+									"roughness": 0.6
+								}
+							]
+						}
+					}
+				},
+				["add", "=root", "=box(1.9, 1.0, 1.5, 0.1)", "=shell", [0, 0.5, 0]],
+				[
+					"add",
+					"=root",
+					"=box(1.4, 0.06, 0.12, 0.02)",
+					"=stuff.ink",
+					[0, 1, 0.32]
+				],
+				{
+					"let": {
+						"face": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"roughness": 0.9,
+									"map": {
+										"$": [
+											"picture",
+											1.25,
+											0.56,
+											700,
+											{
+												"$fn": ["c", "w", "h"],
+												"do": [
+													{
+														"let": {
+															"next": "=chance(7)"
+														}
+													},
+													{
+														"set": {
+															"c.fillStyle": "#dfd2b4"
+														}
+													},
+													["c.fillRect", 0, 0, "=w", "=h"],
+													{
+														"set": {
+															"c.fillStyle": "#3a3430"
+														}
+													},
+													{
+														"for": "i",
+														"from": 0,
+														"below": 40,
+														"do": [
+															{
+																"for": "k",
+																"from": 0,
+																"below": 9,
+																"do": [
+																	{
+																		"if": "next() < 0.17",
+																		"do": [
+																			[
+																				"c.fillRect",
+																				"=w * (0.03 + 0.0237 * i)",
+																				"=h * (0.09 + 0.095 * k)",
+																				"=w * 0.012",
+																				"=h * 0.06"
+																			]
+																		]
+																	}
+																]
+															}
+														]
+													}
+												]
+											}
+										]
+									}
+								}
+							]
+						},
+						"cards": {
+							"$": [
+								"Array.from",
+								{
+									"length": 16
+								},
+								{
+									"$fn": [],
+									"do": [
+										{
+											"let": {
+												"card": {
+													"$": [
+														"add",
+														"=root",
+														"=new T.BoxGeometry(1.25, 0.56, 0.018)",
+														[
+															"=stuff.paper",
+															"=stuff.paper",
+															"=stuff.paper",
+															"=stuff.paper",
+															"=face",
+															"=face"
+														]
+													]
+												}
+											}
+										},
+										{
+											"give": "=card"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"pose": {
+							"$fn": ["gone"],
+							"do": [
+								{
+									"note": "何枚目まで読みこんだか。"
+								},
+								{
+									"for": "[i, card]",
+									"of": "=cards.entries()",
+									"do": [
+										{
+											"let": {
+												"p": "=Math.min(1, Math.max(0, gone - i))",
+												"waits": "=Math.max(0, i - gone)"
+											}
+										},
+										{
+											"set": {
+												"card.visible": "=p < 1"
+											}
+										},
+										[
+											"card.position.set",
+											0,
+											"=1.3 - 0.62 * p",
+											"=0.32 - 0.05 * waits"
+										],
+										{
+											"set": {
+												"card.rotation.x": "=-0.1 - 0.012 * waits"
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "図の線が、二つの手もとから増えて、机からあふれる。"
+		},
+		{
+			"def": "drawing",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"next": "=chance(1970)",
+						"bars": []
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 2600,
+					"do": [
+						{
+							"let": {
+								"across": "=next() < 0.5",
+								"x": "=Math.round((next() - 0.5) * 9 * 22) / 22",
+								"z": "=Math.round((next() - 0.5) * 5.4 * 22) / 22",
+								"long": "=0.12 + 0.75 * next() ** 2",
+								"near": "=Math.min(Math.hypot(x + 1.1, z - 0.2), Math.hypot(x - 1.1, z - 0.2))"
+							}
+						},
+						[
+							"bars.push",
+							{
+								"x": "=x",
+								"z": "=z",
+								"w": "=across ? long : 0.016",
+								"d": "=across ? 0.016 : long",
+								"tone": "=Math.floor(next() * 4)",
+								"rank": "=near + 0.9 * next()"
+							}
+						]
+					]
+				},
+				["bars.sort", "=(a, b) => a.rank - b.rank"],
+				{
+					"let": {
+						"tones": "=[0x4a4d50, 0x4a4d50, 0x8a5a50, 0x51727a].map((c) => new T.Color(c))",
+						"all": {
+							"$": [
+								"new T.InstancedMesh",
+								"=new T.BoxGeometry(1, 1, 1)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"roughness": 0.8
+										}
+									]
+								},
+								"=bars.length"
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"all.frustumCulled": false
+					}
+				},
+				{
+					"let": {
+						"at": "=new T.Matrix4()"
+					}
+				},
+				{
+					"for": "[i, { x, z, w, d, tone }]",
+					"of": "=bars.entries()",
+					"do": [
+						[
+							"all.setMatrixAt",
+							"=i",
+							"=at.makeScale(w, 0.006, d).setPosition(x, 0.02 + 0.0004 * (i % 9), z)"
+						],
+						["all.setColorAt", "=i", "=tones[tone]"]
+					]
+				},
+				["root.add", "=all"],
+				{
+					"give": {
+						"root": "=root",
+						"pose": {
+							"$fn": ["grown"],
+							"do": [
+								{
+									"set": {
+										"all.count": "=Math.floor(bars.length * grown)"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

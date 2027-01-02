@@ -1,0 +1,310 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/parts/trees/street": ["streetTrees"],
+		"../../src/algorithms/mountain": ["mountain", "mountainKinds", "heightAt"],
+		"./light": ["sheet", "canvasOf"],
+		"../../src/algorithms/random": ["randomOf"]
+	},
+	"gives": [
+		"plantShadeTrees",
+		"plant",
+		"hillHeight",
+		"terraces",
+		"haze",
+		"water",
+		"grasses"
+	],
+	"do": [
+		{
+			"note": "畦と貯水池は同じ水面の別の波高を使う。光の反射は各頂点の水位から引き直す。一本の木は輪作を三年間見比べる目印。"
+		},
+		{
+			"def": "plant",
+			"takes": ["scene", "trees"],
+			"do": [
+				["scene.add", "=trees"],
+				{
+					"for": "mesh",
+					"of": "=trees.children",
+					"do": [
+						[
+							"mesh.addEventListener",
+							"dispose",
+							{
+								"$fn": [],
+								"do": [
+									["mesh.geometry.dispose"],
+									["mesh.material.map?.dispose"],
+									["mesh.material.dispose"]
+								]
+							}
+						]
+					]
+				}
+			]
+		},
+		{
+			"def": "plantShadeTrees",
+			"takes": ["scene", "sites"],
+			"do": [
+				[
+					"plant",
+					"=scene",
+					"=streetTrees(sites.map(([x,y,z,height,seed])=>({kind:'shade',x,y,z,height,turn:seed*.71})))"
+				]
+			]
+		},
+		{
+			"let": {
+				"foothills": "=[147,1930,145].map(seed=>mountain({...mountainKinds.old,cells:128},seed))"
+			}
+		},
+		{
+			"def": "hillHeight",
+			"takes": ["kind", "x", "z", "width"],
+			"do": [
+				{
+					"let": {
+						"field": "=foothills[kind]",
+						"scale": "=field.metres/width"
+					}
+				},
+				{ "give": "=heightAt(field,x*scale,z*scale)/mountainKinds.old.peak" }
+			]
+		},
+		{
+			"def": "terraces",
+			"takes": ["w", "g", "color=0x71805a"],
+			"do": [
+				{
+					"let": {
+						"relief": "=new T.PlaneGeometry(192,104,96,52).rotateX(-Math.PI/2)",
+						"p": "=relief.getAttribute('position')"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=p.count",
+					"do": [
+						{
+							"let": {
+								"x": "=p.getX(i)",
+								"z": "=p.getZ(i)-61",
+								"height": "=Math.max(12*hillHeight(0,x+34,z+43,72),14*hillHeight(1,x-30,z+49,82),19*hillHeight(2,x+5,z+78,109))"
+							}
+						},
+						["p.setXYZ", "=i", "=x", "=height-3", "=z"]
+					]
+				},
+				["relief.computeVertexNormals"],
+				{
+					"set": {
+						"w.mesh(g,relief,color,0,0,0).castShadow": false
+					}
+				}
+			]
+		},
+		{
+			"def": "haze",
+			"takes": ["scene", "shade=0xe4dbb6", "far=64", "storm=false"],
+			"do": [
+				{
+					"set": {
+						"scene.fog": "=new T.Fog(shade,10,far)"
+					}
+				},
+				{
+					"let": {
+						"c": "=canvasOf(16,512)",
+						"p": "=c.getContext('2d')",
+						"r": "=p.createLinearGradient(0,0,0,512)"
+					}
+				},
+				{
+					"run": "=r.addColorStop(0,storm?'#3b535a':'#528694')"
+				},
+				{
+					"run": "=r.addColorStop(.44,storm?'#9da79f':'#afcfc6')"
+				},
+				{
+					"run": "=r.addColorStop(.68,'#f5deb8')"
+				},
+				{
+					"run": "=r.addColorStop(1,'#edd1a5')"
+				},
+				{
+					"set": {
+						"p.fillStyle": "=r"
+					}
+				},
+				{
+					"run": "=p.fillRect(0,0,16,512)"
+				},
+				{
+					"set": {
+						"scene.background": "=sheet(c)"
+					}
+				}
+			]
+		},
+		{
+			"def": "water",
+			"takes": [
+				"w",
+				"g",
+				"x",
+				"y",
+				"z",
+				"width",
+				"depth",
+				"tint=0x398588",
+				"rough=.06"
+			],
+			"do": [
+				{
+					"let": {
+						"geo": "=new T.PlaneGeometry(width,depth,Math.min(depth>40?172:100,Math.ceil(width*6)),Math.min(depth>40?157:128,Math.ceil(depth*7)))"
+					}
+				},
+				{
+					"run": "=geo.rotateX(-Math.PI/2)"
+				},
+				{
+					"let": {
+						"m": "=new T.MeshPhongMaterial({color:tint,specular:0xd3f5ed,shininess:42,side:T.DoubleSide})",
+						"layer": "=w.mesh(g,geo,m,x,y,z)",
+						"attr": "=geo.getAttribute(\"position\")"
+					}
+				},
+				{
+					"set": {
+						"layer.castShadow": false
+					}
+				},
+				{
+					"let": {
+						"wave": {
+							"$fn": ["time"],
+							"do": [
+								{
+									"loop": "let i=0",
+									"while": "i<attr.count",
+									"then": "i++",
+									"do": [
+										{
+											"let": {
+												"u": "=attr.getX(i)",
+												"v": "=attr.getZ(i)"
+											}
+										},
+										{
+											"run": "=attr.setY(i,rough*(Math.sin(v*3.2-time*1.8+u*.87)+Math.sin(v*6.9+u-time*2.65)*.39+Math.sin(u*3+v*10-time*5)*.24))"
+										}
+									]
+								},
+								{
+									"set": {
+										"attr.needsUpdate": true
+									}
+								},
+								["geo.computeVertexNormals"]
+							]
+						}
+					}
+				},
+				{
+					"give": "={layer,wave}"
+				}
+			]
+		},
+		{
+			"def": "grasses",
+			"takes": ["g", "count", "scatter", "seed", "base", "hues"],
+			"do": [
+				{
+					"let": {
+						"rnd": "=randomOf(1930,seed)",
+						"pos": "=[]",
+						"colors": "=[]",
+						"col": "=new T.Color()"
+					}
+				},
+				{
+					"loop": "let i=0",
+					"while": "i<count",
+					"then": "i++",
+					"do": [
+						{
+							"let": {
+								"[x,y,z,size]": "=scatter(i,rnd)"
+							}
+						},
+						{
+							"loop": "let leaf=0",
+							"while": "leaf<5",
+							"then": "leaf++",
+							"do": [
+								{
+									"let": {
+										"beta": "=leaf*2.399+rnd()*.72",
+										"sx": "=Math.sin(beta)",
+										"cz": "=Math.cos(beta)",
+										"r": "=size*(.17+.32*rnd())",
+										"h": "=size*(.5+.5*rnd())",
+										"d": "=size*.056"
+									}
+								},
+								{
+									"run": "=pos.push(x-d*cz,y,z+d*sx,x+d*cz,y,z-d*sx,x+r*sx,y+h,z+r*cz)"
+								},
+								{
+									"run": "=col.setHex(base)"
+								},
+								{
+									"run": "=colors.push(...col.toArray(),...col.toArray())"
+								},
+								{
+									"run": "=col.setHex(hues[Math.floor(rnd()*hues.length)])"
+								},
+								{
+									"run": "=colors.push(...col.toArray())"
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"geo": "=new T.BufferGeometry()"
+					}
+				},
+				{
+					"run": "=geo.setAttribute(\"position\",new T.Float32BufferAttribute(pos,3))"
+				},
+				{
+					"run": "=geo.setAttribute(\"color\",new T.Float32BufferAttribute(colors,3))"
+				},
+				["geo.computeVertexNormals"],
+				{
+					"let": {
+						"o": "=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))"
+					}
+				},
+				{
+					"set": {
+						"o.receiveShadow": true
+					}
+				},
+				{
+					"run": "=g.add(o)"
+				},
+				{
+					"give": "=o"
+				}
+			]
+		}
+	]
+}

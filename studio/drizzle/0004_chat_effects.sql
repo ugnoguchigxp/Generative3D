@@ -1,0 +1,1 @@
+ALTER TABLE `versions` ADD `effects` text DEFAULT '[]' NOT NULL;

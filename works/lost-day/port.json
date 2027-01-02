@@ -1,0 +1,433 @@
+{
+	"format": "film",
+	"needs": {
+		"./shore": ["shore"],
+		"./ocean": ["seaLevel"],
+		"./towers": ["tower"],
+		"./sloop": ["sloop"],
+		"three": ["* as T"],
+		"../../src/algorithms/jetty": ["jetty"],
+		"../../src/algorithms/works": ["meshOf", "stuffs"],
+		"./models": ["brass", "wood", "iron"],
+		"./timing": ["line", "say", "ease"]
+	},
+	"gives": ["port"],
+	"do": [
+		{
+			"note": "共通の木組みを、この作品の平らな色で塗る。"
+		},
+		{
+			"def": "painted",
+			"takes": ["built"],
+			"do": [
+				{
+					"let": {
+						"{ position, normal, index, extra }": "=meshOf(built)",
+						"look": "=extra.look.data",
+						"[board, log]": ["=new T.Color(0xaa744f)", "=new T.Color(wood)"],
+						"colours": "=new Float32Array(position.length)"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=position.length / 3",
+					"do": [
+						{
+							"let": {
+								"plank": "=look[i * 4] === stuffs.indexOf(\"plank\")"
+							}
+						},
+						[
+							"(plank ? board : log).clone().multiplyScalar(look[i * 4 + 1]).toArray",
+							"=colours",
+							"=i * 3"
+						]
+					]
+				},
+				{
+					"let": {
+						"shape": "=new T.BufferGeometry()"
+					}
+				},
+				[
+					"shape.setAttribute",
+					"position",
+					"=new T.BufferAttribute(position, 3)"
+				],
+				["shape.setAttribute", "normal", "=new T.BufferAttribute(normal, 3)"],
+				["shape.setAttribute", "color", "=new T.BufferAttribute(colours, 3)"],
+				["shape.setIndex", "=new T.BufferAttribute(index, 1)"],
+				{
+					"give": {
+						"$": [
+							"new T.Mesh",
+							"=shape",
+							{
+								"$": [
+									"new T.MeshStandardMaterial",
+									{
+										"vertexColors": true,
+										"roughness": 0.85
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"def": "port",
+			"takes": ["scene", "k"],
+			"do": [
+				{
+					"let": {
+						"{ node, box, post, rod, shape, paper, batch }": "=k",
+						"newTower": "=node(scene, [19, 2.4, -16])",
+						"houses": "=shore(scene, newTower.position.x, newTower.position.z)"
+					}
+				},
+				["tower", "=k", "=newTower", false],
+				{
+					"let": {
+						"pier": "=node(scene, [0, -14.35, 12])"
+					}
+				},
+				{
+					"note": "床の上面が y=0。人は x に沿って走る。"
+				},
+				{
+					"let": {
+						"landing": {
+							"$": [
+								"jetty",
+								{
+									"style": "plain",
+									"path": [
+										[-9, 0],
+										[9, 0]
+									],
+									"wide": 3.72,
+									"ground": -4,
+									"water": -1.25,
+									"deck": 1.25,
+									"mooring": "posts"
+								},
+								14
+							]
+						}
+					}
+				},
+				["pier.add", "=painted(landing.built)"],
+				{
+					"for": "[x, y, z]",
+					"of": "=landing.moorings",
+					"do": [
+						{
+							"for": "h",
+							"of": [-0.12, -0.06, 0],
+							"do": [
+								[
+									"post",
+									"=pier",
+									"=0xc6a070",
+									["=x", "=y + h", "=z"],
+									0.125,
+									0.05
+								]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"flags": [],
+						"banner": {
+							"$": [
+								"paper",
+								512,
+								704,
+								{
+									"$fn": ["c"],
+									"do": [
+										{
+											"set": {
+												"c.fillStyle": "#9b4037"
+											}
+										},
+										["c.fillRect", 0, 0, 512, 704],
+										{
+											"set": {
+												"c.strokeStyle": "#efc980",
+												"c.lineWidth": 10
+											}
+										},
+										["c.strokeRect", 17, 17, 478, 670],
+										{
+											"set": {
+												"c.lineWidth": 2.8
+											}
+										},
+										["c.strokeRect", 32, 32, 448, 640],
+										{
+											"for": "x",
+											"of": [44, 468],
+											"do": [
+												{
+													"for": "y",
+													"of": [44, 660],
+													"do": [
+														["c.save"],
+														["c.translate", "=x", "=y"],
+														["c.rotate", "=Math.PI / 4"],
+														{
+															"set": {
+																"c.fillStyle": "#eec07f"
+															}
+														},
+														["c.fillRect", -12, -12, 24, 24],
+														["c.restore"]
+													]
+												}
+											]
+										},
+										{
+											"loop": "let i = 0",
+											"while": "i < 512",
+											"then": "i += 4",
+											"do": [
+												{
+													"set": {
+														"c.fillStyle": "#6b382821"
+													}
+												},
+												["c.fillRect", "=i", 0, 1, 704]
+											]
+										},
+										{
+											"set": {
+												"c.font": "bold 166px \"Hiragino Mincho ProN\",serif",
+												"c.textAlign": "center",
+												"c.fillStyle": "#ffe5b5"
+											}
+										},
+										{
+											"for": "[i, t]",
+											"of": "=[\"木\", \"曜\", \"市\"].entries()",
+											"do": [["c.fillText", "=t", 256, "=193 + i * 211"]]
+										}
+									]
+								}
+							]
+						},
+						"cloth": "=new T.PlaneGeometry(0.95, 1.32, 32, 12)",
+						"folds": "=cloth.getAttribute(\"position\")"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=folds.count",
+					"do": [
+						{
+							"let": {
+								"u": "=folds.getX(i)",
+								"v": "=0.5 - folds.getY(i) / 1.32"
+							}
+						},
+						["folds.setZ", "=i", "=(0.16 + v) * 0.041 * Math.sin(16 * u + v)"],
+						["folds.setY", "=i", "=folds.getY(i) - 0.027 * v * Math.sin(u * 8)"]
+					]
+				},
+				["cloth.computeVertexNormals"],
+				{
+					"let": {
+						"fabric": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"side": "=T.DoubleSide",
+									"map": "=banner",
+									"emissiveMap": "=banner",
+									"emissive": "=0xffffff",
+									"emissiveIntensity": 0.56
+								}
+							]
+						},
+						"body": {
+							"$": [
+								"new T.LatheGeometry",
+								{
+									"$then": [
+										[
+											[0.29, 0],
+											[0.329, 0.13],
+											[0.359, 0.38],
+											[0.329, 0.65],
+											[0.29, 0.78]
+										],
+										[".map", "=([r, h]) => new T.Vector2(r, h)"]
+									]
+								},
+								20
+							]
+						},
+						"hoop": "=new T.TorusGeometry(0.341, 0.015, 6, 28)"
+					}
+				},
+				{
+					"for": "x",
+					"of": [-5.9, 1.2, 6.7],
+					"do": [
+						["post", "=pier", "=wood", ["=x", 1.67, -1.7], 0.065, 3.6],
+						[
+							"rod",
+							"=pier",
+							"=brass",
+							["=x - 0.15", 3.32, -1.71],
+							["=x + 1.09", 3.32, -1.71],
+							0.04
+						],
+						{
+							"let": {
+								"flag": "=node(pier, [x + 0.56, 2.59, -1.7])"
+							}
+						},
+						["shape", "=flag", "=cloth", "=fabric", [0, 0, 0]],
+						{
+							"for": "j",
+							"from": -2,
+							"to": 2,
+							"do": [
+								{
+									"let": {
+										"loop": "=shape(flag, new T.TorusGeometry(0.054, 0.01, 6, 14), 0xe6d3a4, [0.21 * j, 0.723, 0])"
+									}
+								},
+								{
+									"set": {
+										"loop.rotation.y": "=Math.PI / 2"
+									}
+								},
+								[
+									"box",
+									"=flag",
+									"=0xd6b883",
+									["=0.21 * j", 0.661, 0],
+									[0.035, 0.063, 0.021]
+								]
+							]
+						},
+						["flags.push", "=flag"],
+						["post", "=pier", "=brass", ["=x", 3.534, -1.7], 0.085, 0.129],
+						{
+							"for": "y",
+							"of": [3.217, 3.455],
+							"do": [
+								["post", "=pier", "=iron", ["=x", "=y", -1.7], 0.083, 0.055]
+							]
+						},
+						{
+							"for": "a",
+							"of": [-1.28, -0.54],
+							"do": [
+								["shape", "=pier", "=body", "=wood", ["=x + a", 0, -1.24]],
+								[
+									"post",
+									"=pier",
+									"=0xa66d49",
+									["=x + a", 0.77, -1.24],
+									0.29,
+									0.025
+								],
+								{
+									"for": "y",
+									"of": [0.145, 0.635],
+									"do": [
+										[
+											"post",
+											"=pier",
+											"=iron",
+											["=x + a", "=y", -1.24],
+											0.344,
+											0.064
+										],
+										{
+											"set": {
+												"shape(pier, hoop, brass, [x + a, y, -1.24]).rotation.x": "=Math.PI / 2"
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				["batch", "=pier"],
+				{
+					"let": {
+						"ship": "=node(scene)",
+						"vessel": "=sloop(k, ship)"
+					}
+				},
+				{
+					"def": "set",
+					"takes": ["f", "night"],
+					"do": [
+						{
+							"for": "flag",
+							"of": "=flags",
+							"do": [
+								{
+									"set": {
+										"flag.visible": "=f.time >= say(\"flags\") + 0.52"
+									}
+								}
+							]
+						},
+						["houses.night", "=night"],
+						{
+							"let": {
+								"progress": "=ease((f.time - 5) / (say(\"landfall\") - 5))",
+								"deckY": "=seaLevel + vessel.freeboard"
+							}
+						},
+						["vessel.moored", "=f.time >= line(\"sprint\").start"],
+						[
+							"ship.position.set",
+							"=32 - 32 * progress",
+							"=deckY",
+							"=39 - 23.35 * progress"
+						],
+						{
+							"if": "f.view === \"title\"",
+							"do": [["ship.position.set", -10, "=deckY", 25]]
+						},
+						{
+							"if": "f.view === \"note\"",
+							"do": [["ship.position.set", 0, "=deckY", 15.65]]
+						},
+						{
+							"let": {
+								"height": "=ease((f.time - line(\"sprint\").start) / 3)"
+							}
+						},
+						{
+							"set": {
+								"ship.position.y +": "=(1 - height) * 0.085 * Math.sin(f.time * 1.62)"
+							}
+						}
+					]
+				},
+				{
+					"give": {
+						"ship": "=ship",
+						"pier": "=pier",
+						"set": "=set"
+					}
+				}
+			]
+		}
+	]
+}

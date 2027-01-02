@@ -1,0 +1,108 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./timing": ["clamp", "ease"]
+	},
+	"gives": ["swing", "blow"],
+	"do": [
+		{
+			"note": "槌やつるはしを、両手で持ってふるう。どの秒の形も、その秒だけから決まる。"
+		},
+		{
+			"let": {
+				"v": "=(p) => new T.Vector3(...p)"
+			}
+		},
+		{
+			"note": "Blow\nfeet: 立っている所と、打つ所。\nlong: 柄の、手もとの端から頭まで。\nup: ふり上げた手の高さと、前への出。\ndrop: 打つときの、柄の下がり。"
+		},
+		{
+			"note": "`much` が 0 でふり上げ、1 で当たる。道具を置き、両手の行き先を返す。"
+		},
+		{
+			"def": "swing",
+			"takes": [
+				"tool",
+				"{ feet, to, long, up = 1.5, out = 0.26, drop = 0.35 }",
+				"much"
+			],
+			"do": [
+				{
+					"let": {
+						"ahead": "=v(to).sub(v(feet)).setY(0).normalize()",
+						"right": "=new T.Vector3().crossVectors(ahead, new T.Vector3(0, 1, 0))",
+						"angle": "=(a) => ahead.clone().multiplyScalar(Math.cos(a)).add(new T.Vector3(0, Math.sin(a), 0))"
+					}
+				},
+				{
+					"note": "後ろへ倒した形（120度）から、前へ下ろす。"
+				},
+				{
+					"let": {
+						"from": "=118 * Math.PI / 180",
+						"way": "=angle(from + (-drop - from) * much)",
+						"raised": "=v(feet).addScaledVector(ahead, out).setY(feet[1] + up)",
+						"struck": "=v(to).sub(angle(-drop).multiplyScalar(long))",
+						"hand": "=raised.lerp(struck, much)",
+						"cross": "=new T.Vector3().crossVectors(way, right).normalize()"
+					}
+				},
+				["tool.position.copy", "=hand"],
+				[
+					"tool.quaternion.setFromRotationMatrix",
+					"=new T.Matrix4().makeBasis(cross, way, new T.Vector3().crossVectors(cross, way))"
+				],
+				{
+					"let": {
+						"grip": {
+							"$fn": ["side", "far"],
+							"give": {
+								"side": "=side",
+								"to": "=hand.clone().addScaledVector(way, far).addScaledVector(right, side === \"right\" ? 0.03 : -0.03)",
+								"fingers": "=cross",
+								"palm": "=right.clone().multiplyScalar(side === \"right\" ? -1 : 1)",
+								"curl": 1.05,
+								"elbow": "=new T.Vector3(0, -1, 0).addScaledVector(right, side === \"right\" ? 0.7 : -0.7)"
+							}
+						}
+					}
+				},
+				{
+					"give": ["=grip(\"left\", 0.1)", "=grip(\"right\", 0.34)"]
+				}
+			]
+		},
+		{
+			"note": "ふり上げて、`hold` で止まり、`hit` で当たる。"
+		},
+		{
+			"def": "blow",
+			"takes": ["s", "hit", "lift = 1", "hold = 0.5"],
+			"do": [
+				{
+					"let": {
+						"fall": 0.24,
+						"start": "=hit - fall - hold - lift"
+					}
+				},
+				{
+					"if": "s < hit",
+					"do": [
+						{
+							"let": {
+								"u": "=clamp((s - hit + fall) / fall)"
+							}
+						},
+						{
+							"give": "=Math.max(0.72 * (1 - ease(s, start, start + lift)), u ** 2.2)"
+						}
+					]
+				},
+				{
+					"give": "=1 - 0.06 * Math.exp(-(s - hit) * 5) * Math.abs(Math.sin((s - hit) * 16))"
+				}
+			]
+		}
+	]
+}

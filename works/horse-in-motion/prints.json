@@ -1,0 +1,235 @@
+{
+	"format": "film",
+	"needs": {
+		"./tracings": ["trace"],
+		"three": ["* as T"],
+		"./stage": ["paint", "surface"]
+	},
+	"gives": ["prints", "print"],
+	"do": [
+		{
+			"note": "原台紙の余白と、各写真の上の目盛り、左下の写真番号を別々に扱う。"
+		},
+		{
+			"let": {
+				"corners": [65, 294, 524, 755],
+				"tops": [34, 194, 355],
+				"w": [211, 211, 214, 211],
+				"h": [144, 141, 137]
+			}
+		},
+		{
+			"async": "prints",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"[plate, painting]": {
+							"$await": {
+								"$": [
+									"Promise.all",
+									{
+										"$then": [
+											[
+												{
+													"$asset": "./plate.webp"
+												},
+												{
+													"$asset": "./derby.webp"
+												}
+											],
+											[
+												".map",
+												{
+													"$async": ["a"],
+													"do": [
+														{
+															"let": {
+																"im": "=new Image()"
+															}
+														},
+														{
+															"set": {
+																"im.src": "=a.href"
+															}
+														},
+														["await im.decode"],
+														{
+															"give": "=im"
+														}
+													]
+												}
+											]
+										]
+									}
+								]
+							}
+						},
+						"tex": {
+							"$fn": ["image"],
+							"do": [
+								{
+									"let": {
+										"m": "=new T.Texture(image)"
+									}
+								},
+								{
+									"set": {
+										"m.colorSpace": "=T.SRGBColorSpace",
+										"m.anisotropy": 8,
+										"m.needsUpdate": true
+									}
+								},
+								{
+									"give": "=m"
+								}
+							]
+						},
+						"cells": {
+							"$": [
+								"Array.from",
+								{
+									"length": 12
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"col": "=i % 4",
+												"row": "=Math.floor(i / 4)",
+												"width": "=w[col]",
+												"height": "=h[row]",
+												"paper": "=surface(width * 4, height * 4)"
+											}
+										},
+										{
+											"set": {
+												"paper.imageSmoothingQuality": "high"
+											}
+										},
+										[
+											"paper.drawImage",
+											"=plate",
+											"=corners[col]",
+											"=tops[row]",
+											"=width",
+											"=height",
+											0,
+											0,
+											"=width * 4",
+											"=height * 4"
+										],
+										{
+											"let": {
+												"mask": "=surface(896, 560)"
+											}
+										},
+										["trace", "=mask", "=i"],
+										{
+											"let": {
+												"leaf": "=surface(960, 640)"
+											}
+										},
+										{
+											"set": {
+												"leaf.fillStyle": "#f6ebcf"
+											}
+										},
+										["leaf.fillRect", 0, 0, 960, 640],
+										[
+											"leaf.drawImage",
+											"=paper.canvas",
+											0,
+											0,
+											"=4 * width",
+											44,
+											32,
+											18,
+											896,
+											46
+										],
+										["leaf.drawImage", "=mask.canvas", 32, 30],
+										{
+											"set": {
+												"leaf.fillStyle": "#846446"
+											}
+										},
+										["leaf.fillRect", 74, 537, 810, 2],
+										{
+											"set": {
+												"leaf.font": "italic 40px Georgia,serif"
+											}
+										},
+										["leaf.fillText", "=String(i + 1)", 50, 604],
+										{
+											"give": {
+												"paper": "=paint(paper.canvas)",
+												"leaf": "=paint(leaf.canvas)",
+												"ink": "=paint(mask.canvas)"
+											}
+										}
+									]
+								}
+							]
+						},
+						"maps": [
+							"=tex(plate)",
+							"=tex(painting)",
+							"=...cells.flatMap((c) => Object.values(c))"
+						]
+					}
+				},
+				{
+					"give": {
+						"plate": "=maps[0]",
+						"derby": "=maps[1]",
+						"cells": "=cells",
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "m",
+									"of": "=maps",
+									"do": [["m.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"def": "print",
+			"takes": ["group", "map", "width", "height", "opacity = 1"],
+			"do": [
+				{
+					"let": {
+						"page": {
+							"$": [
+								"new T.Mesh",
+								"=new T.PlaneGeometry(width, height)",
+								{
+									"$": [
+										"new T.MeshBasicMaterial",
+										{
+											"map": "=map",
+											"side": "=T.DoubleSide",
+											"transparent": "=opacity < 1",
+											"opacity": "=opacity"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["group.add", "=page"],
+				{
+					"give": "=page"
+				}
+			]
+		}
+	]
+}

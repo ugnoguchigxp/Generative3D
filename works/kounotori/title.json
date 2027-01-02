@@ -1,0 +1,136 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/poster": ["poster", "aside"],
+		"./cast.json": ["default as roles"],
+		"./script.json": ["default as script"],
+		"./metal": ["pose", "V", "pi"],
+		"./freighter": ["freighter"]
+	},
+	"gives": ["titleOf"],
+	"do": [
+		{
+			"note": "管制担当者は題だけの架空の役。青い地球を背に、地上から見守る船に目を移す。"
+		},
+		{
+			"def": "headset",
+			"takes": ["w"],
+			"do": [
+				{
+					"let": {
+						"{group,bar,ball,mesh}": "=w",
+						"o": "=new T.Group()"
+					}
+				},
+				{
+					"for": "s",
+					"of": "=[-1,1]",
+					"do": [
+						{
+							"let": {
+								"cup": "=group(o,s*.089,.063,.006)"
+							}
+						},
+						{
+							"run": "=ball(cup,'black',.023,.042,.036)"
+						},
+						{
+							"run": "=ball(cup,'dark',.021,.035,.031,s*.011,0,0)"
+						},
+						{
+							"run": "=ball(cup,'steel',.009,.024,.023,s*.024,0,0)"
+						},
+						{
+							"run": "=ball(cup,'black',.006,.018,.016,s*.03,0,0)"
+						},
+						{
+							"run": "=bar(cup,'dark',.006,[.018*s,.006,0],[.01*s,.068,-.008])"
+						}
+					]
+				},
+				{
+					"run": "=bar(o,'dark',.0036,[-.111,.052,.021],[-.093,.013,.094])"
+				},
+				{
+					"run": "=bar(o,'dark',.0031,[-.093,.013,.094],[-.034,.01,.144])"
+				},
+				{
+					"run": "=ball(o,'black',.016,.009,.01,-.031,.011,.144)"
+				},
+				{
+					"let": {
+						"band": "=mesh(o,new T.TorusGeometry(.1,.0065,10,64,pi),'dark',0,.123,-.002)"
+					}
+				},
+				{
+					"run": "=band.scale.set(1,.94,1.57)"
+				},
+				{
+					"give": "=o"
+				}
+			]
+		},
+		{
+			"async": "titleOf",
+			"takes": ["renderer", "w", "c"],
+			"do": [
+				{
+					"let": {
+						"front": "=await poster(renderer,{...script.announced,who:roles.control,wears:headset(w),feels:'calm'})",
+						"{body,fire}": "=freighter(w.p,w)"
+					}
+				},
+				{
+					"def": "draw",
+					"takes": ["second", "part"],
+					"do": [
+						{
+							"run": "=c.save()"
+						},
+						{
+							"run": "=c.scale(c.canvas.width/1920,c.canvas.height/1080)"
+						},
+						{
+							"run": "=w.reset(second)"
+						},
+						{
+							"run": "=w.earth(608+second,.67,2.82,.03,1)"
+						},
+						{
+							"run": "=pose(body,0,0,0,.04,-.34+.08*part,-1.27+.042*part)"
+						},
+						{
+							"run": "=fire(second,.79)"
+						},
+						{
+							"run": "=w.light.position.set(4,8,5)"
+						},
+						{
+							"set": {
+								"w.light.intensity": 3.64,
+								"w.ambient.intensity": 1.31,
+								"w.cam.far": 160
+							}
+						},
+						{
+							"run": "=aside(w.cam,{eye:[9,2.1,19],to:[0,0,0],fov:24,near:.08},part)"
+						},
+						{
+							"run": "=w.paint(c)"
+						},
+						{
+							"run": "=front.over(c,second,part)"
+						},
+						{
+							"run": "=c.restore()"
+						}
+					]
+				},
+				{
+					"give": "={draw,dispose:front.dispose}"
+				}
+			]
+		}
+	]
+}

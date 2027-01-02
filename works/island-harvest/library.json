@@ -1,0 +1,310 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/parts/household/read": ["fetchThings"],
+		"../../src/parts/household/vessels": ["vesselOf", "kitchenVessels"],
+		"../../src/parts/household/kinds": ["stuffNumber"],
+		"../../src/parts/household/pile": ["createPile"],
+		"../../src/things/basket": ["basket as woven"],
+		"../atlantic/rooms": ["roomFinish"],
+		"./solids": ["maps"],
+		"../../src/things/flag": ["flag"],
+		"../../src/things/board": ["board"],
+		"../../src/things/chest": ["chest"],
+		"../../src/things/well": ["well"],
+		"./stock": ["files"],
+		"./hardware": ["implementsOf"],
+		"./hearth": ["firewood"],
+		"../../src/things/knife": ["knife"]
+	},
+	"gives": ["prepare", "put", "mount"],
+	"do": [
+		{
+			"note": " 『大西洋に落とした電線を拾え』と同じ室内用の木目・布・陶器の描画。模型は household から必要な物だけを読む。"
+		},
+		{
+			"let": {
+				"models": "=new Map()"
+			}
+		},
+		{
+			"let": {
+				"finish": "=undefined"
+			}
+		},
+		{
+			"def": "mount",
+			"takes": ["parent", "heap"],
+			"do": [
+				{
+					"if": "!heap.index.length",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"let": {
+						"g": "=new T.BufferGeometry()"
+					}
+				},
+				{
+					"let": {
+						"n": "=new T.InterleavedBuffer(heap.normal,4)"
+					}
+				},
+				{
+					"run": "=g.setAttribute('position',new T.BufferAttribute(heap.position,3))"
+				},
+				{
+					"run": "=g.setAttribute('normal',new T.InterleavedBufferAttribute(n,3,0,true))"
+				},
+				{
+					"run": "=g.setAttribute('openness',new T.InterleavedBufferAttribute(n,1,3,true))"
+				},
+				{
+					"run": "=g.setAttribute('aOn',new T.BufferAttribute(heap.on,4))"
+				},
+				{
+					"run": "=g.setIndex(new T.BufferAttribute(heap.index,1))"
+				},
+				{
+					"run": "=maps.push(g)"
+				},
+				{
+					"let": {
+						"m": "=new T.Mesh(g,finish.material)"
+					}
+				},
+				{
+					"set": {
+						"m.castShadow": "=true"
+					}
+				},
+				{
+					"set": {
+						"m.receiveShadow": "=true"
+					}
+				},
+				{
+					"run": "=parent.add(m)"
+				},
+				{
+					"give": "=m"
+				}
+			]
+		},
+		{
+			"def": "register",
+			"takes": ["name", "parts"],
+			"do": [
+				{
+					"let": {
+						"pile": "=createPile()"
+					}
+				},
+				{
+					"let": {
+						"to": "=new T.Matrix4().elements"
+					}
+				},
+				{
+					"for": "part",
+					"of": "=parts",
+					"do": [
+						{
+							"run": "=pile.add(part,{to})"
+						}
+					]
+				},
+				{
+					"let": {
+						"heap": "=pile.heap()"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=heap.normal.length/4",
+					"do": [
+						{
+							"set": {
+								"heap.normal[i*4+3]": "=127"
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"root": "=new T.Group()"
+					}
+				},
+				{
+					"run": "=mount(root,heap)"
+				},
+				{
+					"run": "=models.set(name,root)"
+				}
+			]
+		},
+		{
+			"takes": [],
+			"async": "prepare",
+			"do": [
+				{
+					"set": {
+						"finish": "=roomFinish()"
+					}
+				},
+				{
+					"let": {
+						"loaded": {
+							"$await": "=fetchThings(files)"
+						}
+					}
+				},
+				{
+					"for": "[name,thing]",
+					"of": "=Object.entries(loaded)",
+					"do": [
+						{
+							"let": {
+								"parts": "=thing.parts"
+							}
+						},
+						{
+							"if": "name==='tap'",
+							"do": [
+								{
+									"set": {
+										"parts": "=parts.filter(p=>!p.names.includes('post')||Math.max(...p.position)>.45)"
+									}
+								}
+							]
+						},
+						{
+							"if": "name==='sink'||name==='counter'",
+							"do": [
+								{
+									"set": {
+										"parts": "=parts.map(p=>({...p,stuff:stuffNumber[name==='sink'?'granite':'basalt']}))"
+									}
+								}
+							]
+						},
+						{
+							"if": "name==='container'",
+							"do": [
+								{
+									"set": {
+										"parts": "=parts.filter(p=>p.names.includes('box'))"
+									}
+								}
+							]
+						},
+						{
+							"if": "name==='pot'",
+							"do": [
+								{
+									"set": {
+										"parts": "=parts.filter(p=>!p.names.includes('lid'))"
+									}
+								}
+							]
+						},
+						{
+							"run": "=register(name,parts)"
+						},
+						{
+							"if": "name==='cloth'||name==='linenHung'",
+							"do": [
+								{
+									"run": "=register(name+'Blue',parts.map(t=>({...t,stuff:stuffNumber[t.stuff===stuffNumber.sheet?'cotton-blue':'linen']})))"
+								}
+							]
+						}
+					]
+				},
+				{
+					"for": "[name,model]",
+					"of": "=[['knife',knife({long:.27,blade:'narrow',wood:'beech'})],['well',well({wide:1.53,high:2.31,over:'roof'})],['basket',woven({wide:.418,side:.169,woven:'splints',holds:'nothing'},47)],['flag',flag({high:1.2,wide:.36,pole:'oak',waves:.76})],['box',chest({wide:.37,deep:.22,high:.18})],['sign',board({wide:1.8,face:.91,up:.91,stands:'easel',words:'',tray:'none'})]]",
+					"do": [
+						{
+							"run": "=register(name,model.parts.map(p=>({...p.shape,on:p.shape.position.map(v=>v*1000),stuff:stuffNumber[p.stuff]})))"
+						}
+					]
+				},
+				{
+					"for": "[key,shape]",
+					"of": "=[['bowl','K17_rice_bowl'],['plate','K18_plate'],['soup','K19_soup_bowl'],['cup','K26_tea_cup']]",
+					"do": [
+						{
+							"run": "=register(key,vesselOf(kitchenVessels[shape]()).parts)"
+						}
+					]
+				},
+				{
+					"run": "=implementsOf(register)"
+				},
+				{
+					"run": "=firewood(register)"
+				},
+				{
+					"give": "=clearStock"
+				}
+			]
+		},
+		{
+			"def": "put",
+			"takes": ["parent", "name", "x=0", "y=0", "z=0", "scale=1", "yaw=0"],
+			"do": [
+				{
+					"let": {
+						"group": "=models.get(name).clone()"
+					}
+				},
+				{
+					"run": "=group.position.set(x,y,z)"
+				},
+				{
+					"if": "Array.isArray(scale)",
+					"do": [
+						{
+							"run": "=group.scale.set(...scale)"
+						}
+					],
+					"else": [
+						{
+							"run": "=group.scale.setScalar(scale)"
+						}
+					]
+				},
+				{
+					"set": {
+						"group.rotation.y": "=yaw"
+					}
+				},
+				{
+					"run": "=parent.add(group)"
+				},
+				{
+					"give": "=group"
+				}
+			]
+		},
+		{
+			"def": "clearStock",
+			"takes": [],
+			"do": [
+				{
+					"run": "=models.clear()"
+				},
+				{
+					"run": "=finish.dispose()"
+				}
+			]
+		}
+	]
+}

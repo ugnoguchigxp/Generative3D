@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="ja">
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width,initial-scale=1" />
+	<title>太陽系模型室</title>
+	<style>
+		* {
+			box-sizing: border-box;
+		}
+		:root {
+			color-scheme: dark;
+			--ink: #e8eff9;
+			--soft: #97acc4;
+			--line: #2a3849;
+			--blue: #96dbe8;
+			--gold: #efc88c;
+			--panel: #111b28;
+			--mono: ui-monospace,"SF Mono",Menlo,monospace;
+		}
+		body {
+			margin: 0;
+			height: 100dvh;
+			display: grid;
+			grid-template-rows: 64px minmax(0, 1fr);
+			grid-template-columns: 316px minmax(0, 1fr);
+			background: #080f1b;
+			color: var(--ink);
+			font:
+				14px/1.55 system-ui,
+				sans-serif;
+			font-variant-numeric: tabular-nums;
+		}
+		header,
+		nav,
+		footer,
+		.line,
+		.group,
+		.actions {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+		}
+		header {
+			grid-column: 1/-1;
+			padding: 0 24px;
+			gap: 28px;
+			border-bottom: 1px solid var(--line);
+			background: #101924;
+		}
+		.logo {
+			display: flex;
+			align-items: center;
+			gap: 12px;
+			min-width: 264px;
+			font-size: 18px;
+			font-weight: 650;
+			letter-spacing: 0.1em;
+		}
+		.logo svg {
+			color: var(--blue);
+			width: 35px;
+		}
+		nav {
+			gap: 4px;
+			height: 100%;
+		}
+		button,
+		select,
+		input,
+		textarea,
+		a {
+			font: inherit;
+			color: inherit;
+		}
+		button,
+		select,
+		a {
+			border: 1px solid #36465c;
+			background: #1b293b;
+			border-radius: 7px;
+			padding: 7px 12px;
+			cursor: pointer;
+			text-decoration: none;
+			white-space: nowrap;
+		}
+		button:hover,
+		select:hover,
+		a:hover {
+			background: #293c52;
+			border-color: #7793b0;
+		}
+		button:disabled {
+			cursor: default;
+			opacity: 0.5;
+		}
+		nav button {
+			border: none;
+			background: none;
+			height: 100%;
+			color: var(--soft);
+			border-radius: 0;
+			padding: 0 18px;
+		}
+		nav button.on {
+			box-shadow: inset 0 -2px var(--blue);
+			color: var(--blue);
+			background: #132331;
+		}
+		header .actions,
+		.push {
+			margin-left: auto;
+		}
+		header .actions {
+			font-size: 13px;
+		}
+		button.primary,
+		.primary:hover {
+			color: #092636;
+			background: var(--blue);
+			border-color: transparent;
+			font-weight: 600;
+		}
+		aside {
+			background: var(--panel);
+			padding: 21px 20px 28px;
+			overflow: auto;
+			border-right: 1px solid var(--line);
+			scrollbar-width: thin;
+			scrollbar-color: #3d5369 transparent;
+		}
+		#source {
+			display: grid;
+			grid-template-columns: 1fr;
+			gap: 10px;
+			margin-bottom: 14px;
+		}
+		small,
+		.hint,
+		.help {
+			font-size: 12px;
+			color: var(--soft);
+		}
+		select {
+			display: block;
+			width: 100%;
+			margin-top: 5px;
+			padding: 10px 12px;
+		}
+		#choice {
+			font-size: 16px;
+			font-weight: 520;
+		}
+		section {
+			border-top: 1px solid var(--line);
+			padding: 14px 0;
+		}
+		summary,
+		.head {
+			font-weight: 580;
+			cursor: pointer;
+			letter-spacing: 0.035em;
+		}
+		details[open] > summary,
+		.head {
+			margin-bottom: 13px;
+		}
+		label {
+			display: block;
+			color: #bfcee0;
+			font-size: 13px;
+		}
+		input[type="range"] {
+			display: block;
+			min-width: 0;
+			width: 100%;
+			height: 16px;
+			margin: 4px 0 10px;
+			accent-color: var(--blue);
+			cursor: pointer;
+		}
+		input[type="number"] {
+			width: 80px;
+			text-align: right;
+			background: #0c1420;
+			color: #bbdeec;
+			font: 12px var(--mono);
+			border-radius: 5px;
+			border: 1px solid var(--line);
+			padding: 4px;
+		}
+		input:focus-visible,
+		textarea:focus-visible,
+		button:focus-visible,
+		select:focus-visible {
+			outline: 2px solid var(--blue);
+		}
+		input[type="checkbox"] {
+			accent-color: var(--blue);
+		}
+		.line {
+			justify-content: space-between;
+		}
+		.group {
+			flex-wrap: wrap;
+			margin: 8px 0;
+		}
+		.group button {
+			font-size: 12px;
+			padding: 5px 9px;
+		}
+		.jumps {
+			position: sticky;
+			top: -21px;
+			background: var(--panel);
+			padding: 7px 0;
+			z-index: 1;
+			gap: 5px;
+		}
+		.jumps button {
+			padding: 4px 7px;
+			font-size: 12px;
+			color: var(--blue);
+		}
+		@media (max-width: 760px) {
+			.jumps {
+				top: -14px;
+			}
+		}
+		#footnote {
+			padding-top: 10px;
+		}
+		main {
+			min-height: 0;
+			min-width: 0;
+			position: relative;
+			display: grid;
+			grid-template-rows: minmax(0, 1fr) auto;
+			border-left: 1px solid #080f1b;
+		}
+		#space {
+			min-width: 0;
+			min-height: 0;
+			position: relative;
+			overflow: hidden;
+			background: radial-gradient(
+				ellipse at 53% 44%,
+				#17283f 0%,
+				#0a1423 48%,
+				#060b13 100%
+			);
+		}
+		canvas {
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+			display: block;
+		}
+		#gl {
+			touch-action: none;
+			cursor: grab;
+		}
+		#gl:active {
+			cursor: grabbing;
+		}
+		#overlay,
+		#heading {
+			pointer-events: none;
+		}
+		#heading {
+			position: absolute;
+			left: 28px;
+			top: 23px;
+			text-shadow: 0 1px 6px #020813;
+		}
+		#tag {
+			font: 11px var(--mono);
+			color: var(--blue);
+			letter-spacing: 0.13em;
+		}
+		h1 {
+			font-size: clamp(21px, 2.3vw, 32px);
+			font-weight: 550;
+			margin: 3px 0 0;
+			letter-spacing: 0.09em;
+		}
+		#metrics,
+		#coords {
+			font: 12px/1.6 var(--mono);
+			color: #b6c9df;
+		}
+		#metrics {
+			margin-top: 3px;
+			white-space: pre-line;
+		}
+		#coords {
+			position: absolute;
+			right: 22px;
+			top: 20px;
+			text-align: right;
+			pointer-events: none;
+		}
+		#message {
+			position: absolute;
+			left: 50%;
+			bottom: 15px;
+			transform: translateX(-50%);
+			font-size: 12px;
+			background: #0c1629d9;
+			padding: 6px 13px;
+			border-radius: 6px;
+			text-align: center;
+		}
+		#dock {
+			padding: 14px 24px 18px;
+			border-top: 1px solid var(--line);
+			background: #101925;
+		}
+		footer {
+			gap: 14px;
+		}
+		footer input[type="range"] {
+			margin: 0;
+			flex: 1;
+		}
+		#readout {
+			font: 13px var(--mono);
+			color: #b8d6ed;
+			min-width: 104px;
+			text-align: right;
+		}
+		#info {
+			margin-top: 9px;
+			min-height: 19px;
+		}
+		#key {
+			position: absolute;
+			bottom: 17px;
+			right: 20px;
+			font: 11px var(--mono);
+			letter-spacing: 0.06em;
+			color: #8ba2b9;
+			pointer-events: none;
+		}
+		#fault {
+			position: absolute;
+			left: 18px;
+			bottom: 20px;
+			color: #ffc1a3;
+			white-space: pre-wrap;
+			max-height: 70%;
+			max-width: 90%;
+			overflow: auto;
+			background: #081427;
+			padding: 12px;
+		}
+		dialog {
+			color: var(--ink);
+			background: var(--panel);
+			border: 1px solid #45566c;
+			width: min(630px, 94vw);
+			border-radius: 14px;
+			padding: 23px;
+		}
+		dialog::backdrop {
+			background: #020710c9;
+		}
+		textarea {
+			display: block;
+			width: 100%;
+			height: 50vh;
+			padding: 14px;
+			margin: 18px 0;
+			background: #080f1c;
+			color: #c5e7f2;
+			font: 13px/1.5 var(--mono);
+			border: 1px solid #42546b;
+			border-radius: 8px;
+		}
+		#error {
+			color: #ffbc8c;
+		}
+		[hidden] {
+			display: none !important;
+		}
+		@media (max-width: 980px) {
+			.logo {
+				min-width: 0;
+			}
+			header {
+				padding: 0 13px;
+				gap: 12px;
+			}
+			nav button {
+				padding: 0 10px;
+			}
+			body {
+				grid-template-columns: 276px minmax(0, 1fr);
+			}
+			#coords {
+				top: auto;
+				bottom: 15px;
+			}
+			#key {
+				display: none;
+			}
+		}
+		@media (max-width: 760px) {
+			body {
+				grid-template-columns: 1fr;
+				grid-template-rows: auto minmax(0, 1.45fr) minmax(0, 1fr);
+			}
+			header {
+				padding: 8px 12px 0;
+				flex-wrap: wrap;
+				gap: 6px;
+			}
+			.logo {
+				font-size: 14px;
+				gap: 4px;
+			}
+			.logo svg {
+				width: 26px;
+			}
+			header .actions {
+				gap: 5px;
+				font-size: 11px;
+			}
+			header button {
+				padding: 6px;
+			}
+			nav {
+				order: 3;
+				width: 100%;
+				height: 34px;
+				justify-content: space-around;
+			}
+			nav button {
+				font-size: 12px;
+				flex: 1;
+				padding: 0 4px;
+			}
+			main {
+				grid-row: 2;
+			}
+			aside {
+				grid-row: 3;
+				border-top: 1px solid var(--line);
+				padding: 14px;
+			}
+			#heading {
+				top: 12px;
+				left: 14px;
+			}
+			#metrics {
+				display: none;
+			}
+			#coords {
+				font-size: 10px;
+				right: 12px;
+				bottom: 6px;
+				text-shadow: 0 1px 4px #000;
+			}
+			#message {
+				font-size: 11px;
+				bottom: 20px;
+				width: max-content;
+				max-width: 90%;
+			}
+			#dock {
+				padding: 8px 12px;
+			}
+			#info {
+				font-size: 11px;
+				margin-top: 5px;
+			}
+			footer {
+				gap: 6px;
+			}
+			#readout {
+				min-width: 78px;
+				font-size: 11px;
+			}
+			footer button {
+				font-size: 12px;
+				padding: 5px 9px;
+			}
+			h1 {
+				font-size: 18px;
+			}
+			#tag {
+				font-size: 10px;
+			}
+		}
+	</style>
+	<header>
+		<div class="logo">
+			<svg
+				viewBox="0 0 40 40"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.7"
+			>
+				<circle cx="20" cy="20" r="12" />
+				<ellipse cx="20" cy="20" rx="20" ry="5" transform="rotate(-32 20 20)" />
+				<circle fill="currentColor" cx="31" cy="7" r="2" /></svg
+			>太陽系模型室
+		</div>
+		<nav id="tabs">
+			<button data-tab="one">天体</button
+			><button data-tab="eclipse">影と食</button
+			><button data-tab="record">観測記録</button
+			><button data-tab="system">公転</button>
+		</nav>
+		<div class="actions">
+			<button id="compare">左右で比較</button
+			><button id="edit">設定を編集</button><button id="reset">初期化</button>
+		</div>
+	</header>
+	<aside>
+		<div id="source"></div>
+		<div id="settings"></div>
+		<div class="actions">
+			<a id="save">完成 GLB を保存</a><small id="bytes"></small>
+		</div>
+		<div id="footnote" class="hint">
+			GLB
+			は標準の形と地表色を保存します。視点、雲や影を含む現在の状態は「設定を編集」から保存できます。
+		</div>
+	</aside>
+	<main>
+		<div id="space">
+			<canvas id="stars"></canvas><canvas id="gl"></canvas
+			><canvas id="overlay"></canvas>
+			<div id="heading">
+				<div id="tag"></div>
+				<h1 id="title"></h1>
+				<div id="metrics"></div>
+			</div>
+			<div id="coords"></div>
+			<div id="message">読み込み中…</div>
+			<div id="key"></div>
+			<pre id="fault" hidden></pre>
+		</div>
+		<div id="dock">
+			<footer>
+				<button class="primary" id="play">▶︎　再生</button
+				><button id="rewind" aria-label="先頭へ">↤</button
+				><input
+					aria-label="時刻"
+					id="timeline"
+					type="range"
+					min="0"
+					step=".01"
+					max="120"
+					value="0"
+				/><output id="readout"></output>
+			</footer>
+			<div id="info" class="help"></div>
+		</div>
+	</main>
+	<dialog id="editor">
+		<div class="head">撮影設定</div>
+		<small
+			>JSON
+			を保存するか、値を編集して反映します。「設定を開く」で保存済みのファイルも読めます。</small
+		>
+		<textarea id="json" spellcheck="false"></textarea>
+		<div id="error" role="alert"></div>
+		<div class="group">
+			<button id="apply" class="primary">反映</button
+			><button id="import">設定を開く</button
+			><button id="download">JSON 保存</button
+			><button id="cancel">閉じる</button>
+		</div>
+		<input hidden id="local" type="file" accept=".json" />
+	</dialog>
+	<script id="assets" type="application/json"></script>
+	<script type="module"></script>
+</html>

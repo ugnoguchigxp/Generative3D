@@ -1,0 +1,150 @@
+{
+	"format": "film",
+	"needs": {
+		"../../../src/stages/atlantis": ["atlantisStage"],
+		"./shots": ["SHOT", "shots"]
+	},
+	"gives": ["takes"],
+	"do": [
+		{
+			"note": "Into a city on rings of water: by boat from the sea, then on foot to the springs that all its water comes from."
+		},
+		{
+			"note": "`always`: all of it at one hour; `values`: another city."
+		},
+		{
+			"def": "sample",
+			"takes": ["{ always, values } = {  }"],
+			"do": [
+				{
+					"give": {
+						"size": [1920, 1080],
+						"fps": 24,
+						"seed": 41,
+						"duration": "=shots.length * SHOT",
+						"create": {
+							"$async": ["{ renderer, width, height, seed }"],
+							"do": [
+								{
+									"let": {
+										"stage": {
+											"$": [
+												"atlantisStage",
+												"=renderer",
+												{
+													"seed": "=seed",
+													"values": "=values"
+												}
+											]
+										}
+									}
+								},
+								["stage.resize", "=width", "=height", 1],
+								["await stage.prepare"],
+								{
+									"give": {
+										"draw": {
+											"$fn": ["{ time }"],
+											"do": [
+												{
+													"let": {
+														"at": "=Math.min(shots.length - 1, Math.floor(time / SHOT))",
+														"shot": "=shots[at]",
+														"{ boat, ...seen }": "=shot.seen(stage.city, time / SHOT - at)"
+													}
+												},
+												["stage.ride", "=boat?.at", "=boat?.turn"],
+												{
+													"note": "(No eye is under a sea that has risen.)"
+												},
+												{
+													"let": {
+														"up": "=Math.max(0, stage.city.plan.sea + 0.75 - seen.eye[1])",
+														"{ eye, to }": "=seen",
+														"over": {
+															"...": "=seen",
+															"eye": ["=eye[0]", "=eye[1] + up", "=eye[2]"],
+															"to": ["=to[0]", "=to[1] + up", "=to[2]"]
+														}
+													}
+												},
+												[
+													"stage.draw",
+													"=over",
+													"=time",
+													{
+														"time": "=always ?? shot.time ?? \"day\"",
+														"weather": "clear"
+													}
+												]
+											],
+											"method": true
+										},
+										"dispose": {
+											"$fn": [],
+											"do": [["stage.dispose"]],
+											"method": true
+										}
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"takes": {
+					"main": "=sample()",
+					"day": {
+						"$": [
+							"sample",
+							{
+								"always": "day"
+							}
+						]
+					},
+					"evening": {
+						"$": [
+							"sample",
+							{
+								"always": "evening"
+							}
+						]
+					},
+					"night": {
+						"$": [
+							"sample",
+							{
+								"always": "night"
+							}
+						]
+					},
+					"drowned": {
+						"$": [
+							"sample",
+							{
+								"values": {
+									"sea": 4.2
+								}
+							}
+						]
+					},
+					"still": {
+						"$": [
+							"sample",
+							{
+								"values": {
+									"flow": 0
+								}
+							}
+						]
+					}
+				}
+			}
+		}
+	],
+	"film": "=takes.main"
+}

@@ -1,0 +1,45 @@
+{
+	"format": "film",
+	"needs": {
+		"./script": ["title"],
+		"./timing": ["chapters"],
+		"./captions": ["phrases"]
+	},
+	"gives": ["episode"],
+	"do": [
+		{
+			"def": "opening",
+			"takes": ["b"],
+			"do": [
+				{
+					"let": {
+						"parts": "=phrases(b)"
+					}
+				},
+				{
+					"if": "parts.length<2",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"give": "={text:parts[0].text,until:parts.at(-1).at}"
+				}
+			]
+		},
+		{
+			"let": {
+				"episode": {
+					"title": "=title",
+					"about": "ハッブルとウェッブ",
+					"titleAt": 2.6,
+					"revealOnCue": true,
+					"props": [],
+					"scenes": "=chapters.map(ch=>({name:ch.name,from:ch.start,to:ch.end,lines:ch.lines.map(b=>({text:b.text,from:b.from,to:b.stop,opening:opening(b)}))}))"
+				}
+			}
+		}
+	]
+}

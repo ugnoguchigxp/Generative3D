@@ -1,0 +1,239 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/caption": ["drawDialogue"],
+		"./script": ["label"]
+	},
+	"gives": ["gold", "cream", "cool", "pens"],
+	"do": [
+		{
+			"let": {
+				"gold": "#ffda8b",
+				"cream": "#fff1d5",
+				"cool": "#9dd7d3",
+				"serif": "\"Hiragino Mincho ProN\",\"Yu Mincho\",serif",
+				"sans": "\"Hiragino Sans\",\"Yu Gothic\",sans-serif"
+			}
+		},
+		{
+			"def": "pens",
+			"takes": ["c"],
+			"do": [
+				{
+					"def": "text",
+					"takes": [
+						"s",
+						"x",
+						"y",
+						"size = 44",
+						"color = cream",
+						"book = false"
+					],
+					"do": [
+						["c.save"],
+						{
+							"set": {
+								"c.font": "=`600 ${size}px ${book ? serif : sans}`",
+								"c.textAlign": "center",
+								"c.textBaseline": "middle",
+								"c.shadowBlur": 6,
+								"c.shadowColor": "#0d1d27",
+								"c.fillStyle": "=color"
+							}
+						},
+						["c.fillText", "=s", "=x", "=y"],
+						["c.restore"]
+					]
+				},
+				{
+					"def": "stroke",
+					"takes": ["x", "y", "x2", "y2", "color", "width = 2"],
+					"do": [
+						{
+							"set": {
+								"c.strokeStyle": "=color",
+								"c.lineWidth": "=width"
+							}
+						},
+						["c.beginPath"],
+						["c.moveTo", "=x", "=y"],
+						["c.lineTo", "=x2", "=y2"],
+						["c.stroke"]
+					]
+				},
+				{
+					"def": "disk",
+					"takes": ["x", "y", "r", "color"],
+					"do": [
+						{
+							"set": {
+								"c.fillStyle": "=color"
+							}
+						},
+						["c.beginPath"],
+						["c.arc", "=x", "=y", "=r", 0, "=2 * Math.PI"],
+						["c.fill"]
+					]
+				},
+				{
+					"def": "glow",
+					"takes": ["x", "y", "r", "color"],
+					"do": [
+						{
+							"let": {
+								"a": "=c.createRadialGradient(x, y, 0, x, y, r)"
+							}
+						},
+						["a.addColorStop", 0, "=color"],
+						["a.addColorStop", 1, "=color.slice(0, 7) + \"00\""],
+						["disk", "=x", "=y", "=r", "=a"]
+					]
+				},
+				{
+					"note": "Stable star field."
+				},
+				{
+					"let": {
+						"seed": 1868,
+						"rand": "=() => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296"
+					}
+				},
+				{
+					"def": "plate",
+					"takes": ["w", "h", "render"],
+					"do": [
+						{
+							"let": {
+								"canvas": "=document.createElement(\"canvas\")"
+							}
+						},
+						{
+							"set": {
+								"canvas.width": "=w",
+								"canvas.height": "=h"
+							}
+						},
+						["render", "=canvas.getContext(\"2d\")"],
+						{
+							"give": "=canvas"
+						}
+					]
+				},
+				{
+					"let": {
+						"sky": {
+							"$": [
+								"plate",
+								1920,
+								1080,
+								{
+									"$fn": ["b"],
+									"do": [
+										{
+											"let": {
+												"bg": "=b.createRadialGradient(960, 490, 48, 960, 450, 1160)"
+											}
+										},
+										["bg.addColorStop", 0, "#193b4a"],
+										["bg.addColorStop", 0.6, "#102532"],
+										["bg.addColorStop", 1, "#080f1b"],
+										{
+											"set": {
+												"b.fillStyle": "=bg"
+											}
+										},
+										["b.fillRect", 0, 0, 1920, 1080],
+										{
+											"for": "i",
+											"from": 0,
+											"below": 850,
+											"do": [
+												{
+													"let": {
+														"x": "=rand() * 1920",
+														"y": "=rand() * 940",
+														"r": "=rand() ** 6 * 2 + 0.4"
+													}
+												},
+												{
+													"set": {
+														"b.globalAlpha": "=rand() * 0.58",
+														"b.fillStyle": "=i % 4 ? \"#d1e7e5\" : \"#edc994\""
+													}
+												},
+												["b.beginPath"],
+												["b.arc", "=x", "=y", "=r", 0, "=2 * Math.PI"],
+												["b.fill"]
+											]
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"def": "shadow",
+					"takes": ["x", "y", "w", "h"],
+					"do": [
+						["c.save"],
+						["c.translate", "=x", "=y"],
+						["c.scale", 1, "=h / w"],
+						["glow", 0, 0, "=w", "#030812eb"],
+						["c.restore"]
+					]
+				},
+				{
+					"def": "caption",
+					"takes": ["{ text, who, view }"],
+					"do": [
+						[
+							"drawDialogue",
+							"=c",
+							"=text",
+							{
+								"speaker": "=label(who, view)",
+								"accent": "=who === \"リツ\" ? cool : who === \"ラムゼー\" ? \"#d6c4fa\" : who === \"クルックス\" ? \"#ffc4a8\" : who === \"ロッキャー\" ? \"#b4d8ff\" : gold"
+							}
+						]
+					]
+				},
+				{
+					"def": "heading",
+					"takes": ["s"],
+					"do": [
+						["stroke", 88, 73, 88, 113, "=gold", 5],
+						["c.save"],
+						{
+							"set": {
+								"c.textBaseline": "middle",
+								"c.fillStyle": "=gold",
+								"c.font": "=\"500 37px \" + sans"
+							}
+						},
+						["c.fillText", "=s", 114, 95],
+						["c.restore"]
+					]
+				},
+				{
+					"def": "background",
+					"takes": [],
+					"do": [["c.drawImage", "=sky", 0, 0]]
+				},
+				{
+					"give": {
+						"c": "=c",
+						"text": "=text",
+						"stroke": "=stroke",
+						"disk": "=disk",
+						"glow": "=glow",
+						"shadow": "=shadow",
+						"caption": "=caption",
+						"heading": "=heading",
+						"background": "=background"
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,314 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/strata/kit": ["arrow", "dolly", "tag"],
+		"./crag": ["skies"],
+		"./ledge": ["onLedge", "shoot"],
+		"./times": ["BACK", "DAWN", "FAR", "GUST", "PLOP", "PULL", "VIEW"],
+		"./timing": ["during", "ease", "mix", "off", "on", "ramp"],
+		"./views": ["BESIDE", "CLOSE", "PLAIN_VIEW", "pulled", "shifted"]
+	},
+	"gives": ["first"],
+	"do": [
+		{
+			"note": "第1場。貝が一つ、山の崖にいる。"
+		},
+		{
+			"let": {
+				"winter": {
+					"sky": "=skies.winter",
+					"snow": 1,
+					"flakes": 0.34
+				},
+				"first": [
+					{
+						"at": 0,
+						"draw": {
+							"$fn": ["{ c }"],
+							"do": [
+								{
+									"note": "まっ暗。音だけ。"
+								},
+								{
+									"set": {
+										"c.fillStyle": "#050608"
+									}
+								},
+								["c.fillRect", 0, 0, 1920, 1080]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=DAWN",
+						"fade": 1.1,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"u": "=ease(t, PULL, PULL + 5.4)"
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									"=t < PULL ? dolly(shifted(CLOSE, [0.1, 0.03, 0.1]), pulled(0), ramp(t, DAWN, PULL)) : pulled(u)",
+									{
+										"...": "=winter",
+										"wind": 0.45,
+										"half": "=mix(1, 80, u ** 3)",
+										"near": "=mix(0.03, 0.4, u)"
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=BACK",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "貝の上に、雪が、ぽそり。"
+								},
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"hit": "=Math.max(0, t - PLOP)",
+										"jolt": "=0.004 * Math.exp(-hit * 9) * Math.sin(hit * 60)"
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									"=shifted(dolly(CLOSE, shifted(CLOSE, [-0.09, 0.0, -0.1], [0, 0.01, 0]), ramp(t, BACK, off(\"1-6\") + 0.4)), [0, 0.012 + (t > PLOP ? jolt : 0), 0])",
+									{
+										"...": "=winter",
+										"plop": "=t - PLOP",
+										"half": 1
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=on(\"1-7\") - 0.25",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"s": "=t - on(\"1-7\") + 0.25"
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [2.6, 1.95, 2.5],
+												"to": [-0.1, 1.5, -0.6],
+												"fov": 40
+											},
+											{
+												"eye": [2.3, 1.9, 2.2],
+												"to": [-0.1, 1.45, -0.5],
+												"fov": 40
+											},
+											"=ease(s, 0, 6)"
+										]
+									},
+									{
+										"...": "=winter",
+										"plop": 9,
+										"half": 5
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=VIEW",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "貝の所から、東を見る。"
+								},
+								["onLedge", "=kit"],
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									"=dolly(BESIDE, shifted(BESIDE, [0.1, 0.05, -0.04]), ramp(t, VIEW, on(\"1-9\")))",
+									{
+										"...": "=winter",
+										"plop": 9,
+										"half": 5
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=on(\"1-9\") - 0.3",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"s": "=t - on(\"1-9\") + 0.3"
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									{
+										"$": [
+											"dolly",
+											"=PLAIN_VIEW",
+											{
+												"...": "=PLAIN_VIEW",
+												"to": [40, -11, -14],
+												"fov": 54
+											},
+											"=ease(s, 0, 7)"
+										]
+									},
+									{
+										"...": "=winter",
+										"half": 40,
+										"near": 0.1
+									}
+								],
+								{
+									"let": {
+										"seen": "=during(t, on(\"1-9\") + 1.6, off(\"1-10\") - 4.4, 0.5)"
+									}
+								},
+								[
+									"tag",
+									"=kit.c",
+									"海まで　およそ300キロ",
+									[1010, 300],
+									"=seen",
+									{
+										"size": 48
+									}
+								],
+								[
+									"arrow",
+									"=kit.c",
+									[1580, 300],
+									[1750, 300],
+									"=seen",
+									"#a9d4ea",
+									9
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=on(\"1-10\") + 0.62 * (off(\"1-10\") - on(\"1-10\"))",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"s": "=t - on(\"1-10\")"
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									"=dolly(shifted(CLOSE, [0.24, 0.1, 0.28]), shifted(CLOSE, [0.08, 0.05, 0.16]), ease(s, 2, 9))",
+									{
+										"...": "=winter",
+										"plop": 9,
+										"half": 1
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=GUST",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "強い風。貝は、びくともしない。"
+								},
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"s": "=t - GUST"
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									"=dolly(shifted(CLOSE, [-0.12, -0.04, -0.02], [0, 0, 0]), shifted(CLOSE, [-0.2, -0.06, -0.04], [0, 0, 0]), ease(s, 0, 7))",
+									{
+										"sky": "=skies.winter",
+										"snow": 1,
+										"flakes": "=mix(0.34, 1, ease(s, 0, 0.5))",
+										"wind": 3.4,
+										"plop": "=s < 0.5 ? 9 : -9",
+										"room": 2,
+										"half": 0.8
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=FAR",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"last": "=off(\"1-13\") + 1.4"
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									"=dolly(shifted(BESIDE, [0.02, 0, 0]), shifted(BESIDE, [0.2, 0.1, 0.16]), ramp(t, FAR, last))",
+									{
+										"...": "=winter",
+										"half": 5
+									}
+								]
+							],
+							"method": true
+						}
+					}
+				]
+			}
+		}
+	]
+}

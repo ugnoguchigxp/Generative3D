@@ -1,0 +1,393 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/current": ["current"],
+		"../../film/ease": ["clamp", "mix"],
+		"../../film/staged": ["staged"],
+		"../../film/stillwater": ["stillWater"],
+		"../../film/strata/kit": [
+			"bar",
+			"box",
+			"joined",
+			"mesh",
+			"plain",
+			"rod",
+			"rolls",
+			"rough",
+			"soft",
+			"tube",
+			"wooden",
+			"woven"
+		],
+		"../../film/strata/set": ["halo", "setOf"],
+		"../../src/parts/trains/three": ["createSceneTrains"],
+		"../../src/stages/ship": ["makeShip"],
+		"./crew": ["company", "play"],
+		"./houses": ["brickHouse"],
+		"./paints": ["ashlar", "grass", "gravel", "snowy"],
+		"./trains": ["rails", "smoke", "steamTrain"],
+		"three": ["* as T"]
+	},
+	"gives": ["SNOW", "avenue", "mills", "plains", "steamer"],
+	"do": [
+		{
+			"let": {
+				"DAY": {
+					"low": "#d8d5ca",
+					"high": "#8399ab",
+					"glow": "#efdab0",
+					"cloud": 0.8,
+					"from": [-0.42, 0.62, 0.66],
+					"sun": "#ffeacb",
+					"power": 2.6,
+					"above": "#c5d1da",
+					"below": "#8f8272",
+					"soft": 1.35,
+					"fog": 0.007
+				},
+				"EVE": {
+					"low": "#c79a80",
+					"high": "#4d5876",
+					"glow": "#f0a06c",
+					"cloud": 0.6,
+					"from": [-0.75, 0.3, 0.6],
+					"sun": "#ffba88",
+					"power": 1.6,
+					"above": "#8f9ab8",
+					"below": "#6a5648",
+					"soft": 0.95,
+					"fog": 0.004
+				},
+				"SNOW": {
+					"low": "#dfe3e6",
+					"high": "#7f9bb8",
+					"glow": "#f6e7cc",
+					"cloud": 0.45,
+					"from": [-0.5, 0.5, 0.7],
+					"sun": "#fff1dc",
+					"power": 2.7,
+					"above": "#c3d5e6",
+					"below": "#aeb4bb",
+					"soft": 1.15,
+					"fog": 0.0016
+				}
+			}
+		},
+		{
+			"note": "アメリカの町の通り。引く馬のいない車が、線路を走る。通りは x に沿い、線路は z=0。"
+		},
+		{
+			"async": "avenue",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"place": "=setOf(DAY)",
+						"scene": "=place.scene",
+						"crew": { "$await": "=company()" },
+						"rnd": "=rolls(1888)"
+					}
+				},
+				[
+					"scene.add",
+					"=crew.holder",
+					"=mesh(new T.PlaneGeometry(240, 9).rotateX(-Math.PI / 2), ashlar('#8a8176', 0.34))",
+					"=mesh(joined([-1, 1].map((s) => box(240, 0.16, 3.4).translate(0, 0.08, s * 6.2))), ashlar('#a39a8b', 1.1))"
+				],
+				[
+					"scene.add",
+					"=mesh(joined([-0.53, 0.53].map((z) => box(240, 0.05, 0.08).translate(0, 0.012, z))), plain('#6d6660', 0.35, { metalness: 0.5 }))"
+				],
+				{
+					"for": "i",
+					"from": 0,
+					"to": 13,
+					"do": [
+						{
+							"for": "s",
+							"of": [-1, 1],
+							"do": [
+								{
+									"let": {
+										"wide": "=11 + 4 * rnd()",
+										"high": "=7.5 + 4.5 * rnd()",
+										"house": "=brickHouse({ wide, deep: 9, high, rise: 0.6 + 1.2 * rnd(), windows: 4, door: wide * 0.5, tone: ['#8b6353', '#7b6a5c', '#94705a', '#806057'][Math.floor(rnd() * 4)] })"
+									}
+								},
+								[
+									"house.object.position.set",
+									"=-92 + i * 14.4",
+									0.14,
+									"=s * 12.8"
+								],
+								{
+									"set": { "house.object.rotation.y": "=s > 0 ? Math.PI : 0" }
+								},
+								["scene.add", "=house.object"],
+								{
+									"if": "rnd() < 0.75",
+									"do": [
+										[
+											"scene.add",
+											"=mesh(box(wide * 0.62, 0.8, 0.12).translate(-92 + i * 14.4, 4.4, s * 8.16), plain(['#3f4f4a', '#5c3b34', '#3d4656', '#6a5a3c'][Math.floor(rnd() * 4)], 0.7))",
+											"=mesh(box(wide * 0.5, 0.05, 1.5).rotateX(s * 0.2).translate(-92 + i * 14.4, 3.5, s * 7.6), plain(['#8d7a62', '#6f7f78', '#8a5f52'][Math.floor(rnd() * 3)], 0.8))"
+										]
+									]
+								}
+							]
+						}
+					]
+				},
+				[
+					"scene.add",
+					"=mesh(joined(Array.from({ length: 12 }, (_, i) => -88 + i * 16).flatMap((x) => [rod(0.09, 6.4, 10, 0.07).translate(x, 3.2, -4.9), box(0.08, 0.08, 4.9).translate(x, 6.1, -2.5), bar([x, 5.4, -4.8], [x, 6.05, -3.5], 0.03)])), plain('#3d3a35', 0.7))",
+					"=mesh(rod(0.014, 220, 6).rotateZ(Math.PI / 2).translate(0, 5.05, 0), plain('#2a2826'))",
+					"=mesh(joined(Array.from({ length: 12 }, (_, i) => rod(0.012, 1.05, 5).translate(-88 + i * 16, 5.55, 0))), plain('#2a2826'))"
+				],
+				{
+					"let": {
+						"cars": "=createSceneTrains('tram')",
+						"tram": "=cars.build(4)"
+					}
+				},
+				{ "set": { "tram.rotation.y": "=Math.PI / 2" } },
+				["scene.add", "=tram"],
+				{
+					"give": {
+						"...": "=place",
+						"crew": "=crew",
+						"exposure": 1.15,
+						"set": {
+							"$fn": [
+								"t",
+								"{ people, s = t, tram: x, focus = [0, 1.4, 0], half = 12 }"
+							],
+							"do": [
+								["place.air", "=DAY", "=t"],
+								["play", "=crew", "=people", "=s", "=t"],
+								{ "set": { "tram.visible": "=x !== undefined" } },
+								["tram.position.set", "=x ?? 0", 0.04, 0],
+								["place.focus", "=focus", "=half"]
+							]
+						},
+						"dispose": "=() => crew.dispose()"
+					}
+				}
+			]
+		},
+		{
+			"note": "ホリヨーク。大きな川に、水車と工場がならぶ。電灯の線の先には、えんとつ。"
+		},
+		{
+			"def": "mills",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"place": "=setOf(EVE)",
+						"scene": "=place.scene",
+						"wood": "=wooden('#6d563e', 'x', 0.85)",
+						"wheels": [],
+						"houses": []
+					}
+				},
+				[
+					"scene.add",
+					"=mesh(woven(90, 40, (u, v, x = mix(-120, 120, u), z = mix(-1, -90, v)) => [x, 1.1 + 13 * soft(-34, -84, z) * (0.5 + rough(x * 0.02, z * 0.03)), z], () => new T.Color('#ffffff')), grass(0.5))",
+					"=mesh(box(240, 4, 1).translate(0, -0.9, -0.6), ashlar('#857d70', 1.2))"
+				],
+				{
+					"for": "[i, [x, wide, high, tone]]",
+					"of": "=[[-26, 17, 13, '#7f5a4b'], [-6, 15, 11.5, '#86634f'], [13, 16, 13.5, '#785546'], [34, 19, 12, '#86604e']].entries()",
+					"do": [
+						{
+							"let": {
+								"it": "=brickHouse({ wide, deep: 12, high, windows: 6, tone })"
+							}
+						},
+						["it.object.position.set", "=x", 1.1, -7.6],
+						["scene.add", "=it.object"],
+						["houses.push", "=it"],
+						{
+							"let": {
+								"R": 2.9,
+								"wheel": "=mesh(joined([...[-0.75, 0.75].flatMap((z) => Array.from({ length: 24 }, (_, k) => box(0.8, 0.22, 0.12).translate(0, R, z).rotateZ((k / 24) * Math.PI * 2))), ...Array.from({ length: 24 }, (_, k) => box(0.07, 0.62, 1.5).translate(0, R - 0.12, 0).rotateZ((k / 24) * Math.PI * 2)), ...[-0.75, 0.75].flatMap((z) => Array.from({ length: 4 }, (_, k) => box(0.16, R * 2, 0.12).translate(0, 0, z).rotateZ((k / 4) * Math.PI))), rod(0.2, 2.6, 16).rotateX(Math.PI / 2)]), wood)"
+							}
+						},
+						["wheel.position.set", "=x + (i % 2 ? 3.6 : -3.6)", 1.55, 0.95],
+						["wheels.push", "=wheel"],
+						["scene.add", "=wheel"]
+					]
+				},
+				{
+					"let": {
+						"steamhouse": "=brickHouse({ wide: 11, deep: 9, high: 7, windows: 4, tone: '#6e5145' })",
+						"stack": "=mesh(rod(1.35, 30, 28, 0.85).translate(56, 15, -13), plain('#7a584a', 0.95))"
+					}
+				},
+				["steamhouse.object.position.set", 56, 1.1, -7.6],
+				[
+					"scene.add",
+					"=steamhouse.object",
+					"=stack",
+					"=mesh(rod(1.15, 1.2, 28).translate(56, 30.2, -13), plain('#5d453a', 0.95))"
+				],
+				{
+					"let": {
+						"fume": "=smoke(34, '#6f6a68', 3)",
+						"water": "=stillWater(new T.PlaneGeometry(260, 90).rotateX(-Math.PI / 2).translate(0, 0, 44), { colour: '#46504f', thick: 0.75, flow: [0.5, 0.05], ripple: 1.6 })"
+					}
+				},
+				["scene.add", "=fume.object", "=water.object"],
+				{ "note": "工場のそばの電灯と、線。" },
+				{
+					"let": {
+						"LAMPS": "=[-36, -16, 3.5, 23.5, 44]",
+						"globes": "=LAMPS.map((x) => new T.Mesh(new T.SphereGeometry(0.24, 14, 10).translate(x, 6.6, 0.4), new T.MeshBasicMaterial({ color: '#ffe6b6' })))",
+						"haloes": "=LAMPS.map(() => halo('#ffcf8d', 3.4))"
+					}
+				},
+				[
+					"scene.add",
+					"=...globes",
+					"=...haloes",
+					"=mesh(joined(LAMPS.map((x) => rod(0.08, 5.8, 8).translate(x, 3.9, 0.4))), plain('#35322e', 0.7))"
+				],
+				{
+					"for": "[i, it]",
+					"of": "=haloes.entries()",
+					"do": [["it.position.set", "=LAMPS[i]", 6.6, 0.45]]
+				},
+				{
+					"let": {
+						"LINE": "=[...LAMPS, 52].flatMap((x, i, all) => (i ? [1, 2, 3, 4].map((k) => [mix(all[i - 1], x, k / 4), 6.9 - 0.5 * Math.sin((k / 4) * Math.PI) + (i === 5 ? 0.4 * (k / 4) : 0), 0.4 - (i === 5 ? 2.2 * (k / 4) : 0)]) : [[x, 6.9, 0.4]]))",
+						"gold": "=current(LINE.toReversed(), { round: 0.05, apart: 2.4, speed: 7 })"
+					}
+				},
+				[
+					"scene.add",
+					"=mesh(tube(LINE, () => 0.028), plain('#2a2724'))",
+					"=gold.object"
+				],
+				{
+					"give": {
+						"...": "=place",
+						"set": {
+							"$fn": ["t", "{ lit = 0, focus = [0, 5, 0], half = 34 }"],
+							"do": [
+								["place.air", "=EVE", "=t"],
+								{
+									"for": "[i, it]",
+									"of": "=wheels.entries()",
+									"do": [{ "set": { "it.rotation.z": "=-t * 0.75 - i" } }]
+								},
+								{
+									"for": "it",
+									"of": "=[...houses, steamhouse]",
+									"do": [["it.lit", 0.75]]
+								},
+								[
+									"fume.at",
+									[56, 31, -13],
+									"=t",
+									{
+										"way": [3.2, 2.2, 0.4],
+										"size": 2.4,
+										"long": 8,
+										"much": 1
+									}
+								],
+								["gold.at", "=t", "=lit", "=lit > 0 ? 1 : 0"],
+								["water.light", "=EVE.from", "=EVE.sun", "=place.fog"],
+								["water.at", "=t", []],
+								["place.focus", "=focus", "=half"]
+							]
+						},
+						"dispose": "=() => water.dispose()"
+					}
+				}
+			]
+		},
+		{ "note": "西へ走る汽車。広い平野と、遠くの雪の山。" },
+		{ "let": { "WIDE": "=({ ...DAY, high: '#6f8ca6', fog: 0.0013 })" } },
+		{
+			"def": "plains",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"place": "=setOf(WIDE)",
+						"scene": "=place.scene",
+						"train": "=steamTrain({ coaches: 4 })"
+					}
+				},
+				[
+					"scene.add",
+					"=mesh(woven(120, 60, (u, v, x = mix(-260, 260, u), z = mix(40, -300, v)) => [x, 0.9 * (rough(x * 0.05, z * 0.05) - 0.5) * soft(4, 14, Math.abs(z)) - 0.1, z], () => new T.Color('#ffffff')), grass(0.95))",
+					"=mesh(woven(260, 46, (u, v, x = mix(-520, 520, u)) => [x, -4 + v * (54 + 96 * rough(u * 13, 4) + 22 * rough(u * 47, 8)), -330 - 60 * v + 26 * rough(u * 58, v * 1.6)], (u, v) => new T.Color('#59626b').lerp(new T.Color('#dfe5ea'), clamp(v * 3.4 - 1.9 + 2.4 * (rough(u * 74, v * 3.5) - 0.5)))), snowy())"
+				],
+				[
+					"scene.add",
+					"=rails(-250, 250, 0.72, 0)",
+					"=mesh(woven(120, 6, (u, v) => [mix(-250, 250, u), 0.5 - 0.7 * soft(1.1, 2.2, Math.abs(v * 4.6 - 2.3)), v * 4.6 - 2.3]), gravel('#857c6e'))",
+					"=train.object",
+					"=train.puff"
+				],
+				{
+					"give": {
+						"...": "=place",
+						"set": {
+							"$fn": ["t", "{ train: x = 0, speed = 16 }"],
+							"do": [
+								["place.air", "=WIDE", "=t"],
+								["train.put", "=x", 0.72, 0, "=t", "=speed"],
+								["place.focus", "=[x - 20, 2, 0]", 30]
+							]
+						},
+						"dispose": "=() => {}"
+					}
+				}
+			]
+		},
+		{
+			"note": "横浜を出る汽船の甲板。共通の舞台「船の甲板」。原点は、手すりの前。"
+		},
+		{
+			"async": "steamer",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"crew": { "$await": "=company()" },
+						"hour": { "time": "day", "weather": "clear" }
+					}
+				},
+				{
+					"let": {
+						"place": {
+							"$await": "=staged(renderer, makeShip('ship-deck'), crew, { name: 'ship-deck', values: { kind: 'steamer', shore: 'harbour', motion: 'underway' }, hours: [hour], at: [4.28, 2.4, 15.25] })"
+						}
+					}
+				},
+				{
+					"give": {
+						"crew": "=crew",
+						"draw": {
+							"$fn": ["c", "lens", "view", "t", "{ people, s = t }"],
+							"do": [
+								["place.sky", "=hour"],
+								["play", "=crew", "=people", "=s", "=t"],
+								["place.stand", "=Object.keys(people ?? {})"],
+								["place.picture", "=c", "=lens", "=view", "=t"]
+							]
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["place.dispose"], ["crew.dispose"]]
+						}
+					}
+				}
+			]
+		}
+	]
+}

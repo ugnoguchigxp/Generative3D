@@ -1,0 +1,276 @@
+{
+	"format": "film",
+	"needs": {
+		"./coast.json": ["default as coast"],
+		"./ink": ["disc", "faded", "line", "RED", "word"],
+		"./timing": ["mix"]
+	},
+	"gives": [
+		"PARIS",
+		"ISLAND",
+		"MOVED",
+		"chart",
+		"toward",
+		"WIDE",
+		"CLOSE",
+		"town",
+		"islet"
+	],
+	"do": [
+		{
+			"note": "パリから島までの地図。海岸線は Natural Earth（パブリックドメイン）を切り出した物。"
+		},
+		{
+			"note": "パリと島。島は東へ10.36度、時刻の差で約41分。"
+		},
+		{
+			"let": {
+				"PARIS": [2.34, 48.84],
+				"ISLAND": [12.7, 55.905]
+			}
+		},
+		{
+			"note": "10分のずれで、東へ2.5度。"
+		},
+		{
+			"let": {
+				"MOVED": ["=ISLAND[0] + 2.5", "=ISLAND[1]"],
+				"SEA": "#8ba3ad",
+				"LAND": "#d8c9a4",
+				"SHORE": "#7a6a50"
+			}
+		},
+		{
+			"def": "chart",
+			"takes": ["c", "{ lon, lat, wide }"],
+			"do": [
+				{
+					"let": {
+						"across": "=1920 / wide",
+						"up": "=across / Math.cos(lat * Math.PI / 180)",
+						"at": "=([x, y]) => [960 + (x - lon) * across, 540 - (y - lat) * up]",
+						"near": "=wide < 12"
+					}
+				},
+				{
+					"give": {
+						"at": "=at",
+						"draw": {
+							"$fn": [],
+							"do": [
+								{
+									"set": {
+										"c.fillStyle": "=SEA"
+									}
+								},
+								["c.fillRect", 0, 0, 1920, 1080],
+								{
+									"set": {
+										"c.strokeStyle": "#6d868f30",
+										"c.lineWidth": 2
+									}
+								},
+								{
+									"for": "i",
+									"from": -40,
+									"below": 80,
+									"do": [
+										["c.beginPath"],
+										{
+											"loop": "let x = 0",
+											"while": "x <= 1920",
+											"then": "x += 60",
+											"do": [
+												[
+													"c.lineTo",
+													"=x",
+													"=i * 28 + 7 * Math.sin(x / 90 + i * 1.7)"
+												]
+											]
+										},
+										["c.stroke"]
+									]
+								},
+								{
+									"for": "pass",
+									"of": ["water", "land"],
+									"do": [
+										{
+											"for": "flat",
+											"of": "=near ? coast.near : coast.europe",
+											"do": [
+												["c.beginPath"],
+												{
+													"loop": "let i = 0",
+													"while": "i < flat.length",
+													"then": "i += 2",
+													"do": [["c.lineTo", "=...at([flat[i], flat[i + 1]])"]]
+												},
+												["c.closePath"],
+												{
+													"set": {
+														"c.lineJoin": "round"
+													}
+												},
+												{
+													"if": "pass === \"water\"",
+													"do": [
+														{
+															"set": {
+																"c.strokeStyle": "#b5c5c5",
+																"c.lineWidth": 22
+															}
+														},
+														["c.stroke"]
+													],
+													"else": [
+														{
+															"set": {
+																"c.fillStyle": "=LAND"
+															}
+														},
+														["c.fill"],
+														{
+															"set": {
+																"c.strokeStyle": "=SHORE",
+																"c.lineWidth": 3.5
+															}
+														},
+														["c.stroke"]
+													]
+												}
+											]
+										}
+									]
+								},
+								{
+									"let": {
+										"g": "=c.createRadialGradient(960, 520, 420, 960, 540, 1150)"
+									}
+								},
+								["g.addColorStop", 0, "#0000"],
+								["g.addColorStop", 1, "#3a2f2090"],
+								{
+									"set": {
+										"c.fillStyle": "=g"
+									}
+								},
+								["c.fillRect", 0, 0, 1920, 1080]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "切り抜いた地図の外へはみ出さないよう、a から b へ寄る。"
+		},
+		{
+			"let": {
+				"toward": {
+					"$fn": ["a", "b", "u"],
+					"give": {
+						"lon": "=mix(a.lon, b.lon, u)",
+						"lat": "=mix(a.lat, b.lat, u)",
+						"wide": "=Math.exp(mix(Math.log(a.wide), Math.log(b.wide), u))"
+					}
+				},
+				"WIDE": {
+					"lon": 7.4,
+					"lat": 52.1,
+					"wide": 32
+				},
+				"CLOSE": {
+					"lon": 13.7,
+					"lat": 55.86,
+					"wide": 6.6
+				}
+			}
+		},
+		{
+			"def": "town",
+			"takes": ["c", "at", "name", "side = -1"],
+			"do": [
+				["disc", "=c", "=at", 17, "#f1e8d3"],
+				["disc", "=c", "=at", 11, "#5a4636"],
+				[
+					"word",
+					"=c",
+					"=name",
+					["=at[0] + side * 34", "=at[1]"],
+					40,
+					"#33291f",
+					{
+						"align": "=side < 0 ? \"right\" : \"left\"",
+						"edge": "#efe5cdd0"
+					}
+				]
+			]
+		},
+		{
+			"note": "島の印。旗を立てた、小さな島。"
+		},
+		{
+			"def": "islet",
+			"takes": ["c", "[x, y]", "size = 1", "alpha = 1"],
+			"do": [
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							["c.save"],
+							["c.translate", "=x", "=y"],
+							["c.scale", "=size", "=size"],
+							{
+								"set": {
+									"c.fillStyle": "#c2ab7d",
+									"c.strokeStyle": "#5d4a36",
+									"c.lineWidth": 4
+								}
+							},
+							["c.beginPath"],
+							["c.ellipse", 0, 4, 46, 19, -0.1, 0, 7],
+							["c.fill"],
+							["c.stroke"],
+							{
+								"set": {
+									"c.fillStyle": "#8f9a70"
+								}
+							},
+							["c.beginPath"],
+							["c.ellipse", -2, -3, 34, 12, -0.1, 0, 7],
+							["c.fill"],
+							[
+								"line",
+								"=c",
+								[
+									[0, -3],
+									[0, -76]
+								],
+								"#5d4a36",
+								6
+							],
+							{
+								"set": {
+									"c.fillStyle": "=RED"
+								}
+							},
+							["c.beginPath"],
+							["c.moveTo", 3, -76],
+							["c.lineTo", 50, -62],
+							["c.lineTo", 3, -46],
+							["c.closePath"],
+							["c.fill"],
+							["c.stroke"],
+							["c.restore"]
+						]
+					}
+				]
+			]
+		}
+	]
+}

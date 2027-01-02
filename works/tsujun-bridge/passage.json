@@ -1,0 +1,353 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/strata/kit": ["mesh", "plain", "wooden", "box", "rod", "letGo"],
+		"../../film/strata/set": ["setOf", "airs"],
+		"../../film/ease": ["clamp", "mix", "ease"],
+		"./flow": ["pathOf", "current", "gauge"],
+		"./relief": ["terrain"],
+		"./masonry": ["rock"]
+	},
+	"gives": ["passage"],
+	"do": [
+		{
+			"note": "同じ横断面を二度使う。十月の板案で石のアーチが高くなり、工事中の再願で上の管だけが石に替わる。下の木組みは残す。"
+		},
+		{
+			"def": "proposal",
+			"takes": ["state", "h"],
+			"do": [
+				{
+					"let": {
+						"{k,cam,c,line,phase,tag}": "=state",
+						"stone": "=k===605?1:k===604?phase(1,3.95,5.31):0",
+						"at": "=(x,y)=>cam.spot([x,y,1.03]).join(' ')",
+						"route": "='M'+at(-3.38,3.55)+' L'+at(-2.04,h)+' L'+at(2.04,h)+' L'+at(3.38,3.29)"
+					}
+				},
+				{
+					"if": "k!==602",
+					"do": [
+						{
+							"for": "i",
+							"from": -5,
+							"below": "=6",
+							"do": [
+								{
+									"let": {
+										"x": "=i*.25",
+										"top": "=a=>.1+Math.sqrt(1.4**2-a*a)"
+									}
+								},
+								{
+									"run": "=line('M'+at(x,.045)+' L'+at(x,top(x)),'#945c32',12)"
+								},
+								{
+									"if": "i<5",
+									"do": [
+										{
+											"run": "=line('M'+at(x,.17)+' L'+at(x+.25,top(x+.25)),'#c38c55',8)"
+										}
+									]
+								}
+							]
+						},
+						{ "run": "=line('M'+at(-1.3,.51)+' L'+at(1.3,.51),'#ca925e',13)" },
+						{ "run": "=line('M'+at(-.94,.72)+' H594','#f5ebcd',5)" },
+						{
+							"run": "=tag('橋を支える木組み',280,cam.spot([-.94,.72,1.03])[1]-34)"
+						}
+					]
+				},
+				{ "run": "=c.save()" },
+				{ "run": "=line(route,'#493225',43)" },
+				{ "run": "=line(route,'#cf8447',31)" },
+				{ "run": "=line(route,'#f3b875',6)" },
+				{
+					"if": "stone>0",
+					"do": [
+						{ "set": { "c.globalAlpha": "=stone" } },
+						{ "run": "=line(route,'#373c3e',43)" },
+						{ "run": "=c.setLineDash([49,36])" },
+						{ "run": "=line(route,'#e1ddc9',32)" }
+					]
+				},
+				{ "run": "=c.restore()" },
+				{
+					"let": {
+						"[x,y]": "=cam.spot([0,h,1.03])",
+						"name": "=stone<.5?'計画は板の管':k===605&&phase(0)>.1?'石の管での試験を許可':'石の管を試したい'"
+					}
+				},
+				{ "run": "=line('M'+x+' '+(y-26)+'v-44','#f5ebcd',5)" },
+				{ "run": "=tag(name,x-21-name.length*17,y-136)" }
+			]
+		},
+		{
+			"def": "passage",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"place": "=setOf({...airs.day,from:[-.4,.73,.83],low:'#cfdbc6',high:'#569baf',soft:1.74,power:3.46})",
+						"scene": "=place.scene",
+						"arch": "=terrain(scene)",
+						"lines": "=[]",
+						"wood": "=wooden('#b2844f')",
+						"shore": "=plain('#7d7566')",
+						"pale": "=plain('#c5bc9d')"
+					}
+				},
+				{ "run": "=place.focus([0,2,0],7)" },
+				{ "set": { "place.key.shadow.normalBias": "=.004" } },
+				{
+					"for": "z",
+					"of": "=[-.63,0,.63]",
+					"do": [
+						{
+							"let": {
+								"track": "=pathOf([[-6.37,3.913,z],[-3.4,3.538,z],[-3.201,3.37,z],[-2.231,2.299,z],[-2.047,2.208,z],[0,2.208,z],[2.046,2.208,z],[2.262,2.31,z],[3.256,3.186,z],[3.429,3.29,z],[6.26,3.211,z]],.16)",
+								"stream": "=current(scene,track,.102,false)",
+								"a": "=new T.Group()"
+							}
+						},
+						{ "run": "=scene.add(a)" },
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=58",
+							"do": [
+								{
+									"let": {
+										"low": "=i/58",
+										"high": "=(i+.98)/58",
+										"p": "=track.getPointAt(low)",
+										"q": "=track.getPointAt(high)",
+										"m": "=mesh(box(p.distanceTo(q),.281,.289),i%5===0?pale:shore)"
+									}
+								},
+								{ "run": "=m.position.lerpVectors(p,q,.5)" },
+								{
+									"set": {
+										"m.position.y": "=m.position.y-.097",
+										"m.position.z": "=m.position.z-.068",
+										"m.rotation.z": "=Math.atan2(q.y-p.y,q.x-p.x)"
+									}
+								},
+								{ "run": "=a.add(m)" }
+							]
+						},
+						{ "run": "=lines.push({track,stream,a})" }
+					]
+				},
+				{
+					"let": {
+						"upstream": "=current(scene,pathOf([[-6.37,3.97,.53],[-5.12,3.832,.49],[-4.34,3.71,.57],[-3.36,3.565,.55]]),.109,false)"
+					}
+				},
+				{
+					"let": {
+						"valve": "=mesh(rod(.179,.89,12,.181).rotateX(1.57),wood)",
+						"lid": "=mesh(box(.56,.091,.162),wood)",
+						"grains": "=[]",
+						"sand": "=rock('#ca975f')"
+					}
+				},
+				{ "run": "=scene.add(valve,lid)" },
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=79",
+					"do": [
+						{
+							"let": {
+								"pebble": "=mesh(new T.IcosahedronGeometry(.017+.009*Math.sin(i),0),sand)"
+							}
+						},
+						{ "run": "=grains.push(pebble)" },
+						{ "run": "=scene.add(pebble)" }
+					]
+				},
+				{
+					"let": {
+						"drain": "=current(scene,pathOf([[0,2.208,.626],[0,2.208,1.13],[0,2.138,1.85],[0,2,2.6],[0,1.41,3.78],[0,.009,5.32]]),.094,false)"
+					}
+				},
+				{
+					"def": "shoot",
+					"takes": ["state"],
+					"do": [
+						{
+							"let": {
+								"{k,u,t,s,c,cam,phase,tag}": "=state",
+								"p": "=ease(u,0,1)",
+								"revising": "=k===602||k===604||k===605",
+								"plan": "=k===204||k===205||revising",
+								"all": "=k===802||k===807",
+								"higher": "=k===602?ease(u,.41,.718):1",
+								"remove": "=k===808?ease(u,.36,.49):0",
+								"fix": "=k===807?phase(2,.24,2.76):0"
+							}
+						},
+						{
+							"set": {
+								"arch.visible": "=k!==204&&(k!==205||u>.38)",
+								"arch.scale.y": "=.71+.29*higher",
+								"upstream.shell.visible": "=plan",
+								"valve.visible": "=k===808",
+								"lid.visible": "=k===808",
+								"drain.shell.visible": "=k===808"
+							}
+						},
+						{ "run": "=upstream.pump(0,k===204?ease(u,.12,.96):1,t,.13)" },
+						{
+							"let": {
+								"v": "={eye:[0,revising?3.43:4.15-.72*p,18.6],to:[0,2.24,0],fov:22.4}"
+							}
+						},
+						{
+							"for": "[i,{track,stream,a}]",
+							"of": "=lines.entries()",
+							"do": [
+								{
+									"let": {
+										"w": "=k===803?mix(.234,.665,p):k===802?(i===2?.234:0):k===807?(i===2?1:ease(u,.04,.23)):1",
+										"wait": "=i===1?fix:0"
+									}
+								},
+								{
+									"set": {
+										"a.visible": "=!plan&&(i===2||all)",
+										"stream.shell.visible": "=a.visible"
+									}
+								},
+								{ "run": "=stream.pump(wait,w,t,.082)" }
+							]
+						},
+						{ "run": "=valve.position.set(0,2.209,1.173+remove*1.31)" },
+						{ "run": "=lid.position.set(0,2.209,1.656+remove*1.31)" },
+						{
+							"set": {
+								"lid.rotation.z": "=-.17-.69*remove",
+								"valve.visible": "=k===808&&remove<.96",
+								"lid.visible": "=valve.visible"
+							}
+						},
+						{ "run": "=drain.pump(0,ease(u,.41,.588),t,.195)" },
+						{
+							"for": "[i,g]",
+							"of": "=grains.entries()",
+							"do": [
+								{
+									"let": {
+										"n": "=clamp((u-.425)*4.55-(i%8)*.038)",
+										"z": "=(i%3)*.05"
+									}
+								},
+								{ "set": { "g.visible": "=k===808" } },
+								{
+									"run": "=g.position.set((i%19-9)*.063*(1-n)**5,2.185-(i%4)*.017-.91*n*n,.741+z+2.31*n)"
+								}
+							]
+						},
+						{
+							"if": "k===204",
+							"do": [
+								{
+									"set": {
+										"v": "={eye:[-3.46+1.94*p,6.95-1.37*p,9.52+p],to:[-4.39+1.1*p,3.25,.1],fov:23}"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===807",
+							"do": [
+								{
+									"set": {
+										"v": "={eye:[-4.55+7*p,10.52+2*p,5.92],to:[0,1.85,0],fov:36}"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===802",
+							"do": [
+								{
+									"note": "立ち会わなかった理由は補わない。保之助の名で目を取入口側の継ぎ目へ戻し、次の一列の通水を同じ側から見る。"
+								},
+								{ "let": { "f": "=phase(1,3.55,8.4)" } },
+								{
+									"set": {
+										"v": "={eye:[-4.55+.81*p,10.52-5.01*f,5.92+.24*f],to:[-2.59*f,1.85+1.288*f,0],fov:36-5*f}"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===803",
+							"do": [
+								{
+									"set": {
+										"v": "={eye:[-3.74+5.18*p,3.55,6.16],to:[-2.59+3.98*p,2.428+.71*(1-p),0],fov:31}"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===808",
+							"do": [
+								{
+									"set": {
+										"v": "={eye:[-2.11+.98*p,3.52,3.58+1.1*p],to:[0,2.07,1.07],fov:26}"
+									}
+								}
+							]
+						},
+						{ "run": "=cam.shoot(c,place,v,.085)" },
+						{
+							"if": "revising",
+							"do": [{ "run": "=proposal(state,2.23*arch.scale.y)" }]
+						},
+						{
+							"if": "k===205||k===806&&u>.378",
+							"do": [
+								{
+									"run": "=gauge(state,[-3.48,3.57,.75],[4.79,3.57,.75],k===205?'水が来た高さ':'入口の水面',.395)"
+								}
+							]
+						},
+						{
+							"if": "k===602||k===806",
+							"do": [
+								{ "let": { "h": "=2.23*arch.scale.y" } },
+								{
+									"run": "=gauge(state,[3.67,h,1.99],[3.67,3.28,1.99],k===806?'約６ｍ':'上る高さ',.54,false)"
+								},
+								{
+									"for": "y",
+									"of": "=[h,3.28]",
+									"do": [
+										{
+											"run": "=gauge(state,[3.49,y,1.99],[3.85,y,1.99],'',.5,false)"
+										}
+									]
+								}
+							]
+						},
+						{
+							"if": "k===204",
+							"do": [{ "run": "=tag('笹原川　｜　上流から水を引く')" }]
+						},
+						{
+							"if": "k===807&&fix>.1",
+							"do": [{ "run": "=tag('一列を直す間も、二列で水を送る')" }]
+						}
+					]
+				},
+				{ "give": "={shoot,dispose:()=>letGo(scene)}" }
+			]
+		}
+	]
+}

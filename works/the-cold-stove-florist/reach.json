@@ -1,0 +1,164 @@
+{
+	"format": "film",
+	"needs": {
+		"../../src/acting/arms": ["arm", "laid"],
+		"../../src/acting/turns": ["Bones", "about", "all", "X", "Y", "Z"],
+		"../../src/acting/writing": ["written"],
+		"./shapes": ["v"]
+	},
+	"gives": ["reach"],
+	"do": [
+		{
+			"note": "The seat, spine, shoulder and gaze are already posed. Move just the working"
+		},
+		{
+			"note": "arm. The common writing grip gives the pinch point 42 mm up the shaft."
+		},
+		{
+			"def": "reach",
+			"takes": ["root", "built", "side"],
+			"do": [
+				{
+					"let": {
+						"joints": "=built.rig.names.map((n) => root.getObjectByName(n))",
+						"entries": "=joints.map((o, i) => [built.rig.names[i], o.quaternion])"
+					}
+				},
+				{
+					"give": {
+						"$fn": ["{ at, job, amount, hold }", "pen"],
+						"do": [
+							{
+								"let": {
+									"bones": {
+										"$": [
+											"new Bones",
+											"=built",
+											{
+												"turns": "=new Map(entries)",
+												"hips": "=joints[0].position.clone().sub(v().fromArray(built.joints, 0))"
+											}
+										]
+									},
+									"target": "=root.worldToLocal(at.clone())",
+									"writing": "=job === \"write\"",
+									"tilt": "=job === \"mike\" ? all(about(Y, 31), about(X, 27), about(Z, -48)) : all(about(Y, writing ? 39 : 25), about(X, writing ? 18 : 29), about(Z, writing ? 32 : 39))",
+									"along": "=Z.clone().applyQuaternion(tilt)",
+									"into": "=Y.clone().negate().applyQuaternion(tilt)",
+									"palm": "=target.clone().addScaledVector(along, -0.06).addScaledVector(into, -0.04)",
+									"solve": {
+										"$fn": [],
+										"do": [
+											{
+												"let": {
+													"{ turns }": {
+														"$": [
+															"arm",
+															"=bones",
+															"=built",
+															"=side",
+															{
+																"palm": "=palm",
+																"into": "=into",
+																"along": "=along"
+															},
+															{
+																"along": "=along",
+																"firm": 1,
+																"aside": 54,
+																"low": -0.1,
+																"curl": "=0.27 + 0.33 * hold"
+															}
+														]
+													}
+												}
+											},
+											["laid", "=bones", "=turns", 1],
+											{
+												"let": {
+													"tip": {
+														"$": [
+															"written",
+															"=bones",
+															"=built",
+															"=side",
+															{
+																"at": [0, 0, 0]
+															}
+														]
+													},
+													"point": "=v(0, 0, writing ? 0 : -0.042).applyMatrix4(tip)",
+													"error": "=target.clone().sub(point)"
+												}
+											},
+											{
+												"give": {
+													"tip": "=tip",
+													"error": "=error",
+													"turns": "=turns"
+												}
+											}
+										]
+									},
+									"result": "=solve()"
+								}
+							},
+							{
+								"loop": "let i = 0",
+								"while": "i < 5 && result.error.lengthSq() > 1e-10",
+								"then": "i++",
+								"do": [
+									["palm.add", "=result.error"],
+									{
+										"set": {
+											"result": "=solve()"
+										}
+									}
+								]
+							},
+							{
+								"for": "[name, q]",
+								"of": "=entries",
+								"do": [
+									{
+										"if": "!result.turns.has(name)",
+										"do": ["continue"]
+									},
+									{
+										"let": {
+											"fingers": "=name.includes(\"_hand_\")"
+										}
+									},
+									[
+										"q.slerp",
+										"=bones.own(name)",
+										"=amount * (fingers ? 0.52 + 0.48 * hold : 1)"
+									]
+								]
+							},
+							["root.updateMatrixWorld", true],
+							{
+								"if": "writing",
+								"do": [
+									[
+										"result.tip.premultiply(root.matrixWorld).decompose",
+										"=pen.position",
+										"=pen.quaternion",
+										"=pen.scale"
+									]
+								]
+							},
+							{
+								"give": {
+									"job": "=job",
+									"hold": "=hold",
+									"miss": "=result.error.length()"
+								}
+							}
+						]
+					}
+				}
+			]
+		}
+	]
+}

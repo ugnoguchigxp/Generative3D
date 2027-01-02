@@ -1,0 +1,721 @@
+{
+	"format": "film",
+	"needs": {
+		"three": [
+			"Color",
+			"DirectionalLight",
+			"DoubleSide",
+			"Fog",
+			"HemisphereLight",
+			"MeshStandardMaterial",
+			"PlaneGeometry",
+			"PointLight",
+			"Scene",
+			"SpotLight",
+			"Vector3"
+		],
+		"../../film/crowd": ["crowd"],
+		"./build": ["batch", "ease", "group", "kit"],
+		"./timing": ["marks"]
+	},
+	"gives": ["spectators", "theatre"],
+	"do": [
+		{
+			"let": {
+				"spectators": {
+					"guest": [0, 3.25],
+					"lady": [1.46, 3.35],
+					"editor": [-1.46, 3.35]
+				},
+				"trim": "#c29354",
+				"brass": "#f0c985",
+				"dark": "#3d2027",
+				"velvet": "#842237",
+				"wine": "#671f30"
+			}
+		},
+		{
+			"async": "theatre",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"scene": "=new Scene()",
+						"{ form, box, orb, post, band, smudge }": "=kit()"
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=new Color(\"#20111b\")",
+						"scene.fog": "=new Fog(\"#261623\", 6.5, 15)"
+					}
+				},
+				["scene.add", "=new HemisphereLight(\"#ffe6ce\", \"#b78d99\", 1.15)"],
+				{
+					"let": {
+						"light": "=new DirectionalLight(\"#fff2e1\", 1.65)"
+					}
+				},
+				["light.position.set", -3, 5, 4],
+				["scene.add", "=light"],
+				{
+					"let": {
+						"spot": "=new SpotLight(\"#ffdc9a\", 35, 9, 0.46, 0.54, 1.8)"
+					}
+				},
+				["spot.position.set", 0.35, 4.3, 2.2],
+				["scene.add", "=spot", "=spot.target"],
+				{
+					"let": {
+						"rim": "=new DirectionalLight(\"#ffe6ca\", 1.25)"
+					}
+				},
+				["rim.position.set", 1, 3, -4],
+				["scene.add", "=rim"],
+				{
+					"let": {
+						"front": "=new PointLight(\"#ffdbad\", 5, 5)"
+					}
+				},
+				["front.position.set", 0, 1.96, 1.68],
+				["scene.add", "=front"],
+				{
+					"let": {
+						"lip": 1.34
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 33,
+					"do": [
+						{
+							"let": {
+								"z": "=lip - 0.09 - i * 0.18"
+							}
+						},
+						[
+							"box",
+							"=scene",
+							"=[\"#8b4e32\", \"#955e3e\", \"#834933\", \"#945a37\"][i % 4]",
+							0,
+							-0.064,
+							"=z",
+							10,
+							0.128,
+							0.179
+						]
+					]
+				},
+				["box", "=scene", "=dark", 0, -0.39, "=lip", 10, 0.75, 0.12],
+				{
+					"for": "y",
+					"of": [-0.05, -0.16, -0.6],
+					"do": [
+						[
+							"box",
+							"=scene",
+							"=trim",
+							0,
+							"=y",
+							"=lip + 0.072",
+							10,
+							0.034,
+							0.044
+						]
+					]
+				},
+				["box", "=scene", "#282234", 0, 2.35, -3.72, 11, 5.1, 0.1],
+				{
+					"note": "Painted fan behind the performers, brass ribs at the edges of each panel."
+				},
+				{
+					"let": {
+						"backdrop": "=group(scene, 0, 0.45, -3.57)"
+					}
+				},
+				{
+					"for": "n",
+					"from": -12,
+					"to": 12,
+					"do": [
+						{
+							"let": {
+								"leaf": "=group(backdrop)"
+							}
+						},
+						{
+							"set": {
+								"leaf.rotation.z": "=n * 0.13"
+							}
+						},
+						[
+							"orb",
+							"=leaf",
+							"=n % 2 ? \"#234453\" : \"#2b5059\"",
+							0,
+							1.93,
+							0,
+							0.245,
+							1.97,
+							0.045
+						],
+						["box", "=leaf", "#896341", 0, 1.78, 0.052, 0.015, 3.56, 0.02],
+						["orb", "=leaf", "=trim", 0, 3.34, 0.06, 0.052, 0.15, 0.022]
+					]
+				},
+				{
+					"for": "r",
+					"of": [1.12, 1.21, 2.86, 2.9],
+					"do": [["band", "=backdrop", "=trim", 0, 0, 0.075, "=r", 0.015]]
+				},
+				{
+					"note": "Vertical velvet folds are actual cloth geometry. Both curtains gather at the sides."
+				},
+				{
+					"let": {
+						"cloth": {
+							"$": [
+								"new MeshStandardMaterial",
+								{
+									"color": "=velvet",
+									"roughness": 0.88,
+									"side": "=DoubleSide"
+								}
+							]
+						}
+					}
+				},
+				{
+					"def": "hanging",
+					"takes": ["x", "z", "w", "h"],
+					"do": [
+						{
+							"let": {
+								"roll": "=group(scene, x, 0, z)",
+								"fabric": "=new PlaneGeometry(w, h, 156, 12)",
+								"attr": "=fabric.attributes.position"
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=attr.count",
+							"do": [
+								{
+									"let": {
+										"a": "=attr.getX(i)",
+										"b": "=attr.getY(i) + h / 2"
+									}
+								},
+								[
+									"attr.setXYZ",
+									"=i",
+									"=a",
+									"=b + 0.026 * Math.cos(a * 16)",
+									"=0.105 * Math.sin(a * 17) * (1 + 0.24 * Math.cos(b)) + 0.025 * Math.sin(a * 34)"
+								]
+							]
+						},
+						["fabric.computeVertexNormals"],
+						["form", "=roll", "=fabric", "=cloth", 0, 0, 0],
+						{
+							"for": "y",
+							"of": [0.09, 0.13],
+							"do": [
+								["box", "=roll", "=trim", 0, "=y", 0.155, "=w", 0.016, 0.018]
+							]
+						},
+						{
+							"give": "=roll"
+						}
+					]
+				},
+				{
+					"let": {
+						"curtains": {
+							"$": [
+								"[-1, 1].map",
+								{
+									"$fn": ["s"],
+									"do": [
+										["hanging", "=s * 3.35", -2.37, 2.98, 4.9],
+										{
+											"let": {
+												"wing": "=group(scene, s * 3.54, 0, 0.43)"
+											}
+										},
+										{
+											"for": "j",
+											"from": -2,
+											"to": 2,
+											"do": [
+												[
+													"post",
+													"=wing",
+													"=j % 2 ? trim : \"#956336\"",
+													"=j * 0.081",
+													2.03,
+													0,
+													0.055,
+													4.06,
+													0.055
+												]
+											]
+										},
+										{
+											"for": "y",
+											"of": [0.16, 0.31, 3.65, 3.78, 3.97],
+											"do": [
+												[
+													"box",
+													"=wing",
+													"=brass",
+													0,
+													"=y",
+													0,
+													0.56,
+													0.079,
+													0.31
+												]
+											]
+										},
+										{
+											"for": "j",
+											"from": 0,
+											"below": 12,
+											"do": [
+												[
+													"orb",
+													"=wing",
+													"!#ffdf9f",
+													0,
+													"=0.52 + 0.27 * j",
+													0.09,
+													0.044,
+													0.044,
+													0.044
+												]
+											]
+										},
+										{
+											"give": "=hanging(s * 1.72, 0.62, 3.48, 4.14)"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"for": "n",
+					"from": -3,
+					"to": 3,
+					"do": [
+						{
+							"let": {
+								"x": "=n * 1.07"
+							}
+						},
+						["orb", "=scene", "=wine", "=x", 4.51, 0.86, 0.93, 0.86, 0.22],
+						{
+							"for": "j",
+							"from": 0,
+							"to": 16,
+							"do": [
+								{
+									"let": {
+										"a": "=(j / 16 - 0.5) * 1.51"
+									}
+								},
+								[
+									"orb",
+									"=scene",
+									"=brass",
+									"=x + 0.81 * Math.sin(a)",
+									"=4.46 - 0.82 * Math.cos(a)",
+									1.03,
+									0.035,
+									0.035,
+									0.03
+								]
+							]
+						}
+					]
+				},
+				{
+					"for": "k",
+					"from": -12,
+					"to": 12,
+					"do": [
+						{
+							"let": {
+								"x": "=0.265 * k"
+							}
+						},
+						[
+							"post",
+							"=scene",
+							"=dark",
+							"=x",
+							0.033,
+							"=lip - 0.09",
+							0.069,
+							0.077,
+							0.069
+						],
+						[
+							"orb",
+							"=scene",
+							"!#ffdf9e",
+							"=x",
+							0.087,
+							"=lip - 0.09",
+							0.048,
+							0.048,
+							0.05
+						],
+						[
+							"smudge",
+							"=scene",
+							"=x",
+							0.004,
+							"=lip - 0.21",
+							0.32,
+							0.49,
+							"#ffc469",
+							0.32
+						]
+					]
+				},
+				{
+					"for": "x",
+					"of": [-0.325, 0.325],
+					"do": [["smudge", "=scene", "=x", 0.007, 0, 0.95, 0.63]]
+				},
+				{
+					"note": "Raked auditorium with a row of boxes behind the house."
+				},
+				["box", "=scene", "#431c26", 0, -0.79, 5.2, 13, 0.13, 8],
+				["box", "=scene", "#402632", 0, 1.5, 8.7, 14, 6, 0.15],
+				{
+					"for": "y",
+					"of": [0.65, 0.74, 1.17, 1.26, 2.87, 3.02],
+					"do": [["box", "=scene", "=trim", 0, "=y", 8.22, 13, 0.037, 0.12]]
+				},
+				{
+					"for": "n",
+					"from": -5,
+					"to": 5,
+					"do": [
+						{
+							"let": {
+								"x": "=n * 1.07"
+							}
+						},
+						["box", "=scene", "=dark", "=x", 2.05, 8.53, 0.99, 1.58, 0.13],
+						[
+							"post",
+							"=scene",
+							"=trim",
+							"=x - 0.53",
+							2.04,
+							8.12,
+							0.056,
+							1.7,
+							0.056
+						],
+						["band", "=scene", "=trim", "=x", 0.958, 8.116, 0.155, 0.026],
+						["box", "=scene", "=trim", "=x", 1.99, 8.07, 0.048, 0.43, 0.054],
+						[
+							"orb",
+							"=scene",
+							"!#ffca77",
+							"=x",
+							2.15,
+							8.025,
+							0.078,
+							0.132,
+							0.074
+						]
+					]
+				},
+				{
+					"for": "s",
+					"of": [-1, 1],
+					"do": [
+						[
+							"box",
+							"=scene",
+							"#582834",
+							"=s * 5.04",
+							1.24,
+							3.45,
+							0.15,
+							5.5,
+							11
+						],
+						{
+							"for": "j",
+							"from": 0,
+							"below": 6,
+							"do": [
+								[
+									"post",
+									"=scene",
+									"=trim",
+									"=4.84 * s",
+									1.4,
+									"=j * 1.36",
+									0.094,
+									4.4,
+									0.1
+								],
+								[
+									"orb",
+									"=scene",
+									"!#fed595",
+									"=4.62 * s",
+									1.12,
+									"=j * 1.36",
+									0.087,
+									0.18,
+									0.092
+								]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"seats": "=group(scene)",
+						"places": []
+					}
+				},
+				{
+					"for": "row",
+					"from": 0,
+					"below": 5,
+					"do": [
+						{
+							"for": "i",
+							"from": -5,
+							"to": 5,
+							"do": [
+								{
+									"let": {
+										"x": "=i * 0.73 + row % 2 * 0.26",
+										"z": "=3.25 + row * 0.985 + 0.025 * i * i",
+										"y": "=-0.72 + row * 0.1",
+										"chair": "=group(seats, x, y, z)"
+									}
+								},
+								["box", "=chair", "=dark", 0, 0.21, 0, 0.5, 0.4, 0.46],
+								["box", "=chair", "=wine", 0, 0.408, 0, 0.57, 0.09, 0.46],
+								["box", "=chair", "=dark", 0, 0.6, 0.235, 0.558, 0.71, 0.105],
+								["orb", "=chair", "=wine", 0, 0.897, 0.23, 0.28, 0.163, 0.057],
+								{
+									"for": "s",
+									"of": [-1, 1],
+									"do": [
+										[
+											"box",
+											"=chair",
+											"#6b3a29",
+											"=s * 0.301",
+											0.61,
+											-0.014,
+											0.058,
+											0.052,
+											0.5
+										]
+									]
+								},
+								{
+									"if": "row === 0 && [0, 2, -2].includes(i)",
+									"do": ["continue"]
+								},
+								{
+									"note": "Reserve the three front seats for the speaking roles. Keep the other faces in shade."
+								},
+								{
+									"let": {
+										"seat": "=row * 11 + i + 5",
+										"woman": "=(seat + row) % 3 !== 0"
+									}
+								},
+								[
+									"places.push",
+									{
+										"person": {
+											"seed": "=1920 + seat",
+											"age": {
+												"$then": [
+													["young", "middle", "young", "elder", "middle"],
+													"[seat % 5]"
+												]
+											},
+											"sex": "=woman ? -1 : 1",
+											"outfit": "=woman ? \"dress\" : \"suit\"",
+											"hair": "=woman ? seat % 2 ? \"bob\" : \"bun\" : seat % 4 ? \"part\" : \"receding\"",
+											"...": {
+												"$&&": [
+													"=seat % 5 < 2",
+													{
+														"hat": "brim"
+													}
+												]
+											},
+											"coat": "=[\"#463441\", \"#604249\", \"#363843\", \"#5f4141\"][(31 + i + 2 * row) % 4]"
+										},
+										"at": ["=x", "=y", "=z"],
+										"yaw": "=Math.PI + Math.atan2(x, z) * 0.37",
+										"delay": "=seat * 3.71 % 8"
+									}
+								]
+							]
+						}
+					]
+				},
+				["batch", "=seats"],
+				{
+					"let": {
+						"audience": "=await crowd(places.map((p) => p.person))"
+					}
+				},
+				["audience.object.material.color.set", "#937473"],
+				["scene.add", "=audience.object"],
+				{
+					"let": {
+						"seated": {
+							"$fn": ["clap"],
+							"give": {
+								"$": [
+									"audience.cycle",
+									"=clap ? 4.5 : 8",
+									"=clap ? 54 : 16",
+									{
+										"$fn": ["t"],
+										"give": {
+											"at": [0, 0.32],
+											"yaw": 0,
+											"sits": {
+												"kind": "chair",
+												"on": "seat",
+												"high": 0.453,
+												"back": 0.32,
+												"how": 1,
+												"drawn": 0,
+												"draws": 0
+											},
+											"looks": {
+												"at": "stage",
+												"how": 1
+											},
+											"...": {
+												"$&&": [
+													"=clap",
+													{
+														"gesture": {
+															"how": "clap",
+															"since": "=t",
+															"long": 4.5
+														}
+													}
+												]
+											}
+										}
+									},
+									{
+										"seen": "=() => new Vector3(0, 2.13, 4)"
+									}
+								]
+							}
+						},
+						"watch": "=seated(false)",
+						"applaud": "=seated(true)"
+					}
+				},
+				{
+					"give": {
+						"scene": "=scene",
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["scene.remove", "=audience.object"],
+								["audience.dispose"]
+							],
+							"method": true
+						},
+						"update": {
+							"$fn": ["t"],
+							"do": [
+								{
+									"set": {
+										"audience.object.visible": "=t < marks.empty.start || t >= marks.breath.start"
+									}
+								},
+								{
+									"if": "audience.object.visible",
+									"do": [
+										[
+											"places.forEach",
+											{
+												"$fn": ["{ at, yaw, delay }", "i"],
+												"do": [
+													{
+														"let": {
+															"since": "=t - marks.bow.start - 0.025 * delay"
+														}
+													},
+													{
+														"if": "since >= 0 && since < 4.5",
+														"do": [["applaud", "=i", "=at", "=yaw", "=since"]],
+														"else": [
+															["watch", "=i", "=at", "=yaw", "=t + delay"]
+														]
+													}
+												]
+											}
+										]
+									]
+								},
+								{
+									"let": {
+										"open": "=1 - ease(marks.bow.start + 2.85, marks.bow.end, t)"
+									}
+								},
+								[
+									"curtains.forEach",
+									{
+										"$fn": ["g", "i"],
+										"do": [
+											{
+												"set": {
+													"g.position.x": "=(i ? 1 : -1) * (1.72 + 1.36 * open)",
+													"g.scale.x": "=1 - 0.71 * open"
+												}
+											}
+										]
+									}
+								],
+								{
+									"let": {
+										"glare": "=ease(marks.glare.start + 0.41, marks.glare.start + 1.59, t) * (1 - ease(marks.glare.stop - 1.4, marks.glare.stop + 0.36, t))"
+									}
+								},
+								{
+									"set": {
+										"front.intensity": "=5 + 6 * glare",
+										"spot.intensity": "=35 + 22 * glare + 7 * ease(marks.flavour.start, marks.source.start, t) - 7 * ease(marks.backstage.start, marks.breath.start, t)"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

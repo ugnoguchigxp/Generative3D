@@ -1,0 +1,764 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./ink": ["painted"],
+		"./timing": ["clamp", "ease"]
+	},
+	"gives": ["YELLOW", "nameTag", "breeze", "slipsAt", "board"],
+	"do": [
+		{
+			"note": "この作品の約束ごと。白い札は「次にすること」、黄色い名札は、外から見た人が付けた名前。"
+		},
+		{
+			"let": {
+				"ROUND": "\"Hiragino Maru Gothic ProN\",\"Hiragino Sans\",sans-serif",
+				"INK": "#3a3128",
+				"YELLOW": "#d8b357"
+			}
+		},
+		{
+			"def": "letters",
+			"takes": ["text", "wide", "high", "size"],
+			"do": [
+				{
+					"let": {
+						"dots": 900,
+						"canvas": {
+							"$": [
+								"painted",
+								"=Math.round(wide * dots)",
+								"=Math.round(high * dots)",
+								{
+									"$fn": ["c", "w", "h"],
+									"do": [
+										{
+											"let": {
+												"px": "=size * dots"
+											}
+										},
+										{
+											"set": {
+												"c.font": "=`700 ${px}px ${ROUND}`",
+												"px *": "=Math.min(1, w * 0.92 / c.measureText(text).width)"
+											}
+										},
+										{
+											"set": {
+												"c.font": "=`700 ${px}px ${ROUND}`",
+												"c.textAlign": "center",
+												"c.textBaseline": "middle",
+												"c.fillStyle": "=INK"
+											}
+										},
+										["c.fillText", "=text", "=w / 2", "=h * 0.53"]
+									]
+								}
+							]
+						},
+						"map": "=new T.CanvasTexture(canvas)"
+					}
+				},
+				{
+					"set": {
+						"map.colorSpace": "=T.SRGBColorSpace",
+						"map.anisotropy": 8
+					}
+				},
+				{
+					"give": "=map"
+				}
+			]
+		},
+		{
+			"note": "面に重ねる字。`write` で、左から書かれていく。"
+		},
+		{
+			"def": "written",
+			"takes": ["text", "wide", "high", "size"],
+			"do": [
+				{
+					"let": {
+						"map": "=letters(text, wide, high, size)",
+						"mesh": {
+							"$": [
+								"new T.Mesh",
+								"=new T.PlaneGeometry(wide, high)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"map": "=map",
+											"transparent": true,
+											"roughness": 0.9,
+											"polygonOffset": true,
+											"polygonOffsetFactor": -2
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"mesh": "=mesh",
+						"write": {
+							"$fn": ["k"],
+							"do": [
+								{
+									"let": {
+										"u": "=clamp(k)"
+									}
+								},
+								{
+									"set": {
+										"mesh.visible": "=u > 0.001",
+										"mesh.scale.x": "=Math.max(u, 1e-3)",
+										"mesh.position.x": "=wide * (u - 1) / 2"
+									}
+								},
+								["map.repeat.set", "=u", 1]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"string": {
+					"$": [
+						"new T.MeshStandardMaterial",
+						{
+							"color": "#a48a62",
+							"roughness": 1
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "黄色い名札。原点は、ひもの結び目。`wide` は札の幅。"
+		},
+		{
+			"def": "nameTag",
+			"takes": ["text", "wide = 0.42", "glow = 0"],
+			"do": [
+				{
+					"let": {
+						"object": "=new T.Group()",
+						"swing": "=new T.Group()",
+						"card": "=new T.Group()"
+					}
+				},
+				["object.add", "=swing"],
+				["swing.add", "=card"],
+				{
+					"let": {
+						"high": "=wide * 0.44",
+						"drop": "=wide * 0.36",
+						"[x, y, cut, r]": [
+							"=wide / 2",
+							"=high / 2",
+							"=high * 0.24",
+							"=high * 0.075"
+						],
+						"shape": {
+							"$": [
+								"new T.Shape",
+								[
+									"=new T.Vector2(-x, -y)",
+									"=new T.Vector2(x, -y)",
+									"=new T.Vector2(x, y - cut)",
+									"=new T.Vector2(x - cut, y)",
+									"=new T.Vector2(-x + cut, y)",
+									"=new T.Vector2(-x, y - cut)"
+								]
+							]
+						},
+						"hole": "=new T.Path()"
+					}
+				},
+				["hole.absarc", 0, "=y - r * 2", "=r", 0, "=2 * Math.PI", true],
+				["shape.holes.push", "=hole"],
+				{
+					"let": {
+						"deep": "=wide * 0.012",
+						"body": {
+							"$": [
+								"new T.Mesh",
+								{
+									"$": [
+										"new T.ExtrudeGeometry",
+										"=shape",
+										{
+											"depth": "=deep",
+											"bevelEnabled": false
+										}
+									]
+								},
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": "=YELLOW",
+											"roughness": 0.86,
+											"emissive": "=YELLOW",
+											"emissiveIntensity": "=glow"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "雨の軒下でも、黄色に見えるように。"
+				},
+				{
+					"set": {
+						"body.position.z": "=-deep / 2"
+					}
+				},
+				{
+					"let": {
+						"eyelet": {
+							"$": [
+								"new T.Mesh",
+								"=new T.TorusGeometry(r * 1.25, r * 0.34, 8, 24)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": "#8e6a35",
+											"roughness": 0.6
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["eyelet.position.set", 0, "=y - r * 2", "=deep / 2"],
+				{
+					"let": {
+						"face": "=written(text, wide * 0.94, high * 0.62, high * 0.43)",
+						"front": "=new T.Group()"
+					}
+				},
+				["front.position.set", 0, "=-high * 0.12", "=deep / 2 + 0.0006"],
+				["front.add", "=face.mesh"],
+				["card.add", "=body", "=eyelet", "=front"],
+				{
+					"set": {
+						"card.position.y": "=-drop - y + r * 2"
+					}
+				},
+				{
+					"let": {
+						"line": "=new T.Group()"
+					}
+				},
+				{
+					"for": "s",
+					"of": [-1, 1],
+					"do": [
+						{
+							"let": {
+								"path": "=new T.CatmullRomCurve3([new T.Vector3(0, -drop, deep * 0.5 * s), new T.Vector3(s * wide * 0.05, -drop * 0.55, deep * 1.4 * s), new T.Vector3(s * wide * 0.012, 0, 0)])"
+							}
+						},
+						[
+							"line.add",
+							"=new T.Mesh(new T.TubeGeometry(path, 14, wide * 0.0075, 6), string)"
+						]
+					]
+				},
+				{
+					"let": {
+						"knot": "=new T.Mesh(new T.SphereGeometry(wide * 0.022, 10, 8), string)"
+					}
+				},
+				["line.add", "=knot"],
+				["swing.add", "=line"],
+				[
+					"object.traverse",
+					{
+						"$fn": ["o"],
+						"do": [
+							{
+								"if": "o instanceof T.Mesh",
+								"do": [
+									{
+										"set": {
+											"o.receiveShadow": true,
+											"o.castShadow": true
+										}
+									}
+								]
+							}
+						]
+					}
+				],
+				{
+					"set": {
+						"face.mesh.castShadow": false
+					}
+				},
+				["face.write", 1],
+				{
+					"give": {
+						"object": "=object",
+						"card": "=card",
+						"wide": "=wide",
+						"high": "=high",
+						"drop": "=drop",
+						"write": "=face.write",
+						"sway": {
+							"$fn": ["angle", "turn = 0"],
+							"do": [
+								{
+									"note": "結び目を中に、左右へ。"
+								},
+								["swing.rotation.set", 0, "=turn", "=angle"]
+							],
+							"method": true
+						},
+						"flip": {
+							"$fn": ["u"],
+							"do": [
+								{
+									"note": "裏返す。0で字、1で白紙の裏。"
+								},
+								{
+									"set": {
+										"card.rotation.y": "=Math.PI * u"
+									}
+								}
+							],
+							"method": true
+						},
+						"loose": {
+							"$fn": ["u"],
+							"do": [
+								{
+									"note": "ひもが、ほどけて落ちる。"
+								},
+								{
+									"set": {
+										"line.visible": "=u < 0.999",
+										"line.scale.y": "=1 - 0.6 * u"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "そよ風のゆれ。`from` で大きくゆれて、しずまる。"
+		},
+		{
+			"let": {
+				"breeze": "=(t, from = -9, much = 0.32) => 0.028 * Math.sin(t * 1.7) + (t > from ? much * Math.exp(-(t - from) * 1.15) * Math.sin((t - from) * 5.2) : 0)"
+			}
+		},
+		{
+			"note": "Slip: 白い札の段。`order` は、上から何番目か。\nlift: 動いているとき、手前へ出る分。"
+		},
+		{
+			"note": "Orders: 札の順番の移りかわり。それぞれ、始まる秒と、上からの順。"
+		},
+		{
+			"def": "slipsAt",
+			"takes": ["orders", "t"],
+			"do": [
+				{
+					"let": {
+						"all": ["=...new Set(orders.flatMap(({ slips }) => slips))"]
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"all.map",
+							{
+								"$fn": ["text"],
+								"do": [
+									{
+										"let": {
+											"first": "=orders.findIndex(({ slips }) => slips.includes(text))",
+											"order": "=orders[first].slips.indexOf(text)",
+											"lift": 0
+										}
+									},
+									{
+										"for": "{ at, slips, takes = 0.7 }",
+										"of": "=orders.slice(first + 1)",
+										"do": [
+											{
+												"let": {
+													"next": "=slips.indexOf(text)",
+													"u": "=ease(t, at, at + takes)"
+												}
+											},
+											{
+												"if": "next !== order && u > 0 && u < 1 && next < order",
+												"do": [
+													{
+														"set": {
+															"lift": "=Math.sin(Math.PI * u)"
+														}
+													}
+												]
+											},
+											{
+												"set": {
+													"order +": "=((next < 0 ? order : next) - order) * u"
+												}
+											}
+										]
+									},
+									{
+										"let": {
+											"born": "=orders[first]",
+											"alpha": "=first ? ease(t, born.at - 0.1, born.at + 0.4) : 1"
+										}
+									},
+									{
+										"give": {
+											"text": "=text",
+											"order": "=order",
+											"lift": "=lift",
+											"alpha": "=alpha"
+										}
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"[WIDE, HIGH, GAP]": [0.98, 0.17, 0.215]
+			}
+		},
+		{
+			"note": "「次にすること」の板。原点は、板の下のまん中。"
+		},
+		{
+			"def": "board",
+			"takes": ["rows = 3"],
+			"do": [
+				{
+					"let": {
+						"object": "=new T.Group()",
+						"tall": "=0.3 + rows * GAP",
+						"wood": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "#6b4f3b",
+									"roughness": 0.8
+								}
+							]
+						},
+						"back": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "#46524e",
+									"roughness": 0.95
+								}
+							]
+						},
+						"add": {
+							"$fn": ["wide", "high", "deep", "at", "paint", "into = object"],
+							"do": [
+								{
+									"let": {
+										"it": "=new T.Mesh(new T.BoxGeometry(wide, high, deep), paint)"
+									}
+								},
+								["it.position.set", "=...at"],
+								{
+									"set": {
+										"it.receiveShadow": true,
+										"it.castShadow": true
+									}
+								},
+								["into.add", "=it"],
+								{
+									"give": "=it"
+								}
+							]
+						}
+					}
+				},
+				["add", "=WIDE + 0.2", "=tall", 0.03, [0, "=tall / 2", 0], "=back"],
+				{
+					"for": "s",
+					"of": [-1, 1],
+					"do": [
+						[
+							"add",
+							0.05,
+							"=tall + 0.05",
+							0.06,
+							["=s * (WIDE + 0.2) / 2", "=tall / 2", 0],
+							"=wood"
+						]
+					]
+				},
+				{
+					"for": "y",
+					"of": [0, "=tall"],
+					"do": [["add", "=WIDE + 0.25", 0.05, 0.06, [0, "=y", 0], "=wood"]]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=rows",
+					"do": [
+						[
+							"add",
+							"=WIDE + 0.1",
+							0.012,
+							0.03,
+							[0, "=tall - 0.2 - GAP * (i + 0.5) - HIGH / 2 - 0.012", 0.02],
+							"=wood"
+						]
+					]
+				},
+				{
+					"let": {
+						"head": "=written(\"次にすること\", 0.7, 0.12, 0.088)",
+						"white": "=head.mesh.material"
+					}
+				},
+				["white.color.set", "#ffffff"],
+				["head.mesh.position.set", 0, "=tall - 0.115", 0.018],
+				{
+					"note": "板の題は、白い字。"
+				},
+				{
+					"set": {
+						"white.map": {
+							"$run": {
+								"$fn": [],
+								"do": [
+									{
+										"let": {
+											"canvas": {
+												"$": [
+													"painted",
+													630,
+													108,
+													{
+														"$fn": ["c", "w", "h"],
+														"do": [
+															{
+																"set": {
+																	"c.font": "=`700 78px ${ROUND}`",
+																	"c.textAlign": "center",
+																	"c.textBaseline": "middle",
+																	"c.fillStyle": "#e6e0d0"
+																}
+															},
+															[
+																"c.fillText",
+																"次にすること",
+																"=w / 2",
+																"=h * 0.53"
+															]
+														]
+													}
+												]
+											},
+											"map": "=new T.CanvasTexture(canvas)"
+										}
+									},
+									{
+										"set": {
+											"map.colorSpace": "=T.SRGBColorSpace",
+											"map.anisotropy": 8
+										}
+									},
+									{
+										"give": "=map"
+									}
+								]
+							},
+							"with": []
+						}
+					}
+				},
+				["object.add", "=head.mesh"],
+				{
+					"let": {
+						"point": {
+							"$": [
+								"new T.Mesh",
+								"=new T.ConeGeometry(0.036, 0.062, 3)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": "#c27c52",
+											"roughness": 0.7
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"point.rotation.z": "=-Math.PI / 2"
+					}
+				},
+				[
+					"point.position.set",
+					"=-WIDE / 2 - 0.055",
+					"=tall - 0.2 - GAP / 2",
+					0.045
+				],
+				["object.add", "=point"],
+				{
+					"let": {
+						"made": "=new Map()"
+					}
+				},
+				{
+					"def": "slip",
+					"takes": ["text"],
+					"do": [
+						{
+							"let": {
+								"it": "=made.get(text)"
+							}
+						},
+						{
+							"if": "it",
+							"do": [
+								{
+									"give": "=it"
+								}
+							]
+						},
+						{
+							"let": {
+								"group": "=new T.Group()",
+								"body": {
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": "#ece7da",
+											"roughness": 0.9,
+											"transparent": true
+										}
+									]
+								}
+							}
+						},
+						["add", "=WIDE", "=HIGH", 0.022, [0, 0, 0], "=body", "=group"],
+						{
+							"let": {
+								"words": "=written(text, WIDE * 0.95, HIGH * 0.86, 0.093)"
+							}
+						},
+						{
+							"set": {
+								"words.mesh.position.z": 0.0125
+							}
+						},
+						["group.add", "=words.mesh"],
+						["object.add", "=group"],
+						{
+							"set": {
+								"it": {
+									"group": "=group",
+									"body": "=body",
+									"ink": ["=words.mesh.material"]
+								}
+							}
+						},
+						["made.set", "=text", "=it"],
+						{
+							"give": "=it"
+						}
+					]
+				},
+				{
+					"give": {
+						"object": "=object",
+						"tall": "=tall",
+						"set": {
+							"$fn": ["slips"],
+							"do": [
+								{
+									"for": "it",
+									"of": "=made.values()",
+									"do": [
+										{
+											"set": {
+												"it.group.visible": false
+											}
+										}
+									]
+								},
+								{
+									"for": "{ text, order, alpha = 1, lift = 0 }",
+									"of": "=slips",
+									"do": [
+										{
+											"let": {
+												"{ group, body, ink }": "=slip(text)"
+											}
+										},
+										{
+											"set": {
+												"group.visible": "=alpha > 0.01"
+											}
+										},
+										[
+											"group.position.set",
+											0,
+											"=tall - 0.2 - GAP * (order + 0.5)",
+											"=0.034 + 0.06 * lift + 0.3 * (1 - alpha)"
+										],
+										{
+											"set": {
+												"group.rotation.z": "=0.02 * lift",
+												"body.opacity": "=alpha"
+											}
+										},
+										{
+											"for": "m",
+											"of": "=ink",
+											"do": [
+												{
+													"set": {
+														"m.opacity": "=alpha"
+													}
+												}
+											]
+										}
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

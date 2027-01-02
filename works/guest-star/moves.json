@@ -1,0 +1,453 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["Vector3"],
+		"./chart": ["small"],
+		"./kit": ["edge"],
+		"./rooms": ["SEAT", "SITS", "TOP"],
+		"./set": ["airs", "toward"],
+		"./terrace": ["* as deck"],
+		"./timing": ["ease", "mix"]
+	},
+	"gives": [
+		"NOON",
+		"town",
+		"blue",
+		"again",
+		"watching",
+		"seated",
+		"office",
+		"writing",
+		"pointing",
+		"pinching",
+		"holding",
+		"halves",
+		"front",
+		"table",
+		"stood",
+		"DROP",
+		"drop",
+		"swell",
+		"over",
+		"lifted"
+	],
+	"do": [
+		{
+			"note": "何度も出てくる画と、手の動き。同じ場所は、いつも同じ撮り方にする。"
+		},
+		{
+			"note": "昼、星が見える高い所。日が出て、しばらくたったころ。"
+		},
+		{
+			"let": {
+				"NOON": [128, 68]
+			}
+		},
+		{
+			"note": "Town\nlamp: 観測台の灯り。\nfolk: 橋の人たち。\nfolk: 橋の人が歩く、そのカットの秒。無ければ、だれもいない。\nrun: 観測台の人と紙。"
+		},
+		{
+			"note": "都と、観測台。"
+		},
+		{
+			"def": "town",
+			"takes": [
+				"kit",
+				"t",
+				"{ air, view, star = 1, day = 0, half = 60, lamp = 0, folk, focus, run, ...sky }"
+			],
+			"do": [
+				{
+					"let": {
+						"{ city, walkers }": "=kit.at"
+					}
+				},
+				{
+					"if": "kit.people.holder.parent !== city.scene",
+					"do": [["city.scene.add", "=kit.people.holder"]]
+				},
+				{
+					"set": {
+						"walkers.object.visible": "=folk !== undefined"
+					}
+				},
+				{
+					"if": "folk !== undefined",
+					"do": [["walkers.pose", "=folk"]]
+				},
+				["city.air", "=air", "=t"],
+				["city.focus", "=focus ?? view.to", "=half"],
+				["city.star.set", "=star", "=day"],
+				{
+					"set": {
+						"city.tower.page.root.visible": true
+					}
+				},
+				["city.tower.page.write", 0],
+				["city.tower.burn", "=t", "=lamp"],
+				["city.tower.rest"],
+				["run?."],
+				["city.ready", "=view.eye", "=t", "=sky"],
+				["kit.lens.shoot", "=kit.c", "=city", "=view"]
+			]
+		},
+		{
+			"note": "まっ青な空に、白い点が一つ。場面が変わっても、この画だけは同じ。"
+		},
+		{
+			"def": "blue",
+			"takes": ["kit", "t", "{ star = 1, fov = 40, off = [0, 0] } = {  }"],
+			"do": [
+				{
+					"let": {
+						"eye": [0, 2, 0],
+						"way": "=toward(NOON[0] - 9 + off[0], NOON[1] - 5 + off[1])"
+					}
+				},
+				[
+					"town",
+					"=kit",
+					"=t",
+					{
+						"air": {
+							"...": "=airs.day",
+							"cloud": 0
+						},
+						"view": {
+							"eye": "=eye",
+							"to": [
+								"=eye[0] + way[0]",
+								"=eye[1] + way[1]",
+								"=eye[2] + way[2]"
+							],
+							"fov": "=fov"
+						},
+						"star": "=star",
+						"day": 1,
+						"starAt": "=NOON",
+						"sunAt": [92, 44]
+					}
+				]
+			]
+		},
+		{
+			"let": {
+				"again": "=(c, alpha) => small(c, \"記録をもとにした再現\", alpha)"
+			}
+		},
+		{
+			"note": "観測台の机の人。東の空を見る。"
+		},
+		{
+			"let": {
+				"watching": {
+					"$fn": ["look = [1.2, 9, 14]"],
+					"give": {
+						"at": [0, "=deck.SITS"],
+						"yaw": 0,
+						"look": "=look",
+						"sits": "=deck.SEAT"
+					}
+				}
+			}
+		},
+		{
+			"note": "机の前の人。"
+		},
+		{
+			"let": {
+				"seated": {
+					"$fn": ["look = [0, TOP, 0.05]", "more = {  }"],
+					"give": {
+						"at": [0, "=SITS"],
+						"yaw": 0,
+						"look": "=look",
+						"sits": "=SEAT",
+						"...": "=more"
+					}
+				}
+			}
+		},
+		{
+			"def": "office",
+			"takes": ["kit", "place", "view", "run"],
+			"do": [
+				{
+					"if": "kit.people.holder.parent !== place.scene",
+					"do": [["place.scene.add", "=kit.people.holder"]]
+				},
+				["place.clear"],
+				["run"],
+				["kit.lens.shoot", "=kit.c", "=place", "=view"],
+				["edge", "=kit.c", 0.34]
+			]
+		},
+		{
+			"note": "字を書いている間の、共有の「書く」の秒。ここを過ぎると、筆が上がる。"
+		},
+		{
+			"let": {
+				"WRITING": 6
+			}
+		},
+		{
+			"note": "筆記具を持って書く。`tip` は先の場所、`page` は紙のまんなか。`rest` は、書くのをやめてからの秒。"
+		},
+		{
+			"def": "writing",
+			"takes": ["quill", "[x, high, z]", "tip", "rest = 0"],
+			"do": [
+				{
+					"give": {
+						"with": "=quill",
+						"page": {
+							"at": ["=x", "=z"],
+							"high": "=high",
+							"since": "=WRITING + Math.min(1.1, Math.max(0, rest))",
+							"mark": ["=tip[0] - x", "=tip[1] - high", "=tip[2] - z"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "指先を、その点に当てる。机の向こうの人の、右手。"
+		},
+		{
+			"let": {
+				"pointing": {
+					"$fn": ["at", "power = 1", "up = 0"],
+					"give": {
+						"$fn": [],
+						"give": [
+							{
+								"side": "right",
+								"to": "=new Vector3(at[0] - 0.035, at[1] + 0.05 + up, at[2] - 0.1)",
+								"fingers": "=new Vector3(0.25, -0.42 + 1.2 * up, 1)",
+								"palm": "=new Vector3(0.1, -1, -0.35)",
+								"curl": 0.24,
+								"elbow": "=new Vector3(-1, -0.2, -0.6)",
+								"power": "=power"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "物のふちを、つまむ手。`side` は、その人から見た左右。"
+		},
+		{
+			"let": {
+				"pinching": {
+					"$fn": ["side", "at", "power = 1"],
+					"do": [
+						{
+							"let": {
+								"k": "=side === \"right\" ? -1 : 1"
+							}
+						},
+						{
+							"give": {
+								"side": "=side",
+								"to": "=new Vector3(at[0] + 0.05 * k, at[1] + 0.035, at[2] - 0.05)",
+								"fingers": "=new Vector3(-0.55 * k, -0.35, 1)",
+								"palm": "=new Vector3(-0.5 * k, -1, 0.1)",
+								"curl": 0.42,
+								"elbow": "=new Vector3(k, -0.3, -0.5)",
+								"power": "=power"
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "紙を両手で持って読む。まんなかは `at`。"
+		},
+		{
+			"let": {
+				"holding": {
+					"$fn": ["at", "wide", "power = 1"],
+					"give": {
+						"$fn": [],
+						"give": {
+							"$": [
+								"[\"left\", \"right\"].map",
+								{
+									"$fn": ["side"],
+									"do": [
+										{
+											"let": {
+												"k": "=side === \"right\" ? -1 : 1"
+											}
+										},
+										{
+											"give": {
+												"side": "=side",
+												"to": "=new Vector3(at[0] + (wide / 2 + 0.012) * k, at[1] - 0.05, at[2] - 0.03)",
+												"fingers": "=new Vector3(-0.35 * k, 0.75, 0.6)",
+												"palm": "=new Vector3(-k, 0.05, 0.2)",
+												"curl": 0.55,
+												"elbow": "=new Vector3(0.7 * k, -1, -0.2)",
+												"power": "=power"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				}
+			}
+		},
+		{
+			"note": "画を左右に分ける。二人は、同じ部屋にはいない。`apart` は、あいだの幅。"
+		},
+		{
+			"def": "halves",
+			"takes": ["kit", "runs", "{ at = 960, apart = 10 } = {  }"],
+			"do": [
+				{
+					"let": {
+						"{ c }": "=kit"
+					}
+				},
+				{
+					"for": "[i, run]",
+					"of": "=runs.entries()",
+					"do": [
+						["c.save"],
+						["c.beginPath"],
+						["c.rect", "=i ? at : 0", 0, "=i ? 1920 - at : at", 1080],
+						["c.clip"],
+						["c.translate", "=i ? at / 2 : at / 2 - 960", 0],
+						["kit.people.clear"],
+						["run"],
+						["c.restore"]
+					]
+				},
+				{
+					"set": {
+						"c.fillStyle": "=apart > 10 ? \"#cfc7b4\" : \"#10131a\""
+					}
+				},
+				["c.fillRect", "=at - apart / 2", 0, "=apart", 1080]
+			]
+		},
+		{
+			"note": "二つの箱の机。"
+		},
+		{
+			"let": {
+				"FRONT": {
+					"eye": [0, 0.4, 0.93],
+					"to": [0, 0.082, 0],
+					"fov": 35
+				},
+				"front": {
+					"$fn": ["u = 0"],
+					"give": {
+						"eye": [0, "=mix(0.4, 0.38, u)", "=mix(0.93, 0.86, u)"],
+						"to": "=FRONT.to",
+						"fov": 35
+					}
+				}
+			}
+		},
+		{
+			"def": "table",
+			"takes": ["kit", "view", "run", "lids = 1", "seen = true"],
+			"do": [
+				{
+					"let": {
+						"{ boxes }": "=kit.at"
+					}
+				},
+				[
+					"boxes.clear",
+					{
+						"lids": "=lids",
+						"seen": "=seen"
+					}
+				],
+				["run", "=boxes"],
+				["kit.lens.shoot", "=kit.c", "=boxes", "=view"],
+				["edge", "=kit.c", 0.3]
+			]
+		},
+		{
+			"note": "机の手前に立てた札の場所。"
+		},
+		{
+			"let": {
+				"stood": {
+					"$fn": ["x", "z = 0.215"],
+					"give": {
+						"at": ["=x", 0.0412, "=z"],
+						"lean": 0.1
+					}
+				}
+			}
+		},
+		{
+			"note": "札が箱の底に着くまでの秒。音は、この終わりに鳴る。"
+		},
+		{
+			"let": {
+				"DROP": 1.25
+			}
+		},
+		{
+			"def": "drop",
+			"takes": ["it", "word", "side", "from", "s"],
+			"do": [
+				[
+					"it.into",
+					"=word",
+					"=side",
+					"=from",
+					"=Math.min(1, Math.max(0, s / DROP))"
+				]
+			]
+		},
+		{
+			"let": {
+				"swell": "=(t, a, b, long = 0.5) => ease(t, a, a + long) * (1 - ease(t, b - long, b))"
+			}
+		},
+		{
+			"note": "その人の側から、紙を見おろす。"
+		},
+		{
+			"let": {
+				"over": {
+					"$fn": ["high", "z = -0.13", "x = 0", "back = 0.17"],
+					"give": {
+						"eye": ["=x", "=TOP + high", "=z - back"],
+						"to": ["=x", "=TOP", "=z + 0.005"],
+						"fov": 38
+					}
+				}
+			}
+		},
+		{
+			"note": "机の手前の札を、まんなかへ持ち上げて見せる。"
+		},
+		{
+			"let": {
+				"lifted": {
+					"$fn": ["x", "u", "to = 0", "z = 0.215"],
+					"give": {
+						"at": [
+							"=mix(x, to, u)",
+							"=mix(0.0412, 0.125, u)",
+							"=mix(z, 0.33, u)"
+						],
+						"lean": "=0.1 + 0.16 * u"
+					}
+				}
+			}
+		}
+	]
+}

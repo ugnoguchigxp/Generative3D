@@ -1,0 +1,926 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/writing": ["linesBy", "WRITES"],
+		"./ink": ["faded", "MINCHO", "place as label", "word"],
+		"./kinds": ["once", "shoot"],
+		"./marks": ["flying"],
+		"./room": ["room", "roomAirs", "TOP"],
+		"./set": ["dolly"],
+		"./timing": ["beats", "during", "ease", "off", "on", "ramp"]
+	},
+	"gives": [
+		"roomOf",
+		"SEAT",
+		"SHEET",
+		"fromWall",
+		"beside",
+		"echo",
+		"A1",
+		"DROPS",
+		"SLIDES",
+		"cutsA"
+	],
+	"do": [
+		{
+			"note": "第1場。壁のほうを向いて書く人。後ろから見て、ペンが飛んできて、壁の側から見る。"
+		},
+		{
+			"let": {
+				"roomOf": "=once(({ env }) => room(env))",
+				"v": "=(x, y, z) => new T.Vector3(x, y, z)"
+			}
+		},
+		{
+			"note": "机の前にすわった人と、書いている紙。"
+		},
+		{
+			"let": {
+				"SEAT": [0, -0.34],
+				"SHEET": [0, 0.03]
+			}
+		},
+		{
+			"note": "一枚書いて、横へすべらせ、次の紙へ。"
+		},
+		{
+			"let": {
+				"TURN": 8.7,
+				"ONE": "=on(\"1-1\") - 5.1"
+			}
+		},
+		{
+			"def": "page",
+			"takes": ["kit", "t", "from = ONE", "kept = 5"],
+			"do": [
+				{
+					"let": {
+						"it": "=roomOf(kit)",
+						"n": "=Math.max(0, Math.floor((t - from) / TURN))",
+						"since": "=t - from - n * TURN",
+						"own": {
+							"at": "=SHEET",
+							"high": "=TOP",
+							"since": "=since",
+							"leftward": true
+						},
+						"{ row, along }": "=linesBy(own)",
+						"u": "=ease(since, WRITES + 0.05, WRITES + 0.62)"
+					}
+				},
+				[
+					"it.lay",
+					{
+						"old": 9,
+						"sheets": "=Math.min(16, kept + n)"
+					}
+				],
+				["it.write", "=since > WRITES ? 8 : 4 + row + along", "=5 + n", 0],
+				{
+					"note": "書き終えた紙が、横の束へすべっていく。"
+				},
+				[
+					"it.flat",
+					"=it.own",
+					[
+						"=SHEET[0] + 0.43 * u",
+						"=TOP + 0.002 + 0.05 * Math.sin(u * Math.PI) * 0.5 + 0.034 * u",
+						"=SHEET[1] - 0.05 * u"
+					],
+					"=0.12 * u"
+				],
+				{
+					"give": "=own"
+				}
+			]
+		},
+		{
+			"let": {
+				"writing": {
+					"$fn": ["kit", "own", "eyes"],
+					"give": {
+						"at": "=SEAT",
+						"yaw": 0,
+						"sits": 0,
+						"look": [0, 0.5, 0.36],
+						"feel": "calm",
+						"writes": {
+							"with": "=roomOf(kit).pens",
+							"page": "=own",
+							"...": {
+								"$&&": [
+									"=eyes",
+									{
+										"eyes": "=eyes"
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"note": "後ろから。鼻の先が、もう壁。"
+		},
+		{
+			"let": {
+				"BEHIND": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=roomOf(kit)"
+							}
+						},
+						["it.air", "=roomAirs.night"],
+						["it.burn", "=t"],
+						{
+							"set": {
+								"it.front.visible": true
+							}
+						},
+						{
+							"let": {
+								"own": "=page(kit, t)",
+								"s": "=t - A1"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [1.75, 1.6, -3.3],
+										"to": [0.02, 0.72, 0],
+										"fov": 36
+									},
+									{
+										"eye": [1.05, 1.22, -2.5],
+										"to": [0.04, 0.7, 0.05],
+										"fov": 34
+									},
+									"=ease(s, 0, 11)"
+								]
+							},
+							{
+								"nafis": "=writing(kit, own)"
+							},
+							"=s",
+							"=t",
+							[[0, 0.5, -0.4], 2.6]
+						],
+						[
+							"label",
+							"=kit.c",
+							"エジプト　カイロ",
+							"=during(t, A1 + 1.1, on(\"1-2\") - 1)",
+							"およそ八百年前"
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "横から。机に、本は一冊もない。"
+		},
+		{
+			"let": {
+				"ASIDE": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=roomOf(kit)"
+							}
+						},
+						["it.air", "=roomAirs.night"],
+						["it.burn", "=t"],
+						{
+							"set": {
+								"it.front.visible": true
+							}
+						},
+						{
+							"let": {
+								"own": "=page(kit, t)",
+								"s": "=t - A2"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [1.5, 0.86, -0.36],
+										"to": [0.02, 0.72, -0.08],
+										"fov": 33
+									},
+									{
+										"eye": [1.5, 0.98, -0.5],
+										"to": [0.04, 0.76, -0.1],
+										"fov": 34
+									},
+									"=ease(s, 0, 7)"
+								]
+							},
+							{
+								"nafis": "=writing(kit, own)"
+							},
+							"=s",
+							"=t",
+							[[0, 0.5, -0.3], 1.8]
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "ペン先だけを追う。"
+		},
+		{
+			"let": {
+				"RIVER": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=roomOf(kit)"
+							}
+						},
+						["it.air", "=roomAirs.night"],
+						["it.burn", "=t"],
+						{
+							"set": {
+								"it.front.visible": true
+							}
+						},
+						{
+							"let": {
+								"own": "=page(kit, t, A3 - 1.2, 8)",
+								"s": "=t - A3"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [0.42, 0.72, 0.28],
+										"to": [0, 0.38, -0.01],
+										"fov": 27
+									},
+									{
+										"eye": [0.3, 0.66, 0.3],
+										"to": [-0.01, 0.385, 0],
+										"fov": 25
+									},
+									"=ease(s, 0, 6)"
+								]
+							},
+							{
+								"nafis": "=writing(kit, own)"
+							},
+							"=s",
+							"=t",
+							[[0, 0.4, 0], 0.9]
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "後ろへ、ぽい。ペンは、こちらへ飛んで、床に落ちる。"
+		},
+		{
+			"let": {
+				"GO": "=off(\"1-5\") - 0.42",
+				"TOSS": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=roomOf(kit)"
+							}
+						},
+						["it.air", "=roomAirs.night"],
+						["it.burn", "=t"],
+						{
+							"set": {
+								"it.front.visible": true
+							}
+						},
+						[
+							"it.lay",
+							{
+								"old": 11,
+								"sheets": 11
+							}
+						],
+						["it.write", 6.4, 9],
+						["it.flat", "=it.own", ["=SHEET[0]", "=TOP + 0.002", "=SHEET[1]"]],
+						{
+							"let": {
+								"s": "=t - A4",
+								"swing": "=ease(t, GO - 0.62, GO - 0.3) * (1 - ease(t, GO + 0.2, GO + 0.9))",
+								"flick": "=ease(t, GO - 0.3, GO + 0.06)",
+								"own": {
+									"at": "=SHEET",
+									"high": "=TOP",
+									"since": "=t < GO - 0.6 ? t - GO + 3.4 : 99",
+									"leftward": true
+								}
+							}
+						},
+						["it.toss", "=t - GO", [-0.2, 1, -0.62], [0.3, 0, -2.28], 0.78],
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"eye": [0.5, 0.2, -3.05],
+								"to": [-0.02, "=0.62 - 0.14 * ease(t, GO + 0.3, GO + 1.1)", 0],
+								"fov": 38
+							},
+							{
+								"nafis": {
+									"...": "=writing(kit, own)",
+									"...1": {
+										"$&&": [
+											"=t > GO - 0.62",
+											{
+												"reaches": {
+													"$fn": [],
+													"give": [
+														{
+															"side": "right",
+															"to": "=v(-0.3 + 0.08 * flick, 0.8 + 0.22 * flick, 0.02 - 0.5 * flick)",
+															"fingers": "=v(0.1, 1, -0.4 - flick)",
+															"palm": "=v(0.6, 0.2, 0.8)",
+															"curl": "=0.9 - 0.6 * flick",
+															"elbow": "=v(-1, -0.1, 0.2)",
+															"power": "=swing"
+														}
+													]
+												}
+											}
+										]
+									}
+								}
+							},
+							"=s",
+							"=t",
+							[[0.2, 0.4, -1.4], 2.4]
+						],
+						{
+							"if": "t > GO",
+							"do": [
+								{
+									"set": {
+										"it.held.visible": false
+									}
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "もう、次のペンを取っている。"
+		},
+		{
+			"let": {
+				"NEXT": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=roomOf(kit)"
+							}
+						},
+						["it.air", "=roomAirs.night"],
+						["it.burn", "=t"],
+						{
+							"set": {
+								"it.front.visible": true
+							}
+						},
+						{
+							"let": {
+								"s": "=t - A5",
+								"took": 0.55
+							}
+						},
+						[
+							"it.lay",
+							{
+								"old": 12,
+								"sheets": 11,
+								"fresh": "=s < took ? 7 : 6"
+							}
+						],
+						{
+							"let": {
+								"own": {
+									"at": "=SHEET",
+									"high": "=TOP",
+									"since": "=s - 1.35",
+									"leftward": true
+								},
+								"{ row, along }": "=linesBy(own)"
+							}
+						},
+						["it.write", "=4 + row + along", 9],
+						["it.flat", "=it.own", ["=SHEET[0]", "=TOP + 0.002", "=SHEET[1]"]],
+						{
+							"let": {
+								"go": "=ramp(s, 0.05, took) * (1 - ease(s, took + 0.1, 1.3))"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"eye": [-0.62, 0.92, 0.32],
+								"to": [-0.05, 0.4, 0.06],
+								"fov": 33
+							},
+							{
+								"nafis": {
+									"...": "=writing(kit, own)",
+									"...1": {
+										"$&&": [
+											"=s < 1.35",
+											{
+												"reaches": {
+													"$fn": [],
+													"give": [
+														{
+															"side": "right",
+															"to": "=v(-0.2, TOP + 0.05, 0.22)",
+															"fingers": "=v(0.1, -0.5, 1)",
+															"palm": "=v(0.2, -1, -0.3)",
+															"curl": 0.5,
+															"elbow": "=v(-1, 0.1, -0.2)",
+															"power": "=go"
+														}
+													]
+												}
+											}
+										]
+									}
+								}
+							},
+							"=s",
+							"=t",
+							[[0, 0.4, 0], 1]
+						],
+						{
+							"if": "s < took",
+							"do": [
+								{
+									"set": {
+										"it.held.visible": false
+									}
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "壁の側から見た顔。目は、こちらを見たまま。手だけが動く。"
+		},
+		{
+			"def": "fromWall",
+			"takes": [
+				"kit",
+				"t",
+				"s",
+				"{ near = 0, speaks = false, sheets = 12 } = {  }"
+			],
+			"do": [
+				{
+					"let": {
+						"it": "=roomOf(kit)"
+					}
+				},
+				["it.air", "=roomAirs.night"],
+				["it.burn", "=t"],
+				{
+					"set": {
+						"it.front.visible": false
+					}
+				},
+				[
+					"it.lay",
+					{
+						"old": 12,
+						"sheets": "=sheets"
+					}
+				],
+				{
+					"let": {
+						"n": "=Math.max(0, Math.floor(s / WRITES))",
+						"own": {
+							"at": "=SHEET",
+							"high": "=TOP",
+							"since": "=1.1 + (s % 5.4 + 5.4) % 5.4",
+							"leftward": true
+						}
+					}
+				},
+				["it.write", "=4 + n", 9],
+				["it.flat", "=it.own", ["=SHEET[0]", "=TOP + 0.002", "=SHEET[1]"]],
+				{
+					"let": {
+						"view": {
+							"$": [
+								"dolly",
+								{
+									"eye": [0, 0.9, 1.12],
+									"to": [-0.14, 0.86, -0.6],
+									"fov": 33
+								},
+								{
+									"eye": [0, 0.94, 0.72],
+									"to": [-0.13, 0.93, -0.6],
+									"fov": 31
+								},
+								"=near"
+							]
+						}
+					}
+				},
+				[
+					"shoot",
+					"=kit",
+					"=it",
+					"=view",
+					{
+						"nafis": {
+							"...": "=writing(kit, own, view.eye)",
+							"look": "=view.eye",
+							"speaks": "=speaks"
+						}
+					},
+					"=s",
+					"=t",
+					[[0, 0.6, -0.4], 1.6]
+				]
+			]
+		},
+		{
+			"note": "横から見た、夜の部屋の書く人。`from` から `to` へ寄る。"
+		},
+		{
+			"def": "beside",
+			"takes": ["kit", "t", "s", "from", "to"],
+			"do": [
+				{
+					"let": {
+						"it": "=roomOf(kit)"
+					}
+				},
+				["it.air", "=roomAirs.night"],
+				["it.burn", "=t"],
+				{
+					"set": {
+						"it.front.visible": false
+					}
+				},
+				[
+					"it.lay",
+					{
+						"old": 12,
+						"sheets": 12
+					}
+				],
+				{
+					"let": {
+						"own": {
+							"at": "=SHEET",
+							"high": "=TOP",
+							"since": "=1.1 + s % 5.4",
+							"leftward": true
+						}
+					}
+				},
+				["it.write", 6, 9],
+				["it.flat", "=it.own", ["=SHEET[0]", "=TOP + 0.002", "=SHEET[1]"]],
+				[
+					"shoot",
+					"=kit",
+					"=it",
+					"=dolly(from, to, ease(s, 0, 6))",
+					{
+						"nafis": "=writing(kit, own)"
+					},
+					"=s",
+					"=t",
+					[[0, 0.6, -0.2], 1.2]
+				]
+			]
+		},
+		{
+			"note": "あとの人が確かめた所で、本人へもどる。結果を知らされたように見せないため、時と所を出す。"
+		},
+		{
+			"def": "echo",
+			"takes": ["kit", "t", "from", "near"],
+			"do": [
+				[
+					"fromWall",
+					"=kit",
+					"=t",
+					"=t - from",
+					{
+						"near": "=near + 0.14 * ease(t, from, from + 8)",
+						"speaks": true
+					}
+				],
+				[
+					"label",
+					"=kit.c",
+					"イブン・ナフィースの本",
+					"=ease(t, from + 0.2, from + 0.7)",
+					"カイロ　およそ八百年前"
+				]
+			]
+		},
+		{
+			"let": {
+				"FACE": {
+					"$fn": ["kit", "t"],
+					"do": [
+						[
+							"fromWall",
+							"=kit",
+							"=t",
+							"=t - A6",
+							{
+								"near": "=ease(t, A6, off(\"1-11\"))",
+								"speaks": true
+							}
+						],
+						[
+							"label",
+							"=kit.c",
+							"イブン・ナフィース　医者",
+							"=during(t, on(\"1-8\") - 0.1, off(\"1-11\") + 0.4)",
+							"伝記をもとにした再現"
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "画面いっぱいの「一万年」。ペンが、カメラの横を飛んでいく。"
+		},
+		{
+			"let": {
+				"LONG": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"{ c }": "=kit",
+								"s": "=t - A7"
+							}
+						},
+						{
+							"set": {
+								"c.fillStyle": "#141a26"
+							}
+						},
+						["c.fillRect", 0, 0, 1920, 1080],
+						{
+							"let": {
+								"g": "=c.createRadialGradient(960, 520, 60, 960, 520, 1000)"
+							}
+						},
+						["g.addColorStop", 0, "#5a3d2a70"],
+						["g.addColorStop", 1, "#141a2600"],
+						{
+							"set": {
+								"c.fillStyle": "=g"
+							}
+						},
+						["c.fillRect", 0, 0, 1920, 1080],
+						{
+							"let": {
+								"u": "=ease(s, 0, 2.6)"
+							}
+						},
+						[
+							"faded",
+							"=c",
+							"=ramp(s, 0.05, 0.3)",
+							{
+								"$fn": [],
+								"do": [
+									["c.save"],
+									["c.translate", 960, 520],
+									["c.scale", "=1 + 0.05 * u", "=1 + 0.05 * u"],
+									[
+										"word",
+										"=c",
+										"一万年",
+										[0, 0],
+										420,
+										"#efe3c6",
+										{
+											"face": "=MINCHO",
+											"heavy": 700
+										}
+									],
+									["c.restore"]
+								]
+							}
+						],
+						{
+							"note": "ペン。奥から、手前へ。"
+						},
+						{
+							"let": {
+								"k": "=ramp(s, on(\"1-12\") - A7 - 0.5, on(\"1-12\") - A7 + 0.1)"
+							}
+						},
+						["flying", "=c", "=k"]
+					]
+				}
+			}
+		},
+		{
+			"note": "まばたきもしない顔。やがて、うしろの棚の、木とガラスの心臓へ。"
+		},
+		{
+			"let": {
+				"SHELF": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=roomOf(kit)",
+								"go": "=ease(t, on(\"1-13\") + 0.4, off(\"1-14\") - 0.6)"
+							}
+						},
+						{
+							"if": "go <= 0",
+							"do": [
+								[
+									"fromWall",
+									"=kit",
+									"=t",
+									"=t - A8",
+									{
+										"near": 1,
+										"sheets": 12
+									}
+								],
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						["it.air", "=roomAirs.night"],
+						["it.burn", "=t"],
+						{
+							"set": {
+								"it.front.visible": false
+							}
+						},
+						[
+							"it.lay",
+							{
+								"old": 12,
+								"sheets": 12
+							}
+						],
+						{
+							"let": {
+								"s": "=t - A8",
+								"own": {
+									"at": "=SHEET",
+									"high": "=TOP",
+									"since": "=1.1 + s % 5.4",
+									"leftward": true
+								}
+							}
+						},
+						["it.write", 7, 9],
+						["it.flat", "=it.own", ["=SHEET[0]", "=TOP + 0.002", "=SHEET[1]"]],
+						["it.shine", "=ease(t, on(\"1-14\") - 1, on(\"1-14\") + 0.6)"],
+						{
+							"let": {
+								"view": {
+									"$": [
+										"dolly",
+										{
+											"eye": [0, 0.94, 0.72],
+											"to": [-0.13, 0.93, -0.6],
+											"fov": 31
+										},
+										{
+											"eye": [-0.55, 1.34, -1.1],
+											"to": [-0.8, 1.35, -3.6],
+											"fov": 26
+										},
+										"=go"
+									]
+								}
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							"=view",
+							{
+								"nafis": {
+									"...": "=writing(kit, own, [0, 0.94, 0.72])",
+									"look": [0, 0.94, 0.72]
+								}
+							},
+							"=s",
+							"=t",
+							[[-0.3, 0.9, -2], 3]
+						],
+						["it.shine", 0]
+					]
+				},
+				"A1": "=beats[0].from - 2.2",
+				"A2": "=on(\"1-2\") - 0.9",
+				"A3": "=on(\"1-4\") - 0.35",
+				"A4": "=on(\"1-5\") - 1.1",
+				"A5": "=on(\"1-6\") - 0.25",
+				"A6": "=on(\"1-7\") - 1.05",
+				"A7": "=on(\"1-12\") - 1.05",
+				"A8": "=off(\"1-12\") + 0.35"
+			}
+		},
+		{
+			"note": "ペンが床に落ちる秒と、カメラの横を抜けたあとに落ちる秒。音と合わせる。"
+		},
+		{
+			"let": {
+				"DROPS": ["=GO + 0.78", "=on(\"1-12\") + 0.42"]
+			}
+		},
+		{
+			"note": "紙がすべる秒。"
+		},
+		{
+			"let": {
+				"SLIDES": "=[0, 1, 2].map((n) => ONE + n * TURN + WRITES + 0.1).filter((t) => t > A1 && t < A3)",
+				"cutsA": [
+					{
+						"at": 0,
+						"draw": "=BEHIND"
+					},
+					{
+						"at": "=A2",
+						"draw": "=ASIDE"
+					},
+					{
+						"at": "=A3",
+						"draw": "=RIVER"
+					},
+					{
+						"at": "=A4",
+						"draw": "=TOSS"
+					},
+					{
+						"at": "=A5",
+						"draw": "=NEXT"
+					},
+					{
+						"at": "=A6",
+						"draw": "=FACE"
+					},
+					{
+						"at": "=A7",
+						"draw": "=LONG"
+					},
+					{
+						"at": "=A8",
+						"draw": "=SHELF"
+					}
+				]
+			}
+		}
+	]
+}

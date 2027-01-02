@@ -1,0 +1,366 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./shapes": ["drum", "group", "mix", "panel", "ease", "v"],
+		"./timing": ["marks"]
+	},
+	"gives": ["seven", "slipPoint", "drawIn", "shy", "stationery", "business"],
+	"do": [
+		{
+			"note": "One curve drives both the ink on the paper and the nib in the writer's grip."
+		},
+		{
+			"def": "seven",
+			"takes": ["t"],
+			"do": [
+				{
+					"let": {
+						"across": "=ease(1.17, 1.55, t)",
+						"down": "=ease(1.55, 2.17, t)",
+						"lift": "=0.026 * (1 - ease(0.85, 1.17, t)) + 0.041 * ease(2.17, 2.51, t)"
+					}
+				},
+				{
+					"give": {
+						"x": "=1172 + 49 * across - 31 * down",
+						"y": "=710 - 3 * across + 66 * down",
+						"down": "=down",
+						"lift": "=lift"
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"edge": -0.132
+			}
+		},
+		{
+			"note": "Integrate the tangent of a bent slip from the two clips at its far edge."
+		},
+		{
+			"note": "Both the mesh and the fingers use arc length, so the corner never stretches."
+		},
+		{
+			"def": "slipPoint",
+			"takes": ["x", "fraction", "t"],
+			"do": [
+				{
+					"let": {
+						"turn": "=Math.PI * ease(1.64, 2.93, t)",
+						"curve": "=0.94 * Math.sin(turn)",
+						"a": "=turn - curve * 0.5",
+						"b": "=a + curve * fraction",
+						"height": "=curve < 1e-6 ? Math.sin(turn) * fraction : (Math.cos(a) - Math.cos(b)) / curve",
+						"depth": "=curve < 1e-6 ? Math.cos(turn) * fraction : (Math.sin(b) - Math.sin(a)) / curve"
+					}
+				},
+				{
+					"give": "=v(x, 0.003 + 0.264 * height, edge + 0.264 * depth)"
+				}
+			]
+		},
+		{
+			"def": "drawIn",
+			"takes": ["t"],
+			"do": [
+				{
+					"let": {
+						"pull": "=ease(0.93, 2.04, t)"
+					}
+				},
+				{
+					"give": {
+						"x": "=mix(0.106, -0.045, pull)",
+						"z": "=mix(0.077, 0.065, pull) + 0.011 * Math.sin(Math.PI * pull)",
+						"pull": "=pull"
+					}
+				}
+			]
+		},
+		{
+			"def": "shy",
+			"takes": ["t"],
+			"do": [
+				{
+					"note": "First the hand stalls just clear of the brass. He takes it on the second try."
+				},
+				{
+					"let": {
+						"away": "=1 - ease(3.85, 4.43, t) + ease(4.57, 5.02, t)"
+					}
+				},
+				{
+					"give": "=v(-0.041 - 0.105 * away, 0.023 + 0.041 * away, -0.014 - 0.049 * away)"
+				}
+			]
+		},
+		{
+			"def": "looseLeaf",
+			"takes": ["folio"],
+			"do": [
+				{
+					"let": {
+						"{ ink, mesh }": "=panel(folio, 0.378, 0.264, 0, 0, 0, 1008)"
+					}
+				},
+				{
+					"set": {
+						"ink.fillStyle": "#f9edcf"
+					}
+				},
+				["ink.fillRect", 0, 0, 1008, 704],
+				{
+					"set": {
+						"ink.fillStyle": "#25524c",
+						"ink.font": "bold 44px \"Hiragino Sans\",sans-serif"
+					}
+				},
+				["ink.fillText", "一店分の作業時間", 58, 138],
+				["ink.fillRect", 56, 188, 896, 88],
+				{
+					"set": {
+						"ink.fillStyle": "#fff9de"
+					}
+				},
+				["ink.fillText", "　　　　　初回　　２回　　３回　　４回", 57, 244],
+				{
+					"set": {
+						"ink.fillStyle": "#2b4642"
+					}
+				},
+				["ink.fillText", "手入力　　20分　　15分　　12分　　10分", 57, 348],
+				["ink.fillText", "音声　　　25分", 57, 463],
+				{
+					"for": "y",
+					"of": [38, 393, 505, 646],
+					"do": [["ink.fillRect", 56, "=y", 896, 3]]
+				},
+				["mesh.geometry.dispose"],
+				{
+					"let": {
+						"plane": "=new T.PlaneGeometry(0.378, 0.264, 2, 36)"
+					}
+				},
+				{
+					"set": {
+						"mesh.geometry": "=plane"
+					}
+				},
+				{
+					"let": {
+						"back": {
+							"$": [
+								"new T.Mesh",
+								"=plane",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": "#ede3c8",
+											"side": "=T.BackSide"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"back.frustumCulled": false
+					}
+				},
+				["mesh.add", "=back"],
+				{
+					"set": {
+						"mesh.frustumCulled": false
+					}
+				},
+				{
+					"let": {
+						"pos": "=plane.getAttribute(\"position\")"
+					}
+				},
+				{
+					"give": {
+						"$fn": ["t"],
+						"do": [
+							{
+								"set": {
+									"mesh.visible": "=t >= 0 && t < marks.test.end - marks.test.start"
+								}
+							},
+							{
+								"if": "!mesh.visible",
+								"do": [
+									{
+										"give": "=undefined"
+									}
+								]
+							},
+							{
+								"for": "i",
+								"from": 0,
+								"below": "=pos.count",
+								"do": [
+									{
+										"let": {
+											"point": "=slipPoint(pos.getX(i), 1 - plane.getAttribute(\"uv\").getY(i), t)"
+										}
+									},
+									["pos.setXYZ", "=i", "=point.x", "=point.y", "=point.z"]
+								]
+							},
+							{
+								"set": {
+									"pos.needsUpdate": true
+								}
+							},
+							["plane.computeVertexNormals"]
+						]
+					}
+				}
+			]
+		},
+		{
+			"def": "stationery",
+			"takes": ["scene", "folio"],
+			"do": [
+				{
+					"let": {
+						"leaf": "=looseLeaf(folio)",
+						"pen": "=group(scene)"
+					}
+				},
+				{
+					"note": "The writing rig measures from the nib, with the barrel along local -Z."
+				},
+				{
+					"let": {
+						"barrel": "=group(pen)"
+					}
+				},
+				{
+					"set": {
+						"barrel.rotation.x": "=-Math.PI / 2"
+					}
+				},
+				["drum", "=barrel", 0.0045, 0.017, "#be884d", 0, 0.0085, 0, 0.0007],
+				["drum", "=barrel", 0.005, 0.118, "#284c53", 0, 0.076, 0],
+				{
+					"for": "y",
+					"of": [0.021, 0.054, 0.118, 0.136],
+					"do": [["drum", "=barrel", 0.0053, 0.0028, "#d4a359", 0, "=y", 0]]
+				},
+				["drum", "=barrel", 0.0045, 0.007, "#9c4033", 0, 0.14, 0],
+				{
+					"give": {
+						"pen": "=pen",
+						"leaf": "=leaf"
+					}
+				}
+			]
+		},
+		{
+			"def": "business",
+			"takes": ["b", "s"],
+			"do": [
+				{
+					"let": {
+						"t": "=b.t - marks.me.start",
+						"{ x, z, pull }": "=drawIn(t)"
+					}
+				},
+				{
+					"set": {
+						"s.mike.position.x": "=x",
+						"s.mike.position.z": "=z",
+						"s.cap.rotation.x": "=-0.29 - 0.18 * pull",
+						"s.cap.rotation.z": "=0.21 * pull"
+					}
+				},
+				["s.mike.updateMatrixWorld", true],
+				["s.leaf", "=b.t - marks.test.start"],
+				{
+					"set": {
+						"s.pen.visible": "=b.lens === \"write\""
+					}
+				},
+				{
+					"if": "b.lens === \"hover\" || b.view === \"me\"",
+					"do": [
+						{
+							"let": {
+								"grab": "=ease(0.04, 0.82, t)",
+								"letGo": "=ease(2.15, 2.78, t)",
+								"at": "=s.knob.getWorldPosition(v()).addScaledVector(shy(b.t - marks.cold.start), 1 - grab)"
+							}
+						},
+						["at.add", "=v(-0.126, 0.037, -0.09).multiplyScalar(letGo)"],
+						{
+							"set": {
+								"at.y +": "=0.021 * Math.sin(Math.PI * grab)"
+							}
+						},
+						{
+							"give": {
+								"job": "mike",
+								"at": "=at",
+								"amount": "=1 - ease(2.51, 3.29, t)",
+								"hold": "=grab * (1 - letGo)"
+							}
+						}
+					]
+				},
+				{
+					"if": "b.view === \"test\"",
+					"do": [
+						{
+							"let": {
+								"q": "=b.local",
+								"release": "=ease(2.09, 2.54, q)",
+								"amount": "=ease(0.53, 1.33, q) * (1 - ease(2.54, 3.13, q))",
+								"edge": "=slipPoint(-0.124, 0.95, Math.min(q, 2.12))"
+							}
+						},
+						{
+							"set": {
+								"edge.y +": "=0.006 + 0.052 * (1 - ease(1.35, 1.64, q))"
+							}
+						},
+						["edge.lerp", "=v(-0.18, 0.089, 0.217)", "=release"],
+						{
+							"give": {
+								"job": "page",
+								"at": "=s.folio.localToWorld(edge)",
+								"amount": "=amount",
+								"hold": "=ease(1.37, 1.64, q) * (1 - release)"
+							}
+						}
+					]
+				},
+				{
+					"if": "s.pen.visible",
+					"do": [
+						{
+							"let": {
+								"{ x, y, lift }": "=seven(b.local)",
+								"at": "=s.sheet.mesh.localToWorld(v(0.378 * (x / 1440 - 0.5), 0.264 * (0.5 - y / 1006), 0.0006 + lift))"
+							}
+						},
+						{
+							"give": {
+								"job": "write",
+								"at": "=at",
+								"hold": 1,
+								"amount": 1
+							}
+						}
+					]
+				}
+			]
+		}
+	]
+}

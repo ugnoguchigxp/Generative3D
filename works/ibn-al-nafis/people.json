@@ -1,0 +1,318 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/cast": ["cast"],
+		"../../film/arm/place": ["place"],
+		"../../film/arm/round": ["rounded"],
+		"../../film/reach": ["reach"],
+		"../../src/play/speech": ["speechAt"],
+		"./cast.json": ["default as roles"],
+		"./timing": ["beats", "clamp", "ease"]
+	},
+	"gives": ["company"],
+	"do": [
+		{
+			"note": "出る人たち。秒と指示だけから、姿勢、目線、顔、手の届く所が決まる。"
+		},
+		{
+			"let": {
+				"names": {
+					"nafis": "イブン・ナフィース",
+					"galen": "ガレノス",
+					"harvey": "ハーヴィー",
+					"malpighi": "マルピーギ"
+				}
+			}
+		},
+		{
+			"note": "Act: 秒は、どれも、そのカットの始まりから。\nfrom: その前に見ていた所と、目を移し始める秒。\nspeaks: この人の声の行のあいだ、口が動く。\nsits: 足もとからの、すわる所の高さ。0なら、床にすわる。\ntilt: 体を足もとから前へ倒す角。\nreaches: 手のひらか、指先を運ぶ所。姿勢が決まった後の関節の場所を読める。先の手を置いてから、次を決められる。\nwrites: 机の紙に、字を書く。体は `tilt` で傾けない。紙から手がはなれるため。"
+		},
+		{
+			"async": "company",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"hire": "=await cast()",
+						"people": "=new Map()",
+						"seen": "=new Set()",
+						"holder": "=new T.Group()",
+						"person": {
+							"$fn": ["role"],
+							"do": [
+								{
+									"let": {
+										"it": "=people.get(role)"
+									}
+								},
+								{
+									"if": "it",
+									"do": [
+										{
+											"give": "=it"
+										}
+									]
+								},
+								{
+									"set": {
+										"it": "=hire(roles[role])"
+									}
+								},
+								{
+									"note": "この人は、手首の寄りにだけ出る。"
+								},
+								{
+									"if": "role === \"you\"",
+									"do": [
+										[
+											"rounded",
+											"=it.actor.object",
+											"=/^(left|right)_(elbow|forearm|hand)/"
+										]
+									]
+								},
+								[
+									"it.actor.object.traverse",
+									{
+										"$fn": ["o"],
+										"do": [
+											{
+												"if": "!(o instanceof T.Mesh)",
+												"do": [
+													{
+														"give": "=undefined"
+													}
+												]
+											},
+											{
+												"set": {
+													"o.receiveShadow": true,
+													"o.castShadow": true,
+													"o.frustumCulled": false
+												}
+											}
+										]
+									}
+								],
+								["people.set", "=role", "=it"],
+								["holder.add", "=it.actor.object"],
+								{
+									"give": "=it"
+								}
+							]
+						},
+						"bone": "=(role, name) => person(role).actor.object.getObjectByName(name).getWorldPosition(new T.Vector3())"
+					}
+				},
+				{
+					"give": {
+						"holder": "=holder",
+						"clear": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "role",
+									"of": "=seen",
+									"do": [
+										{
+											"set": {
+												"people.get(role).actor.object.visible": false
+											}
+										}
+									]
+								},
+								["seen.clear"]
+							],
+							"method": true
+						},
+						"bone": "=bone",
+						"pose": {
+							"$fn": ["role", "act", "s", "time"],
+							"do": [
+								{
+									"note": "`s` はそのカットの始まりからの秒、`time` は通しの秒。頭の場所を返す。"
+								},
+								{
+									"let": {
+										"it": "=person(role)",
+										"{ object }": "=it.actor",
+										"{ look, from = look, turn = 0.4, feel = \"calm\", before = feel, react = 0.4, gesture }": "=act",
+										"said": "=act.speaks && beats.find((b) => b.who === names[role] && b.from <= time && time < b.to)",
+										"since": "=gesture ? s - gesture.at : -1",
+										"long": "=gesture?.long ?? 2.6",
+										"{ at }": "=act",
+										"now": {
+											"at": "=at",
+											"yaw": "=act.yaw",
+											"looks": {
+												"at": "look",
+												"before": "from",
+												"how": "=ease(s, turn, turn + 0.5)"
+											},
+											"feels": {
+												"mood": "=feel",
+												"before": "=before",
+												"how": "=ease(s, react, react + 0.55)",
+												"since": "=Math.max(0, s - react)",
+												"was": 5
+											},
+											"...": {
+												"$&&": [
+													"=said",
+													{
+														"says": "=speechAt(time - said.from, said.to - said.from, said.levels, said.shapes)"
+													}
+												]
+											},
+											"...1": {
+												"$&&": [
+													"=gesture && since >= 0 && since < long",
+													{
+														"gesture": {
+															"how": "=gesture.how",
+															"since": "=since",
+															"long": "=long",
+															"...": {
+																"$&&": [
+																	"=gesture.to",
+																	{
+																		"to": "goal"
+																	}
+																]
+															}
+														}
+													}
+												]
+											},
+											"...2": {
+												"$&&": [
+													"=act.sits !== undefined",
+													{
+														"sits": {
+															"on": "seat",
+															"kind": "=act.sits ? \"chair\" : \"floor\"",
+															"high": "=act.sits",
+															"back": 0.1,
+															"how": 1,
+															"draws": 0,
+															"drawn": 0
+														}
+													}
+												]
+											},
+											"...3": "=act.writes?.with.now(act.writes.page)"
+										}
+									}
+								},
+								["object.position.set", 0, 0, 0],
+								["object.rotation.set", 0, 0, 0],
+								[
+									"it.pose",
+									"=now",
+									"=time",
+									{
+										"look": "=new T.Vector3(...look)",
+										"from": "=new T.Vector3(...from)",
+										"goal": "=new T.Vector3(...gesture?.to ?? look)",
+										"seat": "=new T.Vector3(at[0], act.sits ?? 0, at[1])",
+										"...": "=act.writes?.with.seen(act.writes.page)",
+										"...1": {
+											"$&&": [
+												"=act.writes?.eyes",
+												{
+													"page": "=new T.Vector3(...act.writes.eyes)"
+												}
+											]
+										}
+									},
+									{
+										"groundAt": "=() => 0",
+										"...": "=act.writes?.with.around"
+									}
+								],
+								{
+									"set": {
+										"object.visible": true
+									}
+								},
+								["seen.add", "=role"],
+								["object.updateMatrixWorld", true],
+								["act.writes?.with.held", "=it.actor"],
+								{
+									"if": "act.tilt",
+									"do": [
+										{
+											"let": {
+												"axis": "=new T.Vector3(Math.cos(now.yaw), 0, -Math.sin(now.yaw))"
+											}
+										},
+										[
+											"object.applyMatrix4",
+											"=new T.Matrix4().makeTranslation(at[0], 0, at[1]).multiply(new T.Matrix4().makeRotationAxis(axis, act.tilt)).multiply(new T.Matrix4().makeTranslation(-at[0], 0, -at[1]))"
+										],
+										["object.updateMatrixWorld", true]
+									]
+								},
+								{
+									"if": "act.reaches",
+									"do": [
+										{
+											"for": "how",
+											"of": "=act.reaches((name) => bone(role, name))",
+											"do": [
+												{
+													"let": {
+														"power": "=clamp(how.power ?? 1)"
+													}
+												},
+												{
+													"if": "\"to\" in how",
+													"do": [
+														[
+															"reach",
+															"=object",
+															{
+																"...": "=how",
+																"power": "=power"
+															}
+														]
+													],
+													"else": [
+														[
+															"place",
+															"=object",
+															{
+																"...": "=how",
+																"power": "=power"
+															}
+														]
+													]
+												}
+											]
+										}
+									]
+								},
+								{
+									"give": ["=...it.actor.head().at"]
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "it",
+									"of": "=people.values()",
+									"do": [["it.actor.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

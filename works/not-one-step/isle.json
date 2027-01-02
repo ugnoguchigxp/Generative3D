@@ -1,0 +1,228 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/strata/kit": [
+			"mesh",
+			"noise",
+			"rolls",
+			"rough",
+			"skinned",
+			"woven"
+		],
+		"../../film/strata/set": ["airs", "setOf"],
+		"./timing": ["mix"]
+	},
+	"gives": ["isle"],
+	"do": [
+		{
+			"note": "浅い海の上から見た、遠くの火山。灰の雲が、こちらへ流れて来る。"
+		},
+		{
+			"def": "isle",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"place": {
+							"$": [
+								"setOf",
+								{
+									"...": "=airs.day",
+									"low": "#b3a497",
+									"high": "#6d727c",
+									"glow": "#d8a37c",
+									"cloud": 0.5,
+									"from": [0.4, 0.42, 0.6],
+									"sun": "#efd4b4",
+									"power": 2.1,
+									"above": "#aab0b8",
+									"below": "#6f6a62",
+									"soft": 1.2,
+									"fog": 0.0012
+								}
+							]
+						},
+						"second": {
+							"value": 0
+						},
+						"water": {
+							"$": [
+								"new T.Mesh",
+								"=new T.PlaneGeometry(1800, 1200).rotateX(-Math.PI / 2).translate(0, 0, -480)",
+								{
+									"$": [
+										"skinned",
+										{
+											"color": "#56747b",
+											"roughness": 0.32,
+											"bump": 0.35,
+											"uniforms": {
+												"second": "=second"
+											},
+											"paint": "=`float w=length(fwidth(p));float k=1.-smoothstep(.1,1.6,w);float a=f3(vec3(p.x*.5,p.z*1.1+second*.7,second*.35));float g=f3(vec3(p.x*.035,p.z*.06+second*.05,1.));c*=.66+.4*g+.3*(a-.4)*k;c=mix(c,vec3(.78,.76,.7),smoothstep(.7,.8,a)*k*.5);b=a*k;`"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"water.receiveShadow": true
+					}
+				},
+				{
+					"let": {
+						"cone": {
+							"$": [
+								"mesh",
+								{
+									"$": [
+										"woven",
+										150,
+										60,
+										{
+											"$fn": ["u", "v"],
+											"do": [
+												{
+													"let": {
+														"a": "=u * Math.PI * 2",
+														"r": "=6 + 88 * v ** 1.35",
+														"gully": "=1 - Math.abs(2 * noise(a * 5 + 3, v * 2.4) - 1)",
+														"x": "=Math.cos(a) * r * (1 + 0.12 * Math.sin(a * 3))",
+														"z": "=Math.sin(a) * r"
+													}
+												},
+												{
+													"give": [
+														"=x",
+														"=58 * (1 - v) ** 1.5 - 1 + 6 * (gully - 0.6) * v * (1.2 - v) * 3 + 2 * (rough(x * 0.1, z * 0.1) - 0.5)",
+														"=z"
+													]
+												}
+											]
+										}
+									]
+								},
+								{
+									"$": [
+										"skinned",
+										{
+											"color": "#6f6862",
+											"side": "=T.DoubleSide",
+											"bump": 0.6,
+											"paint": "=`float g=f3(p*.09);float d=f3(p*.5);c*=.55+.5*g+.45*d;c=mix(c,vec3(.27,.29,.2),smoothstep(26.,4.,p.y+14.*(g-.5))*.75);b=g+.5*d;`"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["cone.position.set", -38, 0, -300],
+				{
+					"note": "煙。湧き上がって、風で東へ流れる。"
+				},
+				{
+					"let": {
+						"rnd": "=rolls(14)",
+						"puffs": {
+							"$": [
+								"Array.from",
+								{
+									"length": 150
+								},
+								{
+									"$fn": [],
+									"give": {
+										"late": "=rnd()",
+										"size": "=0.7 + 0.7 * rnd()",
+										"side": "=rnd() - 0.5",
+										"deep": "=rnd() - 0.5"
+									}
+								}
+							]
+						},
+						"smoke": {
+							"$": [
+								"new T.InstancedMesh",
+								"=new T.IcosahedronGeometry(1, 4)",
+								{
+									"$": [
+										"skinned",
+										{
+											"color": "#6c6864",
+											"roughness": 1,
+											"bump": 1.2,
+											"paint": "=`float g=f3(p*.16+vec3(0.,-second*.3,0.));float d=f3(p*.7);c*=.6+.5*g+.35*d;b=g+.4*d;`",
+											"uniforms": {
+												"second": "=second"
+											}
+										}
+									]
+								},
+								"=puffs.length"
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"smoke.frustumCulled": false,
+						"smoke.castShadow": true
+					}
+				},
+				["place.scene.add", "=water", "=cone", "=smoke"],
+				{
+					"let": {
+						"m": "=new T.Matrix4()"
+					}
+				},
+				{
+					"give": {
+						"...": "=place",
+						"set": {
+							"$fn": ["now"],
+							"do": [
+								{
+									"set": {
+										"second.value": "=now"
+									}
+								},
+								{
+									"for": "[i, { late, size, side, deep }]",
+									"of": "=puffs.entries()",
+									"do": [
+										{
+											"let": {
+												"u": "=(late + now * 0.028) % 1",
+												"high": "=56 + 104 * (1 - (1 - u) ** 2.2)",
+												"out": "=120 * u ** 2.1",
+												"r": "=mix(5, 25, u ** 0.7) * size * Math.min(1, (1 - u) * 5)"
+											}
+										},
+										[
+											"m.makeRotationY(i).scale(new T.Vector3(r, r * 0.82, r)).setPosition",
+											"=-38 + out + side * 46 * u",
+											"=high + 14 * side * u",
+											"=-300 + 70 * u ** 2 + deep * 40 * u"
+										],
+										["smoke.setMatrixAt", "=i", "=m"]
+									]
+								},
+								{
+									"set": {
+										"smoke.instanceMatrix.needsUpdate": true
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

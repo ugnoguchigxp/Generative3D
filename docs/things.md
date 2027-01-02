@@ -1,0 +1,367 @@
+# 物を作る関数
+
+`src/things/` は、マグや机のような**名前のある物**を作る層です。1つの物が、1つの関数と1つの値の表です。
+
+```ts
+import { mug } from "../src/things/mug";
+
+mug(); // 普通の1つ
+mug({ high: 0.12, ear: "none" }, 7); // 値と種
+mug.means; // 何か（1文）
+mug.values; // 変えられる値の表
+```
+
+返るのは数と名前だけです。three.js も、画面も、サーバーも要りません。塗り方は、使う側が材料の名前から決めます。
+
+## いまある物
+
+| 物 | 値 | 動く所 |
+| --- | --- | --- |
+| `apparatus` 体操の器具。[体育館](gyms.md)に置く | `kind`（跳馬の台 `vault`・踏み切り板 `board`・あん馬 `pommel`・つり輪 `rings`・平行棒 `parallel`・鉄棒 `highbar`・段違い平行棒 `uneven`・平均台 `beam`）、`pads`（張り地の色）。高さと大きさは国際の規格どおりで変えられない | |
+| `ballgoal` 屋内の球技のゴールと網。ハンドボール、フットサル、ゴールボール、アイスホッケー | `wide`・`tall`（柱と棒の内側。1.2〜9 m、0.9〜2.4 m）、`deep`（床での奥行き）、`bands`（2色の縞の有無）、`frame`（柱の色）。原点がゴールラインで、口は +z | |
+| `barbell` バーベル | `rests`（床・4 m 角の台の上）、`discs`（片側の円盤の数。1〜4）、`lead`（円盤の色） | |
+| `basketgoal` 室内のバスケットゴール | `kind`（転がして運ぶ台 `stand`・天井から吊る `hung`・壁の腕 `wall`）、`reach`（板の面から、後ろの壁か台の端まで。0.6〜6 m）、`rise`（輪から、吊る所まで。1.2〜12 m）、`board`（透明・白）、`pads`。原点は板の面で、輪は +z 側。台はそのまま置くと輪が3.05 m。吊る物と壁の物は、足もとが網の下の端なので、2.6 m の高さに置く | |
+| `bed` ベッド。長い側が正面 | `wide`・`long`、`seat`（腰掛ける高さ）、`headboard`（板・丸い山形・格子・布張り・なし）、`headrise`（その高さ）、`footboard`（低い板・なし）、`posts`（なし・高い柱・天蓋）、`stands`（脚・箱・引き出し）、`bedding`（掛け布団・折り込んだ毛布・たたんだ布団・シーツだけ）、`headside`（頭の側。右・左）、`fabric`（布）、`wood` | |
+| `bench` 屋外のベンチ | `wide`、`seat`（座面の高さ）、`back`（背の高さ。0 は背なし）、`frame`（鉄・木・全部が石）、`wood` | |
+| `bigscreen` 大型パネル。テレビ、会議用の車輪付き、案内板、吊り下げ、多面の壁 | `inches`（1枚の対角。32〜110インチ）、`turned`（横・縦）、`across`（横の枚数。1〜5）・`rows`（縦の枚数。1〜4）、`curve`（曲がり。1÷半径 m。0 は平ら）、`stands`（テレビの脚・車輪の台・重い板の台・床までの柱形・天井から吊る棒・壁に付けるだけ）、`up`（床から画面の下までか、吊る棒の長さ）、`edge`（枠の幅）、`shows`（[映る物](#計算機と画面)）、`stuff` | |
+| `bin` 屋外のゴミ箱 | `high`・`wide`、`kind`（木の桟・塗った鉄・飾りの無い筒） | |
+| `bipolar` エジソン型の発電機（1890年ごろ）。鉄の下の2本のコイル、その足もとで回る電機子 | `high`（つり輪まで。0.5〜2.6 m）、`words`（銘板の字。英数字）、`yoke`（上の箱の横の色）、`base`（台の色） | 電機子がベルト車と一緒に回る（`armature`） |
+| `blade` 片手で振る抜き身 | `long`、`blade`（反った片刃・まっすぐな両刃）、`edge`（傷みなし・大きく欠けた刃）、`metal` | |
+| `barrel` 樽 | `high`・`wide`、`belly`（膨らみ。0 は酒樽のようにまっすぐ）、`hoops`（たが。竹・鉄）、`wood` | |
+| `basket` 籐や竹のかご | `wide`、`side`（側の高さ）、`handle`（弦の有無）、`holds`（なし・パン・果物・乾いたパスタ）、`woven`（ひもを巻き上げた側 `coils`・竹ひごを編んだ側 `splints`）、`stuff`（籐・濃い籐・わら・竹） | |
+| `board` 黒板とホワイトボード。[手で書いた字](#黒板とホワイトボード)が載る | `kind`（緑の黒板・黒い黒板・白い板・`wood` 墨で書いた木の板）、`words`（書いてある文。240字まで）、`letters`（字の高さ。0.02〜0.8 m）、`hand`（ていねい・さらさら・なぐり書き）、`slant`（行の傾き。−12〜12度、正で右上がり）、`thick`（線の太さの倍率）、`ink`（白墨か黒・黄・赤・青・緑）、`runs`（横書き・縦書き）、`from`（上の隅から・真ん中に）、`wiped`（消した跡。0〜1）、`wide`（0.25〜3.6 m）・`face`（書く面の高さ）・`up`（床から書く面まで）、`stands`（車輪の台・イーゼル・`posts` 2本の柱・なし。台本では、なしは部屋の壁に掛かる）、`behind`（裏に何もない・白紙の面・同じ文）、`frame`（枠）、`tray`（受け皿。道具あり・空・なし） | |
+| `boat` 舟と帆船 | `kind`（手漕ぎ・和船・篷船・屋形船・運河の細長い船・帆の舟・モーターボート）、`paint`（種類に合わせる・塗らない・白・緑・青・赤・黒）。`kind: "sail"` の `rig` で[二人乗りの帆船](ships.md#二人乗りの帆船)や[北欧の横帆船](ships.md#北欧の横帆船)を選べる | 北欧の船は船体長、幅、帆の高さと色、戦船の櫂を指定できる |
+| `boatbalance` 机の上の滑車の実験。糸の両端に、同じ重さのおもちゃの船が2そう | `high`、`hang`（右の船がまんなかより下がる割合。−1〜1）、`wood` | 滑車が回る（`pulley`）。船（`left`・`right`）と糸（`left-string`・`right-string`）は別に動かせる |
+| `boatcart` 船を荷物ごと載せ、線路で坂を上げ下げする鉄の台車。蹴上インクラインの物 | `long`（6〜12 m）、`gauge`（線路の幅。まんなかから、まんなかまで）、`high`、`stuff`（黒い鉄・灰色の塗装）。レールの上面は、車輪のつばの下から 0.03 m 上 | 4本の車軸が回る（`axle-0`〜`axle-3`） |
+| `bollard` 車止めの杭。船をつなぐ杭にもなる | `high`・`wide`、`kind`（鉄・石・木） | |
+| `bow` 弓。片手で握り、弦を張り、引いて射る | `long`（0.8〜1.8 m）、`like`（まっすぐな形・両端が反り返った形）、`wood` | 腕木がしなり、弦が動き、矢が離れる |
+| `boxingring` ボクシングのリング | `wide`（綱の内側。4.9〜7.3 m）、`up`（床の高さ。0.2〜1.2 m）、`canvas`（床の色） | |
+| `briefcase` 革の手さげかばん。片手で提げる | `wide`・`body`（持ち手を除いた高さ）・`deep`、`stuff` | |
+| `bracelet` 腕輪 | `kind`（バングル・オープンカフ・チェーン・ビーズ連）、`wide`（内径）、`thick`（太さ）、`count`（1〜3本）、`charm`（なし・しずく・玉）、`stuff`、`accent` | |
+| `cablewinch` 坂の上の、ロープを巻く大きな輪と、2組の歯車で回す初期のモーター | `round`（輪の直径）、`turns`（ロープを巻く回数）、`words`（モーターの札。英数字）、`stuff`（モーターの塗装） | 輪（`drum`）、間の軸（`second`）、モーター（`motor`）。歯の比は 14:68 と 14:56 |
+| `calculator` 計算機。字と数字は入っていない（[映像で足す](film.md#数を見せる道具)） | `kind`（1950年代の、電気で歯車を回す機械 `geared`・手のひらの電卓 `pocket`）、`stuff`（種類に合わせる・生成り・灰色・緑・黒い樹脂） | |
+| `cactus` 柱サボテン | `high`、`arms`（腕の数。0〜5）、`thick`（高さに対する太さ） | |
+| `card` 何も書いていない札 | `wide`・`tall`・`thick`、`stands`（寝かせる・後ろの支えで立てかける・まっすぐ立てる）、`stuff`（白い紙・古い紙・茶色い紙・木） | |
+| `carbench` 電車の長い席。壁に沿うロングシートにも、向かい合わせのボックスにもなる | `wide`（0.5〜4.6 m）・`deep`、`seat`（座面の高さ）、`back`（背の高さ）、`places`（区切りなし・1人ずつ）、`ends`（端。なし・曲げたパイプ・板・ガラス・肘掛け）、`foot`（床までの箱・壁から出る）、`cover`、`frame` | |
+| `cardbox` 札を分けて入れる箱 | [箱の共通の値](#箱)に加えて `lid` に `hinged`・`none`、`front` に `frame`・`plain` | 蓋があれば後ろへ開く |
+| `cargoboat` 明治の川や運河の、長い平底の荷船 | `long`（9〜14 m）・`wide`、`load`（布をかけた荷物・米俵・なし）、`cover`（布の材料）、`wood` | |
+| `carrot` にんじん | `long`・`thick`、`tops`（葉の長さ。0 で無し） | |
+| `chair` 椅子。食卓の椅子、肘掛け椅子、カウンターの椅子、長椅子 | `seat`（座面の高さ）、`wide`（0.32〜2 m。広いと長椅子になり、脚や背の柱が増える）・`deep`、`back`（縦の桟・横の桟・一枚板・曲げ木・布張り・なし）、`rise`（背の高さ）、`lean`（背の傾き）、`arms`（なし・木・布張り）、`top`（板・すのこ・編みひも・布張り）、`stands`（貫のある脚・開いた脚・両端の板・金属の枠）、`base`（枠の金属。黒い鋼・鋼・真鍮・白い塗装）、`wood`、`cover` | |
+| `chest` 蓋付きの箱 | [箱の共通の値](#箱)で普通の箱・宝箱・宝石箱・仕分け箱・荷箱を作る | 蓋が後ろへ開く |
+| `clock` 柱の上の時計 | `high`、`face`（文字盤の幅）、`hour`（指す時刻。0〜12） | |
+| `computer` [PC の本体](#計算機と画面) | `kind`（80年代の横置き・90年代のタワー・事務用・手のひら大・ゲーミング・全面ガラス）、`tall`・`broad`・`deep`（その種類のふつうを1とした倍率）、`side`（側面。種類に合わせる・閉じる・ガラス・開けて中を見せる）、`front`（ゲーミングの前面。網・ガラス・木の桟・飾りなし）、`drives`（前のドライブの数）、`fans`、`cooling`（空冷・水冷）、`card`（グラフィックカード。横・立てる・なし）、`lights`（光の色）、`power`、`stuff` | |
+| `courtnet` コートを横切るネットと柱。バレー、バドミントン、テニスなど | `wide`（柱の間。3〜13 m）、`top`（上の端の高さ）、`deep`（網の丈）、`posts`（細い柱・当て物を巻いた柱）、`rods`（9 m 間隔の赤白の棒）、`pads` | |
+| `crate` 荷を入れる箱 | [箱の共通の値](#箱)のうち `kind` は板張り・すのこ・段ボール・樹脂。幅と高さは1.4 m、奥行きは1.2 mまで | 閉じたまま。丸蓋と帯付きは積めない |
+| `curtain` カーテンとポール、壁の金具。[部屋の窓にも付けられる](rooms.md#オフィス) | `kind`（両開き `pair`・左寄せ `left`・右寄せ `right`・両側で束ねる `tied`）、`wide`（ポールの全幅）・`high`（裾からポールの上端まで）、`open`（0 で閉じ、1 で開く）、`stuff`（布6種）、`rod`（真鍮・黒い鋼・アルミ・胡桃） | |
+| `desklamp` 机の灯り | `high`、`kind`（長いガラスのかさ `banker`・曲がった腕の先の丸いかさ `bell`）、`lit`（点く・消える）、`shade`、`metal` | |
+| `deskmic` 会議用の卓上マイク | `rise`（首の高さ）、`reach`（話者側への張り出し）、`live`（赤い表示灯の点灯・消灯）。台座の底面中央が原点で、話者は +z 側 | |
+| `door` 扉と、その枠。壁の穴に入れる | `kind`（鏡板・平ら・ガラス・板張り・両開き・格子・引き戸）、`head`（上の形。平ら・アーチ・丸・尖り・馬蹄）、`wide`・`high`、`open`（開き具合。0〜1）、`stuff` | |
+| `drivingseat` 運転席。車かバスのハンドルが、横の柱の腕に付いている。飛行機の操縦桿は、足の間の柱に付く | `seat`（座面の高さ）、`back`（背の高さ）、`wheel`（車・バス・操縦桿 `yoke`・なし。なしは助手席）、`cover`（張り地） | ハンドルが手前へ回り込み、左右に回る |
+| `dustboard` 砂をしいた、計算用の低い板。指で書いて、ならして消す | `wide`・`deep`、`sand`（砂の深さ）、`feet`（足の高さ。0 は床に置く）、`wood` | |
+| `eyewear` メガネ・サングラス | `shape`（丸・ボストン・四角・ウェリントン・キャットアイ・ティアドロップ）、`rim`（フルリム・ハーフリム・縁なし）、`wide`・`tall`・`thick`、`bridge`（単橋・二重橋）、`lens`（透明・スモーク・緑・琥珀）、`frame` | 左右のつるがたたまる |
+| `fence` 柵1つ分。並べてつなぐ | `wide`・`high`、`kind`（横木・縦の板・鉄の棒・石の手すり） | |
+| `flag` 足の付いた小さな旗。机、地図、目盛りの上の目印 | `high`、`wide`（布の長さ。高さに対する割合）、`like`（四角・三角）、`waves`（なびき方。0 は板のよう）、`stuff`、`pole` | |
+| `flatbread` 丸い平焼きパン。片手で持ち、少しずつ食べる | 選べる値は無い | |
+| `floor` 床と敷物。[31種](#床と敷物) | `kind`（種類）、`wide` 0〜6 m・`long` 0〜9 m（0 はその種類のふつう）、`form`（輪郭）、`ends`（端の始末）、`lies`（平ら・端を巻いた・全部巻いた・階段・しわ）と `much`（その量）、`laid`（張り方13種）・`unit`・`joint`・`turn`（1枚の大きさ・目地・向き）、`pile`（毛の長さの倍率）・`loops`（毛の先）、`pattern`（柄）、`tone`・`second`・`third`（色）、`shine`・`wear`・`uneven`、`wet`・`puddles`・`snow`（積もる雪。0〜0.6 m）・`trodden`（足跡の多さ） | |
+| `fountain` 泉。水も入る | `high`・`wide`、`bowls`（受け皿。1つ・2つ）、`basin`（池の形。丸・八角・四角） | |
+| `fridge` 冷蔵庫 | `high`・`wide`・`deep`、`hinge`（扉の軸の側）、`holds`（なし・食べ物）、`stuff`（白・灰色・緑・青） | 扉が開く |
+| `gate` 上に開く大きな戸。ガレージや倉庫の壁の穴に入れる | `kind`（箱に巻き上がるシャッター・天井の下へ滑り込む板戸）、`wide`・`high`（戸が上がる先の0.3 m を入れた高さ）、`open`（上がり具合。0〜1）、`rails`（板戸のレールの長さの上限）、`stuff`（灰色・白・緑・青の塗装、アルミ、亜鉛めっき、黒い鋼） | |
+| `gears` 噛み合って回る歯車の組。台付き | `kind`（1つ・2つ・3つの列・遊星歯車・かさ歯車・ウォーム）、`teeth`（回す側の歯の数。10〜30）、`others`（回される側。10〜48）、`module`（歯の大きさ。0.003〜0.03 m）、`metal`、`stand`（台の材料） | どの歯車も、歯の数の比どおりの角度で回る（[計算](algorithms.md#歯車algorithmsgear)） |
+| `glassplate` ガラスの写真乾板。写っている絵は[映像で足す](film.md) | `wide`・`tall`・`thick`、`stands`（寝かせる・後ろの支えで立てかける）、`slip`（隅の紙の有無） | |
+| `hammer` 槌 | `long`、`head`（頭の長さ）、`shape`（四角・丸）、`stuff`（鉄・木・金）、`wood`（柄） | |
+| `hanging` 布と紙。のれん・掛け軸・貼り紙・短冊・横断幕 | `kind`、`words`（`\n` で行を分ける。短冊は1行が1枚）、`colour`（7色か、いつもの色）、`wide`・`long`（0 はその種類のふつう）、`hangs`（壁・2本の柱） | |
+| `hitchrail` 馬をつなぐ横木 | `wide`・`high`、`thick`、`rings`（手綱を通す鉄の輪の数）、`wood` | |
+| `hob` 台に載せるこんろ | `wide`・`deep`・`high`、`stuff`（ステンレス・黒い鋼・ほうろう） | つまみが回り、火がつく |
+| `homecomputer` [画面か鍵盤と一体の、初期のパソコン](#計算機と画面) | `kind`（1984年の縦型の一体機・画面と鍵盤が一体の卓上機・鍵盤が本体の機種・98年の丸い一体機）、`tall`・`broad`・`deep`（その種類のふつうを1とした倍率）、`drives`（前のドライブの数。0〜2）、`beside`（手前に置く物。種類に合わせる・キーボードとマウス・キーボード・なし）、`shows`（[映る物](#計算機と画面)。種類に合わせるも選べる）、`stuff` | |
+| `inkstone` 硯 | `wide`・`long`・`thick`、`like`（四角・丸）、`ink`（墨の量。0〜1）、`stick`（横に置いた墨の有無）、`stuff`（石3種） | |
+| `kettle` やかん | `high`・`wide`、`spout`（注ぎ口の長さ）、`grip`（木・金属のまま）、`stuff` | 蓋が外れる、つるが倒れる |
+| `keyboard` [キーボード](#計算機と画面) | `kind`（1990年ごろの厚い2色・事務用の黒・平らなアルミ・ゲーム用）、`keys`（104鍵・テンキー無しの87鍵・78鍵・61鍵。種類に合わせるも選べる）、`feet`（奥の足をたたむ・立てる）、`cord`（コードと端子）、`lights`（鍵の間の光）、`stuff`、`caps`（鍵の材料） | |
+| `knife` 包丁 | `long`、`blade`（幅の広い・細い）、`wood`（柄） | |
+| `lamp` 天井の灯り | `kind`（シャンデリア・傘・蛍光灯・天井に付く丸い灯り・紙・中華の灯籠・透かしの真鍮・ろうそくの輪・高い天井の笠）、`wide`、`high`（吊る長さを入れた高さ）、`stuff` | |
+| `lamppost` 街灯 | `high`、`kind`（ガス灯・丸い灯・いまの街灯・石灯籠・たいまつ） | |
+| `lightdesk` 下から光る、斜めの台。写真の乾板やフィルムを載せて見比べる | `wide`・`deep`・`high`（奥の高さ）、`slant`（傾き。0 で平ら）、`lit`、`stuff` | |
+| `luggagerack` 席の上の荷棚。壁に付く | `wide`（0.4〜4.8 m）・`deep`、`kind`（網・棒・ガラス・板）、`metal` | |
+| `lever` 床に立つ操作のレバー | `high`、`stuff` | レバーが倒れる |
+| `letter` 1枚の紙。手紙・書き付け・地図。三つに折った跡で両端が起き、書いた物は裏へうすくすける（茶色い紙はすけない） | `wide`・`deep`、`says`（細かい字・大きな字・縦書き・地図・なし）、`stuff`（白い紙・古い紙・茶色い紙） | |
+| `laptop` [ノートPC](#計算機と画面) | `kind`（角の丸いアルミの薄型・黒く角ばった仕事用）、`inches`（11〜18）、`ratio`（16:10・16:9・3:2・4:3）、`open`（開く角度。0〜180度。12度より小さいと閉じる。薄型は135度まで）、`thick`（厚み。1がいまのふつう、2 で2000年ごろ）、`shows`（[映る物](#計算機と画面)）、`stuff` | |
+| `laundry` 両手で集めた洗濯物1枚 | `wide`、`stuff`（白い布・綿・青い綿・麻） | |
+| `logo` AI のロゴ | `mark`（Claude Code の小さな生き物・Gemini・Grok・OpenAI・DeepSeek・Qwen・Muse）、`wide`、`thickness`（厚み。1がふつう）、`board`（後ろの板。なし・角の丸い四角・丸）、`foot`（なし・木の台） | |
+| `lotus` 茎の付いたハスの花 | `wide`、`open`（0 はつぼみ、1 は開ききり）、`stem`（茎の長さ）、`uneven`（花びらの不ぞろい。0〜1）、`lies`（寝かせる・立てる）、`stuff`（紅・白） | |
+| `minelamp` トンネルに持って入る油のランプ。上の輪を片手で持つ | `high`、`stuff`（鉛色・真鍮・黒い鉄）、`lit`（点く・消える） | |
+| `monitor` [机に置くモニター](#計算機と画面) | `kind`（ブラウン管・初期の液晶・薄型）、`inches`（9〜57。ブラウン管は24まで）、`ratio`（4:3〜32:9）、`turned`（横・縦）、`curve`（曲がり。0.55 が 1800R、1 が 1000R。薄型だけ）、`stands`（台の脚・二股の脚・アーム・なし）、`up`（机から画面の下まで）、`tilt`（後ろへの傾き）、`shows`（映る物）、`lights`（裏と下の光）、`stuff` | |
+| `monument` 段の上の石碑 | `high`、`kind`（とがった石柱・玉の載る柱・立てた石） | |
+| `mouse` [マウス](#計算機と画面) | `kind`（1984年の四角い1ボタン・90年代の2ボタンのボール式・98年の丸型・ホイール付き・薄い一枚もの・ゲーム用・縦に握る形・トラックボール）、`size`（ふつうを1とした倍率）、`hand`（右手用・左手用）、`lies`（ふつうに置く・裏返す。裏のボールや光が見える）、`cord`、`lights`、`stuff` | |
+| `mug` マグ。耳を無くすと湯のみ | `high`・`wide`、`belly`（膨らみ）、`ear`、`drink`（注ぐと入る物。紅茶・緑茶・コーヒー・牛乳・水）、`stuff` | |
+| `necklace` ネックレス（平置き形） | `kind`（チェーン・真珠連・チョーカー・カラー）、`drop`（長さ）、`thick`（太さ）、`pendant`（なし・しずく・丸・ひし形・十字）、`pendantSize`、`metal`、`gem` | |
+| `oillamp` 油の灯り | `high`（炎を除く）・`wide`、`stands`（受け皿のある軸・低い足）、`stuff`（青磁・素焼き・せっ器・真鍮・鉄） | 火がともる |
+| `paintbrush` [油彩筆](#油彩筆) | `kind`（平筆・丸平筆・短平筆・丸筆・扇筆）、柄の `long`・`thick`・`shaft`、口金の `metal`・`grooves`、穂の `wide`・`tuft`・`hair`・`wear`、絵の具の `paint`・`load` | |
+| `palette` [油彩用パレット](#油彩用パレット) | `paint1`〜`paint8`（外周の絵の具）、`mix1`〜`mix3`（中央の塗り跡）、`load`（量）、`kind`・`wide`・`deep`・`thick`・`stuff` | |
+| `peltonwheel` ペルトン水車。噴き出す水を、縁に並べた二つ割りのおわんで受ける。横にベルト車 | `wide`（おわんのまんなかまでの直径）、`cups`（おわんの数）、`frame`（枠の材料） | 水車とベルト車が一緒に回る（`shaft`）。水は `pours` から出る |
+| `pen` 筆記具 | `like`（ペン・鉛筆・筆・羽根ペン・棒きれ）、`long` | |
+| `phone` 電話 | `like`（画面の付いた板・受話器）、`long`、`stuff`（黒・白・青のプラスチック） | |
+| `pistol` 拳銃。構えるだけで、撃つ部品は無い | `long`、`like`（`flat`・`revolver`・`single-action-army`）、`stuff`（黒い鋼・鋼・真鍮）、`grip`（握り。くるみ・黒いプラスチック・白い陶） | |
+| `refstand` 審判台 | `up`（立つ所か座る所の高さ。0.8〜2.1 m。1.45 m より高いと座る台になる）、`pads` | |
+| `rifle` レバー式ライフルの舞台小道具 | `long`、`wood`（くるみ・ぶな） | |
+| `shotgun` 水平二連ショットガンの舞台小道具 | `long`、`wood`（くるみ・ぶな） | |
+| `photo` 台に立つ、写真の画面 | `shows`（馬・車）、`mark`（隅に、出どころの小さな字があるか）、`says`（下の帯の文。14字まで）、`wide`、`up`（下の縁の高さ） | |
+| `pillar` 柱 | `kind`（角・丸・台と頭のある柱・石に載る丸太・細い柱・H形鋼）、`wide`・`high`、`stuff` | |
+| `planter` 植木鉢と、植えた物 | `wide`、`pot`（鉢の高さ）、`kind`（素焼き・石・木の長鉢）、`plant`（丸く刈った木・花・茂み）。土、枝、葉、新芽、花びら、花の中心は別の部品 | |
+| `plate` 皿。高くすると鉢 | `wide`・`high`、`rim`（縁の幅）、`uneven`（手作りのゆがみ）、`stuff` | |
+| `podseat` 殻に囲まれた席。前方の客室の物で、倒すと寝台になる | `wide`・`long`、`seat`（席の幅）、`wall`（壁の高さ。1.1 m で座る人が隠れ、1.5 m で個室）、`lies`（倒れ具合。0 は席、1 は寝台）、`side`（棚の側。乗り降りは反対側）、`door`（引き戸。なし・開く・半分・閉じる）、`screen`、`table`、`bedding`（なし・枕・枕と掛け布団）、`cover`・`shell`・`trim` | |
+| `quantum` 量子コンピュータ。円板を重ねて吊った冷凍機 | `high`、`wide`（いちばん上の円板）、`stages`（円板の数。4〜8）、`narrows`（下へ行くほど小さくなる割合）、`lines`（細い線の多さ）、`vessel`（白い筒。なし・上半分だけ・全部）、`stands`（枠・ガラスの箱・天井）、`chip`（いちばん下。覆いの筒・むき出しのチップ）、`lights`、`metal`（金・銅・銀）、`stuff` | |
+| `ricebale` 米俵。2つ以上は積み重なる | `many`（1〜10）、`long`・`thick` | |
+| `ring` 指輪 | `size`（内径）、`wide`（幅）、`profile`（甲丸・平打ち・ひねり）、`stone`（なし・丸・角・オーバル・印台）、`stoneSize`、`metal`、`gem` | |
+| `rowseat` 横に並ぶ、背の倒れる席。飛行機や特急の物 | `across`（1〜4人）、`each`（1人の幅）、`seat`・`back`（高さ）、`recline`（倒れ具合）、`padding`（薄い・厚い）、`arms`（細い・布張り・広い）、`table`（背の机。なし・閉じる・開く）、`screen`（背の画面の幅。0 は無し）、`rest`（足置き。なし・棒・ふくらはぎの台）、`foot`（脚・回る台）、`cover`・`linen`・`shell` | |
+| `scabbard` 腰に差す剣 | `long`、`blade`、`holds`（剣・なし。無ければ空の鞘）、`stuff`（黒漆・朱漆・くるみ）、`metal` | |
+| `serverrack` サーバーラック。横に並べた列、開いた枠、60年代のテープ装置にもなる | `kind`（箱・開いた枠・テープ装置）、`high`・`wide`・`deep`、`many`（並べる台数。1〜6）、`holds`（取り混ぜ・サーバー・ディスク・通信機器・ブレード）、`full`（埋まり具合。0〜1）、`door`（なし・ガラス・網）、`cords`（ケーブルの多さ）・`loose`（その乱れ）、`lights`、`power`、`stuff` | |
+| `shield` 盾。伏せて置き、裏の握りを片手で持つ | `wide`、`shape`（丸・下のとがった形）、`stuff`（なら・くるみ・革・青い塗り・鋼）、`metal`（縁と中央の金具） | |
+| `sofa` ソファ。狭くすると1人掛け | `wide`・`deep`・`high`、`seat`（座面の高さ）、`clear`（床からの隙間。0 は床まで）、`arms`（箱形・丸い・木の枠・なし）、`back`（クッション・固い張り・縦の畝）、`plump`（柔らかさ）、`pillows`（小さい枕。なし・1つ・2つ）、`cover`、`wood` | |
+| `spear` 槍。木の柄に、葉の形の穂先と、後ろの石突き。寝かせて置き、片手で持つ | `long`、`metal`（穂先と石突き）、`wood` | |
+| `staff` 棒 | `long`・`thick`、`like`（丸い棒・握りの曲がった杖・木の枝・平たい物差し）、`wood` | |
+| `stall` 布の屋根の屋台 | `wide`・`high`、`crates`（台の上の木箱の有無） | |
+| `stele` 字を彫る石。石碑か、壁にはめる額 | `kind`（自然石の板 `slab`・ふちのある額 `panel`）、`wide`・`high`・`deep`、`stuff`。字は[映像で彫る](../film/engraved.ts) | |
+| `stool` 腰掛け | `high`・`wide`、`seat`（丸・四角）、`legs`（3本・4本）、`splay`（脚の開き）、`wood` | |
+| `strap` 棒に並ぶ吊り革。上の端が天井 | `wide`（棒の長さ）、`many`（本数）、`high`（天井から輪の下まで）、`bar`（天井から棒まで）、`ring`（輪の形。丸・三角・しずく）、`stuff`（輪）・`band`（帯）・`metal`（棒） | |
+| `suitcase` 車輪が二つ付いた、固い旅行かばん | `wide`・`body`（箱の高さ）・`deep`、`wheel`（車輪の高さ）、`out`（取っ手を引き出した長さ）、`stuff`（青・緑・灰・黒） | 傾けて、車輪で転がす |
+| `surround` コートを囲む無地の低い板 | `wide`・`high`、`stuff` | |
+| `sword` 刀と剣 | `long`、`blade`（反った片刃・まっすぐな両刃）、`sheath`（黒漆・朱漆・くるみ・抜き身）、`metal`（鍔と柄頭） | |
+| `table` 机。食卓、事務机、座卓、丸い小机、台所の台、壁付けの台 | `wide`（0.3〜3 m）・`deep`・`high`（0.2〜1.15 m。座卓は0.33、食卓は0.72、立って使う台は0.95）、`top`（上から見た形。四角・角丸・丸・長円・八角・半円・耳付きの一枚板）、`thickness`（天板の厚み。1がふつう）、`trim`（縁。角を落とす・薄く見せる・半円・段・金属の帯）、`stuff`（天板の材料。木・はぎ板・大理石2種・御影石・コンクリート・ガラス・漆・塗装・鋼・真鍮）、`stands`（丸い脚・四角い脚・開いた脚・1本脚・X形・両端の板・枠・箱）、`base`（脚の材料）、`leg`（脚の太さ）、`below`（なし・棚板・引き出し）、`cloth`（掛け布。なし・細長い布・短い布・床まで）、`wood`、`fabric` | |
+| `tabletennis` 卓球台とネット。2.74×1.525×0.76 m | `top`（台の色。青・緑・紺・くすんだ青） | |
+| `tap` 蛇口 | `high`、`reach`（先の長さ）、`fall`（水の落ちる高さ）、`stuff` | レバーを押し下げると、水が流れる |
+| `telescope` レンズの望遠鏡。18〜19世紀の長い筒 | `long`・`thick`、`up`（回る所の高さ）、`tilt`（上向きの角度。後ろの端が床に当たらない所まで）、`stands`（三脚・柱と十字の足）、`stuff`（筒）、`wood`（台） | 筒が上へ向く |
+| `testtube` [丸底の試験管](../catalog/things/testtube.md) | `diameter`（胴の外径）、`high`（全長）、`wall`（肉厚）、`rim`（巻き縁・平口）、`cap`（なし・青・赤茶・緑・白）、`glass`（透明・緑・すりガラス） | 全長はキャップ込み。[映像用の試験管](glassware.md#試験管と試験管立て)で目盛りと液面を描く |
+| `testtuberack` [試験管立て](../catalog/things/testtuberack.md) | `columns`（横1〜10本）、`rows`（奥へ1〜3列）、`diameter`・`tubeHeight`（試験管の外径と全長）、`gap`（隣の管との間隔）、`clearance`（管と穴の隙間）、`stuff`（ブナ・クルミ・アルミ・青い樹脂） | 丸底を受ける位置は `spots.slot1` から順に並ぶ |
+| `threadbook` 糸でとじた、昔の東アジアの本。右がとじ目 | `wide`・`tall`・`thick`、`holes`（糸の穴の数）、`slip`（題の紙の有無）、`stuff` | 表紙が右へめくれる |
+| `toggle` 灯りのスイッチ | `wide`・`high`、`stuff` | 押した側へ傾き、印が光る |
+| `toilet` 便器。ふたは上げてある | `high`（タンクの上まで）、`seat`（座面の高さ）、`wide`、`stuff`（白い陶・せっ器・鋼） | |
+| `skittles` 木のピン。数えて見せる | `many`（1〜9本）、`high`、`wood` | |
+| `trampoline` 競技用のトランポリン。跳ぶ面は4.28×2.14 m、高さ1.155 m | `decks`（両端のマットの台の長さ。0 は無し）、`pads` | |
+| `trough` 馬の水桶 | `wide`・`deep`・`high`、`full`（水の量。0 は空）、`wood` | |
+| `tub` たらい | `wide`、`side`（側の高さ）、`holds`（なし・洗濯物）、`hoops`、`wood` | |
+| `umbrella` 傘。洋傘、ビニール傘、油紙を竹の骨に張った和傘。持ち手を下に、まっすぐ立つ。片手で持つ | `kind`（布・紙）、`open`（0でたたむ、1で開く。途中も）、`wide`・`long`、`dome`（深さ）、`ribs`（骨の数。6〜48）、`handle`（曲がり・まっすぐ・玉）、`stuff`（布や紙）、`pattern`（無地・ふち・蛇の目の輪・1枚おき）と `trim`（その色）、`stick`（柄）・`grip`（持ち手） | 値 `open` で開く。映像の中では [film/umbrella.ts](../film/umbrella.ts) |
+| `wallbars` 体育館の壁の肋木1台分。並べて付ける | `wide`・`high`、`wood`。背が原点で、壁に付く | |
+| `watertower` 木の給水塔 | `high`・`wide`、`legs`（高さのうち脚の割合）、`spout`（機関車に水を入れる管の有無）、`wood` | |
+| `well` 井戸 | `wide`・`high`、`over`（上に載る物。屋根・梁） | |
+| `wrench` スパナ | `long`、`jaw`（口の開いた形・輪）、`stuff`（鋼・鉄・真鍮） | |
+| `wordmark` [立体の文字](#立体の文字)。名前、題、番号、値段 | `words`（60字まで。改行できる）、`font`（12書体）、`weight`（線の太さ。−1〜1）、`letters`（大文字の高さ。0.02〜3 m）、`wide`（全体の幅の上限）、`depth`（奥行き。字の高さの 0.03〜3 倍）、`edges`（角のまま・平らに落とす・少し丸い・風船）、`bevel`（縁を落とす量）、`stuff`（43種の材料）、`sides`（側面と背面だけ別の材料）、`outline`（[縁取り](#立体の文字)。なし・外側の帯・二重・前面の枠・内側の線・鋲や電球の列）・`outlineStuff`・`outlineWide`、`slant`・`stretch`・`spacing`・`rows`・`align`、`curve`（弧に並べる。−180〜180度）、`on`（支え。なし・台・レール・板・両端の丸い板）、`support`（支えの材料） | |
+| `window` 窓と、その枠。壁の穴に入れる | `kind`（上げ下げ・外開き・引き違い・細かい格子・はめ殺し・障子・中華の格子・透かし彫り）、`head`（上の形。平ら・アーチ・丸・尖り・馬蹄）、`wide`・`high`、`across`・`up`（桟で分ける数。0 は大きさから決める）、`blind`（上が平らな窓のブラインド。0 は無し、1 で下まで下ろす）、`stuff` | |
+
+範囲は `bun scripts/thing.ts` が一覧にします。[値の両端の絵と GLB](../scripts/README.md)も同じ命令で出ます。ふつうの値の GLB は `models/things/` に入り、git に残ります（[GLB](#glb)）。
+
+`scripts/play/made.ts` に登録した物は、シアターの小道具として使えます（[小道具の値](play.md#小道具の値)）。小道具は、`grips.both` があれば両手で、登録に `hand: "one"` と書けば `grips.one` で持ちます。`works` のある物（`fridge`・`hob`・`lever`・`tap`・`toggle`）は、舞台の備え付けにだけ使います（[置き場と備え付け](play.md#置き場と備え付け)）。
+
+## 箱
+
+[chest](../src/things/chest.ts) の `kind` で、普通の木箱 `plain`、丸蓋と鉄の帯の宝箱 `treasure`、漆塗りで赤い内張りの宝石箱 `jewel`、名札枠のある仕分け箱 `sorting`、板張りの荷箱 `cargo` を選ぶ。仕上げや金具を省略するか `usual` にすると、種類に合うものが付く。[共通の造形と初期値](../src/things/kit/box.ts)。
+
+```ts
+chest({ kind: "jewel", wide: 0.215, deep: 0.15, high: 0.095, thick: 0.007,
+  stuff: "walnut", lid: "panel", lock: "none", lining: "nap-blue" });
+```
+
+- 外寸の単位は m。`wide` は幅、`deep` は奥行き、`high` は蓋を閉じた高さ。`thick` は底と側板の厚み（0.003〜0.04）。中に物が入るように幅の9%、奥行きの9%、高さの15%のうち最小の値を上限とする。`spots.inside` は板と内張りを除いた空間を返す。
+- `stuff` はオーク、ブナ、杉、クルミ、黒漆、朱漆、青・緑・白・黄の塗装、金、銀、鉛。`lid` は平蓋 `flat`、丸蓋 `round`、段付き `panel`。
+- `lock`（錠前）と `bands`（帯）は別々に `none`・`brass`・`iron` を選ぶ。錠前は鍵穴と受け金を表す。鍵で開ける動きはない。`lining`（内張り）は `none`・`felt`・`nap-blue`・`cushion-red`。
+- `cardbox` と `crate` は同じ造形を使う。仕分け用の標準の平蓋に文字を載せるときは `labelOf(wide, deep, high, thick)` で紙の半幅・半高と中心の高さ・奥行きを得る。
+
+## 返る物（`Thing`）
+
+| 項目 | 中身 |
+| --- | --- |
+| `parts` | 部位ごとの `name`・`stuff`（[日用品の材料の表](../src/parts/household/kinds.ts)の名前）・`shape`（[`Mesh`](algorithms.md#形mesh)）。`washes` があれば、ほかの材料の色を順に重ねる。1つずつ、色が全部ある所 `from` と、消える所 `to`（正面から見た x・y）を持つ。角ごとの色にするのも小さな絵にするのも、描く側（[`kit/washes.ts`](../src/things/kit/washes.ts)）。`on` があれば、その名前の `joints` と一緒に動く |
+| `size` | 閉じたときの大きさ（幅・高さ・奥行き）。出来た形から計算する |
+| `grips` | 手のひらの場所 `palm` と、そこから物への向き `into`。片手は `one`（右手。指の向き `along` と、腕を下ろして提げる物の `hangs` も）、両手は `both` の `left`・`right`。指を回して握る所には、太さ `about`。`both` の `tilt` は、持ったときに奥の縁を起こす角度（ラジアン。紙を読む向き） |
+| `uses` | 使い方（`drink`・`call`・`show`・`cut`・`swing`・`pour`・`eat`・`wipe`・`stir`・`wash`・`aim`・`guard`）ごとに、使う所の場所 `at`。まわりのどこでもよければ、そこからの距離 `round` |
+| `joints` | 動く所の中心 `at`。回るなら `turns` に、軸 `about`（右ねじの向き）と、いちばん開いた角度 `most`（ラジアン）。`turns` が無ければ、外れるだけ |
+| `spots` | 物を載せる所、入れる所。まん中 `at`、広さ `wide`・`deep`、上に限りがあれば高さ `high` |
+| `seats` | 腰掛ける人が並ぶときの、尻の場所。`chair`・`sofa`・`bed` は、広さに合わせて何人分かを返す。奥行きのある物でも、手前の縁から0.27 m までに置くので、膝から下が前に出る |
+| `pours` | 注ぎ口の場所 `at` と向き `way` |
+| `fills` | 中に入る物。底から、いっぱいの高さまでの内側の半径（`inside`）と、材料（`stuff`） |
+| `works` | 置いたまま手で動かす所。手のひらか、指先（`tips`）の場所 `palm`、物への向き `into`、指の向き `along`、一緒に動く継ぎ目 `on`。戻すときに違う所へ触れるなら `shuts` |
+| `seconds` | 2つ目の状態のときだけ見える部品（流れる水、火、光る印）。`from` から大きくなる |
+
+家具（`chair`・`sofa`・`bed`・`table`）の `wood` は、木4種と、白・緑・青の塗装、漆から選べます（`src/things/kit/woods.ts` の `finishes`）。ほかの物の `wood` は木3種です。`cover`（張り地）は布4種と革、ベッドの `fabric` は同じ布4種です。柔らかい物の形（クッション、枕、垂れた布）は `src/things/kit/soft.ts` にあります。天板の形と縁、掛け布は `src/things/kit/tabletop.ts` にあります。
+
+持ち手や置ける所は値から計算するので、大きさを変えてもずれません。
+
+### ロゴを足す
+
+`src/things/kit/marks.ts` の `marks` に1件足します。要るのは、SVG の `path` の `d` の文字列、材料の名前、板の材料の3つです。立体にする計算、台、持ち手は共通です。シアターで使うなら、`scripts/play/japanese.ts` に名前の読みも足します。
+
+- 離れた部分があるロゴは、宙に浮かないように `bars` でつなぐ所を書きます。真ん中の下が支柱に向かない形は、`pin` に横の位置を書きます。真ん中の高さに何も無い形は、`held` に手で持つ高さを書きます。
+- 色が移り変わるロゴは、`washes` に、重ねる色と、始まる所・消える所を書きます。
+- 色は `src/parts/household/kinds.ts` の `sign-…` に置き、[絵の決まり](rules/models.md#絵の決まり)に合わせて灰色を混ぜます。
+- 商標は各社の物です。形は変えず、その会社や製品を指すときだけに使います。
+
+GLB は、`bun scripts/thing.ts logo --mark=<名前>` で書き出します。1点 5,000 バイト以下で、板を付けても同じです（利用者の決定、2026-12-26。`test/web-things.test.ts` が確かめます）。木の台も付けると、`deepseek`・`amazon`・`instagram` だけが越えます（5.1〜5.5 KB）。曲線が多くて越えるロゴは、`marks` の `fine` で、曲線からずれてよい幅を、板の無いとき（`alone`）と載せたとき（`board`）で別々に広げます。半回転しても同じ形のロゴは `turns` を付けると、半分だけがファイルに入ります。
+
+## 油彩筆
+
+[`paintbrush`](../src/things/paintbrush.ts) は、穂先が −X、平筆の幅が Z 方向です。`grips.one` が握る位置、`uses.write.at` が穂先の中央です。台本では `prop` を `"paintbrush"` とし、同じ値を `values` に渡します。
+
+```ts
+import { paintbrush } from "../src/things/paintbrush";
+
+paintbrush({ kind: "flat", wide: 0.015, shaft: "green", load: 0 });
+paintbrush({ kind: "fan", metal: "copper", grooves: 1, paint: "green", load: 0.35, wear: 0.54 }, 5);
+```
+
+- `kind` は平筆 `flat`、丸平筆 `filbert`、短平筆 `bright`、丸筆 `round`、扇筆 `fan`。穂の基準長は順に 24・22・12・26・25 mm で、`tuft` 倍（0.6〜1.6）になります。
+- `long` は口金から出た柄の長さ（0.12〜0.32 m）、`thick` は握る所の直径（0.006〜0.016 m）。`shaft` は `beech`・`walnut`・`green`・`blue`・`red`・`black`。口金の `metal` は `nickel`・`brass`・`copper`、`grooves` は溝の数（0〜2本）です。
+- `wide` は口金を出る所の毛束の幅（0.003〜0.02 m）。丸筆は柄の直径の78%までに収めます。`hair` は `light`・`dark`、`wear`（0〜1）を増やすと穂が開き、毛先が不揃いになります。
+- `paint` は[パレットと共通の16色](#油彩用パレット)。`load`（0〜1）が0なら絵の具のない穂、増やすと根元のほうまで色が付きます。種を変えると毛の筋や絵の具の境目が変わります。
+
+## 油彩用パレット
+
+[`palette`](../src/things/palette.ts) の外周にはチューブから絞った絵の具を、中央には筆で広げた塗り跡を置けます。台本では `prop` を `"palette"` とし、同じ指定を `values` に渡します。
+
+```ts
+import { palette } from "../src/things/palette";
+import { paintbrush } from "../src/things/paintbrush";
+
+// 右手前を空け、中央の手前と筆先を同じ紫にする
+const colour = "violet";
+palette({ paint8: "none", mix3: colour, stuff: "walnut" }, 4);
+paintbrush({ kind: "flat", paint: colour, load: 0.45 });
+```
+
+- 親指穴を左手前にして上から見ると、`paint1`〜`paint8` は左端から時計回りです。標準は白・黄・黄土・赤・紫・青・緑・茶の順です。
+- `mix1`（左）・`mix2`（奥）・`mix3`（手前）は混ぜた後に見せたい色を直接指定します。標準は橙・水色・空きです。外周の色から自動で混色する機能はありません。
+- 11か所それぞれで `none` を指定すると、その位置だけが空きます。同じ種なら、ある位置を空けても残りの形や並びは変わりません。`load`（0〜1）は全体の絵の具の量で、0にすると板だけです。
+- `kind` は手前がくぼむ `kidney` と楕円の `oval`、`stuff` は `oak`・`walnut`・`beech`・`porcelain`。`wide` は幅（0.26〜0.42 m）、`deep` は奥行き（0.17〜0.28 m）、`thick` は板厚（0.004〜0.012 m）です。
+
+| [共通の色名](../src/things/kit/pigments.ts) | 色 |
+| --- | --- |
+| `white`・`grey`・`black`・`brown` | 白・灰・黒・茶 |
+| `yellow`・`ochre`・`orange`・`red` | 黄・黄土・橙・赤 |
+| `rose`・`magenta`・`violet`・`indigo` | ばら色・赤紫・紫・藍 |
+| `blue`・`cyan`・`green`・`lime` | 青・水色・緑・黄緑 |
+
+## 黒板とホワイトボード
+
+`board` は、渡した文を、その場で手で書いたように載せます。字は絵ではなく1画ずつの形なので、20 cm まで寄ってもぼけません。黒板はチョークの粒とかすれ、白い板はマーカーの筋になります。
+
+```ts
+board({ words: "{{三角形の面積}}\n底辺 × 高さ ÷ 2\n[[宿題：プリント３枚]]" });
+board({ kind: "white", words: "締切は\n{{今日！}}", hand: "scrawl", letters: 0.26, thick: 1.6, from: "middle", ink: "red" });
+```
+
+- **一部だけ変える印。** `[[大事]]` は目立つ色（黒板は黄、白い板は赤）、`{{大きく}}` は1.7倍の字、`__線__` は下線です。重ねて使えます。改行は `\n` です。
+- **書き方。** `neat` はていねいな板書、`quick` はさらさらと書いた字、`scrawl` はなぐり書きです。なぐり書きは、`slant` が0でも行が右上がりになり、字が傾き、近い画がつながります。`slant` で、もっと傾けたり、水平に戻したりできます。
+- **昔の立て札。** `kind: "wood"` と `stands: "posts"` で、2本の柱に付けた木の札になります。受け皿と道具は付きません。
+- **はみ出しません。** 行が少し長いだけなら字を縮めて1行に収め（0.6倍まで）、それより長ければ折り返し、それでも入らなければもっと縮めます。句読点は行の頭に来ません。
+- 書ける字は約7,500です（ひらがな・カタカナ・JIS 第1・第2水準の漢字・英数字・よく使う記号）。半角のカナは全角で書きます。絵文字のように無い字は、代わりに「〓」が出ます。筆順は正しいとは限りません。
+- 三角形は、4行の板書でおよそ1万です。字の無い板には足しません。
+- 板書を足すのは `src/props/written.ts` です。`drawnBy(onStage(board))(値)` で作り、`ready` を待つと字が載ります。`works/` の作品では、`writes(0〜1)` で書いている途中を見せられます（[見本](../examples/film/board/main.json)）。
+- `bun scripts/thing.ts board` の GLB には、板だけが入り、字は入りません。
+
+## 立体の文字
+
+`wordmark` は、渡した文を、公開フォントの輪郭から立体の文字にします。「Opus 5.6」のような名前や番号を、字の絵ではなく、厚みのある物として置けます。
+
+```ts
+wordmark({ words: "Opus 5.6" }); // 白い文字
+wordmark({ words: "Opus 5.6", outline: "band" }); // 黒い縁取り
+wordmark({ words: "Opus 5.6", stuff: "sign-clay", outline: "bands", outlineStuff: "white-plastic" }); // 二重の縁取り
+wordmark({ words: "OPEN", font: "poster", stuff: "sign-red", outline: "studs", outlineStuff: "glow" }); // 電球の看板
+wordmark({ words: "Opus 5.6", font: "serif", stuff: "marble", depth: 0.6, on: "block" });
+wordmark({ words: "OPEN", font: "round", stuff: "lit-white", sides: "black-steel", on: "rails" }); // 夜の看板
+wordmark({ words: "Claude\nOpus 5.6", font: "poster", edges: "puffy", stuff: "sign-clay", letters: 0.5 });
+```
+
+- **書体**（`font`）は12種です：`sans`（飾りの無い）・`round`（端の丸い）・`serif`（細い飾り）・`heavy-serif`（太い飾り）・`poster`（縦に長い）・`script`（続け字）・`code`（プログラム）・`future`（未来風）・`pixel`（四角い点）・`comic`（漫画）・`gothic`（古い洋書）・`stencil`（型紙）。`comic` には小文字の形が無く、大文字になります。
+- **大きさ**は `letters`（大文字の高さ）で決めます。`wide` を越える長い文は、全体を同じ割合で縮めます。`depth`・`bevel`・`spacing` は字の高さに対する割合なので、大きさを変えても見た目は同じです。
+- **質感**は `stuff` です。金属・石・木・焼き物・ガラスと宝石・革と布・樹脂・光る面から選びます。`sides` を変えると、前だけ光る看板になります。
+- **縁取り**は `outline` です。材料は `outlineStuff`、太さは `outlineWide` で変えます。
+  - `band`：字の後ろに、ひと回り大きい帯を敷きます。近い字の帯はつながります。`bands` は二重で、いちばん外は字と同じ材料です。
+  - `rim`：前面の縁に、少し高い枠を付けます。`inline`：前面の内側に、輪郭に沿った線を入れます。
+  - `studs`：線の真ん中に、丸い鋲を並べます。`outlineStuff: "glow"` にすると電球の看板になります。
+  - `rim`・`inline`・`studs` の幅は、書体の線の太さに合わせて細くなります。線の細い所には、`inline` と `studs` は付きません。
+- **字の間**は、書体が持つ組ごとの詰め（AV など）も使います。触れ合った字や続け字は、つなぎ目の無い1つの形になります。
+- 書けるのは英数字、記号、アクセント付きの欧文です。全角の英数字は半角にします。かな・漢字のように無い字は、代わりに「〓」が出ます。
+- 台の上で宙に浮く字（`i` の点、2行目）は細い棒で、レールから外れる点は短い横木で支えます。
+- ふつうの値で約3,200三角形、GLB は 8.1 KB です。`edges: "sharp"` はその半分、`"puffy"` は3倍です。縁取りを付けると、`band` で 10.1 KB、ほかは 11〜16 KB です。
+- 書体を足すのは `scripts/typefaces.ts` の表の1行です。走らせると `src/things/kit/typefaces.ts` を作り直します。
+
+## 床と敷物
+
+`floor` は、敷く物と地面を31種作ります。床は平らな面ではなく、下から順に、地面の起伏、1枚ずつの並び、毛、柄、濡れと水、雪と足跡を重ねた物です。
+
+```ts
+floor({ kind: "red-carpet", lies: "stairs" }); // 階段を上るレッドカーペット
+floor({ kind: "persian", wide: 2, long: 3 });
+floor({ kind: "yoga-mat", lies: "end", much: 0.3 }); // 端を巻いたヨガマット
+floor({ kind: "cobbles", puddles: 0.7 }); // 水たまりのある石畳
+floor({ kind: "snow", snow: 0.3, trodden: 0.5 }); // 人の通った深雪
+```
+
+- **種類**（`kind`）は、敷物が `red-carpet`・`persian`・`kilim`・`shag`・`sheepskin`・`carpet-tiles`・`turf`・`rush-mat`・`doormat`・`yoga-mat`・`foam-mat`、床材が `tatami`・`planks`・`herringbone`・`parquet`・`hexagons`・`tiles`・`marble`・`terrazzo`・`steel-plate`、舗装が `mixed-stone`・`flagstones`・`cobbles`・`pebbles`・`asphalt`・`concrete`・`tactile-paving`、地面が `snow`・`sand`・`mud`・`ice` です。種類だけ変えても、大きさ・並び・色・端がその種類らしくなります。
+- **水は、くぼみにたまります。** 地面の高さから、あふれる直前の水位を計算し、`puddles` でそこまでの何割かを決めます。平らな床に水たまりはできません。毛のある物は、水をためずに吸って暗くなります。
+- **足跡は、1歩の型を計算して押します。** 雪・砂・泥で、縁の崩れ方と盛り上がりが違います。重なった所は深いほうが残るので、歩いた順番では変わりません。
+- **合わない値は効きません。** 毛の無い床に `pile`、板に `lies` を書いても、止まらずに無視します。
+- 1枚1枚の継ぎ目、毛、柄、水面は、形ではなく層の値（`parts` の `laid`）で返り、`src/parts/floors/` のシェーダーが描きます。GLB では、柄を小さな絵にし、毛と継ぎ目の凹凸は省きます。描いた姿は `bun scripts/floor.ts` で見ます。
+- 同じ層を、値から作る部屋の床（[値から作る部屋](rooms.md)）と、屋外の丸石・石板・タイル（[値から作る屋外](grounds.md)）も使います。
+- 種類を足すのは `src/things/kit/floors.ts` の `floorKinds` の1項目です。
+
+## 計算機と画面
+
+`computer`・`homecomputer`・`laptop`・`keyboard`・`mouse`・`monitor`・`bigscreen`・`serverrack`・`quantum` は、画面・鍵盤・ファン・光の作り方（`src/things/kit/` の `pictures.ts`・`desks.ts`・`screens.ts`・`keys.ts`・`fans.ts`・`shine.ts`）を共有します。
+
+```ts
+computer({ kind: "tower" }); // 90年代のタワー
+computer({ kind: "gaming", cooling: "water", card: "upright", lights: "rainbow" });
+homecomputer(); // 初期のマッキントッシュのような縦型。キーボードとマウス付き
+homecomputer({ kind: "keys" }); // 鍵盤が本体。上に monitor を載せる
+laptop(); // MacBook のような薄型
+laptop({ kind: "business" }); // ThinkPad のような黒い仕事用
+laptop({ kind: "business", ratio: "4:3", thick: 2.2 }); // 2000年ごろの厚い仕事用
+keyboard({ kind: "gaming", keys: "no-numbers" }); // 虹色に光る87鍵
+mouse({ kind: "ball" }); // 90年代のボールマウス
+mouse({ kind: "ball", lies: "back" }); // 裏返して、ボールを見せる
+monitor({ kind: "tube", inches: 15, shows: "text" }); // 文字だけのブラウン管
+monitor({ inches: 49, ratio: "32:9", curve: 1, shows: "game" }); // 湾曲
+bigscreen({ inches: 55, across: 4, rows: 3, stands: "wall", shows: "notice" });
+serverrack({ many: 6, door: "glass", lights: "teal" });
+```
+
+- **種類だけ変えても崩れません。** 種類（`kind`）が、寸法と材料のふつうを持ちます。決めなくてよい値は `natural` です。
+- **映る物**（`shows`）は、なし・文字・窓の並ぶ机・プログラム・グラフ・風景・ゲーム・時刻表の8つです。小さな面で描くので、絵のファイルは要りません。何枚も並べたパネルには、1枚の絵が全体に渡ります。文字は読めない線です。
+- **画面と光**は、自分で光る材料（`lit-…`）です。シアターでも GLB でも、まわりの明るさに関係なく同じ色に見えます。
+- **`computer` と `homecomputer` の違い**は、画面や鍵盤が本体と一体かどうかです。`computer` は箱だけなので、`monitor` と並べて使います。
+- `homecomputer` の縦型は白黒の画面です。どの絵も白・灰・黒で描き、窓の並ぶ机は、その頃の線の絵になります。会社の印や名前は付きません。
+- `laptop` も印や名前は付きません。薄型は画面の上の切り欠き・黒い鍵盤・大きなパッド、仕事用は鍵盤の中の赤い点・赤い線の入ったボタン・2つの蝶番で見分けます。窓の並ぶ机は、薄型だけ下に小さな絵が並びます。
+- `computer` と `monitor` には、`keyboard` と `mouse` を手前に並べます。`homecomputer` には、その頃の物が初めから付いています（`beside`）。コードの先は端子で終わり、原点はコードも入れたまん中です。
+- 裏返した `mouse` は、重心の下で支えられる向きまで傾けて置きます。縦に握る形は、横倒しになります。
+- 種類に合わない値は、近い形になります。ブラウン管は24インチと16:9までで、縦にも曲面にもなりません。`bigscreen` の曲がりは、全体で3分の1周までです。
+- 動く所はありません。中を見せるときは `side: "open"` か `side: "glass"` にします。
+- GLB は、`monitor`・`bigscreen`・`quantum` がふつうの値で 5〜9 KB、`homecomputer` は縦型が 9.2 KB、`laptop` は薄型が 10.0 KB、仕事用が 9.6 KB、`keyboard` と `mouse` は種類だけ変えた値で 5 KB 以下です。中の見える PC は 16〜18 KB、機器の詰まったラックは1台 12 KB です。
+
+## GLB
+
+`bun scripts/thing.ts <名前>` と `bun scripts/things/keep.ts` が `models/things/` に書く完成 GLB は、ウェブ用に圧縮して **1点 50 KB（50,000 バイト）以下**にします。上限に収まっていても、作った後に[軽量化を試し、前後の絵を比べます](../.agents/skills/film-model/SKILL.md#小物の仕上げ)（利用者の決定、2026-12-29）。
+
+- **パラメトリックなのは TypeScript の関数です。** GLB は、選んだ値で固めた1つの結果で、後から値は変えられません。
+- **読む側に meshopt が要ります。** three.js では `new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)` とします。Blender は開けません。Blender などで使うときは `--plain` を付けると、詰めない GLB が `verification-reports/models/things/<名前>-plain.glb` に出ます。大きさは数倍から十数倍です。
+- **自動での軽量化**（`scripts/things/web*.ts`）では、左右や前後が同じ形は半分だけ、同じ形の繰り返しは1つだけを持ちます。材料の近い部品は1つにまとめ、色は角ごとに持ちます（表面の3%以下のごく小さい部品は、粗さが違ってもまとめます）。さらに面を減らす目安は 10 KB、ロゴ・キーボード・マウスは 5 KB です。ずれは長い辺の 0.15% までで、小さな部品は消しません（ロゴの `turns` だけは、曲線を折れ線にしたときの左右の差が残り、最大で 0.8% ずれます）。
+- **角の位置は、長い辺の 1/1200 の刻みです。** それより薄く重ねた物（扉の溝、ガラスと画面の絵など）が同じ面に潰れるときは、刻みを8倍まで細かくします（`web-layers.ts`）。画面の絵とその下のガラスは、面を減らしません。ほかの面を減らした後も、上下が入れ替わっていないことを確かめます。
+- 絵を持つのは、床の柄と、色が移り変わる部品（ロゴやファンの光）だけです。どちらも WebP です。床の柄は、10 KB を越えると半分の細かさまで粗くします。
+- `test/finished-models.test.ts` が、完成品のバイト数と、今の形・色・絵と同じことを確かめます。個別に容量を決めてある物は、その値も守ります。
+
+## 約束
+
+- 単位はメートル、+y が上、+z が正面です。床に立つ面が y = 0、まん中が原点です。左手は +x の側です。
+- **同じ値と種からは、同じ形ができる。** 時刻と `Math.random` は使いません。
+- **範囲の中なら、どの組み合わせでも形になる。** 値どうしの無理は、物の側で吸収します。`high` は、出来た物の高さと同じです（差は0.5 mm 以内）。
+- **知らない値の名前、範囲の外、選択肢に無い言葉は `RangeError` で止める。** `high goes from 0.06 to 0.14, not 3` のように、名前と範囲を言います。
+- **色は持たない。** 材料の名前までです。
+- **値は意味で名付ける。** `high`・`belly` はよく、`radius3` や分け数は出しません。
+- 物が読むのは、[アルゴリズム](algorithms.md)、`src/things/kit/`、材料の名前の型だけです。`test/parts-boundary.test.ts` が確かめます。
+
+## 1点足す
+
+物は、[合う物が無いときだけ](../.agents/skills/film-assets/SKILL.md#作ってよいとき)足します。先に `bun scripts/search.ts find "湯のみ"` で、いまある物を探します。
+
+1. `src/things/<名前>.ts` に、ファイルと同じ名前の物を1つ書く。形は [`algorithms/solid`](algorithms.md#ろくろと板algorithmssolid) の動詞で作る。
+2. `bun scripts/thing.ts <名前>` で、値の両端と、いくつもの値を同時に端へ寄せた物を並べた絵を見る。形は正しくても見た目が悪い所は、試験では見つかりません。悪ければ、作り方を直すか範囲を狭めます。ふつうの値の GLB が `models/things/` に入るので、一緒にコミットします。形を直した後は `bun scripts/things/keep.ts` で作り直します。
+
+試験は書き足しません。`test/things.test.ts` が、入口にある全部の物について、表から値を選んで確かめます。形の不良、高さ、持ち手が表面にあること、置ける所に面があること、同じ種で同じ形になること、何も無い所で動くこと、GLB の検査です。

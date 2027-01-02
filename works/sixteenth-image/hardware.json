@@ -1,0 +1,254 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./range": ["livery"],
+		"./mechanisms": ["bell", "fairing"]
+	},
+	"gives": ["hardware", "ariane"],
+	"do": [
+		{
+			"def": "hardware",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"g": "=()=>new T.Group()",
+						"v": "=(x,y,z)=>new T.Vector3(x,y,z)",
+						"paints": "=new Map()"
+					}
+				},
+				{
+					"def": "place",
+					"takes": ["parent", "shape", "color", "x", "y", "z"],
+					"do": [
+						{
+							"if": "!paints.has(color)",
+							"do": [
+								{
+									"run": "=paints.set(color,new T.MeshStandardMaterial({color,metalness:0.24,roughness:0.52,side:T.DoubleSide}))"
+								}
+							]
+						},
+						{
+							"let": {
+								"node": "=new T.Mesh(shape,paints.get(color))"
+							}
+						},
+						{
+							"run": "=node.position.set(x,y,z)"
+						},
+						{
+							"run": "=parent.add(node)"
+						},
+						{
+							"give": "=node"
+						}
+					]
+				},
+				{
+					"def": "bar",
+					"takes": ["group", "a", "b", "r", "color"],
+					"do": [
+						{
+							"let": {
+								"m": "=a.clone().lerp(b,0.5)",
+								"rod": "=place(group,new T.CylinderGeometry(r,r,a.distanceTo(b),8),color,m.x,m.y,m.z)"
+							}
+						},
+						{
+							"run": "=rod.quaternion.setFromUnitVectors(v(0,1,0),b.clone().sub(a).normalize())"
+						},
+						{
+							"give": "=rod"
+						}
+					]
+				},
+				{
+					"let": {
+						"can": "=(parent,x,y,z,r,h,color,top=r)=>place(parent,new T.CylinderGeometry(top,r,h,48),color,x,y,z)",
+						"block": "=(parent,x,y,z,w,h,d,color)=>place(parent,new T.BoxGeometry(w,h,d),color,x,y,z)"
+					}
+				},
+				{
+					"give": "={g,v,place,bar,can,block}"
+				}
+			]
+		},
+		{
+			"def": "ariane",
+			"takes": ["h"],
+			"do": [
+				{
+					"let": {
+						"{g,v,bar,can,block}": "=h",
+						"root": "=g()",
+						"core": "=g()",
+						"top": "=g()",
+						"caps": "=[]",
+						"motors": "=[]",
+						"blue": "#234981",
+						"shell": "#ede9dc",
+						"dark": "#373f49",
+						"rim": "#b2aba1",
+						"ochre": "#b77b4e"
+					}
+				},
+				{
+					"run": "=root.add(core,top)"
+				},
+				{
+					"run": "=can(core,0,16.6,0,2.7,26.8,'#d6c6ad')"
+				},
+				{
+					"run": "=can(core,0,2.35,0,1.9,1.8,dark,2.7)"
+				},
+				{
+					"run": "=core.add(bell(1.22,1.86))"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 25,
+					"do": [
+						{
+							"run": "=can(core,0,4+i,0,2.708,0.06,rim)"
+						}
+					]
+				},
+				{
+					"for": "y",
+					"of": [3.6, 9.6, 27.6, 29.7],
+					"do": [
+						{
+							"run": "=can(core,0,y,0,2.725,0.34,ochre)"
+						}
+					]
+				},
+				{
+					"run": "=bar(core,v(0,3,2.74),v(0,30,2.74),0.12,shell)"
+				},
+				{
+					"run": "=can(top,0,33,0,2.7,6,shell)"
+				},
+				{
+					"run": "=can(top,0,31,0,2.71,1.6,blue)"
+				},
+				{
+					"run": "=can(top,0,36.3,0,2.67,0.6,dark,1.72)"
+				},
+				{
+					"for": "d",
+					"of": [-1, 1],
+					"do": [
+						{
+							"let": {
+								"motor": "=g()",
+								"cap": "=fairing(h,d)"
+							}
+						},
+						{
+							"run": "=root.add(motor,cap)"
+						},
+						{
+							"run": "=motors.push(motor)"
+						},
+						{
+							"run": "=caps.push(cap)"
+						},
+						{
+							"run": "=can(motor,0,15.5,0,1.525,27,shell)"
+						},
+						{
+							"run": "=can(motor,0,1.6,0,1.71,2,dark,1.52)"
+						},
+						{
+							"run": "=motor.add(bell(1.23,1.16))"
+						},
+						{
+							"run": "=can(motor,0,31,0,1.53,4,shell,0.32)"
+						},
+						{
+							"run": "=can(motor,0,33.1,0,0.32,0.25,rim,0.06)"
+						},
+						{
+							"for": "y",
+							"of": [2.5, 4, 10, 13.3, 16.6, 19.9, 23.2, 26.5, 28.98],
+							"do": [
+								{
+									"run": "=can(motor,0,y,0,1.54,0.12,y===13.3||y===29?dark:rim)"
+								}
+							]
+						},
+						{
+							"run": "=can(motor,0,27.8,0,1.534,1.85,blue)"
+						},
+						{
+							"run": "=bar(motor,v(0,3,1.54),v(0,28,1.54),0.078,rim)"
+						},
+						{
+							"for": "y",
+							"of": [5, 27],
+							"do": [
+								{
+									"run": "=block(motor,-d*1.72,y,0,0.75,0.87,0.71,dark)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"badge": "=livery(root)"
+					}
+				},
+				{
+					"def": "open",
+					"takes": ["boost", "nose", "drop=0"],
+					"do": [
+						{
+							"set": {
+								"badge.visible": "=nose===0"
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 2,
+							"do": [
+								{
+									"let": {
+										"d": "=2*i-1"
+									}
+								},
+								{
+									"run": "=motors[i].position.set(d*(4.45+14*boost),-27*boost**2,0)"
+								},
+								{
+									"set": {
+										"motors[i].rotation.z": "=d*0.28*boost",
+										"motors[i].visible": "=boost<1",
+										"caps[i].rotation.z": "=-d*0.55*nose",
+										"caps[i].visible": "=nose<1"
+									}
+								},
+								{
+									"run": "=caps[i].position.set(-d*7*nose,-6*nose,0)"
+								}
+							]
+						},
+						{
+							"set": {
+								"core.position.y": "=-20*drop",
+								"core.visible": "=drop<1"
+							}
+						}
+					]
+				},
+				{
+					"give": "={root,open}"
+				}
+			]
+		}
+	]
+}

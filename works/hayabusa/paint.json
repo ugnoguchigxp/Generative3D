@@ -1,0 +1,441 @@
+{
+	"format": "film",
+	"gives": [
+		"ink",
+		"cream",
+		"gold",
+		"blue",
+		"paper",
+		"muted",
+		"copper",
+		"rose",
+		"tau",
+		"dice",
+		"sheet",
+		"Pen",
+		"night"
+	],
+	"do": [
+		{
+			"let": {
+				"ink": "#122334",
+				"cream": "#fff6dc",
+				"gold": "#ffca75",
+				"blue": "#8ddbf5",
+				"paper": "#e9e4d7",
+				"muted": "#a2bbca",
+				"copper": "#de9761",
+				"rose": "#f59773",
+				"tau": "=Math.PI * 2"
+			}
+		},
+		{
+			"def": "dice",
+			"takes": ["seed"],
+			"do": [
+				{
+					"let": {
+						"n": "=seed"
+					}
+				},
+				{
+					"give": {
+						"$fn": [],
+						"do": [
+							{
+								"set": {
+									"n": "=Math.imul(n, 1664525) + 1013904223 >>> 0"
+								}
+							},
+							{
+								"give": "=n / 4294967296"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"def": "sheet",
+			"takes": ["w = 1920", "h = 1080"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=w",
+						"canvas.height": "=h"
+					}
+				},
+				{
+					"give": "=canvas.getContext(\"2d\")"
+				}
+			]
+		},
+		{
+			"class": "Pen",
+			"members": [
+				{
+					"constructor": "constructor",
+					"takes": ["c"],
+					"keeps": ["c"],
+					"do": []
+				},
+				{
+					"method": "save",
+					"takes": ["draw"],
+					"do": [["this.c.save"], ["draw"], ["this.c.restore"]]
+				},
+				{
+					"method": "fade",
+					"takes": ["a", "draw"],
+					"do": [
+						{
+							"if": "a > 0",
+							"do": [
+								[
+									"this.save",
+									{
+										"$fn": [],
+										"do": [
+											{
+												"set": {
+													"this.c.globalAlpha *": "=Math.min(1, a)"
+												}
+											},
+											["draw"]
+										]
+									}
+								]
+							]
+						}
+					]
+				},
+				{
+					"method": "move",
+					"takes": ["x", "y", "angle", "draw"],
+					"do": [
+						[
+							"this.save",
+							{
+								"$fn": [],
+								"do": [
+									["this.c.translate", "=x", "=y"],
+									["this.c.rotate", "=angle"],
+									["draw"]
+								]
+							}
+						]
+					]
+				},
+				{
+					"method": "text",
+					"takes": [
+						"x",
+						"y",
+						"s",
+						"size = 48",
+						"color = cream",
+						"align = \"center\"",
+						"weight = 600"
+					],
+					"do": [
+						{
+							"let": {
+								"c": "=this.c"
+							}
+						},
+						{
+							"set": {
+								"c.font": "=weight + \" \" + size + \"px 'Hiragino Sans','Yu Gothic',sans-serif\"",
+								"c.textAlign": "=align",
+								"c.textBaseline": "middle",
+								"c.fillStyle": "=color"
+							}
+						},
+						["c.fillText", "=s", "=x", "=y"]
+					]
+				},
+				{
+					"method": "box",
+					"takes": ["x", "y", "w", "h", "color", "r = 0"],
+					"do": [
+						{
+							"let": {
+								"c": "=this.c"
+							}
+						},
+						["c.beginPath"],
+						["c.roundRect", "=x", "=y", "=w", "=h", "=r"],
+						{
+							"set": {
+								"c.fillStyle": "=color"
+							}
+						},
+						["c.fill"]
+					]
+				},
+				{
+					"method": "disk",
+					"takes": ["x", "y", "r", "color", "ry = r"],
+					"do": [
+						{
+							"let": {
+								"c": "=this.c"
+							}
+						},
+						["c.beginPath"],
+						["c.ellipse", "=x", "=y", "=r", "=ry", 0, 0, "=tau"],
+						{
+							"set": {
+								"c.fillStyle": "=color"
+							}
+						},
+						["c.fill"]
+					]
+				},
+				{
+					"method": "ring",
+					"takes": ["x", "y", "r", "color = cream", "width = 5", "part = 1"],
+					"do": [
+						{
+							"let": {
+								"c": "=this.c"
+							}
+						},
+						["c.beginPath"],
+						["c.arc", "=x", "=y", "=r", "=-tau / 4", "=tau * (part - 0.25)"],
+						{
+							"set": {
+								"c.strokeStyle": "=color",
+								"c.lineWidth": "=width"
+							}
+						},
+						["c.stroke"]
+					]
+				},
+				{
+					"method": "line",
+					"takes": ["points", "color", "width = 3", "dash = 0"],
+					"do": [
+						{
+							"let": {
+								"c": "=this.c"
+							}
+						},
+						["c.beginPath"],
+						["c.moveTo", "=points[0]", "=points[1]"],
+						{
+							"loop": "let i = 2",
+							"while": "i < points.length",
+							"then": "i += 2",
+							"do": [["c.lineTo", "=points[i]", "=points[i + 1]"]]
+						},
+						{
+							"set": {
+								"c.lineJoin": "round",
+								"c.lineCap": "round",
+								"c.lineWidth": "=width",
+								"c.strokeStyle": "=color"
+							}
+						},
+						{
+							"if": "dash",
+							"do": [["c.setLineDash", ["=dash", "=dash * 1.2"]]]
+						},
+						["c.stroke"],
+						{
+							"if": "dash",
+							"do": [["c.setLineDash", []]]
+						}
+					]
+				},
+				{
+					"method": "polygon",
+					"takes": ["points", "color"],
+					"do": [
+						{
+							"let": {
+								"c": "=this.c"
+							}
+						},
+						["c.beginPath"],
+						{
+							"loop": "let i = 0",
+							"while": "i < points.length",
+							"then": "i += 2",
+							"do": [["c.lineTo", "=points[i]", "=points[i + 1]"]]
+						},
+						["c.closePath"],
+						{
+							"set": {
+								"c.fillStyle": "=color"
+							}
+						},
+						["c.fill"]
+					]
+				},
+				{
+					"method": "gradient",
+					"takes": ["x", "y", "x2", "y2", "...colors"],
+					"do": [
+						{
+							"let": {
+								"g": "=this.c.createLinearGradient(x, y, x2, y2)"
+							}
+						},
+						[
+							"colors.forEach",
+							"=(c, i) => g.addColorStop(i / (colors.length - 1), c)"
+						],
+						{
+							"give": "=g"
+						}
+					]
+				},
+				{
+					"method": "glow",
+					"takes": ["x", "y", "r", "color"],
+					"do": [
+						{
+							"let": {
+								"g": "=this.c.createRadialGradient(x, y, 0, x, y, r)"
+							}
+						},
+						["g.addColorStop", 0, "=color"],
+						["g.addColorStop", 1, "=color.slice(0, 7) + \"00\""],
+						["this.disk", "=x", "=y", "=r", "=g"]
+					]
+				},
+				{
+					"method": "dot",
+					"takes": ["x", "y", "r = 18", "col = gold"],
+					"do": [
+						["this.glow", "=x", "=y", "=r * 3.5", "=col + \"87\""],
+						["this.disk", "=x", "=y", "=r", "=col"],
+						["this.glow", "=x - 2", "=y - 3", "=r * 0.85", "#fffbd4"]
+					]
+				},
+				{
+					"method": "tag",
+					"takes": ["s"],
+					"do": [
+						{
+							"let": {
+								"w": "=Array.from(s).reduce((sum, l) => sum + (l.charCodeAt(0) < 127 ? 24 : 38), 0) + 80"
+							}
+						},
+						["this.box", 64, 48, "=w", 73, "#081523de", 12],
+						["this.box", 64, 48, 7, 73, "=gold", 3],
+						["this.text", 96, 86, "=s", 37, "=cream", "left"]
+					]
+				},
+				{
+					"method": "arrow",
+					"takes": ["x", "y", "dx", "dy", "col", "width = 7"],
+					"do": [
+						[
+							"this.move",
+							"=x",
+							"=y",
+							"=Math.atan2(dy, dx)",
+							{
+								"$fn": [],
+								"do": [
+									{
+										"let": {
+											"w": "=Math.hypot(dx, dy)"
+										}
+									},
+									["this.line", [0, 0, "=w - 20", 0], "=col", "=width"],
+									[
+										"this.polygon",
+										["=w", 0, "=w - 32", -16, "=w - 32", 16],
+										"=col"
+									]
+								]
+							}
+						]
+					]
+				}
+			]
+		},
+		{
+			"def": "night",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"p": "=new Pen(sheet())",
+						"r": "=dice(2511)"
+					}
+				},
+				[
+					"p.box",
+					0,
+					0,
+					1920,
+					1080,
+					"=p.gradient(0, 0, 400, 1080, \"#060d1a\", \"#102236\", \"#06131e\")"
+				],
+				["p.glow", 1345, 302, 900, "#28506988"],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 3100,
+					"do": [
+						{
+							"let": {
+								"x": "=r() * 1920",
+								"y": "=i < 1500 ? r() * 1080 : 970 - 0.39 * x + (r() + r() + r() - 1.5) * 320"
+							}
+						},
+						{
+							"if": "i % 19 === 0",
+							"do": [
+								[
+									"p.glow",
+									"=x",
+									"=y",
+									"=r() * 140 + 20",
+									"=i % 2 ? \"#457fa512\" : \"#b39dc20b\""
+								]
+							]
+						},
+						{
+							"let": {
+								"radius": "=0.48 + 2.2 * r() ** 9"
+							}
+						},
+						[
+							"p.fade",
+							"=0.24 + 0.71 * r()",
+							{
+								"$fn": [],
+								"do": [
+									{
+										"if": "radius > 2.3",
+										"do": [["p.glow", "=x", "=y", 12, "#90cafa96"]]
+									},
+									[
+										"p.disk",
+										"=x",
+										"=y",
+										"=radius",
+										"=i % 4 ? \"#c8e4f8\" : \"#ffe2ba\""
+									]
+								]
+							}
+						]
+					]
+				},
+				{
+					"give": "=p.c.canvas"
+				}
+			]
+		}
+	]
+}

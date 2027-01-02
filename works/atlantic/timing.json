@@ -1,0 +1,453 @@
+{
+	"format": "film",
+	"needs": {
+		"./script": ["script"],
+		"./takes": ["takes"]
+	},
+	"gives": [
+		"fps",
+		"beats",
+		"chapters",
+		"duration",
+		"cue",
+		"ease",
+		"at",
+		"afterBreak",
+		"subtitle",
+		"telegram",
+		"salvage",
+		"action",
+		"keyDown",
+		"keyPulse",
+		"keyMoment"
+	],
+	"do": [
+		{
+			"let": {
+				"fps": 24
+			}
+		},
+		{
+			"note": "3コマ単位に切り上げる。台詞のないカットは台本どおりの長さにする。"
+		},
+		{
+			"let": {
+				"grid": "=(s) => Math.ceil(s * 8) / 8",
+				"beats": [],
+				"clock": 0,
+				"previous": "=undefined"
+			}
+		},
+		{
+			"for": "[i, scene]",
+			"of": "=script.entries()",
+			"do": [
+				{
+					"for": "[seconds, view, text, role]",
+					"of": "=scene.lines",
+					"do": [
+						{
+							"let": {
+								"take": "=takes.find((t) => t.id === view)"
+							}
+						},
+						{
+							"if": "Boolean(take) !== Boolean(text)",
+							"do": [
+								{
+									"fail": "=new Error(\"録音と台本が合いません \" + view)"
+								}
+							]
+						},
+						{
+							"note": "結果の字幕は物が現れた後。問いかけのあとに映像だけで考える時間も確保する。"
+						},
+						{
+							"let": {
+								"leads": {
+									"part": 0.73,
+									"jam": 0.69,
+									"blank": 2,
+									"stride": 2.12,
+									"prayer": 1.5,
+									"rock": 1.2,
+									"catch": 1.45,
+									"slip": 1.68,
+									"message": 0.6,
+									"answer": 1.2,
+									"fix": 2,
+									"end": 0.65
+								},
+								"lead": "=leads[view] ?? 0.18"
+							}
+						},
+						{
+							"if": "take && previous?.speech && previous.scene !== i + 1",
+							"do": [
+								{
+									"let": {
+										"last": "=previous.speech.start + previous.speech.take.seconds",
+										"extra": "=grid(Math.max(0, last + 1.04 - clock - lead))"
+									}
+								},
+								{
+									"if": "extra",
+									"do": [
+										{
+											"set": {
+												"beats.at(-1).end +": "=extra",
+												"clock +": "=extra"
+											}
+										}
+									]
+								}
+							]
+						},
+						{
+							"let": {
+								"start": "=clock",
+								"tails": {
+									"part": 1.2,
+									"turn": 2,
+									"reply": 0.9,
+									"end": 1.5,
+									"message": 0.64,
+									"catch": 0.66,
+									"slip": 0.66,
+									"rock": 0.66
+								},
+								"tail": "=tails[view] ?? 0.39"
+							}
+						},
+						{
+							"set": {
+								"clock +": "=take ? grid(lead + take.seconds + tail) : seconds"
+							}
+						},
+						{
+							"let": {
+								"beat": {
+									"scene": "=i + 1",
+									"name": "=scene.name",
+									"start": "=start",
+									"end": "=clock",
+									"text": "=text",
+									"role": "=role",
+									"view": "=view",
+									"...": {
+										"$&&": [
+											"=take",
+											{
+												"speech": {
+													"start": "=start + lead",
+													"take": "=take"
+												}
+											}
+										]
+									}
+								}
+							}
+						},
+						["beats.push", "=beat"],
+						{
+							"if": "take",
+							"do": [
+								{
+									"set": {
+										"previous": "=beat"
+									}
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"let": {
+				"chapters": {
+					"$": [
+						"script.map",
+						{
+							"$fn": ["{ name }", "i"],
+							"do": [
+								{
+									"let": {
+										"rows": "=beats.filter((b) => b.scene === i + 1)"
+									}
+								},
+								{
+									"give": {
+										"scene": "=i + 1",
+										"name": "=name",
+										"start": "=rows[0].start",
+										"end": "=rows.at(-1).end"
+									}
+								}
+							]
+						}
+					]
+				},
+				"duration": "=clock",
+				"cue": "=(view) => beats.find((b) => b.view === view)"
+			}
+		},
+		{
+			"def": "ease",
+			"takes": ["x"],
+			"do": [
+				{
+					"let": {
+						"p": "=Math.max(0, Math.min(1, x))"
+					}
+				},
+				{
+					"give": "=p * p * (3 - 2 * p)"
+				}
+			]
+		},
+		{
+			"def": "at",
+			"takes": ["time"],
+			"do": [
+				{
+					"let": {
+						"beat": "=beats.find((b) => time < b.end) ?? beats.at(-1)",
+						"progress": "=(time - beat.start) / (beat.end - beat.start)"
+					}
+				},
+				{
+					"give": {
+						"...": "=beat",
+						"progress": "=progress",
+						"time": "=time"
+					}
+				}
+			]
+		},
+		{
+			"note": "録音の文間で字幕を送る。秒数は各行の声の頭から。再生画面の台本は一行のまま。"
+		},
+		{
+			"let": {
+				"afterBreak": {
+					"tail": 2.07,
+					"ireland": 5.8
+				},
+				"sentenceChanges": {
+					"news": [4.8],
+					"paper": [3.45],
+					"channel": [3.65],
+					"brakeFix": [2.48],
+					"parting": [3.35],
+					"pulse": [4.18, 7.4, 9.97],
+					"fault": [2.51],
+					"snap": [4.47],
+					"lift": [1.94],
+					"link": [3.1],
+					"plan": [4.04],
+					"second": [2.7],
+					"albany": [4.85],
+					"surface": [3.82, 5.58],
+					"both": [3.6, 8.08],
+					"remain": ["=afterBreak.tail", "=afterBreak.ireland"],
+					"test": [4.2],
+					"call": [3.93],
+					"onward": [2.51],
+					"long": [3.43],
+					"gulfAsk": [4.3],
+					"door": [3.16],
+					"gratitude": [4.36],
+					"splice": [3.14, 6.79],
+					"trace": [5.46],
+					"right": [1.6],
+					"back": [2.4],
+					"ashore": [2.9],
+					"ahead": [2.87],
+					"homeward": [2.48],
+					"land": [2],
+					"fix": [3.3],
+					"baggage": [4.06]
+				}
+			}
+		},
+		{
+			"def": "subtitle",
+			"takes": ["b"],
+			"do": [
+				{
+					"if": "!b.speech || b.time < b.speech.start",
+					"do": [
+						{
+							"give": ""
+						}
+					]
+				},
+				{
+					"let": {
+						"changes": "=sentenceChanges[b.view]"
+					}
+				},
+				{
+					"if": "!changes",
+					"do": [
+						{
+							"give": "=b.text"
+						}
+					]
+				},
+				{
+					"let": {
+						"elapsed": "=b.time - b.speech.start",
+						"i": "=changes.findLastIndex((s) => elapsed >= s) + 1"
+					}
+				},
+				{
+					"give": "=b.text.split(/(?<=[。！？])\\s*/u)[i]"
+				}
+			]
+		},
+		{
+			"note": "船から右へ進んでアイルランドで折り返す。次の区間は地名を言い終えてから。"
+		},
+		{
+			"def": "telegram",
+			"takes": ["time"],
+			"do": [
+				{
+					"def": "travel",
+					"takes": ["view", "from", "to"],
+					"do": [
+						{
+							"give": "=ease((time - cue(view).speech.start - from) / (to - from))"
+						}
+					]
+				},
+				{
+					"give": {
+						"east": "=travel(\"right\", 0.76, 2.53)",
+						"north": "=travel(\"right\", 2.53, 3.64)",
+						"ocean": "=travel(\"back\", 2.49, 6.18)",
+						"bay": "=travel(\"ashore\", 0.75, 2.1)",
+						"land": "=travel(\"ashore\", 2.1, 2.93)"
+					}
+				}
+			]
+		},
+		{
+			"note": "右の浮き、中央の船、西の船。画面上の海面は y=315、下ほど深い。"
+		},
+		{
+			"def": "salvage",
+			"takes": ["time"],
+			"do": [
+				{
+					"let": {
+						"during": {
+							"$fn": ["v", "a = 0", "b = 1"],
+							"do": [
+								{
+									"let": {
+										"{ start, end }": "=cue(v)"
+									}
+								},
+								{
+									"give": "=ease(((time - start) / (end - start) - a) / (b - a))"
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "浮きに預けてから本船を離す。かぎを下ろし切るまで電線は動かさない。"
+				},
+				{
+					"let": {
+						"east": "=during(\"both\", 0.02, 0.16)",
+						"support": "=during(\"both\", 0.17, action.buoy)",
+						"moving": "=during(\"both\", action.buoy, 0.45)",
+						"medway": "=during(\"both\", 0.64, 0.75)",
+						"middle": "=during(\"both\", action.centerHook, 0.68)",
+						"west": "=during(\"both\", action.leftHook, 0.96)",
+						"split": "=during(\"break\", action.break, 0.97)",
+						"up": "=during(\"rise\", 0.25, 0.95)"
+					}
+				},
+				{
+					"give": {
+						"east": "=east",
+						"support": "=support",
+						"moving": "=moving",
+						"medway": "=medway",
+						"eastDrop": "=during(\"move\", 0.73, 0.99)",
+						"centerDrop": "=during(\"both\", 0.45, action.centerHook)",
+						"leftDrop": "=during(\"both\", 0.75, action.leftHook)",
+						"middle": "=middle",
+						"west": "=west",
+						"split": "=split",
+						"up": "=up",
+						"rightY": "=812 - east * 222",
+						"centerY": "=812 - middle * 276 - up * 249",
+						"leftY": "=812 - west * 290 - during(\"break\", 0.12, action.break) * 97"
+					}
+				}
+			]
+		},
+		{
+			"note": "絵が変わる瞬間と効果音で同じ値を使う。"
+		},
+		{
+			"let": {
+				"action": {
+					"part": 0.17,
+					"snap": 0.89,
+					"catch": 0.45,
+					"link": 0.04,
+					"slip": 0.09,
+					"buoy": 0.31,
+					"centerHook": 0.51,
+					"leftHook": 0.83,
+					"break": 0.56,
+					"saw": 0.63,
+					"cut": 0.88
+				},
+				"keyDown": {
+					"code": 3,
+					"call": 5
+				},
+				"pulseRange": {
+					"code": [0.226, 0.45],
+					"call": [0.07, 0.445]
+				}
+			}
+		},
+		{
+			"def": "keyPulse",
+			"takes": ["who", "progress"],
+			"do": [
+				{
+					"let": {
+						"[from, to]": "=pulseRange[who]"
+					}
+				},
+				{
+					"give": "=(progress - from) * keyDown[who] / (to - from)"
+				}
+			]
+		},
+		{
+			"def": "keyMoment",
+			"takes": ["who", "pulse"],
+			"do": [
+				{
+					"let": {
+						"[from, to]": "=pulseRange[who]"
+					}
+				},
+				{
+					"give": "=from + pulse * (to - from) / keyDown[who]"
+				}
+			]
+		}
+	]
+}

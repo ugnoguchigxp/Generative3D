@@ -1,0 +1,613 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./ink": ["painted", "rolls"],
+		"./tags": ["board", "nameTag"]
+	},
+	"gives": ["SPAN", "plates"],
+	"do": [
+		{
+			"note": "画の上に重ねる、白い札の板と、黄色い名札の寄り。"
+		},
+		{
+			"let": {
+				"DEEP": 9
+			}
+		},
+		{
+			"note": "画の高さが、いくつに当たるか。横は、その16/9倍。"
+		},
+		{
+			"let": {
+				"SPAN": 3
+			}
+		},
+		{
+			"def": "sheet",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"scene": "=new T.Scene()",
+						"camera": "=new T.PerspectiveCamera(2 * Math.atan(SPAN / 2 / DEEP) * 180 / Math.PI, 16 / 9, 1, 30)"
+					}
+				},
+				{
+					"set": {
+						"camera.position.z": "=DEEP"
+					}
+				},
+				{
+					"let": {
+						"key": "=new T.DirectionalLight(\"#fff0da\", 2.5)"
+					}
+				},
+				["key.position.set", -2.5, 4, 6],
+				{
+					"set": {
+						"key.castShadow": true
+					}
+				},
+				["key.shadow.mapSize.set", 1024, 1024],
+				{
+					"set": {
+						"key.shadow.normalBias": 0.01
+					}
+				},
+				[
+					"Object.assign",
+					"=key.shadow.camera",
+					{
+						"left": -3,
+						"right": 3,
+						"top": 2,
+						"bottom": -2,
+						"near": 1,
+						"far": 14
+					}
+				],
+				[
+					"scene.add",
+					"=key",
+					"=new T.HemisphereLight(\"#dfe6f2\", \"#8d7c6a\", 1.5)"
+				],
+				{
+					"give": {
+						"scene": "=scene",
+						"camera": "=camera"
+					}
+				}
+			]
+		},
+		{
+			"note": "石の板。字は、きざんである。"
+		},
+		{
+			"def": "slab",
+			"takes": ["text"],
+			"do": [
+				{
+					"let": {
+						"lines": "=text.split(\"\\n\")",
+						"[wide, high]": [1.5, 0.62],
+						"canvas": {
+							"$": [
+								"painted",
+								1200,
+								496,
+								{
+									"$fn": ["c", "w", "h"],
+									"do": [
+										{
+											"set": {
+												"c.fillStyle": "#b3aa97"
+											}
+										},
+										["c.fillRect", 0, 0, "=w", "=h"],
+										{
+											"let": {
+												"roll": "=rolls(text.length * 97 + 5)"
+											}
+										},
+										{
+											"for": "i",
+											"from": 0,
+											"below": 2600,
+											"do": [
+												{
+													"set": {
+														"c.fillStyle": "=roll() > 0.5 ? \"#ffffff12\" : \"#00000012\""
+													}
+												},
+												[
+													"c.fillRect",
+													"=roll() * w",
+													"=roll() * h",
+													"=2 + roll() * 7",
+													"=2 + roll() * 5"
+												]
+											]
+										},
+										{
+											"set": {
+												"c.font": "700 118px \"Hiragino Mincho ProN\",serif",
+												"c.textAlign": "center",
+												"c.textBaseline": "middle"
+											}
+										},
+										[
+											"lines.forEach",
+											{
+												"$fn": ["line", "i"],
+												"do": [
+													{
+														"let": {
+															"y": "=h / 2 + (i - (lines.length - 1) / 2) * 158"
+														}
+													},
+													{
+														"set": {
+															"c.fillStyle": "#e4dccb"
+														}
+													},
+													[
+														"c.fillText",
+														"=line",
+														"=w / 2 + 2",
+														"=y + 4",
+														"=w * 0.93"
+													],
+													{
+														"set": {
+															"c.fillStyle": "#423a31"
+														}
+													},
+													["c.fillText", "=line", "=w / 2", "=y", "=w * 0.93"]
+												]
+											}
+										]
+									]
+								}
+							]
+						},
+						"map": "=new T.CanvasTexture(canvas)"
+					}
+				},
+				{
+					"set": {
+						"map.colorSpace": "=T.SRGBColorSpace",
+						"map.anisotropy": 8
+					}
+				},
+				{
+					"let": {
+						"side": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "#9d9482",
+									"roughness": 0.95
+								}
+							]
+						},
+						"face": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"map": "=map",
+									"roughness": 0.95
+								}
+							]
+						},
+						"it": {
+							"$": [
+								"new T.Mesh",
+								"=new T.BoxGeometry(wide, high, 0.13)",
+								["=side", "=side", "=side", "=side", "=face", "=side"]
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"it.receiveShadow": true,
+						"it.castShadow": true
+					}
+				},
+				{
+					"give": "=it"
+				}
+			]
+		},
+		{
+			"note": "機械の決まりを書いた、金の板。`rows` 行分の高さがある。"
+		},
+		{
+			"def": "lawful",
+			"takes": ["rows"],
+			"do": [
+				{
+					"let": {
+						"[wide, high]": [1.9, "=0.24 + rows * 0.21"],
+						"[w, h]": [1520, "=Math.round(high * 800)"],
+						"canvas": "=painted(w, h, () => {})",
+						"map": "=new T.CanvasTexture(canvas)"
+					}
+				},
+				{
+					"set": {
+						"map.colorSpace": "=T.SRGBColorSpace",
+						"map.anisotropy": 8
+					}
+				},
+				{
+					"let": {
+						"edge": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "#a8854f",
+									"roughness": 0.5,
+									"metalness": 0.3
+								}
+							]
+						},
+						"face": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"map": "=map",
+									"roughness": 0.7
+								}
+							]
+						},
+						"it": {
+							"$": [
+								"new T.Mesh",
+								"=new T.BoxGeometry(wide, high, 0.05)",
+								["=edge", "=edge", "=edge", "=edge", "=face", "=edge"]
+							]
+						},
+						"drawn": ""
+					}
+				},
+				{
+					"def": "write",
+					"takes": ["lines", "seen"],
+					"do": [
+						{
+							"let": {
+								"key": "=lines.join() + seen.toFixed(2)"
+							}
+						},
+						{
+							"if": "key === drawn",
+							"do": [
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"set": {
+								"drawn": "=key"
+							}
+						},
+						{
+							"let": {
+								"c": "=canvas.getContext(\"2d\")"
+							}
+						},
+						{
+							"set": {
+								"c.globalAlpha": 1,
+								"c.fillStyle": "#e9e0c9"
+							}
+						},
+						["c.fillRect", 0, 0, "=w", "=h"],
+						{
+							"set": {
+								"c.strokeStyle": "#a8854f",
+								"c.lineWidth": 14
+							}
+						},
+						["c.strokeRect", 20, 20, "=w - 40", "=h - 40"],
+						{
+							"set": {
+								"c.textBaseline": "middle",
+								"c.textAlign": "left"
+							}
+						},
+						[
+							"lines.forEach",
+							{
+								"$fn": ["line", "i"],
+								"do": [
+									{
+										"set": {
+											"c.globalAlpha": "=Math.min(1, Math.max(0, seen - i))"
+										}
+									},
+									{
+										"let": {
+											"y": "=96 + (i + 0.5) * 168"
+										}
+									},
+									{
+										"set": {
+											"c.fillStyle": "#8a5a37"
+										}
+									},
+									["c.beginPath"],
+									["c.arc", 116, "=y", 36, 0, 7],
+									["c.fill"],
+									{
+										"set": {
+											"c.fillStyle": "#f6efdc",
+											"c.textAlign": "center",
+											"c.font": "700 46px \"Hiragino Sans\",sans-serif"
+										}
+									},
+									["c.fillText", "=String(i + 1)", 116, "=y + 3"],
+									{
+										"set": {
+											"c.textAlign": "left",
+											"c.fillStyle": "#3a3128",
+											"c.font": "700 86px \"Hiragino Maru Gothic ProN\",\"Hiragino Sans\",sans-serif"
+										}
+									},
+									["c.fillText", "=line", 186, "=y + 4", "=w - 230"]
+								]
+							}
+						],
+						{
+							"set": {
+								"map.needsUpdate": true
+							}
+						}
+					]
+				},
+				{
+					"give": {
+						"it": "=it",
+						"write": "=write"
+					}
+				}
+			]
+		},
+		{
+			"def": "plates",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"boards": "=new Map()",
+						"tags": "=new Map()",
+						"laws": "=new Map()",
+						"pairs": "=new Map()"
+					}
+				},
+				{
+					"give": {
+						"board": {
+							"$fn": [
+								"slips",
+								"{ x = 1.7, y = 0.3, size = 1.32, turn = -0.16, rows = 3 } = {  }"
+							],
+							"do": [
+								{
+									"note": "板。`x` と `y` は、画のまん中からの場所。`size` は大きさ。"
+								},
+								{
+									"let": {
+										"made": "=boards.get(rows)"
+									}
+								},
+								{
+									"if": "!made",
+									"do": [
+										{
+											"let": {
+												"it": "=board(rows)"
+											}
+										},
+										{
+											"set": {
+												"made": {
+													"...": "=sheet()",
+													"it": "=it"
+												}
+											}
+										},
+										["made.scene.add", "=it.object"],
+										["boards.set", "=rows", "=made"]
+									]
+								},
+								{
+									"let": {
+										"{ object, tall, set }": "=made.it"
+									}
+								},
+								["object.scale.setScalar", "=size"],
+								["object.position.set", "=x", "=y - tall * size / 2", 0],
+								{
+									"set": {
+										"object.rotation.y": "=turn"
+									}
+								},
+								["set", "=slips"],
+								{
+									"give": "=made"
+								}
+							],
+							"method": true
+						},
+						"laws": {
+							"$fn": [
+								"lines",
+								"seen",
+								"{ x = 0, y = 0.4, size = 1, turn = 0 } = {  }"
+							],
+							"do": [
+								{
+									"note": "機械の決まり。`seen` は、何行目まで見えるか。"
+								},
+								{
+									"let": {
+										"made": "=laws.get(lines.length)"
+									}
+								},
+								{
+									"if": "!made",
+									"do": [
+										{
+											"let": {
+												"law": "=lawful(lines.length)"
+											}
+										},
+										{
+											"set": {
+												"made": {
+													"...": "=sheet()",
+													"law": "=law"
+												}
+											}
+										},
+										["made.scene.add", "=law.it"],
+										["laws.set", "=lines.length", "=made"]
+									]
+								},
+								{
+									"let": {
+										"{ it, write }": "=made.law"
+									}
+								},
+								["it.position.set", "=x", "=y", 0],
+								["it.scale.setScalar", "=size"],
+								{
+									"set": {
+										"it.rotation.y": "=turn"
+									}
+								},
+								["write", "=lines", "=seen"],
+								{
+									"give": "=made"
+								}
+							],
+							"method": true
+						},
+						"stones": {
+							"$fn": ["a", "b", "{ gap = 1, y = 0.6, tilt = 0 } = {  }"],
+							"do": [
+								{
+									"note": "二枚の石の板。`gap` は、まん中から、それぞれの板のまん中まで。"
+								},
+								{
+									"let": {
+										"made": "=pairs.get(a + b)"
+									}
+								},
+								{
+									"if": "!made",
+									"do": [
+										{
+											"let": {
+												"it": ["=slab(a)", "=slab(b)"]
+											}
+										},
+										{
+											"set": {
+												"made": {
+													"...": "=sheet()",
+													"it": "=it"
+												}
+											}
+										},
+										["made.scene.add", "=...it"],
+										["pairs.set", "=a + b", "=made"]
+									]
+								},
+								[
+									"made.it.forEach",
+									{
+										"$fn": ["it", "i"],
+										"do": [
+											{
+												"let": {
+													"s": "=i ? 1 : -1"
+												}
+											},
+											["it.position.set", "=s * gap", "=y", 0],
+											["it.rotation.set", 0, "=-s * 0.12", "=-s * tilt"]
+										]
+									}
+								],
+								{
+									"give": "=made"
+								}
+							],
+							"method": true
+						},
+						"tag": {
+							"$fn": [
+								"text",
+								"{ x = 0, y = 0.7, size = 1, write = 1, sway = 0, turn = 0, flip = 0, loose = 0, lean = 0 } = {  }"
+							],
+							"do": [
+								{
+									"note": "名札。`text` ごとに一枚。`write` で字が書かれ、`flip` で裏返る。"
+								},
+								{
+									"let": {
+										"made": "=tags.get(text)"
+									}
+								},
+								{
+									"if": "!made",
+									"do": [
+										{
+											"let": {
+												"it": "=nameTag(text, 1)"
+											}
+										},
+										{
+											"set": {
+												"made": {
+													"...": "=sheet()",
+													"it": "=it"
+												}
+											}
+										},
+										["made.scene.add", "=it.object"],
+										["tags.set", "=text", "=made"]
+									]
+								},
+								{
+									"let": {
+										"{ it }": "=made"
+									}
+								},
+								["it.object.scale.setScalar", "=size"],
+								["it.object.position.set", "=x", "=y", 0],
+								{
+									"set": {
+										"it.object.rotation.z": "=lean"
+									}
+								},
+								["it.sway", "=sway", "=turn"],
+								["it.write", "=write"],
+								["it.flip", "=flip"],
+								["it.loose", "=loose"],
+								{
+									"give": "=made"
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,174 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/iguanodon/kit": ["box", "bake", "group", "rand"],
+		"../../film/mine/section": ["noise"],
+		"../../film/ease": ["ease", "mix"]
+	},
+	"gives": ["deposit", "overburden"],
+	"do": [
+		{
+			"note": "Sample the relief of the front of the actual bone, in its local coordinates."
+		},
+		{
+			"note": "This keeps the crystals rooted in the fossil after changes to its shape."
+		},
+		{
+			"def": "deposit",
+			"takes": ["seam", "bone"],
+			"do": [
+				{
+					"let": {
+						"local": "=new T.Mesh(bone.geometry, bone.material)",
+						"cast": "=new T.Raycaster()",
+						"down": "=new T.Vector3(0, 0, -1)"
+					}
+				},
+				{
+					"def": "surface",
+					"takes": ["x", "y"],
+					"do": [
+						["cast.set", "=new T.Vector3(x, y, 1)", "=down"],
+						{
+							"give": "=cast.intersectObject(local, false)[0]?.point.z"
+						}
+					]
+				},
+				{
+					"let": {
+						"crystals": "=group(seam)"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 24,
+					"do": [
+						{
+							"let": {
+								"x": "=-0.975 + 1.21 * rand(i + 37)",
+								"y": "=x * 0.395 + 0.158 * (rand(i + 61) - 0.46)"
+							}
+						},
+						{
+							"for": "j",
+							"from": 0,
+							"below": 7,
+							"do": [
+								{
+									"let": {
+										"u": "=x + 0.082 * (rand(i * 30 + j) - 0.48)",
+										"v": "=y + 0.067 * (rand(i * 18 + j) - 0.5)",
+										"z": "=surface(u, v)"
+									}
+								},
+								{
+									"if": "z === undefined",
+									"do": ["continue"]
+								},
+								{
+									"let": {
+										"w": "=(j === 0 ? 0.021 : 0.004) + rand(i * 33 + j + 12) * (j === 0 ? 0.024 : 0.019)",
+										"pyrite": "=box(crystals, [0xb8883c, 0xdfb35b, 0xffdc84, 0x996f40][(i + j) % 4], u, v, z - w * 0.13, w, w, w)"
+									}
+								},
+								[
+									"pyrite.rotation.set",
+									"=0.15 + rand(72 * i + j) * 0.96",
+									"=0.38 + rand(27 * i + j)",
+									"=0.44 * i + 0.19 * j"
+								]
+							]
+						}
+					]
+				},
+				["bake", "=crystals"],
+				{
+					"let": {
+						"trace": {
+							"$": [
+								"Array.from",
+								{
+									"length": 141
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"x": "=i / 50 - 1.4"
+											}
+										},
+										{
+											"give": "=surface(x, Math.min(0.12, x * 0.395)) ?? 0.148"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"$fn": ["x", "y", "rough"],
+						"do": [
+							{
+								"let": {
+									"depth": "=trace[T.MathUtils.clamp(Math.round((x + 1.4) * 50), 0, 140)]",
+									"line": "=x < 0.31 ? 0.398 * x : 0.136 - 0.382 * (x - 0.31)",
+									"b": "=y - 1.54 - line",
+									"cut": "=(x + 0.085) ** 2 / 1.28 + ((b + 0.035) / 0.356) ** 2 + 0.62 * rough + 0.26 * noise(228, x * 7, y * 6)",
+									"edge": "=ease(cut, 0.53, 1.19)",
+									"z": "=mix(depth - 0.143, 0.35, edge) + rough * 0.84",
+									"salt": "=ease(cut, 0.68, 0.85) * (1 - ease(cut, 0.85, 1.03))"
+								}
+							},
+							{
+								"give": {
+									"z": "=z",
+									"light": "=0.65 + 0.3 * edge + 0.25 * salt"
+								}
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "A second, shallower lip of clay still covers the far end at discovery."
+		},
+		{
+			"def": "overburden",
+			"takes": ["map", "shape"],
+			"do": [
+				{
+					"let": {
+						"geo": "=shape.clone()",
+						"pos": "=geo.getAttribute(\"position\")"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=pos.count",
+					"do": [
+						{
+							"let": {
+								"x": "=pos.getX(i)",
+								"y": "=pos.getY(i)",
+								"cover": "=ease(x + 0.076 * noise(8, x * 11, y * 8), -0.04, 0.36) * ease(y, 1.03, 1.42) * (1 - ease(y, 1.98, 2.15)) * (1 - ease(x, 0.85, 1.19))",
+								"z": "=pos.getZ(i)"
+							}
+						},
+						["pos.setZ", "=i", "=z + (0.35 - z * 0.79) * cover - 0.009"]
+					]
+				},
+				["geo.computeVertexNormals"],
+				{
+					"give": "=new T.Mesh(geo, map)"
+				}
+			]
+		}
+	]
+}

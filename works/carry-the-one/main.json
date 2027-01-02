@@ -1,0 +1,133 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/caption": ["drawCaption", "drawDialogue"],
+		"./company": ["company"],
+		"./front": ["front"],
+		"./loaded": ["loaded"],
+		"./scenes": ["makers"],
+		"./script": ["credit"],
+		"./stage": ["stage"],
+		"./timing": ["at", "close", "cover", "duration", "fps"],
+		"../../film/workbench/hand": ["hands"],
+		"../../film/workbench/kit": ["over"]
+	},
+	"do": [],
+	"film": {
+		"fps": "=fps",
+		"size": [1920, 1080],
+		"seed": 1642,
+		"duration": "=duration",
+		"create": {
+			"$async": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"[people, models]": "=await Promise.all([company(), loaded()])",
+						"handmade": "=await hands(people.actors)",
+						"s": "=stage(renderer, width, height, models.tools, handmade)",
+						"scenes": "=makers.map((make) => make(s, people, models))"
+					}
+				},
+				{
+					"set": {
+						"s.replay": {
+							"$fn": ["time"],
+							"do": [
+								{
+									"let": {
+										"then": "=at(time)"
+									}
+								},
+								["scenes[then.beat.scene - 1].draw", "=then"]
+							]
+						}
+					}
+				},
+				{
+					"let": {
+						"title": "=await front(renderer, s)",
+						"now": "=at(0)"
+					}
+				},
+				{
+					"give": {
+						"canvas": "=s.canvas",
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								{
+									"set": {
+										"now": "=at(time)"
+									}
+								},
+								{
+									"let": {
+										"{ beat, said, after }": "=now"
+									}
+								},
+								["s.borrow"],
+								{
+									"if": "time < cover",
+									"do": [["title.behind", "=time"]],
+									"else": [["scenes[beat.scene - 1].draw", "=now"]]
+								},
+								["s.giveBack"],
+								{
+									"if": "time < cover",
+									"do": [["title.over", "=time"]]
+								},
+								["s.dark", "=over(time, close - 1.6, 1.4)"],
+								{
+									"if": "time >= close + 1",
+									"do": [["drawCaption", "=s.c", "=credit"]],
+									"else": [
+										{
+											"if": "time > cover && said >= 0 && after < 0.12",
+											"do": [
+												[
+													"drawDialogue",
+													"=s.c",
+													"=beat.text",
+													{
+														"speaker": "=beat.voice"
+													}
+												]
+											]
+										}
+									]
+								},
+								["s.dark", "=over(time, duration - 1, 0.9)"]
+							],
+							"method": true
+						},
+						"inspect": {
+							"$fn": [],
+							"give": {
+								"id": "=now.id",
+								"scene": "=now.scene",
+								"since": "=now.since"
+							}
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["title.dispose"],
+								{
+									"for": "scene",
+									"of": "=scenes",
+									"do": [["scene.dispose?."]]
+								},
+								["people.dispose"],
+								["handmade.dispose"],
+								["s.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

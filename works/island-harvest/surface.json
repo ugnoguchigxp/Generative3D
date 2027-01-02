@@ -1,0 +1,236 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./solids": ["geometry", "materials"]
+	},
+	"gives": ["skin", "pigment", "surface"],
+	"do": [
+		{
+			"note": " 観察用の曲面と細い組織。位置・色・法線を同じ頂点で補間し、棘の束も一度に描く。"
+		},
+		{
+			"def": "pigment",
+			"takes": ["code", "shade=1"],
+			"do": [
+				{
+					"give": "=new T.Color(code).multiplyScalar(shade)"
+				}
+			]
+		},
+		{
+			"def": "surface",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"points": "=[]"
+					}
+				},
+				{
+					"let": {
+						"hues": "=[]"
+					}
+				},
+				{
+					"let": {
+						"faces": "=[]"
+					}
+				},
+				{
+					"def": "point",
+					"takes": ["v", "c"],
+					"do": [
+						{
+							"run": "=points.push(v.x,v.y,v.z)"
+						},
+						{
+							"run": "=hues.push(c.r,c.g,c.b)"
+						}
+					]
+				},
+				{
+					"def": "grid",
+					"takes": ["cols", "rows", "read"],
+					"do": [
+						{
+							"let": {
+								"origin": "=points.length/3"
+							}
+						},
+						{
+							"for": "j",
+							"from": 0,
+							"below": "=rows+1",
+							"do": [
+								{
+									"for": "i",
+									"from": 0,
+									"below": "=cols+1",
+									"do": [
+										{
+											"let": {
+												"[v,c]": "=read(i/cols,j/rows,i,j)"
+											}
+										},
+										{
+											"run": "=point(v,c)"
+										},
+										{
+											"if": "i<cols&&j<rows",
+											"do": [
+												{
+													"let": {
+														"a": "=origin+j*(cols+1)+i"
+													}
+												},
+												{
+													"let": {
+														"b": "=a+cols+1"
+													}
+												},
+												{
+													"run": "=faces.push(a,a+1,b,b,a+1,b+1)"
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"def": "fibre",
+					"takes": ["root", "tip", "thick", "c", "d=c", "sides=4"],
+					"do": [
+						{
+							"let": {
+								"w": "=tip.clone().sub(root).normalize()"
+							}
+						},
+						{
+							"let": {
+								"x": "=new T.Vector3(0,1,0)"
+							}
+						},
+						{
+							"if": "Math.abs(w.y)>.9",
+							"do": [
+								{
+									"run": "=x.set(1,0,0)"
+								}
+							]
+						},
+						{
+							"run": "=x.cross(w).normalize()"
+						},
+						{
+							"let": {
+								"y": "=w.clone().cross(x)"
+							}
+						},
+						{
+							"let": {
+								"first": "=points.length/3"
+							}
+						},
+						{
+							"run": "=point(tip,d)"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=sides",
+							"do": [
+								{
+									"let": {
+										"a": "=i*2*Math.PI/sides"
+									}
+								},
+								{
+									"run": "=point(root.clone().addScaledVector(x,thick*Math.cos(a)).addScaledVector(y,thick*Math.sin(a)),c)"
+								},
+								{
+									"run": "=faces.push(first,first+1+i,first+1+(i+1)%sides)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"def": "finish",
+					"takes": [],
+					"do": [
+						{
+							"let": {
+								"shape": "=new T.BufferGeometry()"
+							}
+						},
+						{
+							"run": "=shape.setAttribute('position',new T.Float32BufferAttribute(points,3))"
+						},
+						{
+							"run": "=shape.setAttribute('color',new T.Float32BufferAttribute(hues,3))"
+						},
+						{
+							"run": "=shape.setIndex(faces)"
+						},
+						{
+							"run": "=shape.computeVertexNormals()"
+						},
+						{
+							"run": "=shape.computeBoundingSphere()"
+						},
+						{
+							"give": "=shape"
+						}
+					]
+				},
+				{
+					"give": "={grid,fibre,finish}"
+				}
+			]
+		},
+		{
+			"def": "skin",
+			"takes": ["p", "id", "build", "rough=.69"],
+			"do": [
+				{
+					"let": {
+						"key": "='grain-'+rough"
+					}
+				},
+				{
+					"if": "!materials.has(key)",
+					"do": [
+						{
+							"run": "=materials.set(key,new T.MeshStandardMaterial({roughness:rough,vertexColors:true,side:T.DoubleSide}))"
+						}
+					]
+				},
+				{
+					"let": {
+						"m": "=new T.Mesh(geometry('study-'+id,build),materials.get(key))"
+					}
+				},
+				{
+					"set": {
+						"m.castShadow": "=true"
+					}
+				},
+				{
+					"set": {
+						"m.receiveShadow": "=true"
+					}
+				},
+				{
+					"run": "=p.add(m)"
+				},
+				{
+					"give": "=m"
+				}
+			]
+		}
+	]
+}

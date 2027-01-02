@@ -1,0 +1,722 @@
+{
+	"format": "film",
+	"needs": {
+		"./paper": ["ground", "sheet"],
+		"./kit": ["sans"],
+		"./timing": ["clamp"]
+	},
+	"gives": [
+		"note",
+		"onDesk",
+		"ringed",
+		"aroundTip",
+		"list",
+		"LISTED",
+		"known",
+		"ask",
+		"reply",
+		"numbers",
+		"manuscript",
+		"printed",
+		"year"
+	],
+	"do": [
+		{
+			"note": "机の上の紙。横書きの行を、書いた字の数だけ見せる。"
+		},
+		{
+			"note": "Row\ngiven: はじめから書いてある行。"
+		},
+		{
+			"note": "Note\nover: 書き足す物。`much` は 0 から 1。"
+		},
+		{
+			"let": {
+				"PX": 1000,
+				"HAND": "=`\"Hiragino Maru Gothic ProN\",\"Klee\",${sans}`"
+			}
+		},
+		{
+			"def": "note",
+			"takes": ["{ size, rows, tone = \"#e9e2d0\", under, over }"],
+			"do": [
+				{
+					"let": {
+						"state": {
+							"many": 0,
+							"much": 0
+						},
+						"high": "=Math.round(PX * size[1] / size[0])",
+						"paper": {
+							"$": [
+								"sheet",
+								"=size",
+								"=PX",
+								[],
+								{
+									"$fn": ["c", "w", "h"],
+									"do": [
+										["ground", "=c", "=w", "=h", "=tone", 0.035],
+										["under?.", "=c", "=w", "=h"],
+										{
+											"let": {
+												"left": "=state.many"
+											}
+										},
+										{
+											"for": "{ text, x, y, size: px, colour = \"#33313a\", given, heavy = 500, align = \"left\" }",
+											"of": "=rows",
+											"do": [
+												{
+													"set": {
+														"c.font": "=`${heavy} ${px}px ${HAND}`",
+														"c.textBaseline": "middle",
+														"c.textAlign": "=align",
+														"c.fillStyle": "=colour"
+													}
+												},
+												{
+													"let": {
+														"shown": "=given ? text : text.slice(0, clamp(Math.ceil(left), 0, text.length))"
+													}
+												},
+												["c.fillText", "=shown", "=x * w", "=y * h"],
+												{
+													"if": "!given",
+													"do": [
+														{
+															"set": {
+																"left -": "=text.length"
+															}
+														}
+													]
+												}
+											]
+										},
+										{
+											"if": "state.much > 0",
+											"do": [["over?.", "=c", "=w", "=h", "=state.much"]]
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["paper.again", 0],
+				{
+					"let": {
+						"total": "=rows.reduce((n, it) => n + (it.given ? 0 : it.text.length), 0)"
+					}
+				},
+				{
+					"give": {
+						"...": "=paper",
+						"total": "=total",
+						"set": {
+							"$fn": ["many", "much = 0"],
+							"do": [
+								{
+									"let": {
+										"next": [
+											"=Math.ceil(clamp(many, 0, total))",
+											"=Math.round(clamp(much) * 60) / 60"
+										]
+									}
+								},
+								{
+									"if": "next[0] === state.many && next[1] === state.much",
+									"do": [
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"set": {
+										"[state.many, state.much]": "=next"
+									}
+								},
+								["paper.again", 0]
+							],
+							"method": true
+						},
+						"tip": {
+							"$fn": ["many"],
+							"do": [
+								{
+									"note": "紙のまんなかから、書いている字の所まで。"
+								},
+								{
+									"let": {
+										"left": "=clamp(many, 0, total - 0.01)"
+									}
+								},
+								{
+									"for": "{ text, x, y, size: px, given }",
+									"of": "=rows",
+									"do": [
+										{
+											"if": "given",
+											"do": ["continue"]
+										},
+										{
+											"if": "left < text.length",
+											"do": [
+												{
+													"let": {
+														"f": "=left % 1"
+													}
+												},
+												{
+													"give": [
+														"=((x * PX + px * (left + 0.1)) / PX - 0.5) * size[0]",
+														"=0.004 * Math.max(0, Math.sin(f * Math.PI * 2 + 2))",
+														"=((y * high + px * 0.26 * Math.sin(f * Math.PI * 4)) / high - 0.5) * size[1]"
+													]
+												}
+											]
+										},
+										{
+											"set": {
+												"left -": "=text.length"
+											}
+										}
+									]
+								},
+								{
+									"give": [0, 0, 0]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "紙の中の点を、机の上の場所へ。紙は、向こうの人の向きに置いてある。"
+		},
+		{
+			"let": {
+				"onDesk": {
+					"$fn": ["it", "[x, y, z]"],
+					"do": [
+						["it.root.updateMatrixWorld", true],
+						{
+							"give": "=it.root.localToWorld(it.root.position.clone().set(x, y + 0.002, z)).toArray()"
+						}
+					]
+				},
+				"RED": "#a3473b"
+			}
+		},
+		{
+			"note": "鉛筆の、ぐるりと囲む線。"
+		},
+		{
+			"def": "ringed",
+			"takes": ["c", "x", "y", "a", "b", "much"],
+			"do": [
+				{
+					"set": {
+						"c.strokeStyle": "=RED",
+						"c.lineWidth": 9,
+						"c.lineCap": "round"
+					}
+				},
+				["c.beginPath"],
+				{
+					"for": "i",
+					"from": 0,
+					"to": "=80 * much",
+					"do": [
+						{
+							"let": {
+								"k": "=i / 80",
+								"w": "=-2.4 + k * Math.PI * 2.12",
+								"r": "=1 + 0.05 * Math.sin(k * 9) - 0.04 * k"
+							}
+						},
+						["c.lineTo", "=x + a * r * Math.cos(w)", "=y + b * r * Math.sin(w)"]
+					]
+				},
+				["c.stroke"]
+			]
+		},
+		{
+			"note": "昼に見えた、を囲む所。割合で。"
+		},
+		{
+			"let": {
+				"CIRCLE": {
+					"x": 0.37,
+					"y": 0.52,
+					"a": 0.3,
+					"b": 0.075
+				},
+				"aroundTip": {
+					"$fn": ["much"],
+					"do": [
+						{
+							"let": {
+								"w": "=-2.4 + much * Math.PI * 2.12"
+							}
+						},
+						{
+							"give": [
+								"=(CIRCLE.x + CIRCLE.a * Math.cos(w) - 0.5) * 0.21",
+								0,
+								"=(CIRCLE.y + CIRCLE.b * Math.sin(w) - 0.5) * 0.28"
+							]
+						}
+					]
+				},
+				"A5": [0.21, 0.28],
+				"rule": {
+					"$fn": ["c", "w", "h"],
+					"do": [
+						{
+							"set": {
+								"c.strokeStyle": "rgba(70,84,110,.26)",
+								"c.lineWidth": 2.5
+							}
+						},
+						{
+							"loop": "let y = 0.2",
+							"while": "y < 0.93",
+							"then": "y += 0.098",
+							"do": [
+								["c.beginPath"],
+								["c.moveTo", "=w * 0.08", "=h * y"],
+								["c.lineTo", "=w * 0.92", "=h * y"],
+								["c.stroke"]
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "1928年の、昔の星の一覧。"
+		},
+		{
+			"let": {
+				"list": {
+					"$fn": [],
+					"give": {
+						"$": [
+							"note",
+							{
+								"size": [0.23, 0.28],
+								"under": "=rule",
+								"rows": {
+									"$then": [
+										[
+											["昔の記録にある、新しい星", 0.11, 56],
+											["紀元前134年　　さそり座", 0.25, 54],
+											["185年　　　　ケンタウルス座", 0.348, 54],
+											["1054年　　　　おうし座", 0.446, 54],
+											["1572年　　　　カシオペヤ座", 0.544, 54],
+											["1604年　　　　へびつかい座", 0.642, 54]
+										],
+										[
+											".map",
+											{
+												"$fn": ["[text, y, size]", "i"],
+												"give": {
+													"text": "=text",
+													"x": 0.1,
+													"y": "=y",
+													"size": "=size",
+													"given": true,
+													"heavy": "=i ? 500 : 700"
+												}
+											}
+										]
+									]
+								}
+							}
+						]
+					}
+				},
+				"LISTED": [0.25, 0.348, 0.446]
+			}
+		},
+		{
+			"note": "天文学者が、そのころ読めた記録。先が、白い。"
+		},
+		{
+			"let": {
+				"known": {
+					"$fn": [],
+					"give": {
+						"$": [
+							"note",
+							{
+								"size": "=A5",
+								"under": "=rule",
+								"rows": [
+									{
+										"text": "1054年",
+										"x": 0.1,
+										"y": 0.16,
+										"size": 92,
+										"given": true,
+										"heavy": 700
+									},
+									{
+										"text": "天関の、南東",
+										"x": 0.1,
+										"y": 0.255,
+										"size": 84,
+										"given": true,
+										"heavy": 600
+									}
+								]
+							}
+						]
+					}
+				},
+				"ask": {
+					"$fn": [],
+					"give": {
+						"$": [
+							"note",
+							{
+								"size": "=A5",
+								"under": "=rule",
+								"rows": [
+									{
+										"text": "1054年の星のことが、",
+										"x": 0.1,
+										"y": 0.4,
+										"size": 74
+									},
+									{
+										"text": "ほかの本にも、",
+										"x": 0.1,
+										"y": 0.5,
+										"size": 74
+									},
+									{
+										"text": "書かれていないだろうか。",
+										"x": 0.1,
+										"y": 0.6,
+										"size": 66
+									}
+								]
+							}
+						]
+					}
+				},
+				"reply": {
+					"$fn": [],
+					"give": {
+						"$": [
+							"note",
+							{
+								"size": "=A5",
+								"under": "=rule",
+								"rows": [
+									{
+										"text": "きみの星が書かれている所を、",
+										"x": 0.08,
+										"y": 0.17,
+										"size": 60,
+										"given": true
+									},
+									{
+										"text": "もう一つ、見つけたよ。",
+										"x": 0.08,
+										"y": 0.268,
+										"size": 60,
+										"given": true
+									},
+									{
+										"text": "昼に見えた。",
+										"x": 0.1,
+										"y": 0.52,
+										"size": 98,
+										"given": true,
+										"heavy": 700
+									},
+									{
+										"text": "金星のように。",
+										"x": 0.1,
+										"y": 0.66,
+										"size": 88,
+										"given": true,
+										"heavy": 600
+									},
+									{
+										"text": "航空便で、アメリカへ",
+										"x": 0.1,
+										"y": 0.86,
+										"size": 72,
+										"colour": "=RED",
+										"heavy": 700
+									}
+								],
+								"over": "=(c, w, h, much) => ringed(c, CIRCLE.x * w, CIRCLE.y * h, CIRCLE.a * w, CIRCLE.b * h, much)"
+							}
+						]
+					}
+				},
+				"numbers": {
+					"$fn": [],
+					"give": {
+						"$": [
+							"note",
+							{
+								"size": "=A5",
+								"under": "=rule",
+								"rows": [
+									{
+										"text": "かに星雲の、ひろがる速さ",
+										"x": 0.09,
+										"y": 0.17,
+										"size": 64,
+										"given": true,
+										"heavy": 700
+									},
+									{
+										"text": "1909年 → 1938年",
+										"x": 0.09,
+										"y": 0.365,
+										"size": 80,
+										"given": true,
+										"heavy": 600
+									},
+									{
+										"text": "二十九年あけた写真で、",
+										"x": 0.09,
+										"y": 0.56,
+										"size": 66,
+										"given": true
+									},
+									{
+										"text": "測りなおした数",
+										"x": 0.09,
+										"y": 0.66,
+										"size": 66,
+										"given": true
+									},
+									{
+										"text": "ダンカン　1939年",
+										"x": 0.09,
+										"y": 0.855,
+										"size": 62,
+										"given": true
+									}
+								]
+							}
+						]
+					}
+				},
+				"BOTH": [
+					["昔の記録", "1054年", 0.36],
+					["写真からの計算", "1138年", 0.52]
+				],
+				"manuscript": {
+					"$fn": [],
+					"give": {
+						"$": [
+							"note",
+							{
+								"size": [0.23, 0.29],
+								"rows": {
+									"$": [
+										"BOTH.flatMap",
+										{
+											"$fn": ["[a, b, y]"],
+											"give": [
+												{
+													"text": "=a",
+													"x": 0.1,
+													"y": "=y",
+													"size": 68,
+													"heavy": 600
+												},
+												{
+													"text": "=b",
+													"x": 0.64,
+													"y": "=y",
+													"size": 78,
+													"heavy": 700
+												}
+											]
+										}
+									]
+								}
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "刷られた論文の頁。"
+		},
+		{
+			"let": {
+				"printed": {
+					"$fn": [],
+					"give": {
+						"$": [
+							"note",
+							{
+								"size": [0.23, 0.29],
+								"tone": "#e4ddca",
+								"rows": [
+									{
+										"text": "かに星雲と、1054年の星",
+										"x": 0.5,
+										"y": 0.12,
+										"size": 62,
+										"given": true,
+										"heavy": 700,
+										"align": "center"
+									},
+									{
+										"text": "メイオール　オールト　　1942年",
+										"x": 0.5,
+										"y": 0.19,
+										"size": 44,
+										"given": true,
+										"align": "center"
+									},
+									{
+										"$...": {
+											"$": [
+												"BOTH.flatMap",
+												{
+													"$fn": ["[a, b, y]"],
+													"give": [
+														{
+															"text": "=a",
+															"x": 0.1,
+															"y": "=y",
+															"size": 68,
+															"given": true,
+															"heavy": 600
+														},
+														{
+															"text": "=b",
+															"x": 0.64,
+															"y": "=y",
+															"size": 78,
+															"given": true,
+															"heavy": 700
+														}
+													]
+												}
+											]
+										}
+									}
+								],
+								"under": {
+									"$fn": ["c", "w", "h"],
+									"do": [
+										{
+											"set": {
+												"c.fillStyle": "rgba(60,56,60,.4)"
+											}
+										},
+										{
+											"for": "[from, to]",
+											"of": [
+												[0.235, 0.29],
+												[0.61, 0.93]
+											],
+											"do": [
+												{
+													"loop": "let y = from",
+													"while": "y < to",
+													"then": "y += 0.021",
+													"do": [
+														{
+															"let": {
+																"last": "=y + 0.021 >= to"
+															}
+														},
+														{
+															"loop": "let x = 0.1, k = Math.round(y * 997)",
+															"while": "x < (last ? 0.6 : 0.88)",
+															"then": "k++",
+															"do": [
+																{
+																	"let": {
+																		"wide": "=0.022 + 0.05 * (k * 0.618 % 1)"
+																	}
+																},
+																[
+																	"c.fillRect",
+																	"=x * w",
+																	"=y * h",
+																	"=Math.min(wide, 0.9 - x) * w",
+																	"=h * 0.0075"
+																],
+																{
+																	"set": {
+																		"x +": "=wide + 0.011"
+																	}
+																}
+															]
+														}
+													]
+												}
+											]
+										}
+									],
+									"method": true
+								}
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "年が一つだけの、大きな紙。"
+		},
+		{
+			"let": {
+				"year": {
+					"$fn": ["text", "name", "tone", "ink"],
+					"give": {
+						"$": [
+							"note",
+							{
+								"size": [0.25, 0.17],
+								"tone": "=tone",
+								"rows": [
+									{
+										"text": "=name",
+										"x": 0.5,
+										"y": 0.24,
+										"size": 82,
+										"given": true,
+										"align": "center",
+										"colour": "=ink",
+										"heavy": 600
+									},
+									{
+										"text": "=text",
+										"x": 0.5,
+										"y": 0.6,
+										"size": 206,
+										"given": true,
+										"align": "center",
+										"colour": "=ink",
+										"heavy": 700
+									}
+								]
+							}
+						]
+					}
+				}
+			}
+		}
+	]
+}

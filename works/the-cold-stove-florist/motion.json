@@ -1,0 +1,197 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/animation": ["keyframes", "trajectory"],
+		"./shapes": ["ease", "mix"]
+	},
+	"gives": ["rim", "stoveX", "air", "landX", "jump", "coldFoot", "cold"],
+	"do": [
+		{
+			"note": "猫の正面は +X。飛び出す瞬間が0秒。戻って来る場面では振り向く前は -X。"
+		},
+		{
+			"note": "天板に体を沈め、溜めて蹴る。離床中の高さは重力加速度から、前足・後足は別々に接地させる。"
+		},
+		{
+			"let": {
+				"rim": 0.54,
+				"stoveX": -0.57,
+				"air": 0.625,
+				"landX": 0.54,
+				"g": 9.81,
+				"horizontal": "=(landX - stoveX) / air",
+				"kick": "=(0.5 * g * air * air - rim) / air",
+				"start": "=trajectory([[-0.35, stoveX - 0.025, 0], [-0.11, stoveX - 0.066, 0], [0, stoveX, horizontal]])",
+				"stop": "=trajectory([[air, landX, horizontal], [air + 0.16, landX + 0.135, 0.06], [1.02, landX + 0.132, 0]])",
+				"sit": {
+					"$": [
+						"keyframes",
+						[
+							[-4.9, 0],
+							[-3.7, 1],
+							[-1.15, 1],
+							[-0.3, 0.2],
+							[0, 0],
+							[1, 0],
+							[1.49, 0.9]
+						]
+					]
+				},
+				"squash": {
+					"$": [
+						"keyframes",
+						[
+							[-0.45, 0],
+							[-0.14, 1],
+							[0, 0],
+							[0.6, 0],
+							[0.728, 0.46],
+							[0.96, 0]
+						]
+					]
+				},
+				"pitch": {
+					"$": [
+						"keyframes",
+						[
+							[-0.5, 0],
+							[-0.19, -0.21],
+							[0.04, 0.42],
+							[0.23, 0.12],
+							[0.47, -0.32],
+							[0.58, -0.41],
+							[0.625, -0.32],
+							[0.708, -0.045],
+							[0.84, 0.035],
+							[1.04, 0]
+						]
+					]
+				},
+				"peek": {
+					"$": [
+						"keyframes",
+						[
+							[-4.2, 1.02],
+							[-3.2, 0.64],
+							[-1.12, 0.65],
+							[-0.7, 1.03],
+							[-0.35, 1.23],
+							[0, 1.38],
+							[0.36, 1.43],
+							[0.7, 1.32],
+							[1.02, 0.64],
+							[1.68, -0.65],
+							[2.4, -0.84],
+							[3.35, -0.32]
+						]
+					]
+				}
+			}
+		},
+		{
+			"def": "jump",
+			"takes": ["t"],
+			"do": [
+				{
+					"let": {
+						"dt": "=Math.min(air, Math.max(0, t))"
+					}
+				},
+				{
+					"give": {
+						"x": "=t < 0 ? start(t) : t > air ? stop(t) : stoveX + t * horizontal",
+						"y": "=Math.max(0, rim + kick * dt - 0.5 * g * dt * dt)",
+						"yaw": 0,
+						"pitch": "=pitch(t)",
+						"sit": "=sit(t)",
+						"squash": "=squash(t)",
+						"look": "=peek(t)",
+						"shock": "=ease(-0.82, -0.61, t) * (1 - ease(0.78, 1.87, t))",
+						"fly": "=Math.sin(Math.PI * dt / air)",
+						"t": "=t"
+					}
+				}
+			]
+		},
+		{
+			"note": "Positions are in the room. A toe stays planted even as the torso turns above it."
+		},
+		{
+			"def": "path",
+			"takes": ["t"],
+			"do": [
+				{
+					"let": {
+						"approach": "=0.85 - 0.785 * ease(0.1, 3.18, t)",
+						"away": "=0.27 * ease(4.05, 4.61, t) + 0.45 * ease(5.78, 6.45, t) * (t - 5.78)"
+					}
+				},
+				{
+					"give": {
+						"x": "=approach + away",
+						"yaw": "=-Math.PI + Math.PI * ease(4.7, 5.75, t)"
+					}
+				}
+			]
+		},
+		{
+			"note": "Shorten the strides when backing away. Opposite pairs take the weight in turn."
+		},
+		{
+			"let": {
+				"stepClock": "=(t) => (t - 3.8) / (t < 3.8 ? 0.62 : 0.365)",
+				"seconds": "=(cycles) => 3.8 + cycles * (cycles < 0 ? 0.62 : 0.365)"
+			}
+		},
+		{
+			"def": "coldFoot",
+			"takes": ["body", "front", "side"],
+			"do": [
+				{
+					"let": {
+						"t": "=body.t",
+						"phase": "=stepClock(t) + (front ? 0.45 : 0) + (side > 0 ? 0.5 : 0)",
+						"portion": "=phase - Math.floor(phase)",
+						"swing": "=ease(0.58, 1, portion)",
+						"mid": "=stepClock(t) - portion + 0.29",
+						"from": "=path(seconds(mid))",
+						"to": "=path(seconds(mid + 1))",
+						"yaw": "=mix(from.yaw, to.yaw, swing) - body.yaw",
+						"dx": "=mix(from.x, to.x, swing) - body.x",
+						"reach": "=front ? 0.135 : -0.133",
+						"across": "=side * 0.032",
+						"check": "=front && side === -1 ? ease(3.19, 3.58, t) * (1 - ease(3.8, 4.02, t)) : 0",
+						"lift": "=Math.min(1, 12 * Math.abs(from.x - to.x) + Math.abs(from.yaw - to.yaw))"
+					}
+				},
+				{
+					"give": {
+						"x": "=dx * Math.cos(body.yaw) + reach * Math.cos(yaw) + across * Math.sin(yaw) + 0.067 * check",
+						"y": "=0.048 * lift * Math.sin(swing * Math.PI) + 0.085 * check",
+						"z": "=dx * Math.sin(body.yaw) + across * Math.cos(yaw) - reach * Math.sin(yaw)",
+						"yaw": "=yaw"
+					}
+				}
+			]
+		},
+		{
+			"def": "cold",
+			"takes": ["t"],
+			"do": [
+				{
+					"give": {
+						"...": "=path(t)",
+						"y": 0,
+						"pitch": "=-0.08 * ease(2.55, 3.02, t) + 0.16 * ease(3.33, 3.82, t) - 0.08 * ease(4.21, 4.6, t)",
+						"sit": 0,
+						"squash": "=0.35 * Math.pow(Math.sin(t * Math.PI / 0.33), 2) * (1 - ease(2.61, 3.15, t)) + 0.72 * Math.sin(Math.PI * ease(3.88, 4.29, t)) + 0.125 * ease(4.32, 4.74, t) * Math.sin(2 * Math.PI * stepClock(t)) ** 2",
+						"look": "=mix(2.18, 0.91, ease(4.41, 5.93, t)) + 0.12 * Math.sin(t * 2.8)",
+						"shock": "=0.77 * ease(3.02, 3.48, t) * (1 - ease(4.92, 5.72, t))",
+						"fly": 0,
+						"t": "=t"
+					}
+				}
+			]
+		}
+	]
+}

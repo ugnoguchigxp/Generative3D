@@ -1,0 +1,405 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/animals": ["loadAnimalBank"],
+		"../../src/animals/actor": ["createFilmAnimal"],
+		"../../src/animals/motion": [
+			"applyExpressiveOverlay",
+			"blendMotionFrames",
+			"buildMotion"
+		],
+		"./table": ["ease"]
+	},
+	"gives": ["dogPictures"],
+	"do": [
+		{
+			"note": "The two classification photos and the scene at the verge use the same dog."
+		},
+		{
+			"async": "dogPictures",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"dog": {
+							"$": [
+								"createFilmAnimal",
+								"=await loadAnimalBank()",
+								{
+									"species": "golden",
+									"seed": 12,
+									"sex": 0.6
+								}
+							]
+						},
+						"{ rest, family, shoulderHeight }": "=dog.animal",
+						"standing": "=buildMotion(\"idle\", rest, family, shoulderHeight)",
+						"sitting": "=buildMotion(\"sit\", rest, family, shoulderHeight)",
+						"scene": "=new T.Scene()",
+						"sky": "=0xc6d4cc"
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=new T.Color(sky)",
+						"scene.fog": "=new T.Fog(sky, 4.9, 14)"
+					}
+				},
+				{
+					"let": {
+						"camera": "=new T.PerspectiveCamera(40, 16 / 9, 0.04, 30)",
+						"key": "=new T.DirectionalLight(0xffe6c6, 2.25)"
+					}
+				},
+				["key.position.set", 3, 5, 2],
+				{
+					"set": {
+						"key.castShadow": true
+					}
+				},
+				["key.shadow.mapSize.set", 1024, 1024],
+				[
+					"Object.assign",
+					"=key.shadow.camera",
+					{
+						"left": -1.6,
+						"right": 1.6,
+						"top": 1.6,
+						"bottom": -1.6,
+						"far": 12
+					}
+				],
+				{
+					"set": {
+						"key.shadow.normalBias": 0.005
+					}
+				},
+				[
+					"scene.add",
+					"=dog.object",
+					"=key",
+					"=new T.HemisphereLight(0xfff8ea, 0xb5ada5, 1.65)"
+				],
+				{
+					"let": {
+						"strip": "=new T.PlaneGeometry(1, 32)",
+						"bush": "=new T.IcosahedronGeometry(1, 1)",
+						"grass": {
+							"$": [
+								"new T.MeshLambertMaterial",
+								{
+									"color": "=0x8e9d72"
+								}
+							]
+						},
+						"leaves": {
+							"$": [
+								"[0x4c6751, 0x788860, 0x415c52].map",
+								{
+									"$fn": ["color"],
+									"give": {
+										"$": [
+											"new T.MeshLambertMaterial",
+											{
+												"color": "=color",
+												"flatShading": true
+											}
+										]
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"def": "ground",
+					"takes": ["material", "x", "y", "width"],
+					"do": [
+						{
+							"let": {
+								"mesh": "=new T.Mesh(strip, material)"
+							}
+						},
+						{
+							"set": {
+								"mesh.rotation.x": "=-Math.PI / 2"
+							}
+						},
+						["mesh.position.set", "=x", "=y", 0],
+						{
+							"set": {
+								"mesh.scale.x": "=width",
+								"mesh.receiveShadow": true
+							}
+						},
+						["scene.add", "=mesh"],
+						{
+							"give": "=mesh"
+						}
+					]
+				},
+				["ground", "=grass", 0, 0, 32],
+				{
+					"let": {
+						"hedges": "=new T.Group()"
+					}
+				},
+				["scene.add", "=hedges"],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 32,
+					"do": [
+						{
+							"let": {
+								"shrub": "=new T.Mesh(bush, leaves[i % leaves.length])"
+							}
+						},
+						["shrub.position.set", "=-6 + i * 0.43", 0, "=-3.2 - i % 4 * 0.49"],
+						["shrub.scale.set", 0.9, "=0.7 + i % 5 * 0.27", 1],
+						{
+							"set": {
+								"shrub.rotation.y": "=i * 1.2"
+							}
+						},
+						["hedges.add", "=shrub"]
+					]
+				},
+				{
+					"def": "shoot",
+					"takes": ["c", "x", "y", "width", "height"],
+					"do": [
+						{
+							"let": {
+								"enabled": "=renderer.shadowMap.enabled"
+							}
+						},
+						{
+							"try": [
+								{
+									"set": {
+										"renderer.shadowMap.enabled": true
+									}
+								},
+								["renderer.render", "=scene", "=camera"]
+							],
+							"finally": [
+								{
+									"set": {
+										"renderer.shadowMap.enabled": "=enabled"
+									}
+								}
+							]
+						},
+						{
+							"let": {
+								"src": "=renderer.domElement",
+								"scale": "=Math.min(src.width / width, src.height / height)",
+								"w": "=width * scale",
+								"h": "=height * scale"
+							}
+						},
+						[
+							"c.drawImage",
+							"=src",
+							"=(src.width - w) / 2",
+							"=(src.height - h) / 2",
+							"=w",
+							"=h",
+							"=x",
+							"=y",
+							"=width",
+							"=height"
+						]
+					]
+				},
+				{
+					"note": "Take both photographs once. A still test image must not depend on seek order."
+				},
+				{
+					"let": {
+						"photos": {
+							"$": [
+								"[false, true].map",
+								{
+									"$fn": ["back"],
+									"do": [
+										{
+											"let": {
+												"frame": {
+													"$": [
+														"applyExpressiveOverlay",
+														"=sitting.at(1.6)",
+														{
+															"lookYaw": "=back ? -0.06 : -0.17",
+															"headTilt": "=back ? 0 : -0.14"
+														}
+													]
+												},
+												"[x, y, z]": "=dog.poseAt(frame, [0, 0, 0], back ? Math.PI - 0.69 : 0.27)"
+											}
+										},
+										{
+											"if": "back",
+											"do": [
+												["camera.position.set", 0.03, 0.61, 1.76],
+												["camera.lookAt", 0.03, 0.42, 0]
+											],
+											"else": [
+												["camera.position.set", "=x", "=y + 0.09", "=z + 0.73"],
+												["camera.lookAt", "=x", "=y - 0.055", "=z"]
+											]
+										},
+										{
+											"let": {
+												"photo": "=document.createElement(\"canvas\")"
+											}
+										},
+										{
+											"set": {
+												"photo.width": 840,
+												"photo.height": 560
+											}
+										},
+										[
+											"shoot",
+											"=photo.getContext(\"2d\")",
+											0,
+											0,
+											"=photo.width",
+											"=photo.height"
+										],
+										{
+											"give": "=photo"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["scene.remove", "=hedges"],
+				["bush.dispose"],
+				{
+					"for": "m",
+					"of": "=leaves",
+					"do": [["m.dispose"]]
+				},
+				{
+					"let": {
+						"near": 1.1,
+						"tar": {
+							"$": [
+								"new T.MeshLambertMaterial",
+								{
+									"color": "=0x626767"
+								}
+							]
+						},
+						"paint": {
+							"$": [
+								"new T.MeshLambertMaterial",
+								{
+									"color": "=0xded9c6"
+								}
+							]
+						},
+						"road": "=ground(tar, 0, 0.002, 1)"
+					}
+				},
+				["ground", "=paint", "=near + 0.1", 0.004, 0.046],
+				{
+					"let": {
+						"farEdge": "=ground(paint, 0, 0.004, 0.046)"
+					}
+				},
+				["camera.position.set", 1.48, 1.52, 3.83],
+				["camera.lookAt", 1.48, 0.41, 0],
+				{
+					"let": {
+						"empty": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"empty.width": 840,
+						"empty.height": 560,
+						"dog.object.visible": false,
+						"road.position.x": "=near + 0.775",
+						"road.scale.x": 1.55,
+						"farEdge.position.x": "=near + 1.45"
+					}
+				},
+				["shoot", "=empty.getContext(\"2d\")", 0, 0, 840, 560],
+				{
+					"set": {
+						"dog.object.visible": true
+					}
+				},
+				{
+					"give": {
+						"empty": "=empty",
+						"photos": "=photos",
+						"atRoad": {
+							"$fn": ["c", "t", "sit", "widen", "top = 273", "height = 552"],
+							"do": [
+								{
+									"let": {
+										"width": "=1.55 + widen"
+									}
+								},
+								{
+									"set": {
+										"road.position.x": "=near + width / 2",
+										"road.scale.x": "=width",
+										"farEdge.position.x": "=near + width - 0.1"
+									}
+								},
+								{
+									"let": {
+										"frame": "=blendMotionFrames(standing.at(t), sitting.at(t), sit)",
+										"blink": "=t % 3.7"
+									}
+								},
+								[
+									"dog.poseAt",
+									{
+										"$": [
+											"applyExpressiveOverlay",
+											"=frame",
+											{
+												"lookPitch": "=0.18 * ease(sit, 0.4, 1.6)",
+												"lookYaw": "=-0.16 + 0.09 * Math.sin(t * 1.6)"
+											}
+										]
+									},
+									[0, 0, 0],
+									1.32,
+									0,
+									"=ease(blink, 2.3, 2.36) - ease(blink, 2.39, 2.51)"
+								],
+								["shoot", "=c", 120, "=top", 1680, "=height"]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["dog.dispose"],
+								["key.dispose"],
+								["strip.dispose"],
+								{
+									"for": "m",
+									"of": ["=grass", "=tar", "=paint"],
+									"do": [["m.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,230 @@
+{
+	"format": "film",
+	"needs": {
+		"./timing": ["locate", "duration"],
+		"./ink": ["ink", "smooth"],
+		"./archive": ["archive"],
+		"./skies": ["backdrop"],
+		"./stage": ["stageOf"],
+		"./voyage": ["voyage"],
+		"./script": ["credit", "announced"],
+		"../../film/caption": ["drawCaption", "drawDialogue"],
+		"./plates": ["first", "last", "plates"],
+		"./origin": ["origin"],
+		"./hubble": ["correction"],
+		"./lens": ["lens", "returns"],
+		"./fold": ["fold"],
+		"./align": ["align"],
+		"./cover": ["decision"],
+		"./spectrum": ["lines"],
+		"./abundance": ["oxygen", "atoms"],
+		"./captions": ["words"],
+		"./filters": ["filters"],
+		"../../src/player/poster": ["drawTitle"]
+	},
+	"gives": ["create"],
+	"do": [
+		{
+			"async": "create",
+			"takes": ["{renderer,width,height}"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement('canvas')"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=width",
+						"canvas.height": "=height"
+					}
+				},
+				{
+					"let": {
+						"c": "=canvas.getContext('2d')",
+						"p": "=ink(c)",
+						"sky": "=backdrop()",
+						"im": "=await archive()",
+						"stage": "=await stageOf(renderer,c,sky)"
+					}
+				},
+				{
+					"set": {
+						"im.plates": "=plates()",
+						"im.atoms": "=atoms()"
+					}
+				},
+				{
+					"def": "draw",
+					"takes": ["{time}"],
+					"do": [
+						{
+							"let": {
+								"at": "=locate(time)",
+								"{scene:s,b,q}": "=at"
+							}
+						},
+						{
+							"run": "=c.save()"
+						},
+						{
+							"run": "=c.scale(width/1920,height/1080)"
+						},
+						{
+							"run": "=c.drawImage(sky,0,0)"
+						},
+						{
+							"if": "s===3||s===4||s===9||s===11||s===10&&q<1.5",
+							"do": [
+								{
+									"run": "=voyage(p,at,im,stage)"
+								}
+							]
+						},
+						{
+							"if": "s===1",
+							"do": [
+								{
+									"if": "time<5",
+									"do": [
+										{
+											"run": "=stage.pair(time)"
+										},
+										{
+											"run": "=drawTitle(c,announced)"
+										}
+									],
+									"else": [
+										{
+											"run": "=first(p,at,im)"
+										}
+									]
+								}
+							]
+						},
+						{
+							"if": "s===2",
+							"do": [
+								{
+									"run": "=origin(p,at,im,stage)"
+								}
+							]
+						},
+						{
+							"if": "s===5",
+							"do": [
+								{
+									"run": "=correction(p,at,im,stage)"
+								}
+							]
+						},
+						{
+							"if": "s===6",
+							"do": [
+								{
+									"run": "=filters(p,at,im,stage)"
+								}
+							]
+						},
+						{
+							"if": "s===7",
+							"do": [
+								{
+									"run": "=lens(p,at,im,stage)"
+								}
+							]
+						},
+						{
+							"if": "s===8",
+							"do": [
+								{
+									"run": "=fold(p,at,im,stage)"
+								}
+							]
+						},
+						{
+							"if": "s===10&&q>=1.5",
+							"do": [
+								{
+									"run": "=decision(p,at,im,stage)"
+								}
+							]
+						},
+						{
+							"if": "s===12",
+							"do": [
+								{
+									"run": "=align(p,at,im,stage)"
+								}
+							]
+						},
+						{
+							"if": "s===13",
+							"do": [
+								{
+									"run": "=returns(p,at,im,stage)"
+								}
+							]
+						},
+						{
+							"if": "s===14",
+							"do": [
+								{
+									"run": "=lines(p,at,im,stage)"
+								}
+							]
+						},
+						{
+							"if": "s===15",
+							"do": [
+								{
+									"run": "=oxygen(p,at,im,stage)"
+								}
+							]
+						},
+						{
+							"if": "s===16",
+							"do": [
+								{
+									"run": "=last(p,at,im,stage)"
+								}
+							]
+						},
+						{
+							"if": "time>duration-11",
+							"do": [
+								{
+									"run": "=drawCaption(c,credit,{})"
+								}
+							],
+							"else": [
+								{
+									"if": "time>=b.from && time<Math.min(b.to,Math.max(b.stop+0.18,b.from+1.36))",
+									"do": [
+										{
+											"run": "=drawDialogue(c,words(b,time),{})"
+										}
+									]
+								}
+							]
+						},
+						{
+							"if": "time>=duration-2",
+							"do": [
+								{
+									"run": "=p.box(0,0,1920,1080,'rgba(0,0,0,'+smooth(2,1/24,duration-time)+')')"
+								}
+							]
+						},
+						{
+							"run": "=c.restore()"
+						}
+					]
+				},
+				{
+					"give": "={canvas,draw,dispose:stage.dispose}"
+				}
+			]
+		}
+	]
+}

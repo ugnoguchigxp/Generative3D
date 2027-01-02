@@ -1,0 +1,226 @@
+{
+	"format": "film",
+	"needs": {
+		"../../src/stages/grounds": ["createGround"],
+		"../../src/algorithms/farmland": ["fieldPlan"],
+		"../../film/farmland/field": ["cultivate"],
+		"./beasts": ["cow", "gull", "pig"],
+		"./kinds": ["once"],
+		"./leaf": ["leaf"],
+		"./stages": ["staged"],
+		"./tags": ["nameTag"],
+		"./town": ["bare", "RAIN"]
+	},
+	"gives": ["garden", "fields"],
+	"do": [
+		{
+			"note": "物語の庭と、その外の畑。どちらも共通の舞台。庭には、共通の牛・ぶた・かもめを放す。"
+		},
+		{
+			"let": {
+				"FINE": {
+					"time": "day",
+					"weather": "clear"
+				},
+				"garden": {
+					"$": [
+						"once",
+						{
+							"$async": ["{ renderer }"],
+							"do": [
+								{
+									"let": {
+										"place": {
+											"$await": {
+												"$": [
+													"staged",
+													"=renderer",
+													"=createGround(\"city-park\")",
+													{
+														"name": "name-tags-garden",
+														"values": {
+															"floor": "grass",
+															"trees": "scattered",
+															"tree": "oak",
+															"tall": 7,
+															"lamps": "none",
+															"beyond": "lake",
+															"border": "none",
+															"...": "=bare"
+														},
+														"hours": ["=FINE"]
+													}
+												]
+											}
+										},
+										"[ox, hog, bird]": "=await Promise.all([cow(), pig(), gull()])",
+										"foot": {
+											"$fn": ["it", "round", "high"],
+											"give": {
+												"bulks": {
+													"$fn": [],
+													"do": [
+														{
+															"let": {
+																"{ x, y, z }": "=it.object.position"
+															}
+														},
+														{
+															"give": [
+																{
+																	"from": ["=x", "=y + high", "=z"],
+																	"to": ["=x", "=y + high * 1.2", "=z"],
+																	"round": "=round"
+																}
+															]
+														}
+													]
+												}
+											}
+										}
+									}
+								},
+								["place.lay", "=ox.object", "=foot(ox, 0.6, 0.7)"],
+								["place.lay", "=hog.object", "=foot(hog, 0.4, 0.4)"],
+								{
+									"let": {
+										"tags": {
+											"ox": "=nameTag(\"牛\", 0.3)",
+											"hog": "=nameTag(\"ぶた\", 0.26)",
+											"bird": "=nameTag(\"鳥\", 0.17)",
+											"hand": "=nameTag(\"鳥\", 0.21)"
+										}
+									}
+								},
+								[
+									"place.scene.add",
+									"=bird.object",
+									"=...Object.values(tags).map(({ object }) => object)"
+								],
+								{
+									"give": {
+										"...": "=place",
+										"ox": "=ox",
+										"hog": "=hog",
+										"bird": "=bird",
+										"tags": "=tags"
+									}
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "庭の外の、畑の道。水たまりの奥、道の左右に雨を受ける畝を並べる。"
+		},
+		{
+			"let": {
+				"fields": {
+					"$": [
+						"once",
+						{
+							"$async": ["{ renderer }"],
+							"do": [
+								{
+									"let": {
+										"place": {
+											"$await": {
+												"$": [
+													"staged",
+													"=renderer",
+													"=createGround(\"farmland\")",
+													{
+														"name": "name-tags-fields",
+														"values": {
+															"town": "none",
+															"beyond": "fields",
+															"floor": "earth",
+															"trees": "single",
+															"tree": "oak",
+															"tall": 9,
+															"lamps": "none",
+															"border": "fence",
+															"puddles": 0.2,
+															"...": "=bare"
+														},
+														"hours": ["=RAIN"]
+													}
+												]
+											}
+										},
+										"shade": "=leaf()",
+										"plots": "=[]"
+									}
+								},
+								{
+									"for": "x",
+									"of": [-10.1, 9.6],
+									"do": [
+										{
+											"let": {
+												"z": "=x<0?-16.4:-18.1",
+												"wide": "=x<0?13.2:11.8",
+												"deep": "=x<0?8.4:9.2",
+												"bed": "=place.floor(x,z)+.018",
+												"plan": "=fieldPlan({wide,deep,bed,at:[x,z],turn:x<0?.1:-.13,bank:{wide:.12,high:.105,slope:.64}})",
+												"plot": "=cultivate(plan,[{kind:'fallow',row:.49,ridge:{wide:.39,high:.071}}],45,{close:false})"
+											}
+										},
+										["plots.push", "=plot"],
+										["place.scene.add", "=plot.object"]
+									]
+								},
+								{
+									"set": {
+										"shade.visible": false
+									}
+								},
+								[
+									"place.lay",
+									"=shade",
+									{
+										"shelter": {
+											"$fn": [],
+											"do": [
+												{
+													"let": {
+														"{ x, y, z }": "=shade.position"
+													}
+												},
+												{
+													"give": {
+														"at": ["=x", "=y + 0.36", "=z"],
+														"round": 0.36
+													}
+												}
+											]
+										}
+									}
+								],
+								{
+									"give": {
+										"...": "=place",
+										"shade": "=shade",
+										"dispose": {
+											"$fn": [],
+											"do": [
+												{
+													"for": "plot",
+													"of": "=plots",
+													"do": [["plot.dispose"]]
+												},
+												["place.dispose"]
+											]
+										}
+									}
+								}
+							]
+						}
+					]
+				}
+			}
+		}
+	]
+}

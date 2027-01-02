@@ -1,0 +1,308 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/strata/kit": [
+			"mesh",
+			"plain",
+			"wooden",
+			"box",
+			"ball",
+			"bar",
+			"rod",
+			"joined",
+			"tinted",
+			"skinned",
+			"letGo"
+		],
+		"../../film/strata/set": ["setOf", "airs", "blend"],
+		"../../film/ease": ["mix", "ease"],
+		"../../src/algorithms/random": ["randomOf"],
+		"./masonry": ["rock"],
+		"./stonework": ["solidOf"],
+		"./cast.json": ["default as roles"],
+		"../../src/parts/household/vessels": ["vesselOf", "kitchenVessels"],
+		"../../src/parts/household/read": ["fetchThings"]
+	},
+	"gives": ["mortar"],
+	"do": [
+		{
+			"note": "灰をつく作業台。鍋は household の両手鍋からふただけを外す。鉢も共通の飯碗を使う。1単位が1m。"
+		},
+		{
+			"let": {
+				"files": {
+					"pot": {
+						"$asset": "../../src/parts/household/assets/K43_casserole.glb"
+					}
+				}
+			}
+		},
+		{
+			"async": "mortar",
+			"takes": ["make"],
+			"do": [
+				{
+					"let": {
+						"sun": "={...airs.desk,from:[-.32,.76,.49],power:3.54,soft:1.84}",
+						"place": "=setOf(sun)",
+						"scene": "=place.scene",
+						"rng": "=randomOf(1853,153)",
+						"boards": "=[]",
+						"brown": "=wooden('#965831','x')",
+						"pine": "=wooden('#ba8854','y')",
+						"dark": "=plain('#342e27',.38,{metalness:.36})"
+					}
+				},
+				{ "run": "=place.focus([0,.1,0],1.17)" },
+				{ "set": { "place.key.shadow.normalBias": "=.00085" } },
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=14",
+					"do": [
+						{
+							"run": "=boards.push(box(4,.079,.118).translate(0,-.041,-.942+i*.121))"
+						}
+					]
+				},
+				{ "run": "=scene.add(mesh(joined(boards),brown))" },
+				{ "let": { "slats": "=[]" } },
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=31",
+					"do": [
+						{
+							"run": "=slats.push(box(.123,2,.048).translate(.127*i-1.91,.31,-1.064))"
+						}
+					]
+				},
+				{
+					"run": "=scene.add(mesh(joined(slats),wooden('#573f33','y')),mesh(box(4,.078,.088).translate(0,.34,-1),brown))"
+				},
+				{
+					"let": {
+						"ware": "=await fetchThings(files)",
+						"pot": "=new T.Group()",
+						"liquid": "=skinned({color:'#736232',roughness:.17,bump:.004,paint:'float d=n3(p*96.);b=d;c*=.51+.93*d;'})",
+						"soup": "=mesh(rod(.114,.008,56).translate(0,.102,0),liquid)"
+					}
+				},
+				{ "run": "=scene.add(pot)" },
+				{ "run": "=pot.add(soup)" },
+				{ "run": "=pot.position.set(.39,.036,-.087)" },
+				{ "run": "=pot.rotation.set(0,1.31,0)" },
+				{
+					"run": "=scene.add(mesh(rod(.164,.036,30).translate(.39,.018,-.087),rock('#4e4a44')))"
+				},
+				{
+					"for": "part",
+					"of": "=ware.pot.parts",
+					"do": [
+						{
+							"if": "!part.names.includes('lid')",
+							"do": [{ "run": "=pot.add(mesh(solidOf(part),dark))" }]
+						}
+					]
+				},
+				{
+					"let": {
+						"material": "=['#96603e','#e8e4d6','#bd9a60','#fff4e5']",
+						"labels": "=['土','石灰','砂','塩']",
+						"points": "=[]",
+						"tiny": "=new T.IcosahedronGeometry(1,0)",
+						"dish": "=vesselOf(kitchenVessels.K17_rice_bowl())",
+						"ceramic": "=plain('#5f7c78',.28)"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=4",
+					"do": [
+						{
+							"let": {
+								"x": "=(i-1.5)*.175",
+								"z": "=.173-.034*Math.abs(1.5-i)",
+								"g": "=new T.Group()",
+								"pile": "=[]",
+								"earth": "=rock(material[i],false,.00067)"
+							}
+						},
+						{ "run": "=points.push([x,.013,z+.11])" },
+						{
+							"for": "part",
+							"of": "=dish.parts",
+							"do": [{ "run": "=g.add(mesh(solidOf(part),ceramic))" }]
+						},
+						{
+							"run": "=g.add(mesh(rod(.054,.013,28,.055).translate(0,.053,0),earth))"
+						},
+						{
+							"for": "j",
+							"from": 0,
+							"below": "=360",
+							"do": [
+								{
+									"let": {
+										"a": "=6.28*rng()",
+										"d": "=.052*Math.sqrt(rng())",
+										"h": "=.0054-.0026*rng()"
+									}
+								},
+								{
+									"run": "=pile.push(tiny.clone().scale(h,h,h).translate(d*Math.sin(a),.063+(.053-d)*.476+rng()*.005,d*Math.cos(a)))"
+								}
+							]
+						},
+						{ "run": "=g.add(mesh(joined(pile),earth))" },
+						{ "run": "=scene.add(g)" },
+						{ "run": "=g.position.set(x,0,z)" },
+						{ "run": "=g.scale.setScalar(i===3?.82:1.19)" }
+					]
+				},
+				{ "run": "=tiny.dispose()" },
+				{
+					"let": {
+						"needles": "=[]",
+						"foam": "=[]",
+						"shine": "=plain('#eedc97',.23,{transparent:true,opacity:.56})"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=28",
+					"do": [
+						{
+							"let": {
+								"a": "=rng()*6.28",
+								"d": "=.067*rng()",
+								"h": "=.053*rng()+.02"
+							}
+						},
+						{
+							"for": "j",
+							"from": 0,
+							"below": "=6",
+							"do": [
+								{ "let": { "q": "=a+j*.24" } },
+								{
+									"run": "=needles.push(tinted(bar([Math.cos(a)*d,.106,Math.sin(a)*d],[Math.cos(a)*d-Math.cos(q)*h,.106+rng()*.009,Math.sin(a)*d-Math.sin(q)*h],.00124,.00019,4),new T.Color(j%2===0?'#729449':'#526233')))"
+								}
+							]
+						}
+					]
+				},
+				{
+					"run": "=pot.add(mesh(joined(needles),plain('#ffffff',1,{vertexColors:true})))"
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": "=43",
+					"do": [
+						{
+							"let": {
+								"m": "=mesh(ball(.0044,9),shine)",
+								"a": "=6.28*rng()",
+								"d": "=.102*Math.sqrt(rng())"
+							}
+						},
+						{ "run": "=pot.add(m)" },
+						{ "run": "=foam.push([m,rng(),Math.cos(a)*d,Math.sin(a)*d])" }
+					]
+				},
+				{
+					"let": {
+						"stone": "=new T.Group()",
+						"start": "=[.001,.001]",
+						"profile": "=[start,[.166,.001],[.181,.023],[.194,.182],[.19,.209],[.163,.215],[.14,.199],[.118,.093],[.001,.096]]",
+						"grit": "=rock('#c8af88',false,.0018)"
+					}
+				},
+				{
+					"run": "=stone.add(mesh(new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),57),rock('#807867',false,.0016)),mesh(rod(.137,.032,44,.142).translate(0,.159,0),grit))"
+				},
+				{ "run": "=stone.position.set(-.116,0,-.183)" },
+				{ "run": "=scene.add(stone)" },
+				{
+					"let": {
+						"stick": "=new T.Group()",
+						"hand": "=make.hand('fist',roles.mason)",
+						"shape": "=[[0,0],[.042,.004],[.044,.067],[.023,.211],[.019,.269],[.02,.63],[.024,.678],[.001,.69]]",
+						"sleeve": "=plain('#495741')"
+					}
+				},
+				{
+					"run": "=stick.add(mesh(new T.LatheGeometry(shape.map(p=>new T.Vector2(...p)),28),pine),hand.root)"
+				},
+				{
+					"run": "=hand.root.add(mesh(new T.CylinderGeometry(.414,.67,4.28,28).translate(0,-2.31,0),sleeve))"
+				},
+				{ "run": "=hand.root.scale.setScalar(.101)" },
+				{ "run": "=hand.root.rotation.set(0,1.571,-1.54,'ZXY')" },
+				{ "run": "=hand.root.position.set(-.093,.262,-.012)" },
+				{ "run": "=scene.add(stick)" },
+				{
+					"def": "shoot",
+					"takes": ["state"],
+					"do": [
+						{
+							"let": {
+								"{c,cam,k,t,s,u,phase,words,rect}": "=state",
+								"mix": "=k===704",
+								"a": "=phase(2,-.68,1.24)*(1-ease(u,.84,.996))",
+								"lift": "=Math.sin(Math.PI*((s+1.12)%1.27/1.27)**1.4)**2",
+								"p": "=ease(u,0,1)"
+							}
+						},
+						{ "set": { "stick.visible": "=mix" } },
+						{
+							"let": {
+								"night": "=mix&&u>.174&&u<.492?Math.sin((u-.174)/.318*6.283)**2:0"
+							}
+						},
+						{ "run": "=place.air(blend(sun,airs.night,night*.93),t)" },
+						{ "run": "=place.focus([0,.1,0],1.17)" },
+						{
+							"run": "=stick.position.set(-.105,.173+(u<.32?.197*lift:.0),-.18)"
+						},
+						{ "set": { "stick.rotation.z": "=u<.31?-.097-.125*lift:.33" } },
+						{
+							"for": "[m,j,x,z]",
+							"of": "=foam",
+							"do": [
+								{ "let": { "n": "=(t*1.72+j)%1" } },
+								{ "run": "=m.position.set(x,.106+n*.007,z)" },
+								{ "run": "=m.scale.setScalar(Math.sin(n*3.14)*1.23)" }
+							]
+						},
+						{
+							"let": {
+								"view": "=mix?{eye:[.191-.36*p,.784,.721-.17*p],to:[-.116,.303-.039*p,-.174],fov:33}:{eye:[.11+.342*a,.99-.46*a,.714-.42*a],to:[.046+.342*a,.068+.054*a,.034-.105*a],fov:34}"
+							}
+						},
+						{ "run": "=cam.shoot(c,place,view,.009)" },
+						{
+							"if": "!mix&&u>.15&&a<.21&&u<.78",
+							"do": [
+								{
+									"for": "[i,v]",
+									"of": "=points.entries()",
+									"do": [
+										{ "let": { "[x,y]": "=cam.spot(v)" } },
+										{ "run": "=rect(x-57,y-29,114,57,'#183738')" },
+										{ "run": "=words(labels[i],x,y,35,'#fff5e0','center')" }
+									]
+								}
+							]
+						}
+					]
+				},
+				{ "give": "={shoot,dispose:()=>letGo(scene)}" }
+			]
+		}
+	]
+}

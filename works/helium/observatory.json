@@ -1,0 +1,748 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"]
+	},
+	"gives": ["observatory"],
+	"do": [
+		{
+			"note": "実演のセット。展示台と光学台は同じ長机の両端。後ろの窓に夕方の街が映る。"
+		},
+		{
+			"def": "surface",
+			"takes": ["w", "h", "paint"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=w",
+						"canvas.height": "=h"
+					}
+				},
+				["paint", "=canvas.getContext(\"2d\")"],
+				{
+					"let": {
+						"texture": "=new T.CanvasTexture(canvas)"
+					}
+				},
+				{
+					"set": {
+						"texture.colorSpace": "=T.SRGBColorSpace"
+					}
+				},
+				{
+					"give": "=texture"
+				}
+			]
+		},
+		{
+			"def": "observatory",
+			"takes": ["scene", "models", "canvas"],
+			"do": [
+				{
+					"let": {
+						"items": "=new T.Group()"
+					}
+				},
+				["scene.add", "=items"],
+				{
+					"let": {
+						"wood": "=0x654133",
+						"dark": "=0x213039",
+						"gold": "=0xbf8c51",
+						"cube": "=new T.BoxGeometry()",
+						"plane": "=new T.PlaneGeometry()",
+						"mats": "=new Map()",
+						"extra": ["=cube", "=plane"]
+					}
+				},
+				{
+					"def": "box",
+					"takes": ["x", "y", "z", "w", "h", "d", "color"],
+					"do": [
+						{
+							"let": {
+								"mat": "=mats.get(color)"
+							}
+						},
+						{
+							"if": "!mat",
+							"do": [
+								{
+									"set": {
+										"mat": {
+											"$": [
+												"new T.MeshStandardMaterial",
+												{
+													"color": "=color",
+													"roughness": "=color === gold ? 0.36 : 0.81",
+													"metalness": "=color === gold ? 0.5 : 0"
+												}
+											]
+										}
+									}
+								},
+								["mats.set", "=color", "=mat"]
+							]
+						},
+						{
+							"let": {
+								"obj": "=new T.Mesh(cube, mat)"
+							}
+						},
+						["obj.position.set", "=x", "=y", "=z"],
+						["obj.scale.set", "=w", "=h", "=d"],
+						["items.add", "=obj"],
+						{
+							"give": "=obj"
+						}
+					]
+				},
+				{
+					"def": "sheet",
+					"takes": ["tex", "x", "y", "z", "w", "h", "fade = false"],
+					"do": [
+						{
+							"let": {
+								"mat": {
+									"$": [
+										"new T.MeshBasicMaterial",
+										{
+											"map": "=tex",
+											"transparent": "=fade",
+											"depthWrite": "=!fade"
+										}
+									]
+								},
+								"obj": "=new T.Mesh(plane, mat)"
+							}
+						},
+						["obj.scale.set", "=w", "=h", 1],
+						["obj.position.set", "=x", "=y", "=z"],
+						["items.add", "=obj"],
+						["extra.push", "=mat", "=tex"],
+						{
+							"give": "=obj"
+						}
+					]
+				},
+				{
+					"let": {
+						"night": {
+							"$": [
+								"surface",
+								1536,
+								640,
+								{
+									"$fn": ["c"],
+									"do": [
+										{
+											"let": {
+												"sky": "=c.createLinearGradient(0, 0, 0, 640)"
+											}
+										},
+										["sky.addColorStop", 0, "#112439"],
+										["sky.addColorStop", 0.65, "#496b87"],
+										["sky.addColorStop", 1, "#e3aa84"],
+										{
+											"set": {
+												"c.fillStyle": "=sky"
+											}
+										},
+										["c.fillRect", 0, 0, 1536, 640],
+										{
+											"for": "i",
+											"from": 1,
+											"below": 275,
+											"do": [
+												{
+													"set": {
+														"c.fillStyle": "=i % 4 === 0 ? \"#fae5bf\" : \"#bad6dc95\""
+													}
+												},
+												["c.beginPath"],
+												[
+													"c.arc",
+													"=i * 467.1 % 1536",
+													"=i * i * 19.29 % 453",
+													"=i % 12 === 0 ? 2 : 0.93",
+													0,
+													"=Math.PI * 2"
+												],
+												["c.fill"]
+											]
+										},
+										{
+											"for": "i",
+											"from": 0,
+											"below": 63,
+											"do": [
+												{
+													"let": {
+														"y": "=474 + i * i * 33.8 % 103"
+													}
+												},
+												{
+													"set": {
+														"c.fillStyle": "#253748"
+													}
+												},
+												["c.fillRect", "=i * 25", "=y", 26, 200],
+												{
+													"set": {
+														"c.fillStyle": "#efc788"
+													}
+												},
+												["c.fillRect", "=i * 25 + 4", "=y + 12", 5, 6]
+											]
+										}
+									]
+								}
+							]
+						},
+						"shade": {
+							"$": [
+								"surface",
+								128,
+								128,
+								{
+									"$fn": ["c"],
+									"do": [
+										{
+											"let": {
+												"g": "=c.createRadialGradient(64, 64, 0, 64, 64, 64)"
+											}
+										},
+										["g.addColorStop", 0, "#130f13f2"],
+										["g.addColorStop", 0.39, "#171016b3"],
+										["g.addColorStop", 1, "#17101600"],
+										{
+											"set": {
+												"c.fillStyle": "=g"
+											}
+										},
+										["c.fillRect", 0, 0, 128, 128]
+									]
+								}
+							]
+						}
+					}
+				},
+				["box", -1, -0.05, 0, 14, 0.1, 10, "=0x423134"],
+				["box", -1, 2.4, -3.35, 14, 5, 0.12, "=0x193441"],
+				{
+					"for": "x",
+					"of": [-7, 5],
+					"do": [["box", "=x", 2.45, 0, 0.1, 5, 10, "=0x1c323c"]]
+				},
+				["box", -1, 2.45, 4, 14, 5, 0.1, "=dark"],
+				{
+					"for": "side",
+					"of": [-1, 1],
+					"do": [
+						{
+							"let": {
+								"x": "=-1 + 5.91 * side"
+							}
+						},
+						{
+							"for": "n",
+							"from": 0,
+							"below": 9,
+							"do": [
+								{
+									"let": {
+										"z": "=-3 + n * 0.8"
+									}
+								},
+								["box", "=x", 1.6, "=z", 0.04, 3.2, 0.034, "=0x111f29"],
+								[
+									"box",
+									"=x - side * 0.022",
+									1.6,
+									"=z",
+									0.009,
+									3.2,
+									0.01,
+									"=0x845c39"
+								],
+								[
+									"box",
+									"=x",
+									0.535,
+									"=z + 0.4",
+									0.051,
+									1.07,
+									0.766,
+									"=0x402c29"
+								]
+							]
+						},
+						["box", "=x - side * 0.02", 1.07, 0.35, 0.12, 0.07, 7.31, "=wood"],
+						[
+							"box",
+							"=x - side * 0.08",
+							1.083,
+							0.35,
+							0.008,
+							0.012,
+							7.31,
+							"=gold"
+						]
+					]
+				},
+				["sheet", "=night", -1, 2.1, -3.23, 6.15, 2.56],
+				{
+					"for": "i",
+					"from": -4,
+					"to": 4,
+					"do": [
+						{
+							"let": {
+								"x": "=-1 + i * 0.77"
+							}
+						},
+						["box", "=x", 2.1, -3.16, 0.066, 2.65, 0.15, "=dark"],
+						["box", "=x - 0.025", 2.1, -3.08, 0.009, 2.59, 0.013, "=gold"]
+					]
+				},
+				{
+					"for": "y",
+					"of": [0.8, 1.27, 2.74, 3.4],
+					"do": [["box", -1, "=y", -3.14, 6.25, 0.055, 0.16, "=dark"]]
+				},
+				["box", -1, 0.79, -3, 11, 0.095, 0.7, "=wood"],
+				["box", -1, 0.815, -2.64, 11, 0.018, 0.03, "=gold"],
+				{
+					"let": {
+						"paint": [
+							"=0x804235",
+							"=0x244e54",
+							"=0x375670",
+							"=0x916c45",
+							"=0x524039",
+							"=0x44404d"
+						]
+					}
+				},
+				{
+					"for": "x",
+					"of": [-5.08, 3.08],
+					"do": [
+						["box", "=x", 1.76, -3, 1.99, 3.52, 0.11, "=0x211d22"],
+						{
+							"for": "side",
+							"of": [-1, 1],
+							"do": [
+								[
+									"box",
+									"=x + side * 0.96",
+									1.77,
+									-2.79,
+									0.085,
+									3.54,
+									0.44,
+									"=wood"
+								]
+							]
+						},
+						{
+							"for": "j",
+							"from": 0,
+							"below": 5,
+							"do": [
+								{
+									"let": {
+										"y": "=0.8 + j * 0.48"
+									}
+								},
+								["box", "=x", "=y", -2.8, 1.92, 0.045, 0.38, "=wood"],
+								["box", "=x", "=y", -2.6, 1.9, 0.01, 0.01, "=gold"],
+								{
+									"for": "k",
+									"from": 0,
+									"below": 16,
+									"do": [
+										{
+											"let": {
+												"h": "=0.18 + (k * 13 + j * 17) % 19 * 0.012",
+												"bx": "=x - 0.832 + k * 0.11"
+											}
+										},
+										[
+											"box",
+											"=bx",
+											"=y + 0.023 + h / 2",
+											-2.8,
+											0.101,
+											"=h",
+											0.25,
+											"=paint[(k * 5 + j * 3 + k * k) % 6]"
+										],
+										[
+											"box",
+											"=bx",
+											"=y + 0.026 + h - 0.05",
+											-2.667,
+											0.091,
+											0.012,
+											0.016,
+											"=gold"
+										]
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"note": "真鍮の子午環。窓の桟から浮かせ、斜めから奥行きを残す。"
+				},
+				{
+					"let": {
+						"brass": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=gold",
+									"metalness": 0.37,
+									"roughness": 0.41
+								}
+							]
+						}
+					}
+				},
+				["extra.push", "=brass"],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 3,
+					"do": [
+						{
+							"let": {
+								"ring": "=new T.TorusGeometry(0.51 - 0.042 * i, 0.013, 8, 64)",
+								"obj": "=new T.Mesh(ring, brass)"
+							}
+						},
+						["obj.position.set", -1, 1.42, -2.87],
+						["obj.rotation.set", 0, "=i * 0.92", -0.41],
+						["items.add", "=obj"],
+						["extra.push", "=ring"]
+					]
+				},
+				{
+					"set": {
+						"box(-1, 1.42, -2.87, 0.023, 1.25, 0.023, gold).rotation.z": -0.41
+					}
+				},
+				["box", -1, 0.89, -2.87, 0.39, 0.095, 0.31, "=wood"],
+				{
+					"note": "木の縁と深緑のフェルト。器具の接地部分に楕円の影を置く。"
+				},
+				["box", -1, 0.81, 0.59, 4.91, 0.143, 0.87, "=wood"],
+				["box", -1, 0.851, 1.026, 4.89, 0.012, 0.003, "=gold"],
+				["box", -1, 0.89, 0.58, 4.81, 0.02, 0.79, "=0x244441"],
+				{
+					"for": "z",
+					"of": [0.212, 0.95],
+					"do": [["box", -1, 0.901, "=z", 4.72, 0.002, 0.004, "=gold"]]
+				},
+				{
+					"for": "x",
+					"of": [-3.27, -1, 1.27],
+					"do": [
+						{
+							"for": "z",
+							"of": [0.29, 0.89],
+							"do": [["box", "=x", 0.37, "=z", 0.126, 0.74, 0.12, "=dark"]]
+						}
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 4,
+					"do": [
+						{
+							"set": {
+								"box(0.997, 0.924 + i * 0.05, 0.59, 0.35, 0.048, 0.31, paint[i]).rotation.y": "=i * 0.075"
+							}
+						}
+					]
+				},
+				{
+					"def": "on",
+					"takes": ["name", "x", "z", "size", "yaw", "foot"],
+					"do": [
+						{
+							"let": {
+								"group": "=new T.Group()"
+							}
+						},
+						["items.add", "=group"],
+						{
+							"let": {
+								"obj": "=models.copy(name)"
+							}
+						},
+						["group.add", "=obj"],
+						["obj.scale.setScalar", "=size"],
+						{
+							"set": {
+								"obj.rotation.y": "=yaw"
+							}
+						},
+						{
+							"let": {
+								"contact": "=sheet(shade, 0, 0.002, 0, foot, foot * 0.71, true)"
+							}
+						},
+						{
+							"set": {
+								"contact.rotation.x": "=-Math.PI / 2"
+							}
+						},
+						["group.add", "=contact"],
+						["group.position.set", "=x", 0.9, "=z"],
+						{
+							"give": "=group"
+						}
+					]
+				},
+				{
+					"let": {
+						"exhibit": "=on(\"cleveite\", -2.21, 0.59, 0.112, -0.33, 0.397)",
+						"stone": "=on(\"cleveite\", -0.97, 0.59, 0.112, -0.33, 0.397)",
+						"mineral": "=models.copy(\"cleveite\")"
+					}
+				},
+				{
+					"set": {
+						"mineral.getObjectByName(\"plinth\").visible": false
+					}
+				},
+				["mineral.scale.setScalar", 0.112],
+				{
+					"set": {
+						"mineral.position.y": -0.066
+					}
+				},
+				{
+					"let": {
+						"held": "=new T.Group()"
+					}
+				},
+				{
+					"set": {
+						"held.matrixAutoUpdate": false
+					}
+				},
+				["held.add", "=mineral"],
+				["scene.add", "=held"],
+				["on", "scope", 0, 0.46, 0.25, -0.04, 0.68],
+				{
+					"let": {
+						"tube": "=on(\"tube\", 0.6, 0.831, 0.247, -0.03, 0.48)"
+					}
+				},
+				{
+					"note": "鏡筒の口の先に細いレールを設け、取っ手を手前に引くと光路が開く。"
+				},
+				{
+					"let": {
+						"shutter": "=on(\"shutter\", 0.435, 0.736, 0.321, 0, 0.145)",
+						"rail": "=box(0.435, 0.904, 0.619, 0.071, 0.008, 0.418, gold)"
+					}
+				},
+				{
+					"set": {
+						"shutter.position.y +": 0.008
+					}
+				},
+				{
+					"let": {
+						"folio": "=on(\"folio\", -1.66, 0.517, 0.265, Math.PI - 0.16, 0.96)",
+						"slip": "=on(\"bookmark\", -1.59, 0.505, 0.281, 1.44, 0.32)"
+					}
+				},
+				{
+					"set": {
+						"slip.position.y +": 0.05
+					}
+				},
+				{
+					"note": "机の上の模型とは別に、窓の向こうには小さな赤い気球。"
+				},
+				{
+					"let": {
+						"balloon": "=models.copy(\"balloon\")"
+					}
+				},
+				["balloon.scale.setScalar", 0.114],
+				["items.add", "=balloon"],
+				{
+					"let": {
+						"burner": "=on(\"flame\", -0.52, 0.742, 0.218, 0.07, 0.56)",
+						"tip": "=burner.getObjectByName(\"fire\")",
+						"projection": "=new T.CanvasTexture(canvas)"
+					}
+				},
+				{
+					"set": {
+						"projection.colorSpace": "=T.SRGBColorSpace"
+					}
+				},
+				{
+					"let": {
+						"screen": "=sheet(projection, -1, 2.19, 3.25, 4.32, 2.43)"
+					}
+				},
+				{
+					"set": {
+						"screen.rotation.y": "=Math.PI"
+					}
+				},
+				["box", -1, 2.19, 3.3, 4.42, 2.53, 0.06, "=gold"],
+				{
+					"let": {
+						"slit": "=new T.SpotLight(0xffce75, 0, 2, 0.043, 0.5)"
+					}
+				},
+				["slit.position.set", -0.88, 1.846, 0.59],
+				["slit.target.position.set", -0.97, 1.03, 0.385],
+				["scene.add", "=slit", "=slit.target"],
+				{
+					"let": {
+						"wick": "=new T.PointLight(0xffaf4e, 0, 1.3)"
+					}
+				},
+				["wick.position.set", -0.52, 1.23, 0.66],
+				["scene.add", "=wick"],
+				{
+					"let": {
+						"key": "=new T.DirectionalLight(0xffe2bf, 2.06)",
+						"rim": "=new T.DirectionalLight(0xafdcff, 3.05)"
+					}
+				},
+				["key.position.set", -4, 5, 4],
+				["rim.position.set", 2, 2, -4],
+				{
+					"let": {
+						"fill": "=new T.HemisphereLight(0xd8ecff, 0xce9977, 1.17)"
+					}
+				},
+				["scene.add", "=key", "=rim", "=fill"],
+				{
+					"give": {
+						"shutter": "=shutter",
+						"held": "=held",
+						"stone": "=stone",
+						"slit": "=slit",
+						"light": {
+							"$fn": [
+								"second",
+								"sceneIndex",
+								"dim",
+								"project",
+								"showFire",
+								"showBoard",
+								"excited",
+								"withdraw",
+								"inHands"
+							],
+							"do": [
+								{
+									"set": {
+										"screen.visible": "=project"
+									}
+								},
+								[
+									"balloon.position.set",
+									"=-3.67 + 0.075 * Math.sin(second * 0.32)",
+									"=2.41 + 0.051 * Math.cos(second * 0.33)",
+									-3.202
+								],
+								{
+									"set": {
+										"rail.visible": "=shutter.visible = showBoard",
+										"shutter.position.z": "=0.736 - 0.242 * withdraw",
+										"slip.visible": "=folio.visible = sceneIndex < 2"
+									}
+								},
+								{
+									"if": "project",
+									"do": [
+										{
+											"set": {
+												"projection.needsUpdate": true
+											}
+										}
+									]
+								},
+								{
+									"set": {
+										"key.intensity": "=2.06 - 1.87 * dim",
+										"fill.intensity": "=1.17 - 0.81 * dim",
+										"exhibit.visible": "=sceneIndex < 5",
+										"stone.visible": "=!exhibit.visible",
+										"held.visible": "=inHands"
+									}
+								},
+								{
+									"for": "plinth",
+									"of": ["=exhibit", "=stone"],
+									"do": [
+										{
+											"set": {
+												"plinth.getObjectByName(\"mineral\").visible": "=!inHands"
+											}
+										}
+									]
+								},
+								{
+									"set": {
+										"burner.visible": "=showFire"
+									}
+								},
+								{
+									"let": {
+										"flicker": "=1 + 0.055 * Math.sin(17 * second) + 0.03 * Math.sin(6 * second)"
+									}
+								},
+								{
+									"set": {
+										"tip.scale.y": "=tip.scale.x * flicker",
+										"tip.position.y": "=0.98 + tip.scale.y",
+										"wick.intensity": "=showFire ? 0.073 * flicker : 0",
+										"tube.visible": "=sceneIndex >= 2"
+									}
+								},
+								[
+									"models.light",
+									"=sceneIndex >= 5 ? \"#ffce88\" : \"#fba5bc\"",
+									"=excited"
+								]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "r",
+									"of": "=new Set([...extra, ...mats.values()])",
+									"do": [["r.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

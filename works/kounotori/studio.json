@@ -1,0 +1,286 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./metal": ["V", "pi", "pose", "kit"],
+		"./sky": ["sky"],
+		"../../film/solar/earth": ["loadEarth"],
+		"../../film/rockets/gas": ["mist"]
+	},
+	"gives": ["studio"],
+	"do": [
+		{
+			"async": "studio",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"h": "=kit()",
+						"scene": "=new T.Scene()",
+						"bg": "=new T.Scene()",
+						"globe": "=await loadEarth({clouds:.38,cloudOpacity:.81,exposure:1.07})",
+						"skyAt": "=sky(bg)",
+						"skyCam": "=new T.PerspectiveCamera(36,16/9,0.05,60)",
+						"cam": "=new T.PerspectiveCamera(35,16/9,.01,4000)",
+						"actors": "=h.group(scene)",
+						"light": "=new T.DirectionalLight(0xffe4bb,2.45)",
+						"edge": "=new T.DirectionalLight(0x83caff,2.25)",
+						"ambient": "=new T.HemisphereLight(0xe6f3ff,0x879bca,1.14)",
+						"flash": "=new T.PointLight(0xff873b,0,160)",
+						"air": "=mist(scene,400)",
+						"shine": "=mist(scene,200,true)",
+						"prior": "=renderer.autoClear"
+					}
+				},
+				{
+					"let": {
+						"reflector": "=document.createElement('canvas')"
+					}
+				},
+				{
+					"set": {
+						"reflector.width": 256,
+						"reflector.height": 128
+					}
+				},
+				{
+					"let": {
+						"c": "=reflector.getContext('2d')",
+						"sweep": "=c.createLinearGradient(0,0,0,128)"
+					}
+				},
+				{
+					"for": "[at,tone]",
+					"of": "=[[0,'#afcdd9'],[.32,'#7495b8'],[.48,'#e6f0fa'],[.52,'#162632'],[.68,'#213142'],[1,'#3a4e5d']]",
+					"do": [
+						{
+							"run": "=sweep.addColorStop(at,tone)"
+						}
+					]
+				},
+				{
+					"set": {
+						"c.fillStyle": "=sweep"
+					}
+				},
+				{
+					"run": "=c.fillRect(0,0,256,128)"
+				},
+				{
+					"set": {
+						"c.fillStyle": "='#fff3d8'"
+					}
+				},
+				{
+					"run": "=c.fillRect(28,13,29,46)"
+				},
+				{
+					"run": "=c.fillRect(190,16,6,53)"
+				},
+				{
+					"let": {
+						"env": "=new T.CanvasTexture(reflector)"
+					}
+				},
+				{
+					"set": {
+						"env.colorSpace": "=T.SRGBColorSpace",
+						"env.mapping": "=T.EquirectangularReflectionMapping",
+						"scene.environment": "=env",
+						"scene.environmentIntensity": 0.44
+					}
+				},
+				{
+					"run": "=bg.add(globe.object)"
+				},
+				{
+					"run": "=scene.add(light,edge,ambient,flash)"
+				},
+				{
+					"run": "=light.position.set(-5,8,5)"
+				},
+				{
+					"run": "=edge.position.set(3,2,-6)"
+				},
+				{
+					"run": "=globe.sun.set(-.54,.74,.51).normalize()"
+				},
+				{
+					"note": "画角に応じ、注視点を通る面で縦に何メートル写すかで距離を決める。"
+				},
+				{
+					"def": "view",
+					"takes": ["fov", "height", "target", "toward", "bank=0"],
+					"do": [
+						{
+							"let": {
+								"dist": "=height/(2*Math.tan(fov*pi/360))",
+								"centre": "=V(...target)"
+							}
+						},
+						{
+							"set": {
+								"cam.fov": "=fov",
+								"cam.near": "=Math.max(.002,dist/64)",
+								"cam.far": "=Math.max(1800,dist*10)"
+							}
+						},
+						{
+							"run": "=cam.position.copy(V(...toward).setLength(dist)).add(centre)"
+						},
+						{
+							"run": "=cam.up.set(0,1,0)"
+						},
+						{
+							"run": "=cam.lookAt(centre)"
+						},
+						{
+							"run": "=cam.rotateZ(bank)"
+						},
+						{
+							"run": "=cam.updateProjectionMatrix()"
+						},
+						{
+							"run": "=cam.updateMatrixWorld(true)"
+						}
+					]
+				},
+				{
+					"def": "earth",
+					"takes": ["t", "top=.61", "size=2.6", "az=.13", "x=0"],
+					"do": [
+						{
+							"let": {
+								"half": "=Math.atan(size*Math.tan(pi/10))",
+								"tilt": "=Math.atan((1-2*top)*Math.tan(pi/10))-half"
+							}
+						},
+						{
+							"run": "=pose(globe.object,x,10*Math.sin(tilt),-10*Math.cos(tilt),.19,t*.021-.88,az,10*Math.sin(half))"
+						}
+					]
+				},
+				{
+					"def": "reset",
+					"takes": ["time"],
+					"do": [
+						{
+							"for": "o",
+							"of": "=actors.children",
+							"do": [
+								{
+									"set": {
+										"o.visible": false
+									}
+								}
+							]
+						},
+						{
+							"set": {
+								"globe.object.visible": false,
+								"flash.intensity": 0,
+								"light.intensity": 2.55,
+								"edge.intensity": 1.85,
+								"ambient.intensity": 1.15
+							}
+						},
+						{
+							"run": "=light.position.set(-5,8,5)"
+						},
+						{
+							"run": "=skyAt(time,0)"
+						},
+						{
+							"run": "=air.clear()"
+						},
+						{
+							"run": "=shine.clear()"
+						}
+					]
+				},
+				{
+					"def": "paint",
+					"takes": ["c"],
+					"do": [
+						{
+							"run": "=air.commit()"
+						},
+						{
+							"run": "=shine.commit()"
+						},
+						{
+							"set": {
+								"renderer.autoClear": false
+							}
+						},
+						{
+							"run": "=renderer.clear()"
+						},
+						{
+							"run": "=renderer.render(bg,skyCam)"
+						},
+						{
+							"run": "=renderer.clearDepth()"
+						},
+						{
+							"run": "=renderer.render(scene,cam)"
+						},
+						{
+							"set": {
+								"renderer.autoClear": "=prior"
+							}
+						},
+						{
+							"run": "=c.drawImage(renderer.domElement,0,0,1920,1080)"
+						}
+					]
+				},
+				{
+					"def": "release",
+					"takes": ["o"],
+					"do": [
+						{
+							"run": "=o.geometry?.dispose()"
+						},
+						{
+							"run": "=o.material?.map?.dispose()"
+						},
+						{
+							"run": "=o.material?.dispose()"
+						}
+					]
+				},
+				{
+					"def": "dispose",
+					"takes": [],
+					"do": [
+						{
+							"run": "=scene.traverse(release)"
+						},
+						{
+							"run": "=air.dispose()"
+						},
+						{
+							"run": "=shine.dispose()"
+						},
+						{
+							"run": "=globe.object.removeFromParent()"
+						},
+						{
+							"run": "=globe.dispose()"
+						},
+						{
+							"run": "=bg.traverse(release)"
+						},
+						{
+							"run": "=env.dispose()"
+						}
+					]
+				},
+				{
+					"give": "={...h,h,scene,p:actors,light,edge,ambient,flash,air,shine,earth,skyAt,view,reset,paint,dispose,cam}"
+				}
+			]
+		}
+	]
+}

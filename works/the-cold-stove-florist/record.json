@@ -1,0 +1,574 @@
+{
+	"format": "film",
+	"needs": {
+		"./desk-work": ["seven"],
+		"./timing": ["marks"],
+		"./shapes": ["ease"]
+	},
+	"gives": ["records"],
+	"do": [
+		{
+			"note": "The sheet and the laptop are real surfaces on the desk. Every insert uses the same two surfaces."
+		},
+		{
+			"let": {
+				"green": "#184d47",
+				"ink": "#253a3a",
+				"dim": "#536a65",
+				"rust": "#a4402c",
+				"paper": "#fff5dc",
+				"white": "#fffaf1"
+			}
+		},
+		{
+			"def": "type",
+			"takes": [
+				"c",
+				"text",
+				"x",
+				"y",
+				"size = 54",
+				"color = ink",
+				"align = \"left\""
+			],
+			"do": [
+				{
+					"set": {
+						"c.fillStyle": "=color",
+						"c.textAlign": "=align",
+						"c.textBaseline": "middle",
+						"c.font": "=\"bold \" + size + \"px \\\"Hiragino Sans\\\",sans-serif\""
+					}
+				},
+				["c.fillText", "=text", "=x", "=y"]
+			]
+		},
+		{
+			"def": "inkBox",
+			"takes": ["c", "x", "y", "w", "h", "color"],
+			"do": [
+				{
+					"set": {
+						"c.fillStyle": "=color"
+					}
+				},
+				["c.fillRect", "=x", "=y", "=w", "=h"]
+			]
+		},
+		{
+			"def": "table",
+			"takes": ["c", "values", "w", "highlight", "mark = false"],
+			"do": [
+				{
+					"let": {
+						"y": 269,
+						"h": "=values.length >= 4 ? 135 : 168"
+					}
+				},
+				{
+					"for": "[i, row]",
+					"of": "=values.entries()",
+					"do": [
+						{
+							"let": {
+								"top": "=y + h * i",
+								"x": 82
+							}
+						},
+						{
+							"for": "[j, cell]",
+							"of": "=row.entries()",
+							"do": [
+								{
+									"let": {
+										"width": "=w[j]",
+										"hot": "=j > 0 && i === highlight"
+									}
+								},
+								[
+									"inkBox",
+									"=c",
+									"=x",
+									"=top",
+									"=width - 3",
+									"=h - 3",
+									"=i === 0 ? green : hot ? \"#f5d3af\" : i % 2 ? \"#eceddc\" : \"#f9eede\""
+								],
+								{
+									"if": "cell",
+									"do": [
+										[
+											"type",
+											"=c",
+											"=cell",
+											"=x + width / 2",
+											"=top + h * 0.5",
+											"=i === 0 ? 49 : j === 0 ? 54 : 64",
+											"=!i ? white : hot ? rust : ink",
+											"center"
+										]
+									]
+								},
+								{
+									"set": {
+										"x +": "=width"
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"if": "mark",
+					"do": [
+						{
+							"set": {
+								"c.lineWidth": 9,
+								"c.strokeStyle": "=rust"
+							}
+						},
+						["c.beginPath"],
+						["c.ellipse", 987, 689, 358, 74, -0.018, 0, "=Math.PI * 2"],
+						["c.stroke"]
+					]
+				}
+			]
+		},
+		{
+			"def": "form",
+			"takes": ["c", "b"],
+			"do": [
+				["inkBox", "=c", 0, 0, 1440, 1020, "=paper"],
+				["inkBox", "=c", 64, 55, 1312, 5, "=green"],
+				["inkBox", "=c", 64, 936, 1312, 3, "=green"],
+				["type", "=c", "花 店　／　週 報", 85, 122, 40, "=dim"],
+				{
+					"let": {
+						"{ lens: l, view, p, t }": "=b",
+						"at": "=(q) => t >= marks[q].start",
+						"page": "=(s) => type(c, s, 83, 207, 65, green)"
+					}
+				},
+				{
+					"if": "l === \"timer\"",
+					"do": [
+						["page", "先週の控え　／　手入力"],
+						{
+							"let": {
+								"sec": "=view === \"manual\" ? Math.round(600 * ease(0.52, 0.81, p)) : 0"
+							}
+						},
+						[
+							"type",
+							"=c",
+							"=Math.floor(sec / 60).toString().padStart(2, \"0\") + \":\" + String(sec % 60).padStart(2, \"0\")",
+							720,
+							451,
+							192,
+							"=green",
+							"center"
+						],
+						["inkBox", "=c", 208, 603, 1024, 19, "#d3d8bc"],
+						["inkBox", "=c", 208, 603, "=1024 * sec / 600", 19, "=rust"],
+						[
+							"type",
+							"=c",
+							"入力から修正が終わるまで",
+							720,
+							709,
+							65,
+							"=dim",
+							"center"
+						]
+					],
+					"else": [
+						{
+							"if": "l === \"deadline\" || l === \"sum\"",
+							"do": [
+								["page", "来週からの締め切り"],
+								["type", "=c", "閉店", 113, 357, 55],
+								["type", "=c", "18:00", 103, 477, 116],
+								["type", "=c", "→", 635, 452, 131, "=rust", "center"],
+								["type", "=c", "本部へ送信", 824, 357, 55],
+								["type", "=c", "18:30", 814, 477, 116, "=rust"],
+								["inkBox", "=c", 86, 596, 1262, 4, "=green"],
+								{
+									"if": "l === \"sum\"",
+									"do": [
+										[
+											"type",
+											"=c",
+											"10分 × 4軒 ＝ 40分",
+											720,
+											733,
+											100,
+											"=rust",
+											"center"
+										]
+									],
+									"else": [
+										[
+											"type",
+											"=c",
+											"本店　／　駅前店　／　南店　／　北店",
+											716,
+											713,
+											58,
+											"=green",
+											"center"
+										]
+									]
+								}
+							],
+							"else": [
+								{
+									"if": "l === \"calendar\"",
+									"do": [
+										["page", "来週の予定"],
+										["inkBox", "=c", 83, 331, 255, 284, "=rust"],
+										["type", "=c", "金", 213, 473, 144, "=white", "center"],
+										["type", "=c", "17:50 – 17:55", 398, 400, 82, "=green"],
+										["type", "=c", "新しいやり方を試す", 394, 548, 75],
+										[
+											"type",
+											"=c",
+											"18:00　閉店　／　週報を送る",
+											100,
+											749,
+											62,
+											"=dim"
+										]
+									],
+									"else": [
+										{
+											"if": "view === \"test\" || l === \"check\"",
+											"do": [
+												["page", "先週の控え　／　本店"],
+												["type", "=c", "お届け先　　佐藤 様", 103, 356, 67],
+												["type", "=c", "花材　　　　バラ　15 本", 103, 484, 67],
+												[
+													"type",
+													"=c",
+													"雨が続いたので、店先の花を",
+													103,
+													617,
+													59,
+													"=dim"
+												],
+												[
+													"type",
+													"=c",
+													"軒下に移しました。",
+													103,
+													708,
+													59,
+													"=dim"
+												],
+												[
+													"type",
+													"=c",
+													"見直し時間を含む",
+													1252,
+													859,
+													42,
+													"=rust",
+													"right"
+												]
+											],
+											"else": [
+												{
+													"if": "at(\"second\")",
+													"do": [
+														["page", "同じ一枚で比較　／　修正込み"],
+														{
+															"let": {
+																"more": "=at(\"seven\")",
+																"writing": "=l === \"write\"",
+																"details": "=at(\"different\")"
+															}
+														},
+														[
+															"table",
+															"=c",
+															[
+																["", "文章", "名前・本数", "合計"],
+																[
+																	"手入力",
+																	"=details ? \"6分\" : \"\"",
+																	"=details ? \"4分\" : \"\"",
+																	"10分"
+																],
+																[
+																	"音声",
+																	"=details ? \"3分\" : \"\"",
+																	"=details ? \"9分\" : \"\"",
+																	"12分"
+																],
+																[
+																	"併用",
+																	"=more ? \"3分\" : \"\"",
+																	"=more ? \"4分\" : \"\"",
+																	"=more && !writing ? \"7分\" : \"\""
+																]
+															],
+															[310, 300, 370, 300],
+															"=more ? 3 : details ? 2 : -1"
+														],
+														{
+															"if": "writing",
+															"do": [
+																{
+																	"let": {
+																		"nib": "=seven(b.local)"
+																	}
+																},
+																["type", "=c", "分", 1226, 742, 64, "=rust"],
+																{
+																	"if": "nib.x > 1172",
+																	"do": [
+																		["c.beginPath"],
+																		["c.moveTo", 1172, 710],
+																		{
+																			"if": "nib.down > 0",
+																			"do": [["c.lineTo", 1221, 707]]
+																		},
+																		["c.lineTo", "=nib.x", "=nib.y"],
+																		{
+																			"set": {
+																				"c.lineWidth": 10,
+																				"c.strokeStyle": "=rust",
+																				"c.lineCap": "round",
+																				"c.lineJoin": "round"
+																			}
+																		},
+																		["c.stroke"]
+																	]
+																}
+															]
+														}
+													],
+													"else": [
+														["page", "一店分の作業時間"],
+														{
+															"let": {
+																"written": "=at(\"ten\") ? 4 : view === \"record\" ? 1 + Number(p > 0.44) + Number(p > 0.69) : 0",
+																"voice": "=at(\"best\")"
+															}
+														},
+														[
+															"table",
+															"=c",
+															[
+																["", "初回", "２回", "３回", "４回"],
+																[
+																	"手入力",
+																	"=...[\"20分\", \"15分\", \"12分\", \"10分\"].map((s, i) => i < written ? s : \"\")"
+																],
+																["音声", "=voice ? \"25分\" : \"\"", "", "", ""]
+															],
+															[286, 249, 249, 249, 249],
+															"=l === \"log\" ? 1 : -1",
+															"=l === \"blank\""
+														],
+														{
+															"if": "l === \"blank\"",
+															"do": [
+																[
+																	"type",
+																	"=c",
+																	"試さなかった日",
+																	987,
+																	841,
+																	48,
+																	"=rust",
+																	"center"
+																]
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "monitor",
+			"takes": ["c", "b"],
+			"do": [
+				{
+					"let": {
+						"{ view, p, t }": "=b",
+						"at": "=(q) => t >= marks[q].start",
+						"sent": "=at(\"send\")",
+						"typing": "=view === \"order\" || view === \"read\"",
+						"voice": "=at(\"order\") && !at(\"best\") || at(\"read\") && !at(\"second\")",
+						"wrong": "=at(\"order\") && !at(\"best\")",
+						"badCount": "=at(\"read\") && !at(\"second\") && (view !== \"mismatch\" || p < 0.843)"
+					}
+				},
+				["inkBox", "=c", 0, 0, 1400, 860, "=white"],
+				["inkBox", "=c", 0, 0, 1400, 145, "=green"],
+				[
+					"type",
+					"=c",
+					"=\"週報　／　\" + (at(\"next\") ? \"北店\" : \"本店\")",
+					58,
+					79,
+					60,
+					"=white"
+				],
+				[
+					"type",
+					"=c",
+					"=voice ? \"●  音声入力\" : \"花 店\"",
+					1327,
+					77,
+					44,
+					"#f7dbab",
+					"right"
+				],
+				{
+					"if": "sent",
+					"do": [
+						["type", "=c", "✓", 700, 290, 108, "=green", "center"],
+						["type", "=c", "送信しました", 700, 455, 98, "=green", "center"],
+						["type", "=c", "４軒分　  18:29", 700, 586, 62, "=dim", "center"],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"let": {
+						"entered": "=view !== \"order\" || p > 0.45"
+					}
+				},
+				["type", "=c", "お届け先", 82, 270, 50, "=dim"],
+				[
+					"type",
+					"=c",
+					"=!entered ? \"\" : wrong ? \"砂糖 様\" : \"佐藤 様\"",
+					544,
+					267,
+					86,
+					"=wrong ? rust : green"
+				],
+				["type", "=c", "バラ", 83, 423, 52, "=dim"],
+				[
+					"type",
+					"=c",
+					"=view === \"order\" && p < 0.82 ? \"\" : badCount ? \"50 本\" : \"15 本\"",
+					544,
+					420,
+					86,
+					"=badCount ? rust : green"
+				],
+				{
+					"for": "y",
+					"of": [345, 502],
+					"do": [["inkBox", "=c", 80, "=y", 1240, 3, "#c5ccbc"]]
+				},
+				{
+					"let": {
+						"text": "雨が続いたので、店先の花を軒下に移しました。",
+						"n": "=view === \"read\" ? Math.ceil(ease(0.08, 0.88, p) * text.length) : text.length"
+					}
+				},
+				["type", "=c", "=text.slice(0, n)", 77, 591, 53, "=ink"],
+				{
+					"if": "typing",
+					"do": [
+						{
+							"for": "i",
+							"from": 0,
+							"below": 28,
+							"do": [
+								{
+									"let": {
+										"h": "=9 + 50 * Math.abs(Math.sin(i * 6.89 + t * 8) * Math.sin(t * 14 - i * 0.17))"
+									}
+								},
+								[
+									"inkBox",
+									"=c",
+									"=91 + i * 21",
+									"=734 - h * 0.5",
+									11,
+									"=h",
+									"#387d72"
+								]
+							]
+						}
+					]
+				},
+				{
+					"if": "!voice",
+					"do": [["type", "=c", "確認済み", 1285, 733, 47, "=green", "right"]]
+				}
+			]
+		},
+		{
+			"def": "records",
+			"takes": ["s"],
+			"do": [
+				{
+					"let": {
+						"previous": ""
+					}
+				},
+				{
+					"give": {
+						"$fn": ["b"],
+						"do": [
+							{
+								"let": {
+									"dynamic": {
+										"$then": [
+											[
+												"order",
+												"record",
+												"read",
+												"mismatch",
+												"manual",
+												"seven"
+											],
+											[".includes", "=b.view"]
+										]
+									},
+									"id": "=b.view + \"-\" + b.lens + (dynamic ? b.t : \"\")"
+								}
+							},
+							{
+								"if": "previous === id",
+								"do": [
+									{
+										"give": "=undefined"
+									}
+								]
+							},
+							{
+								"set": {
+									"previous": "=id"
+								}
+							},
+							["form", "=s.sheet.ink", "=b"],
+							["monitor", "=s.screen.ink", "=b"],
+							{
+								"set": {
+									"s.screen.tex.needsUpdate": true,
+									"s.sheet.tex.needsUpdate": true
+								}
+							}
+						]
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ja">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>オリュンポス　神々の都</title>
+		<style>
+			* {
+				box-sizing: border-box;
+			}
+			:root {
+				--ink: #2b3440;
+				--paper: #f7f3eaf0;
+				--line: #d9d0bd;
+				--gold: #8a6a2c;
+				--sea: #2f5368;
+			}
+			html,
+			body {
+				height: 100%;
+			}
+			body {
+				margin: 0;
+				overflow: hidden;
+				color: var(--ink);
+				background: #c6d3dc;
+				font:
+					14px/1.55 system-ui,
+					"Hiragino Sans",
+					sans-serif;
+			}
+			canvas {
+				display: block;
+				width: 100%;
+				height: 100dvh;
+				touch-action: none;
+				cursor: grab;
+			}
+			canvas:active {
+				cursor: grabbing;
+			}
+			button,
+			input {
+				font: inherit;
+				color: inherit;
+			}
+			button {
+				border: 0;
+				background: none;
+				border-radius: 6px;
+				padding: 7px 11px;
+				cursor: pointer;
+				white-space: nowrap;
+			}
+			button:hover {
+				background: #e6decb;
+			}
+			:focus-visible {
+				outline: 2px solid var(--sea);
+				outline-offset: 1px;
+			}
+			button[aria-pressed="true"] {
+				background: var(--sea);
+				color: #fdf9ef;
+			}
+			.sheet {
+				position: absolute;
+				background: var(--paper);
+				border-radius: 10px;
+				box-shadow: 0 4px 20px #1c263033;
+			}
+			#title {
+				top: 18px;
+				left: 18px;
+				width: 268px;
+				max-height: calc(100dvh - 190px);
+				overflow: auto;
+				padding: 14px 18px;
+			}
+			h1 {
+				margin: 0;
+				font:
+					600 21px/1.35 "Hiragino Mincho ProN",
+					serif;
+				letter-spacing: 0.04em;
+			}
+			#about {
+				margin: 3px 0 0;
+				min-height: 1.55em;
+				color: var(--gold);
+			}
+			details {
+				margin-top: 10px;
+				border-top: 1px solid var(--line);
+			}
+			summary {
+				padding: 9px 0 2px;
+				cursor: pointer;
+			}
+			label {
+				display: flex;
+				justify-content: space-between;
+				align-items: baseline;
+				margin-top: 8px;
+			}
+			output {
+				color: var(--gold);
+				font-variant-numeric: tabular-nums;
+			}
+			input[type="range"] {
+				display: block;
+				width: 100%;
+				margin: 5px 0 0;
+				accent-color: var(--sea);
+				cursor: pointer;
+			}
+			input[type="number"] {
+				width: 92px;
+				padding: 4px 7px;
+				border: 1px solid var(--line);
+				border-radius: 5px;
+				background: #fffdf8;
+			}
+			.row {
+				display: flex;
+				justify-content: space-between;
+				margin: 12px -8px -4px;
+			}
+			.row button {
+				padding: 6px 8px;
+			}
+			#hours {
+				top: 18px;
+				right: 18px;
+				display: flex;
+				padding: 4px;
+			}
+			#places {
+				left: 50%;
+				bottom: 40px;
+				transform: translateX(-50%);
+				width: max-content;
+				max-width: calc(100% - 36px);
+				padding: 5px;
+			}
+			#places div {
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: center;
+			}
+			#places div + div {
+				margin-top: 4px;
+				padding-top: 4px;
+				border-top: 1px solid var(--line);
+			}
+			#places button {
+				padding: 6px 10px;
+			}
+			#walk:not([aria-pressed="true"]) {
+				color: var(--gold);
+				font-weight: 600;
+			}
+			#help {
+				position: absolute;
+				left: 0;
+				bottom: 9px;
+				width: 100%;
+				margin: 0;
+				padding: 0 12px;
+				color: #fff;
+				text-align: center;
+				font-size: 13px;
+				text-shadow:
+					0 1px 3px #10161c,
+					0 0 12px #10161c;
+				pointer-events: none;
+			}
+			#pad {
+				right: 18px;
+				bottom: 142px;
+				display: none;
+				padding: 4px;
+				user-select: none;
+				touch-action: none;
+			}
+			#pad button {
+				padding: 9px 15px;
+				font-size: 18px;
+				touch-action: none;
+			}
+			#wait {
+				position: absolute;
+				inset: 0;
+				display: grid;
+				place-content: center;
+				background: #c6d3dc;
+				font:
+					600 19px/1.6 "Hiragino Mincho ProN",
+					serif;
+				text-align: center;
+				transition: opacity 0.7s;
+			}
+			#wait.gone {
+				opacity: 0;
+				pointer-events: none;
+			}
+			body.quiet :is(.sheet, #help) {
+				display: none;
+			}
+			@media (hover: none) {
+				#pad {
+					display: flex;
+				}
+			}
+			@media (max-width: 700px) {
+				#title {
+					top: 10px;
+					left: 10px;
+					width: 212px;
+					max-height: calc(100dvh - 250px);
+					padding: 10px 13px;
+				}
+				h1 {
+					font-size: 17px;
+				}
+				#hours {
+					top: 10px;
+					right: 10px;
+					flex-direction: column;
+				}
+				#places {
+					bottom: 34px;
+					width: auto;
+					left: 10px;
+					right: 10px;
+					max-width: none;
+					transform: none;
+				}
+				#places div {
+					flex-wrap: nowrap;
+					justify-content: flex-start;
+					overflow-x: auto;
+				}
+				#pad {
+					right: 10px;
+					bottom: 138px;
+				}
+				#help {
+					font-size: 11px;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<canvas aria-label="オリュンポスの3D表示"></canvas>
+		<section id="title" class="sheet">
+			<h1 id="name">オリュンポス</h1>
+			<p id="about" role="status"></p>
+			<details>
+				<summary>都のかたち</summary>
+				<label>種<input type="number" id="seed" step="1" /></label>
+				<div id="values"></div>
+				<div class="row">
+					<button id="reset">初期化</button><button id="load">読込</button
+					><button id="save">保存</button>
+				</div>
+			</details>
+		</section>
+		<div id="hours" class="sheet" role="group" aria-label="時刻"></div>
+		<nav id="places" class="sheet" aria-label="場所">
+			<div id="sights"></div>
+			<div id="houses"></div>
+		</nav>
+		<div id="pad" class="sheet">
+			<button id="back" aria-label="後退">↓</button
+			><button id="go" aria-label="前進">↑</button>
+		</div>
+		<p id="help"></p>
+		<p id="wait">雲の上に都を建てています</p>
+		<input type="file" id="file" accept="application/json,.json" hidden />
+		<script id="settings" type="application/json">
+			/*settings*/
+		</script>
+		<script>
+			/*carried*/
+		</script>
+		<script type="module">
+			/*code*/
+		</script>
+	</body>
+</html>

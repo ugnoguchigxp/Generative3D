@@ -1,0 +1,526 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./ink": ["painted"]
+	},
+	"gives": ["machine"],
+	"do": [
+		{
+			"note": "小さな機械。中の決まりだけで動く、この話の役。胸に、持っている地図を見せる。\n共通の `idlebot` は工業用の腕で、走る車輪も地図の画面も無いので、これだけは作品で作る。"
+		},
+		{
+			"let": {
+				"paint": {
+					"$fn": ["color", "roughness = 0.8", "metalness = 0"],
+					"give": {
+						"$": [
+							"new T.MeshStandardMaterial",
+							{
+								"color": "=color",
+								"roughness": "=roughness",
+								"metalness": "=metalness"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"def": "solid",
+			"takes": ["geometry", "material", "at = [0, 0, 0]", "into"],
+			"do": [
+				{
+					"let": {
+						"it": "=new T.Mesh(geometry, material)"
+					}
+				},
+				["it.position.set", "=...at"],
+				{
+					"set": {
+						"it.receiveShadow": true,
+						"it.castShadow": true
+					}
+				},
+				["into?.add", "=it"],
+				{
+					"give": "=it"
+				}
+			]
+		},
+		{
+			"note": "まん中が原点で、+z を向く。"
+		},
+		{
+			"def": "machine",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"object": "=new T.Group()",
+						"shell": "=paint(\"#7d9690\", 0.55, 0.15)",
+						"brass": "=paint(\"#b08d57\", 0.4, 0.55)",
+						"dark": "=paint(\"#3b3f44\", 0.6, 0.2)",
+						"body": "=new T.Group()"
+					}
+				},
+				{
+					"set": {
+						"body.position.y": 0.17
+					}
+				},
+				["object.add", "=body"],
+				{
+					"let": {
+						"form": "=new T.Shape()",
+						"[w, h, r]": [0.44, 0.42, 0.075]
+					}
+				},
+				["form.moveTo", "=-w / 2 + r", 0],
+				["form.lineTo", "=w / 2 - r", 0],
+				["form.quadraticCurveTo", "=w / 2", 0, "=w / 2", "=r"],
+				["form.lineTo", "=w / 2", "=h - r"],
+				["form.quadraticCurveTo", "=w / 2", "=h", "=w / 2 - r", "=h"],
+				["form.lineTo", "=-w / 2 + r", "=h"],
+				["form.quadraticCurveTo", "=-w / 2", "=h", "=-w / 2", "=h - r"],
+				["form.lineTo", "=-w / 2", "=r"],
+				["form.quadraticCurveTo", "=-w / 2", 0, "=-w / 2 + r", 0],
+				{
+					"let": {
+						"hull": {
+							"$": [
+								"new T.ExtrudeGeometry",
+								"=form",
+								{
+									"depth": 0.28,
+									"bevelSize": 0.02,
+									"bevelThickness": 0.02,
+									"bevelSegments": 4,
+									"curveSegments": 10
+								}
+							]
+						}
+					}
+				},
+				["hull.translate", 0, 0, -0.14],
+				["solid", "=hull", "=shell", [0, 0, 0], "=body"],
+				{
+					"let": {
+						"wheels": {
+							"$": [
+								"[-1, 1].flatMap",
+								{
+									"$fn": ["x"],
+									"give": {
+										"$": [
+											"[-1, 1].map",
+											{
+												"$fn": ["z"],
+												"do": [
+													{
+														"let": {
+															"wheel": "=new T.Group()"
+														}
+													},
+													[
+														"wheel.position.set",
+														"=x * 0.265",
+														0.115,
+														"=z * 0.12"
+													],
+													{
+														"let": {
+															"tyre": "=solid(new T.TorusGeometry(0.09, 0.027, 12, 32), dark, [0, 0, 0], wheel)"
+														}
+													},
+													{
+														"set": {
+															"tyre.rotation.y": "=Math.PI / 2"
+														}
+													},
+													{
+														"let": {
+															"hub": "=solid(new T.CylinderGeometry(0.036, 0.036, 0.05, 20), brass, [0, 0, 0], wheel)"
+														}
+													},
+													{
+														"set": {
+															"hub.rotation.z": "=Math.PI / 2"
+														}
+													},
+													{
+														"for": "i",
+														"from": 0,
+														"below": 5,
+														"do": [
+															{
+																"let": {
+																	"spoke": "=solid(new T.BoxGeometry(0.014, 0.17, 0.014), brass, [0, 0, 0], wheel)"
+																}
+															},
+															{
+																"set": {
+																	"spoke.rotation.x": "=i * Math.PI / 5"
+																}
+															}
+														]
+													},
+													["object.add", "=wheel"],
+													{
+														"give": "=wheel"
+													}
+												]
+											}
+										]
+									}
+								}
+							]
+						},
+						"neck": "=new T.Group()"
+					}
+				},
+				["neck.position.set", 0, "=h + 0.02", 0.02],
+				["body.add", "=neck"],
+				[
+					"solid",
+					"=new T.CylinderGeometry(0.02, 0.028, 0.1, 16)",
+					"=brass",
+					[0, 0.05, 0],
+					"=neck"
+				],
+				{
+					"let": {
+						"head": "=new T.Group()"
+					}
+				},
+				{
+					"set": {
+						"head.position.y": 0.135
+					}
+				},
+				["neck.add", "=head"],
+				{
+					"let": {
+						"tube": "=solid(new T.CylinderGeometry(0.075, 0.066, 0.13, 32), brass, [0, 0, 0.01], head)"
+					}
+				},
+				{
+					"set": {
+						"tube.rotation.x": "=Math.PI / 2"
+					}
+				},
+				{
+					"let": {
+						"rim": "=solid(new T.TorusGeometry(0.073, 0.013, 12, 36), dark, [0, 0, 0.078], head)"
+					}
+				},
+				{
+					"set": {
+						"rim.castShadow": false
+					}
+				},
+				{
+					"let": {
+						"glass": {
+							"$": [
+								"solid",
+								"=new T.SphereGeometry(0.078, 32, 16, 0, 2 * Math.PI, 0, 0.92)",
+								{
+									"$": [
+										"new T.MeshPhysicalMaterial",
+										{
+											"color": "#26323a",
+											"roughness": 0.08,
+											"clearcoat": 1,
+											"metalness": 0.1
+										}
+									]
+								},
+								[0, 0, 0.026],
+								"=head"
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"glass.rotation.x": "=Math.PI / 2"
+					}
+				},
+				{
+					"let": {
+						"glint": {
+							"$": [
+								"solid",
+								"=new T.SphereGeometry(0.011, 12, 10)",
+								{
+									"$": [
+										"new T.MeshBasicMaterial",
+										{
+											"color": "#f3efe2"
+										}
+									]
+								},
+								[-0.024, 0.028, 0.092],
+								"=head"
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"glint.castShadow": false
+					}
+				},
+				{
+					"note": "胸の、部屋の図。"
+				},
+				{
+					"let": {
+						"sheet": "=painted(720, 560, () => {})",
+						"map": "=new T.CanvasTexture(sheet)"
+					}
+				},
+				{
+					"set": {
+						"map.colorSpace": "=T.SRGBColorSpace",
+						"map.anisotropy": 8
+					}
+				},
+				[
+					"solid",
+					"=new T.BoxGeometry(0.36, 0.29, 0.012)",
+					"=brass",
+					[0, 0.215, 0.163],
+					"=body"
+				],
+				{
+					"let": {
+						"chart": {
+							"$": [
+								"solid",
+								"=new T.PlaneGeometry(0.33, 0.257)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"map": "=map",
+											"roughness": 0.8
+										}
+									]
+								},
+								[0, 0.215, 0.1705],
+								"=body"
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"chart.castShadow": false
+					}
+				},
+				{
+					"let": {
+						"drawn": "",
+						"arm": "=new T.Group()"
+					}
+				},
+				["object.add", "=arm"],
+				{
+					"let": {
+						"rods": "=[0.017, 0.012].map((r) => solid(new T.CylinderGeometry(r, r, 1, 14), brass, [0, 0, 0], arm))",
+						"joint": "=solid(new T.SphereGeometry(0.03, 20, 14), dark, [0, 0, 0], arm)",
+						"tip": "=solid(new T.SphereGeometry(0.021, 18, 12), dark, [0, 0, 0], arm)",
+						"[from, to, mid, way]": "=[0, 0, 0, 0].map(() => new T.Vector3())",
+						"up": "=new T.Vector3(0, 1, 0)",
+						"stretch": {
+							"$fn": ["rod", "a", "b"],
+							"do": [
+								["way.subVectors", "=b", "=a"],
+								{
+									"set": {
+										"rod.scale.y": "=way.length()"
+									}
+								},
+								["rod.position.addVectors(a, b).multiplyScalar", 0.5],
+								["rod.quaternion.setFromUnitVectors", "=up", "=way.normalize()"]
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"object": "=object",
+						"body": "=body",
+						"look": {
+							"$fn": ["turn", "tilt = 0", "roll = 0"],
+							"do": [
+								{
+									"note": "首をまわす向きと、上げ下げ。車輪の回った角。"
+								},
+								{
+									"set": {
+										"neck.rotation.y": "=turn",
+										"head.rotation.x": "=-tilt"
+									}
+								},
+								{
+									"for": "wheel",
+									"of": "=wheels",
+									"do": [
+										{
+											"set": {
+												"wheel.rotation.x": "=roll"
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						},
+						"hand": {
+							"$fn": ["[x, y, z]"],
+							"do": [
+								{
+									"note": "棒の先を、機械から見た点へ。"
+								},
+								["from.set", 0.235, 0.42, 0.02],
+								["to.set", "=x", "=y", "=z"],
+								["mid.addVectors(from, to).multiplyScalar", 0.5],
+								{
+									"set": {
+										"mid.y +": 0.1,
+										"mid.x +": 0.05
+									}
+								},
+								["stretch", "=rods[0]", "=from", "=mid"],
+								["stretch", "=rods[1]", "=mid", "=to"],
+								["joint.position.copy", "=mid"],
+								["tip.position.copy", "=to"]
+							],
+							"method": true
+						},
+						"show": {
+							"$fn": ["known", "glow = 0", "boxes = 3"],
+							"do": [
+								{
+									"note": "胸の図。`known` は、もう見た箱。`rules` は、下に書く決まり。"
+								},
+								{
+									"let": {
+										"key": "=`${known.join()}/${glow.toFixed(2)}/${boxes}`"
+									}
+								},
+								{
+									"if": "key === drawn",
+									"do": [
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"set": {
+										"drawn": "=key"
+									}
+								},
+								{
+									"let": {
+										"c": "=sheet.getContext(\"2d\")"
+									}
+								},
+								{
+									"set": {
+										"c.fillStyle": "#cfd6c8"
+									}
+								},
+								["c.fillRect", 0, 0, 720, 560],
+								{
+									"set": {
+										"c.strokeStyle": "#9aa796",
+										"c.lineWidth": 3
+									}
+								},
+								{
+									"for": "i",
+									"from": 1,
+									"below": 9,
+									"do": [
+										["c.beginPath"],
+										["c.moveTo", "=i * 80", 0],
+										["c.lineTo", "=i * 80", 560],
+										["c.moveTo", 0, "=i * 80"],
+										["c.lineTo", 720, "=i * 80"],
+										["c.stroke"]
+									]
+								},
+								{
+									"set": {
+										"c.strokeStyle": "#4c5a55",
+										"c.lineWidth": 12
+									}
+								},
+								["c.strokeRect", 36, 36, 648, 488],
+								{
+									"set": {
+										"c.fillStyle": "#4c5a55"
+									}
+								},
+								["c.beginPath"],
+								["c.arc", 360, 420, 30, 0, 7],
+								["c.fill"],
+								{
+									"for": "i",
+									"from": 0,
+									"below": "=boxes",
+									"do": [
+										{
+											"let": {
+												"x": "=360 + (i - (boxes - 1) / 2) * 200",
+												"seen": "=known.includes(i)"
+											}
+										},
+										{
+											"set": {
+												"c.fillStyle": "=seen ? \"#7f9188\" : \"#fbfaf4\""
+											}
+										},
+										["c.fillRect", "=x - 64", 120, 128, 128],
+										{
+											"set": {
+												"c.strokeStyle": "=seen ? \"#4c5a55\" : \"#b96f45\"",
+												"c.lineWidth": "=seen ? 8 : 8 + 10 * glow"
+											}
+										},
+										["c.strokeRect", "=x - 64", 120, 128, 128],
+										{
+											"if": "!seen",
+											"do": [
+												{
+													"set": {
+														"c.fillStyle": "#b96f45",
+														"c.font": "700 92px sans-serif",
+														"c.textAlign": "center",
+														"c.textBaseline": "middle"
+													}
+												},
+												["c.fillText", "?", "=x", 190]
+											]
+										}
+									]
+								},
+								{
+									"set": {
+										"map.needsUpdate": true
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

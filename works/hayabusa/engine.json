@@ -1,0 +1,1510 @@
+{
+	"format": "film",
+	"needs": {
+		"./models": ["outletRadius"],
+		"./paint": [
+			"blue",
+			"copper",
+			"cream",
+			"gold",
+			"ink",
+			"muted",
+			"paper",
+			"Pen",
+			"rose"
+		],
+		"./timing": ["at", "clamp", "cue", "ease"]
+	},
+	"gives": ["reveal", "engine"],
+	"do": [
+		{
+			"def": "charge",
+			"takes": ["p", "x", "y", "positive", "r = positive ? 34 : 24"],
+			"do": [
+				{
+					"let": {
+						"color": "=positive ? gold : blue"
+					}
+				},
+				["p.glow", "=x", "=y", "=r * 2.6", "=color + \"70\""],
+				["p.disk", "=x", "=y", "=r", "=color"],
+				[
+					"p.text",
+					"=x",
+					"=y + 1",
+					"=positive ? \"＋\" : \"−\"",
+					"=r * 1.54",
+					"=ink"
+				]
+			]
+		},
+		{
+			"def": "dial",
+			"takes": ["p", "x", "y", "f"],
+			"do": [
+				[
+					"p.move",
+					"=x",
+					"=y",
+					0,
+					{
+						"$fn": [],
+						"do": [
+							["p.disk", 0, 0, 72, "=ink"],
+							["p.ring", 0, 0, 69, "=muted", 3],
+							{
+								"for": "i",
+								"from": 0,
+								"to": 10,
+								"do": [
+									[
+										"p.move",
+										0,
+										0,
+										"=(i - 5) * 0.41",
+										"=() => p.line([0, -49, 0, -57], i < 8 ? cream : rose, 5)"
+									]
+								]
+							},
+							[
+								"p.move",
+								0,
+								0,
+								"=(f - 0.5) * 4.1",
+								"=() => p.line([0, 0, 0, -44], rose, 6)"
+							],
+							["p.disk", 0, 0, 7, "=paper"]
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "The four units on the bench. A and B remain in that order on the larger teaching cards."
+		},
+		{
+			"def": "four",
+			"takes": ["p", "m"],
+			"do": [
+				{
+					"let": {
+						"{ scene, line: l, time: t, part }": "=m",
+						"spare": "=scene === 7"
+					}
+				},
+				[
+					"p.tag",
+					"=spare ? l < 3 ? \"2003年　打ち上げ前\" : \"もしも　予備を使ったあとで\" : \"イオンエンジン　4台\""
+				],
+				{
+					"if": "!spare && l >= 11",
+					"do": [
+						["p.text", 960, 217, "イオンエンジンの開発", 39, "=muted"],
+						["p.text", 960, 307, "國中 均", 72]
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 4,
+					"do": [
+						{
+							"let": {
+								"enter": "=ease((t - at(spare ? \"7-1\" : \"2-6\") - 0.24 * i) / 0.66)",
+								"x": "=378 + 388 * i",
+								"y": "=508 + 93 * (spare ? 0 : ease(t - at(\"2-11\"))) + (1 - enter) * 860",
+								"letter": "=\"ABCD\"[i]",
+								"failed": "=spare ? i === 0 && l >= 3 || i === 1 && l >= 4 && (l > 4 || part > 0.49) : i === 3",
+								"live": "=spare && !failed && (i === 3 ? t > at(\"7-3\") + 1.24 : t > at(\"7-2\") + 0.68 * i)",
+								"desc": "=spare ? failed ? \"停止\" : live ? \"運転中\" : l < 2 ? \"\" : \"予備\" : i < 2 ? l >= 10 ? \"お休み\" : \"\" : i === 2 ? l >= 8 ? \"動かせる\" : \"\" : \"自動停止\""
+							}
+						},
+						[
+							"p.fade",
+							"=!spare && l >= 11 && i !== 3 ? 0.42 : 1",
+							{
+								"$fn": [],
+								"do": [
+									["p.box", "=x - 165", "=y - 216", 330, 432, "#293e52", 30],
+									["p.box", "=x - 159", "=y - 210", 318, 409, "=paper", 25],
+									["p.text", "=x", "=y - 144", "=letter", 79, "=ink"],
+									["p.disk", "=x", "=y - 9", 94, "=ink"],
+									["p.ring", "=x", "=y - 9", 84, "=muted", 5],
+									{
+										"for": "j",
+										"from": 0,
+										"below": 4,
+										"do": [
+											[
+												"p.ring",
+												"=x",
+												"=y - 9",
+												"=19 + j * 15",
+												"=live ? blue : \"#445364\"",
+												4
+											]
+										]
+									},
+									{
+										"if": "live",
+										"do": [
+											[
+												"p.glow",
+												"=x",
+												"=y - 9",
+												"=130 + 10 * Math.sin(4 * t + i)",
+												"#57dcffff"
+											],
+											["p.disk", "=x", "=y - 9", 43, "#a4dfff"]
+										]
+									},
+									{
+										"if": "failed && !spare && l === 7",
+										"do": [
+											[
+												"p.glow",
+												"=x",
+												"=y - 9",
+												114,
+												"=\"#ffa33d\" + (Math.sin(t * 6) > 0 ? \"b3\" : \"00\")"
+											]
+										]
+									},
+									{
+										"if": "!spare && (i === 2 && l >= 8 || i === 3) && l < 11",
+										"do": [
+											[
+												"dial",
+												"=p",
+												"=x",
+												"=y - 9",
+												"=i === 3 ? 0.96 : 0.69 + 0.05 * Math.sin(t * 3)"
+											]
+										]
+									},
+									{
+										"if": "desc",
+										"do": [
+											[
+												"p.box",
+												"=x - 144",
+												"=y + 98",
+												288,
+												86,
+												"=failed ? \"#873f36\" : live ? \"#176467\" : ink",
+												13
+											],
+											["p.text", "=x", "=y + 142", "=desc", 48]
+										]
+									}
+								]
+							}
+						]
+					]
+				},
+				{
+					"if": "spare && l === 5",
+					"do": [
+						[
+							"p.fade",
+							"=ease(part * 3)",
+							"=() => p.text(960, 176, \"まだ、働ける部品は？\", 57, gold)"
+						]
+					]
+				}
+			]
+		},
+		{
+			"def": "bench",
+			"takes": ["p", "m"],
+			"do": [
+				{
+					"let": {
+						"{ scene: s, line: l, time: t, part, spoken }": "=m",
+						"split": "=s === 3 && l <= 7",
+						"isolated": "=s === 5",
+						"free": "=s === 4 && l >= 5 || s === 8",
+						"thrust": "=s === 3 ? l >= 8 ? ease(m.segment(\"3-8\", \"3-10\")) : 0 : s === 4 ? l <= 2 ? 1 : l <= 4 ? 1 - ease(m.segment(\"4-3\", \"4-5\")) : ease(m.segment(\"4-5\", \"4-8\")) : 0",
+						"x": "=248 - 104 * thrust",
+						"title": "=split ? \"キセノンガス\" : s === 8 ? \"地球からは見えない一粒\" : free ? l === 5 ? \"小さな口の役目\" : \"ふだんの運転\" : \"もしも　大きな口だけなら\""
+					}
+				},
+				["p.tag", "=isolated ? \"B　大きな口の断面\" : title"],
+				["p.line", [100, 842, 761, 842], "=muted", 3],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 27,
+					"do": [
+						[
+							"p.line",
+							[
+								"=111 + 24 * i",
+								842,
+								"=111 + 24 * i",
+								"=i % 4 === 0 ? 812 : 827"
+							],
+							"=muted",
+							3
+						]
+					]
+				},
+				[
+					"p.box",
+					"=x",
+					206,
+					382,
+					574,
+					"=p.gradient(x, 206, x, 790, \"#a77642\", \"#f4ce81\", \"#b4773a\")",
+					25
+				],
+				["p.box", "=x + 26", 235, 336, 515, "=ink", 12],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 17,
+					"do": [
+						[
+							"p.line",
+							["=x + 76", "=272 + i * 27", "=x + 161", "=272 + i * 27"],
+							"#314356",
+							7
+						]
+					]
+				},
+				["p.box", "=x + 220", 275, 304, 238, "#a6b4b9", 24],
+				["p.box", "=x + 249", 297, 276, 193, "#223548", 14],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 3,
+					"do": [
+						["p.box", "=x + 442 + i * 32", 269, 14, 253, "#d3d8d8", 6],
+						["p.box", "=x + 440 + i * 32", 354, 18, 80, "=ink"]
+					]
+				},
+				["p.box", "=x + 223", 593, 252, 101, "=free ? blue : \"#6b747d\"", 22],
+				["p.box", "=x + 245", 615, 237, 57, "=ink", 16],
+				["p.text", "=x + 424", 188, "イオン源", 43, "=gold"],
+				{
+					"if": "free",
+					"do": [["p.text", "=x + 450", 738, "中和器", 43, "=blue"]]
+				},
+				{
+					"if": "thrust > 0.3",
+					"do": [["p.arrow", "=x + 89", 174, -130, 0, "=gold"]]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 10,
+					"do": [
+						[
+							"p.disk",
+							"=x + 281 + (i * 47 + t * 11) % 130",
+							"=324 + i * 37 % 138",
+							9,
+							"=muted"
+						]
+					]
+				},
+				{
+					"if": "split",
+					"do": [
+						{
+							"let": {
+								"u": "=ease((t - at(\"3-5\")) / 4)",
+								"ax": "=820 + 446 * u",
+								"ay": 423
+							}
+						},
+						["p.disk", "=ax", "=ay", "=94 + 62 * u", "#394e63"],
+						["p.ring", "=ax", "=ay", "=94 + 62 * u", "#c2cddd", 4],
+						{
+							"let": {
+								"off": "=ease((t - at(\"3-6\") - 1.2) / 3.5)"
+							}
+						},
+						[
+							"charge",
+							"=p",
+							"=ax + Math.cos(t) * 76 * (1 - off) + 384 * off",
+							"=ay + Math.sin(t) * 76 * (1 - off) - 153 * off",
+							false,
+							44
+						],
+						{
+							"if": "off > 0.52",
+							"do": [
+								["charge", "=p", "=ax", "=ay", true, 72],
+								["p.text", "=ax + 384", "=ay - 254", "電子", 50, "=blue"]
+							]
+						},
+						{
+							"if": "l === 7",
+							"do": [["p.text", "=ax", 684, "イオン", 63, "=gold"]]
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"let": {
+						"limit": 1378
+					}
+				},
+				{
+					"if": "free || isolated || s === 4 || l >= 9",
+					"do": [["p.line", ["=limit", 191, "=limit", 790], "=muted", 4, 14]]
+				},
+				{
+					"let": {
+						"start": "=x + 510",
+						"fly": "=(d, delta = 0) => charge(p, start + (limit - start) * d, 394 + delta, true)"
+					}
+				},
+				{
+					"if": "isolated",
+					"do": [
+						{
+							"note": "B alone can expel a positive ion, but cannot keep the thrust going."
+						},
+						["p.text", "=x + 454", 748, "中和器", 43, "=muted"],
+						["p.text", 1014, 646, "傷んだ", 48, "=rose"],
+						["p.line", [756, 610, 824, 678], "=rose", 10],
+						["p.line", [756, 678, 824, 610], "=rose", 10],
+						{
+							"let": {
+								"distance": "=ease(part * 1.5) * (1 - ease((part - 0.68) / 0.32))"
+							}
+						},
+						["fly", "=distance"],
+						{
+							"if": "distance > 0.18",
+							"do": [["charge", "=p", "=x + 112", 399, false, 36]]
+						}
+					],
+					"else": [
+						{
+							"if": "s === 3",
+							"do": [
+								{
+									"if": "l === 8",
+									"do": [
+										{
+											"for": "i",
+											"from": 0,
+											"below": 6,
+											"do": [
+												[
+													"fly",
+													"=((t - at(\"3-8\")) * 0.51 + i * 0.43) % 2.2",
+													"=(i % 3 - 1) * 64"
+												]
+											]
+										}
+									],
+									"else": [
+										["fly", "=l === 9 ? ease(part) : 1 - ease(spoken * 1.6)"]
+									]
+								}
+							],
+							"else": [
+								{
+									"if": "s === 8",
+									"do": [["fly", "=0.9 * ease(part * 1.85)"]],
+									"else": [
+										{
+											"if": "!free",
+											"do": [
+												{
+													"let": {
+														"count": "=l === 1 ? clamp(spoken) * 3 : l === 2 ? 3 + ease(spoken * 1.6) : 4"
+													}
+												},
+												{
+													"for": "j",
+													"from": 0,
+													"below": "=Math.ceil(count)",
+													"do": [
+														{
+															"let": {
+																"d": "=clamp(count - j)",
+																"back": "=l >= 3 ? ease((t - at(\"4-3\") - 1.7 - j * 0.35) / 3.3) : 0"
+															}
+														},
+														{
+															"if": "back < 1",
+															"do": [
+																[
+																	"fly",
+																	"=d * (1 - 0.14 * j) * (1 - back)",
+																	"=-76 + 52 * j"
+																]
+															]
+														},
+														{
+															"if": "d > 0.4 && back < 1",
+															"do": [
+																[
+																	"charge",
+																	"=p",
+																	"=x + 118",
+																	"=312 + j * 103",
+																	false,
+																	32
+																]
+															]
+														}
+													]
+												}
+											],
+											"else": [
+												{
+													"let": {
+														"d": "=clamp((t - at(\"4-6\")) / (cue(\"4-6\").stop - at(\"4-6\") + 1.2))"
+													}
+												},
+												{
+													"if": "l === 5 || l === 8",
+													"do": [
+														{
+															"for": "i",
+															"from": 0,
+															"below": 5,
+															"do": [
+																{
+																	"let": {
+																		"a": "=(t * 0.46 + i * 0.4) % 2"
+																	}
+																},
+																{
+																	"if": "l === 8",
+																	"do": [["fly", "=a"]]
+																},
+																{
+																	"if": "l === 8 || a < (t - at(\"4-5\")) * 0.55",
+																	"do": [
+																		[
+																			"charge",
+																			"=p",
+																			"=start - 33 + 685 * a",
+																			"=644 - 122 * a",
+																			false
+																		]
+																	]
+																}
+															]
+														}
+													],
+													"else": [
+														{
+															"let": {
+																"a": "=d * 1.19 + Math.max(0, t - at(\"4-7\")) * 0.61"
+															}
+														},
+														["fly", "=a"],
+														[
+															"charge",
+															"=p",
+															"=start + 685 * a",
+															"=644 - 112 * a",
+															false
+														]
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "reveal",
+			"takes": ["time"],
+			"do": [
+				{
+					"let": {
+						"pick": "=cue(\"5-9\")"
+					}
+				},
+				{
+					"give": {
+						"top": "=time >= cue(\"5-5\").stop",
+						"bottom": "=time >= at(\"5-7\")",
+						"right": "=time >= pick.start",
+						"left": "=time >= pick.start + (pick.stop - pick.start) * 0.48"
+					}
+				}
+			]
+		},
+		{
+			"def": "wire",
+			"takes": ["p", "d"],
+			"do": [
+				{
+					"let": {
+						"path": [612, 733, 1109, 733, 1109, 420, 1343, 420]
+					}
+				},
+				["p.line", "=path", "#090f18", 24],
+				["p.line", "=path", "#995936", 13],
+				[
+					"p.save",
+					{
+						"$fn": [],
+						"do": [
+							["p.c.setLineDash", ["=1044 * d", 1200]],
+							["p.line", "=path", "=copper", 12],
+							["p.line", "=path", "#ffde9b", 4]
+						]
+					}
+				],
+				{
+					"let": {
+						"v": "=1044 * d"
+					}
+				},
+				[
+					"p.dot",
+					"=v <= 497 ? 612 + v : v <= 810 ? 1109 : 1109 + v - 810",
+					"=v <= 497 ? 733 : v <= 810 ? 733 + 497 - v : 420",
+					12
+				]
+			]
+		},
+		{
+			"note": "The first glimpse stops at the bend. The two later shots share the same framing and trace."
+		},
+		{
+			"def": "circuit",
+			"takes": ["p", "m"],
+			"do": [
+				{
+					"let": {
+						"hint": "=m.scene === 2",
+						"before": "=m.line === 8",
+						"d": "=hint ? m.segment(\"2-12\", \"3-1\") : m.part",
+						"zoom": "=hint ? 4.2 + ease(d) : 1.18 + 0.12 * ease(d)"
+					}
+				},
+				[
+					"p.move",
+					960,
+					504,
+					0,
+					{
+						"$fn": [],
+						"do": [
+							["p.c.scale", "=zoom", "=zoom"],
+							[
+								"p.c.translate",
+								"=hint ? -1055 - 54 * ease(d) : -978",
+								"=hint ? -715 + 33 * ease(d) : -571"
+							],
+							["p.box", 318, 229, 1320, 681, "#111f2a", 36],
+							[
+								"p.box",
+								328,
+								239,
+								1300,
+								660,
+								"=p.gradient(360, 270, 1440, 847, before ? \"#535743\" : \"#344f59\", \"#163d41\", \"#0e222f\")",
+								31
+							],
+							{
+								"for": "x",
+								"of": [372, 1584],
+								"do": [
+									{
+										"for": "y",
+										"of": [282, 855],
+										"do": [
+											["p.disk", "=x", "=y", 19, "=ink"],
+											["p.disk", "=x", "=y", 15, "=muted"],
+											[
+												"p.line",
+												["=x - 7", "=y + 7", "=x + 7", "=y - 7"],
+												"=ink",
+												4
+											]
+										]
+									}
+								]
+							},
+							{
+								"for": "i",
+								"from": 0,
+								"below": 7,
+								"do": [
+									{
+										"let": {
+											"u": "=i * 17"
+										}
+									},
+									[
+										"p.line",
+										[
+											331,
+											"=426 + u",
+											"=657 - u",
+											"=426 + u",
+											"=826 - u",
+											"=595 + u",
+											940,
+											"=595 + u"
+										],
+										"#6b95846b",
+										4
+									],
+									["p.ring", 949, "=595 + u", 7, "#799b88", 3],
+									[
+										"p.line",
+										[
+											"=1142 + u",
+											537,
+											"=1142 + u",
+											"=720 - u",
+											"=1246 + u",
+											"=824 - u",
+											1626,
+											"=824 - u"
+										],
+										"#72938469",
+										4
+									],
+									["p.ring", "=1142 + u", 527, 7, "#819c8b", 3]
+								]
+							},
+							{
+								"for": "i",
+								"from": 0,
+								"below": 21,
+								"do": [
+									{
+										"let": {
+											"x": "=562 + i * 28"
+										}
+									},
+									["p.box", "=x", 795, 14, 32, "#799086", 4],
+									["p.box", "=x", 800, 14, 20, "#10252d", 2]
+								]
+							},
+							[
+								"wire",
+								"=p",
+								"=hint ? 0.32 + 0.36 * ease(d) : ease((d - 0.06) / 0.69)"
+							],
+							{
+								"if": "hint",
+								"do": [
+									{
+										"give": "=undefined"
+									}
+								]
+							},
+							{
+								"for": "[x, y, top]",
+								"of": [
+									[612, 733, false],
+									[1343, 420, true]
+								],
+								"do": [
+									["p.disk", "=x", "=y", 78, "=ink"],
+									["p.ring", "=x", "=y", 75, "#d0a270", 7],
+									["charge", "=p", "=x", "=y", "=top", 52],
+									[
+										"p.box",
+										"=x - 150",
+										"=top ? 528 : 551",
+										300,
+										78,
+										"#102932ed",
+										14
+									],
+									[
+										"p.text",
+										"=x",
+										"=top ? 567 : 590",
+										"=top ? \"Bのイオン源\" : \"Aの中和器\"",
+										43,
+										"=top ? gold : blue"
+									]
+								]
+							}
+						]
+					}
+				],
+				{
+					"if": "hint",
+					"do": [["p.tag", "イオンエンジンの開発　國中 均"]],
+					"else": [
+						[
+							"p.tag",
+							"=before ? \"2003年　打ち上げ前\" : \"2009年11月　六年後\""
+						],
+						[
+							"p.fade",
+							"=before ? ease((m.spoken - 0.69) * 6) : 1",
+							{
+								"$fn": [],
+								"do": [
+									["p.box", 710, 166, 500, 107, "=ink", 17],
+									["p.text", 960, 222, "クロス回路", 62, "=gold"]
+								]
+							}
+						]
+					]
+				}
+			]
+		},
+		{
+			"def": "inspect",
+			"takes": ["p", "w", "which", "part"],
+			"do": [
+				{
+					"let": {
+						"d": "=ease(part)",
+						"failed": "=which === \"D\"",
+						"both": "=which === \"both\"",
+						"scale": "=failed ? 490 + 750 * d : both ? 690 + 490 * d : 1030 + 1040 * d",
+						"x": "=failed ? -0.27 : both ? 0.27 : 0.082",
+						"y": "=failed || both ? 0.25 : 0.443"
+					}
+				},
+				[
+					"w.ship",
+					"=960 + x * scale",
+					"=486 - y * scale",
+					"=scale",
+					"=0.05 * (1 - d)",
+					"=-0.13 * (1 - d)",
+					0
+				],
+				["w.draw", "=p.c"],
+				[
+					"p.tag",
+					"=failed ? \"D　自動停止\" : both ? \"A　二つの口\" : \"A　ほぼ新品の中和器\""
+				],
+				{
+					"if": "both || failed",
+					"do": [
+						{
+							"let": {
+								"[gx, gy]": "=w.outlet(failed ? \"D\" : \"gridA\")",
+								"radius": "=0.266 * scale"
+							}
+						},
+						[
+							"p.save",
+							{
+								"$fn": [],
+								"do": [
+									["p.c.beginPath"],
+									[
+										"p.c.roundRect",
+										"=gx - radius",
+										"=gy - radius",
+										"=radius * 2",
+										"=radius * 2",
+										"=0.058 * scale"
+									],
+									{
+										"set": {
+											"p.c.strokeStyle": "=cream",
+											"p.c.lineWidth": 6
+										}
+									},
+									["p.c.stroke"]
+								]
+							}
+						]
+					],
+					"else": [
+						{
+							"let": {
+								"[cx, cy]": "=w.outlet(\"A\")"
+							}
+						},
+						["p.ring", "=cx", "=cy", "=outletRadius(\"A\", scale)", "=blue", 7]
+					]
+				}
+			]
+		},
+		{
+			"def": "cards",
+			"takes": ["p", "m"],
+			"do": [
+				{
+					"let": {
+						"{ scene: s, line: l, time: t, part, spoken }": "=m",
+						"trial": "=s === 4",
+						"unknown": "=s === 3",
+						"show": "=reveal(t)",
+						"back": "=s === 6 && l >= 7 ? ease((t - cue(\"6-7\").stop + 0.6) / 1.4) : s >= 7 ? 1 : 0",
+						"tracing": "=s === 6 ? ease((t - cue(\"6-7\").stop) / 2.95) : s === 7 && l === 6 ? ease(part * 1.5) : 1",
+						"cross": "=s === 8"
+					}
+				},
+				{
+					"if": "trial",
+					"do": [
+						[
+							"p.tag",
+							"=l === 9 ? \"D　自動停止\" : \"もしも　D と B を組ませたら\""
+						]
+					],
+					"else": [
+						{
+							"if": "s === 5 && l === 4",
+							"do": [["p.tag", "Aの、どっち？"]],
+							"else": [
+								{
+									"if": "s === 6 && l >= 7",
+									"do": [["p.tag", "札の裏を透かして見る"]],
+									"else": [
+										{
+											"if": "s === 7",
+											"do": [["p.tag", "もしも　故障した所が違ったら"]],
+											"else": [
+												{
+													"if": "cross",
+													"do": [
+														[
+															"p.tag",
+															"=l >= 13 ? \"クロス運転\" : \"クロス運転の仕組み\""
+														]
+													],
+													"else": [
+														{
+															"if": "unknown",
+															"do": [["p.tag", "お休みの二台"]]
+														}
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"flag": "=s === 5 && l >= 3 && !show.top"
+					}
+				},
+				{
+					"for": "top",
+					"of": [true, false],
+					"do": [
+						{
+							"let": {
+								"y": "=top ? 420 : 733"
+							}
+						},
+						[
+							"p.text",
+							219,
+							"=y - 31",
+							"=top ? \"＋を飛ばす\" : \"− を出す\"",
+							44,
+							"=top ? gold : blue"
+						],
+						["p.text", 219, "=y + 35", "=top ? \"イオン源\" : \"中和器\"", 49]
+					]
+				},
+				{
+					"if": "flag",
+					"do": [
+						["p.box", 65, 530, 309, 93, "=paper", 10],
+						["p.text", 220, 578, "不安定", 54, "=ink"]
+					]
+				},
+				{
+					"if": "back > 0",
+					"do": [
+						[
+							"p.fade",
+							"=back",
+							{
+								"$fn": [],
+								"do": [
+									{
+										"loop": "let x = 444",
+										"while": "x < 1832",
+										"then": "x += 41",
+										"do": [
+											{
+												"loop": "let y = 220",
+												"while": "y < 832",
+												"then": "y += 41",
+												"do": [["p.disk", "=x", "=y", 2, "#95b0b98a"]]
+											}
+										]
+									},
+									["wire", "=p", "=tracing"],
+									{
+										"if": "tracing > 0.98 && !cross",
+										"do": [
+											["p.text", 843, 639, "Aの中和器", 48, "=blue"],
+											["p.text", 1543, 554, "Bのイオン源", 48, "=gold"]
+										]
+									}
+								]
+							}
+						]
+					]
+				},
+				{
+					"for": "i",
+					"of": [0, 1],
+					"do": [
+						{
+							"let": {
+								"a": "=i === 0",
+								"x": "=a ? 448 : 1192"
+							}
+						},
+						{
+							"if": "trial && !a && l === 9",
+							"do": ["continue"]
+						},
+						{
+							"if": "unknown && a",
+							"do": [
+								["p.line", [1056, 734, 1110, 734, 1110, 689], "=copper", 11]
+							]
+						},
+						{
+							"if": "a && s === 6 && l >= 6 && back < 1",
+							"do": [
+								["p.line", [1056, 734, 1110, 734, 1110, 683], "=copper", 11]
+							]
+						},
+						{
+							"if": "a && s === 6 && l === 7 && t < m.stop",
+							"do": [
+								["p.glow", 1110, 708, "=96 * ease(spoken * 1.6)", "#ffd49cad"]
+							]
+						},
+						[
+							"p.fade",
+							"=1 - back",
+							{
+								"$fn": [],
+								"do": [
+									["p.box", "=x", 171, 633, 702, "#35495a", 25],
+									{
+										"if": "s === 5 && l === 3 && a",
+										"do": [["p.box", "=x + 18", 184, 597, 109, "#536b78", 18]]
+									},
+									["p.box", "=x + 20", 304, 593, 249, "=paper", 15],
+									["p.box", "=x + 20", 601, 593, 249, "=paper", 15]
+								]
+							}
+						],
+						[
+							"p.text",
+							"=x + 310",
+							239,
+							"=a ? trial ? \"D\" : \"A\" : \"B\"",
+							81
+						],
+						{
+							"for": "top",
+							"of": [true, false],
+							"do": [
+								{
+									"let": {
+										"y": "=top ? 420 : 733",
+										"cx": "=x + 148",
+										"chosen": "=!unknown && !trial && (a ? !top && show.left : top && show.right)",
+										"hidden": "=unknown || !trial && a && !(top ? show.top : show.bottom) || trial && !a && !top && l === 10 && t < m.stop",
+										"status": "=top ? a && !trial ? \"不安定\" : \"使える\" : a && !trial ? \"ほぼ新品\" : \"傷んだ\""
+									}
+								},
+								[
+									"p.fade",
+									"=1 - back",
+									{
+										"$fn": [],
+										"do": [
+											{
+												"if": "hidden",
+												"do": [
+													[
+														"p.box",
+														"=x + 242",
+														"=y - 81",
+														330,
+														162,
+														"#869da7",
+														16
+													],
+													["p.text", "=x + 407", "=y", "？", 77, "=ink"]
+												],
+												"else": [
+													{
+														"if": "trial && a && !top && l === 9",
+														"do": [
+															[
+																"dial",
+																"=p",
+																"=x + 321",
+																"=y",
+																"=0.29 + 0.67 * ease(spoken * 1.5)"
+															],
+															["p.text", "=x + 482", "=y", "電圧", 47, "=ink"]
+														],
+														"else": [
+															{
+																"if": "s === 5 && a && top && l === 5",
+																"do": [
+																	{
+																		"let": {
+																			"k": "=ease((t - m.stop) / 0.54)"
+																		}
+																	},
+																	[
+																		"p.box",
+																		"=65 + 631 * k",
+																		"=530 - 158 * k",
+																		309,
+																		93,
+																		"=paper",
+																		10
+																	],
+																	[
+																		"p.text",
+																		"=220 + 632 * k",
+																		"=578 - 158 * k",
+																		"=status",
+																		54,
+																		"=ink"
+																	]
+																],
+																"else": [
+																	[
+																		"p.text",
+																		"=x + 404",
+																		"=y",
+																		"=status",
+																		56,
+																		"=ink"
+																	]
+																]
+															}
+														]
+													}
+												]
+											}
+										]
+									}
+								],
+								{
+									"if": "!chosen && back === 1",
+									"do": ["continue"]
+								},
+								{
+									"let": {
+										"radius": "=top ? 79 : 54"
+									}
+								},
+								[
+									"p.fade",
+									"=chosen ? 1 : 1 - back",
+									{
+										"$fn": [],
+										"do": [
+											["p.disk", "=cx", "=y", "=radius + 6", "=ink"],
+											["charge", "=p", "=cx", "=y", "=top", "=radius"],
+											{
+												"if": "chosen && !(s === 6 && l === 1)",
+												"do": [
+													["p.ring", "=cx", "=y", "=radius + 21", "=ink", 28],
+													["p.ring", "=cx", "=y", "=radius + 21", "=cream", 12],
+													{
+														"if": "s === 7 && l === 7 && (a ? spoken > 0.5 : spoken < 0.5)",
+														"do": [
+															[
+																"p.ring",
+																"=cx",
+																"=y",
+																"=radius + 42",
+																"=top ? gold : blue",
+																6
+															]
+														]
+													}
+												]
+											}
+										]
+									}
+								]
+							]
+						}
+					]
+				},
+				{
+					"if": "s === 5 && l === 11",
+					"do": [
+						{
+							"note": "The contact marks follow the viewer's fingers. The two outlets stay apart."
+						},
+						{
+							"let": {
+								"d": "=ease((spoken - 0.18) / 0.77)"
+							}
+						},
+						[
+							"p.fade",
+							"=ease(m.since * 3) * (1 - ease((m.since - (m.stop - m.start)) / 1.4))",
+							{
+								"$fn": [],
+								"do": [
+									{
+										"for": "[x, y, tx]",
+										"of": [
+											[596, 733, 1103],
+											[1340, 420, 1169]
+										],
+										"do": [
+											{
+												"let": {
+													"cx": "=x + (tx - x) * d",
+													"cy": "=y + (576 - y) * d"
+												}
+											},
+											["p.disk", "=cx", "=cy", 32, "#fbefdba8"],
+											["p.ring", "=cx", "=cy", 32, "=ink", 10],
+											["p.ring", "=cx", "=cy", 32, "=cream", 5]
+										]
+									}
+								]
+							}
+						]
+					]
+				},
+				{
+					"if": "trial && l === 11",
+					"do": [
+						{
+							"let": {
+								"f": "=Math.sin(part * Math.PI)"
+							}
+						},
+						["charge", "=p", "=1340 - 270 * f", "=316 - 175 * f", true, 30]
+					]
+				},
+				{
+					"if": "cross",
+					"do": [
+						{
+							"let": {
+								"d": "=Math.min(1, m.segment(\"8-10\", \"8-12\") * 1.32)",
+								"active": "=t >= at(\"8-11\")"
+							}
+						},
+						["p.line", [1675, 181, 1675, 800], "=muted", 4, 15],
+						{
+							"let": {
+								"f": "=active ? 1 + Math.max(0, t - at(\"8-12\")) * 0.48 : 0.97 * ease(d * 2)"
+							}
+						},
+						{
+							"if": "l >= 10",
+							"do": [["charge", "=p", "=1449 + 220 * f", 420, true]]
+						},
+						{
+							"if": "l === 10 && spoken > 0.32",
+							"do": [
+								{
+									"let": {
+										"j": "=ease((spoken - 0.32) * 1.56)"
+									}
+								},
+								["charge", "=p", "=1063 - 341 * j", "=606 + 126 * j", false]
+							]
+						},
+						{
+							"if": "active",
+							"do": [
+								{
+									"let": {
+										"q": "=ease((t - at(\"8-11\") - 0.8) / 4.7)"
+									}
+								},
+								{
+									"if": "l === 11",
+									"do": [["charge", "=p", "=702 + 1038 * q", 744, false]]
+								},
+								{
+									"if": "l >= 12",
+									"do": [
+										{
+											"for": "j",
+											"from": 0,
+											"below": 4,
+											"do": [
+												{
+													"let": {
+														"z": "=((t - at(\"8-12\")) * 0.39 + j * 0.26) % 1"
+													}
+												},
+												["charge", "=p", "=1453 + 475 * z", 420, true],
+												["charge", "=p", "=701 + 1220 * z", 733, false]
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "separated",
+			"takes": ["p", "w", "m"],
+			"do": [
+				{
+					"let": {
+						"d": "=ease((m.part - 0.15) / 0.75)"
+					}
+				},
+				["w.draw", "=p.c"],
+				["w.ship", 960, 493, 489, 0.08, 0, 0],
+				["p.fade", "=d", "=() => w.draw(p.c)"],
+				["p.fade", "=1 - d", "=() => cards(p, m)"],
+				{
+					"for": "name",
+					"of": ["A", "B"],
+					"do": [
+						{
+							"let": {
+								"[x, y]": "=w.outlet(name)",
+								"a": "=name === \"A\"",
+								"cx": "=(a ? 596 : 1340) * (1 - d) + x * d",
+								"cy": "=(a ? 733 : 420) * (1 - d) + y * d",
+								"radius": "=(a ? 75 : 100) * (1 - d) + outletRadius(name, 489) * d"
+							}
+						},
+						["p.ring", "=cx", "=cy", "=radius", "=ink", "=28 - 14 * d"],
+						["p.ring", "=cx", "=cy", "=radius", "=cream", "=12 - 5 * d"]
+					]
+				}
+			]
+		},
+		{
+			"def": "launch",
+			"takes": ["p", "m"],
+			"do": [
+				{
+					"let": {
+						"d": "=ease(m.part)",
+						"y": "=781 - 1030 * d"
+					}
+				},
+				[
+					"p.box",
+					0,
+					0,
+					1920,
+					1080,
+					"=p.gradient(0, 0, 0, 1080, \"#112139a0\", \"#5486a6\", \"#adc5cf\")"
+				],
+				["p.tag", "2003年　地球を出発"],
+				[
+					"p.move",
+					960,
+					"=y",
+					0,
+					{
+						"$fn": [],
+						"do": [
+							[
+								"p.polygon",
+								[-70, -273, -61, -330, 0, -421, 61, -330, 70, -273],
+								"=cream"
+							],
+							["p.box", -70, -276, 140, 265, "=paper", 4],
+							["p.box", -71, -121, 142, 40, "=ink"],
+							["p.box", -70, -8, 140, 19, "#cb8759"],
+							[
+								"p.polygon",
+								[-57, 20, -33, 172, 0, 291, 33, 172, 57, 20],
+								"=cream"
+							],
+							["p.glow", 0, 180, 285, "#ffab3cdb"],
+							[
+								"p.line",
+								[-36, -233, 26, -233, 26, -179, 46, -179],
+								"=copper",
+								8
+							],
+							["p.ring", -32, -177, 18, "=ink", 7]
+						]
+					}
+				],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 27,
+					"do": [
+						[
+							"p.disk",
+							"=i * 451 % 2010",
+							"=1060 - i % 4 * 54 + 300 * d",
+							216,
+							"#e8e5d89f",
+							133
+						]
+					]
+				}
+			]
+		},
+		{
+			"def": "engine",
+			"takes": ["p", "w", "m"],
+			"do": [
+				{
+					"let": {
+						"{ scene: s, line: l }": "=m"
+					}
+				},
+				{
+					"if": "s === 2 && l === 11 && m.since >= 3.2",
+					"do": [
+						[
+							"inspect",
+							"=p",
+							"=w",
+							"D",
+							"=(m.since - 3.2) / (m.end - m.start - 3.2)"
+						]
+					],
+					"else": [
+						{
+							"if": "s === 2 && l >= 12 || s === 7 && (l === 8 || l === 10)",
+							"do": [
+								["w.draw", "=p.c"],
+								["circuit", "=p", "=m"]
+							],
+							"else": [
+								{
+									"if": "s === 5 && l === 3 && m.since < 5",
+									"do": [["inspect", "=p", "=w", "both", "=m.since / 5"]],
+									"else": [
+										{
+											"if": "s === 5 && l === 7 && m.since >= 1.25 && m.time < m.end - 1.25",
+											"do": [
+												[
+													"inspect",
+													"=p",
+													"=w",
+													"small",
+													"=(m.since - 1.25) / (m.end - m.start - 2.5)"
+												]
+											],
+											"else": [
+												{
+													"if": "s === 6 && l === 1",
+													"do": [["separated", "=p", "=w", "=m"]],
+													"else": [
+														{
+															"if": "s === 7 && l === 11",
+															"do": [
+																{
+																	"let": {
+																		"d": "=ease(m.part)"
+																	}
+																},
+																[
+																	"w.ship",
+																	"=960 + 430 * d",
+																	481,
+																	"=770 - 650 * d",
+																	"=0.08 + 0.25 * d",
+																	"=-0.45 * d",
+																	"=0.26 * d"
+																],
+																["w.draw", "=p.c"],
+																["p.tag", "2009年11月　宇宙で初めて"],
+																[
+																	"p.fade",
+																	"=1 - ease(d * 1.9)",
+																	{
+																		"$fn": [],
+																		"do": [
+																			{
+																				"for": "name",
+																				"of": ["A", "B"],
+																				"do": [
+																					[
+																						"p.ring",
+																						"=...w.outlet(name)",
+																						"=outletRadius(name, 770 - 650 * d)",
+																						"=cream",
+																						7
+																					]
+																				]
+																			}
+																		]
+																	}
+																]
+															],
+															"else": [
+																{
+																	"if": "s === 2 || s === 7 && l < 6",
+																	"do": [
+																		[
+																			"w.ship",
+																			963,
+																			477,
+																			309,
+																			0.34,
+																			-0.26,
+																			0.12
+																		],
+																		["w.draw", "=p.c"],
+																		["p.box", 0, 0, 1920, 1080, "#071527b3"],
+																		["four", "=p", "=m"]
+																	],
+																	"else": [
+																		["w.draw", "=p.c"],
+																		{
+																			"if": "s === 3 && l >= 5 || s === 4 && l <= 8 || s === 5 && l === 2 || s === 8 && l === 4",
+																			"do": [["bench", "=p", "=m"]],
+																			"else": [
+																				{
+																					"if": "s === 7 && l === 9",
+																					"do": [["launch", "=p", "=m"]],
+																					"else": [["cards", "=p", "=m"]]
+																				}
+																			]
+																		}
+																	]
+																}
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				}
+			]
+		}
+	]
+}

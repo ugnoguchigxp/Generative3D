@@ -1,0 +1,254 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/strata/kit": [
+			"ball",
+			"box",
+			"joined",
+			"mesh",
+			"plain",
+			"rod",
+			"rolls",
+			"rough",
+			"wooden"
+		],
+		"../../film/strata/set": ["halo"],
+		"../../src/parts/trains/three": ["createSceneTrains"],
+		"three": ["* as T"],
+		"./models/steam-locomotive": ["steamLocomotive"]
+	},
+	"gives": ["steamTrain", "rails", "smoke"],
+	"do": [
+		{ "note": "汽車と、線路と、けむり。どれも +x へ走る。" },
+		{ "note": "`at` は、けむりの出る所。`way` は、流れていく向きと速さ。" },
+		{
+			"def": "smoke",
+			"takes": ["many = 26", "colour = '#cfcac2'", "seed = 5"],
+			"do": [
+				{ "let": { "object": "=new T.Group()", "rnd": "=rolls(seed)" } },
+				{
+					"let": {
+						"all": "=Array.from({ length: many }, () => ({ it: halo(colour, 1), a: rnd(), b: rnd(), c: rnd() }))"
+					}
+				},
+				{
+					"for": "{ it }",
+					"of": "=all",
+					"do": [
+						{
+							"set": {
+								"it.material.blending": "=T.NormalBlending",
+								"it.material.fog": true
+							}
+						},
+						["object.add", "=it"]
+					]
+				},
+				{
+					"give": {
+						"object": "=object",
+						"at": {
+							"$fn": [
+								"[x, y, z]",
+								"t",
+								"{ much = 1, way = [-6, 2.6, 0.4], size = 1, long = 3.4 }"
+							],
+							"do": [
+								{ "set": { "object.visible": "=much > 0" } },
+								{
+									"for": "[i, { it, a, b, c }]",
+									"of": "=all.entries()",
+									"do": [
+										{ "let": { "u": "=(t / long + i / many) % 1" } },
+										[
+											"it.position.set",
+											"=x + way[0] * u * long + (a - 0.5) * size * 2.4 * u",
+											"=y + way[1] * long * (1 - (1 - u) ** 1.7) * 0.8 + (b - 0.5) * size * 1.6 * u",
+											"=z + way[2] * u * long + (c - 0.5) * size * 2.4 * u"
+										],
+										["it.scale.setScalar", "=size * (0.9 + 5.2 * u)"],
+										{
+											"set": {
+												"it.material.rotation": "=a * 6.28",
+												"it.material.opacity": "=much * 0.62 * Math.min(1, u * 12) * (1 - u) ** 1.4"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"def": "rails",
+			"takes": ["from", "to", "y", "z", "gauge = 1.435"],
+			"do": [
+				{
+					"let": {
+						"g": "=new T.Group()",
+						"n": "=Math.floor((to - from) / 0.75)"
+					}
+				},
+				[
+					"g.add",
+					"=mesh(joined([-1, 1].map((s) => box(to - from, 0.13, 0.07).translate((from + to) / 2, y - 0.065, z + (s * gauge) / 2))), plain('#6d6660', 0.4, { metalness: 0.5 }))"
+				],
+				{
+					"let": {
+						"ties": "=new T.InstancedMesh(box(0.23, 0.13, gauge + 0.95), wooden('#5b4a3b', 'z'), n)",
+						"m": "=new T.Matrix4()"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"to": "=n - 1",
+					"do": [
+						[
+							"ties.setMatrixAt",
+							"=i",
+							"=m.makeTranslation(from + (i + 0.5) * 0.75, y - 0.18, z)"
+						]
+					]
+				},
+				{ "set": { "ties.receiveShadow": true, "ties.frustumCulled": false } },
+				["g.add", "=ties"],
+				{ "give": "=g" }
+			]
+		},
+		{
+			"note": "貨車と客車を機関車に連結する。機関車の先端が x=0。"
+		},
+		{
+			"def": "steamTrain",
+			"takes": ["{ goods = 0, coaches = 0, japanese = false }"],
+			"do": [
+				{
+					"let": {
+						"object": "=new T.Group()",
+						"make": "=createSceneTrains('steam')",
+						"steel": "=plain('#3b3835', 0.6, { metalness: 0.3 })",
+						"LONG": 9.2,
+						"engine": "=steamLocomotive({ japanese })"
+					}
+				},
+				{
+					"let": {
+						"long": "=engine.long + coaches * 19.85"
+					}
+				},
+				["object.add", "=engine.object"],
+				{
+					"for": "[i, coach]",
+					"of": "=Array.from({ length: coaches }, (_, i) => make.trailer(i)).entries()",
+					"do": [
+						{
+							"set": {
+								"coach.rotation.y": "=Math.PI / 2",
+								"coach.position.x": "=-engine.long - 0.35 - 19.5 / 2 - i * 19.85"
+							}
+						},
+						["object.add", "=coach"]
+					]
+				},
+				{
+					"let": {
+						"under": "=joined([box(8.5, 0.28, 2.2).translate(0, 1.0, 0), ...(japanese ? [-2.7, 2.7] : [-3.52, -2.28, 2.28, 3.52]).flatMap((x) => [-1, 1].map((s) => rod(0.42, 0.13, 20).rotateX(Math.PI / 2).translate(x, 0.42, s * (japanese ? 1.067 : 1.435) / 2))), ...[-2.9, 2.9].map((x) => box(1.65, 0.23, 1.32).translate(x, 0.68, 0)), box(0.9, 0.14, 0.14).translate(4.5, 0.86, 0)])",
+						"boxed": "=joined([box(8.3, 2.1, 2.5).translate(0, 2.18, 0), box(8.5, 0.12, 1.5).translate(0, 3.32, 0), box(8.5, 0.1, 2.7).translate(0, 3.25, 0), box(8.1, 0.05, 0.5).translate(0, 3.41, 0)])",
+						"door": "=joined([-1, 1].flatMap((s) => [box(1.8, 1.92, 0.06).translate(0, 2.2, s * 1.28), box(3.7, 0.06, 0.08).translate(0.9, 3.15, s * 1.3), box(3.7, 0.06, 0.08).translate(0.9, 1.16, s * 1.3)]))",
+						"open": "=joined([box(8.3, 0.1, 2.5).translate(0, 1.2, 0), ...[-1, 1].map((s) => box(8.3, 0.95, 0.09).translate(0, 1.68, s * 1.22)), ...[-1, 1].map((s) => box(0.09, 0.95, 2.4).translate(s * 4.1, 1.68, 0)), ...[-3, -1, 1, 3].flatMap((x) => [-1, 1].map((s) => box(0.1, 1, 0.06).translate(x, 1.66, s * 1.29)))])"
+					}
+				},
+				{
+					"let": {
+						"coal": "=ball(1, 28).scale(3.9, 0.62, 1.12).translate(0, 1.95, 0)",
+						"p": "=coal.attributes.position"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"to": "=p.count - 1",
+					"do": [
+						[
+							"p.setY",
+							"=i",
+							"=p.getY(i) + 0.22 * (rough(p.getX(i) * 3, p.getZ(i) * 3) - 0.5)"
+						]
+					]
+				},
+				["coal.computeVertexNormals"],
+				{
+					"let": {
+						"tones": "=['#6b433a', '#6a5a48', '#53524c', '#74503c'].map((tone) => wooden(tone, 'y', 0.85))",
+						"black": "=plain('#2b2a29', 0.9)"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"to": "=goods - 1",
+					"do": [
+						{
+							"let": {
+								"car": "=new T.Group()",
+								"kind": "=[0, 0, 1, 0, 1, 1, 0][(i * 3) % 7]"
+							}
+						},
+						["car.add", "=mesh(under, steel)"],
+						{
+							"if": "kind",
+							"do": [
+								[
+									"car.add",
+									"=mesh(open, tones[(i * 5) % 4])",
+									"=mesh(coal, black)"
+								]
+							],
+							"else": [
+								[
+									"car.add",
+									"=mesh(boxed, tones[(i * 7) % 4])",
+									"=mesh(door, tones[(i * 7 + 1) % 4])"
+								]
+							]
+						},
+						{ "set": { "car.position.x": "=-long - LONG * (i + 0.5) - 0.3" } },
+						["object.add", "=car"]
+					]
+				},
+				{
+					"let": {
+						"puff": "=smoke(30, '#a7a49b')"
+					}
+				},
+				{
+					"give": {
+						"object": "=object",
+						"puff": "=puff.object",
+						"long": "=long + goods * LONG",
+						"put": {
+							"$fn": ["x", "y", "z", "t", "speed = 10"],
+							"do": [
+								["object.position.set", "=x", "=y", "=z"],
+								["engine.roll", "=x"],
+								[
+									"puff.at",
+									"=[x + engine.chimney[0], y + engine.chimney[1], z]",
+									"=t",
+									{
+										"way": "=[0.8 - speed * 0.67, 2.8, 0.4]",
+										"size": 0.82,
+										"long": 2.8
+									}
+								]
+							]
+						}
+					}
+				}
+			]
+		}
+	]
+}

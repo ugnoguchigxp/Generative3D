@@ -1,0 +1,1026 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./craft": ["group", "random"],
+		"../../film/open-sea/ocean": ["mix"],
+		"./timing": ["lines"],
+		"../../film/workbench/kit": ["lit", "mirrored"],
+		"../../film/counting/kit": ["released"],
+		"./lab-hand": ["labHand"],
+		"./lab-room": ["researchRoom"],
+		"./lab-samples": ["sampleRack", "transfer"]
+	},
+	"gives": ["laboratory"],
+	"do": [
+		{
+			"note": "The bench is y=0. A separate indoor light rig keeps the sea and sky out of the close-ups."
+		},
+		{
+			"async": "laboratory",
+			"takes": ["parent", "s", "renderer", "known"],
+			"do": [
+				{
+					"let": {
+						"{ pole, mesh, batch, rope, trunk }": "=s",
+						"scene": "=new T.Scene()",
+						"env": "=mirrored(renderer)",
+						"{ key, fill }": "=lit(scene, env.texture, 0, 1)"
+					}
+				},
+				["key.position.set", -2.4, 4.8, 2],
+				{
+					"set": {
+						"key.shadow.normalBias": 0.00055,
+						"key.shadow.bias": -0.00007,
+						"key.shadow.radius": 3,
+						"fill.intensity": 0.94
+					}
+				},
+				{
+					"let": {
+						"rim": "=new T.DirectionalLight(0xd3ebff, 1.48)"
+					}
+				},
+				["rim.position.set", 1, 1.3, -2.1],
+				["scene.add", "=rim"],
+				{
+					"let": {
+						"set": "=group(scene)",
+						"bench": "=group(set)",
+						"chip": "=group(set)",
+						"twig": "=group(set)",
+						"samples": "=group(set)",
+						"tray": "=group(set)",
+						"paper": "=group(set)",
+						"leaves": "=group(parent)",
+						"room": "=researchRoom(bench, s)",
+						"rack": "=sampleRack(tray, s)",
+						"hand": "=await labHand(set, known)",
+						"bark": "=s.wood(0x76513b)"
+					}
+				},
+				{
+					"for": "[x, r, z, yaw]",
+					"of": [
+						[0.069, 0.026, 0.03, 0.16],
+						[0.189, 0.038, 0.016, 0.24]
+					],
+					"do": [
+						{
+							"let": {
+								"wood": "=trunk(samples, x, 0.004 + r, z, r, 0.205 - x * 0.28)"
+							}
+						},
+						{
+							"set": {
+								"wood.rotation.y": "=yaw"
+							}
+						}
+					]
+				},
+				["trunk", "=chip", 0, 0, 0, 0.024, 0.162],
+				{
+					"note": "A light, sloping axe facet across the dark bark."
+				},
+				[
+					"s.grid",
+					"=chip",
+					"=s.wood(0xc19562)",
+					15,
+					12,
+					{
+						"$fn": ["u", "v"],
+						"do": [
+							{
+								"let": {
+									"a": "=(u - 0.5) * 1.76"
+								}
+							},
+							{
+								"give": [
+									"=Math.sin(a) * 0.024",
+									"=Math.cos(a) * 0.024 + 0.0016 - 0.003 * v",
+									"=0.05 + 0.029 * v + 0.003 * Math.cos(4 * a)"
+								]
+							}
+						]
+					}
+				],
+				[
+					"pole",
+					"=twig",
+					"=0xeac08c",
+					[0, 0, 0.108],
+					[0, 0, 0.114],
+					0.015,
+					0.015,
+					48
+				],
+				{
+					"for": "n",
+					"from": 1,
+					"to": 9,
+					"do": [
+						{
+							"set": {
+								"mesh(twig, new T.TorusGeometry(0.00157 * n, 0.00019, 8, 80), 0x99613a, 0, 0, 0.114).scale.y": 0.97
+							}
+						}
+					]
+				},
+				[
+					"rope",
+					"=twig",
+					"=bark",
+					[
+						[0, 0, 0.11],
+						[-0.015, 0.001, 0.06],
+						[0.002, 0.009, -0.04],
+						[-0.009, 0, -0.11]
+					],
+					0.015,
+					38
+				],
+				[
+					"pole",
+					"=twig",
+					"=bark",
+					[-0.013, 0, 0.04],
+					[-0.054, 0.018, -0.054],
+					0.009,
+					0.005,
+					18
+				],
+				{
+					"let": {
+						"r": "=random(198)"
+					}
+				},
+				[
+					"pole",
+					"=leaves",
+					"=bark",
+					[-1.2, 0.74, -0.18],
+					[1.43, -0.52, 0.02],
+					0.059,
+					0.021
+				],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 29,
+					"do": [
+						{
+							"let": {
+								"x": "=r() * 2.3 - 1.1",
+								"y": "=0.13 - 0.47 * x",
+								"k": "=i % 2 ? 1 : -1",
+								"a": "=group(leaves, x, y, 0)"
+							}
+						},
+						{
+							"set": {
+								"a.rotation.z": "=r() - 0.5"
+							}
+						},
+						[
+							"pole",
+							"=a",
+							"=0x77913d",
+							[0, 0, 0],
+							[0.12, "=k * 0.34", 0],
+							0.008,
+							0.004
+						],
+						[
+							"s.grid",
+							"=a",
+							"=[0x659028, 0x8fb948, 0x789e38][i % 3]",
+							8,
+							11,
+							"=(u, v) => [0.07 + v * 0.17 + 0.11 * Math.sin(Math.PI * v) * (u - 0.5) * 2, k * (0.18 + v * 0.36), 0.073 * Math.sin(v * 3) + 0.03 * Math.abs(u - 0.5)]"
+						]
+					]
+				},
+				{
+					"for": "g",
+					"of": ["=chip", "=twig", "=samples", "=leaves"],
+					"do": [["batch", "=g"]]
+				},
+				{
+					"for": "g",
+					"of": ["=chip", "=twig", "=samples"],
+					"do": [
+						[
+							"g.traverse",
+							{
+								"$fn": ["o"],
+								"do": [
+									{
+										"set": {
+											"o.receiveShadow": true,
+											"o.castShadow": true
+										}
+									}
+								]
+							}
+						]
+					]
+				},
+				{
+					"let": {
+						"c": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"c.width": 1920,
+						"c.height": 1080
+					}
+				},
+				{
+					"let": {
+						"ctx": "=c.getContext(\"2d\")",
+						"tex": "=new T.CanvasTexture(c)"
+					}
+				},
+				{
+					"set": {
+						"tex.colorSpace": "=T.SRGBColorSpace",
+						"tex.generateMipmaps": false,
+						"tex.minFilter": "=T.LinearFilter"
+					}
+				},
+				[
+					"mesh",
+					"=paper",
+					"=new T.PlaneGeometry(1.92, 1.08)",
+					{
+						"$": [
+							"new T.MeshBasicMaterial",
+							{
+								"map": "=tex"
+							}
+						]
+					}
+				],
+				{
+					"let": {
+						"grain": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"grain.width": 1920,
+						"grain.height": 1080
+					}
+				},
+				{
+					"let": {
+						"pen": "=grain.getContext(\"2d\")"
+					}
+				},
+				{
+					"set": {
+						"pen.fillStyle": "#59463a"
+					}
+				},
+				["pen.fillRect", 0, 0, 1920, 1080],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 9300,
+					"do": [
+						{
+							"set": {
+								"pen.fillStyle": "=i % 2 ? \"#372a224c\" : \"#c189571f\""
+							}
+						},
+						[
+							"pen.fillRect",
+							"=1920 * r()",
+							"=1080 * r()",
+							"=36 + 162 * r()",
+							"=r() * 3"
+						]
+					]
+				},
+				{
+					"let": {
+						"row": {
+							"$fn": ["x", "y", "w", "h"],
+							"do": [
+								["ctx.save"],
+								{
+									"set": {
+										"ctx.shadowColor": "#15171e60",
+										"ctx.shadowBlur": 17,
+										"ctx.shadowOffsetY": 12,
+										"ctx.fillStyle": "#f6f0df"
+									}
+								},
+								["ctx.fillRect", "=x", "=y", "=w", "=h"],
+								["ctx.restore"]
+							]
+						},
+						"write": {
+							"$fn": ["text", "x", "y", "size = 39", "color = \"#284959\""],
+							"do": [
+								{
+									"set": {
+										"ctx.font": "=\"bold \" + size + \"px \\\"Hiragino Sans\\\", sans-serif\"",
+										"ctx.fillStyle": "=color"
+									}
+								},
+								["ctx.fillText", "=text", "=x", "=y"]
+							]
+						},
+						"X": "=(n) => 468 + n * 38",
+						"ink": "#8d341f"
+					}
+				},
+				{
+					"def": "record",
+					"takes": ["y", "offset", "ref", "year"],
+					"do": [
+						["ctx.save"],
+						["ctx.translate", "=offset", "=y"],
+						["write", "=ref ? \"別の木\" : \"出土した木\"", 135, -14, 34],
+						["write", "炭素14の割合", 108, 29, 28, "#566f70"],
+						{
+							"loop": "let v = -65",
+							"while": "v <= 65",
+							"then": "v += 32.5",
+							"do": [
+								{
+									"set": {
+										"ctx.fillStyle": "#58858c22"
+									}
+								},
+								["ctx.fillRect", 320, "=v", 1344, 1.6]
+							]
+						},
+						["ctx.beginPath"],
+						{
+							"set": {
+								"ctx.strokeStyle": "#487381",
+								"ctx.lineWidth": 3.6
+							}
+						},
+						{
+							"for": "n",
+							"from": -3,
+							"below": 29,
+							"do": [
+								[
+									"ctx.lineTo",
+									"=X(n)",
+									"=(n < 0 ? 43 : -38 + Math.min(n, 12) * 4) + 6 * Math.sin(2.1 * n) + (ref ? 3 : -2) * Math.cos(n * 2.6)"
+								]
+							]
+						},
+						["ctx.stroke"],
+						{
+							"for": "n",
+							"from": -3,
+							"below": 29,
+							"do": [
+								{
+									"let": {
+										"x": "=X(n)",
+										"h": "=(n < 0 ? 43 : -38 + Math.min(n, 12) * 4) + 6 * Math.sin(2.1 * n) + (ref ? 3 : -2) * Math.cos(n * 2.6)"
+									}
+								},
+								["ctx.beginPath"],
+								["ctx.arc", "=x", "=h", 7, 0, "=Math.PI * 2"],
+								{
+									"set": {
+										"ctx.fillStyle": "=n === 0 && year ? ink : \"#22556a\""
+									}
+								},
+								["ctx.fill"],
+								{
+									"if": "n === 0 && year",
+									"do": [["write", "993年", "=x - 56", "=h - 32", 42, "=ink"]]
+								}
+							]
+						},
+						["ctx.restore"]
+					]
+				},
+				{
+					"def": "board",
+					"takes": ["f"],
+					"do": [
+						{
+							"let": {
+								"{ i, t, u, lift, aim, put, camera }": "=f",
+								"zoom": "=i === 125",
+								"slide": "=i === 129 ? 1 - lift(4.31, 5.56) : 0"
+							}
+						},
+						["ctx.drawImage", "=grain", 0, 0],
+						{
+							"let": {
+								"x": 0,
+								"y": 0
+							}
+						},
+						{
+							"if": "zoom",
+							"do": [
+								["row", 100, 226, 1720, 603],
+								["write", "別の木の記録", 202, 345, 51],
+								["write", "炭素14の割合", 201, 557, 35],
+								["ctx.beginPath"],
+								{
+									"set": {
+										"ctx.strokeStyle": "#487381",
+										"ctx.lineWidth": 4
+									}
+								},
+								{
+									"for": "n",
+									"from": -4,
+									"to": 6,
+									"do": [
+										[
+											"ctx.lineTo",
+											"=926 + 109 * n",
+											"=n < 0 ? 675 + 6 * Math.sin(n) : 466 + 19 * n + 5 * Math.sin(n * 3)"
+										]
+									]
+								},
+								["ctx.stroke"],
+								{
+									"for": "n",
+									"from": -4,
+									"to": 6,
+									"do": [
+										{
+											"let": {
+												"x": "=926 + 109 * n",
+												"y": "=n < 0 ? 675 + 6 * Math.sin(n) : 466 + 19 * n + 5 * Math.sin(n * 3)"
+											}
+										},
+										{
+											"set": {
+												"ctx.fillStyle": "#274f5c"
+											}
+										},
+										["ctx.beginPath"],
+										["ctx.arc", "=x", "=y", 13, 0, "=Math.PI * 2"],
+										["ctx.fill"]
+									]
+								},
+								{
+									"set": {
+										"x": "=590 + 336 * lift(0.3, 1.76)",
+										"y": "=676 - 207 * lift(1.21, 1.77)"
+									}
+								},
+								{
+									"if": "t > lines[70].at + (lines[70].take?.marks[1] ?? 3.36) - 0.3",
+									"do": [["write", "993年", 836, 413, 54, "=ink"]]
+								}
+							],
+							"else": [
+								["row", 76, 367, 1768, 556],
+								["record", 472, 0, false, false],
+								["write", "木の断面", 135, 686, 34],
+								{
+									"set": {
+										"ctx.fillStyle": "#482519"
+									}
+								},
+								["ctx.fillRect", 321, 579, 1236, 173],
+								{
+									"for": "n",
+									"from": -3,
+									"to": 28,
+									"do": [
+										{
+											"let": {
+												"from": "=X(n) - 19"
+											}
+										},
+										{
+											"set": {
+												"ctx.fillStyle": "=n % 2 ? \"#d39b58\" : \"#e6b673\""
+											}
+										},
+										["ctx.fillRect", "=from", 579, 38, 173],
+										{
+											"for": "k",
+											"from": 0,
+											"below": 36,
+											"do": [
+												{
+													"let": {
+														"thick": "=1 + k % 3"
+													}
+												},
+												{
+													"set": {
+														"ctx.fillStyle": "=k > 31 ? \"#7e421f\" : \"#8d522c38\""
+													}
+												},
+												{
+													"loop": "let j = 0",
+													"while": "j < 172",
+													"then": "j += 3",
+													"do": [
+														[
+															"ctx.fillRect",
+															"=from + k + Math.sin(j * 0.023 + n * 0.56) * 1.62",
+															"=j + 579",
+															"=thick",
+															4
+														]
+													]
+												}
+											]
+										}
+									]
+								},
+								{
+									"set": {
+										"ctx.fillStyle": "#513425"
+									}
+								},
+								["ctx.fillRect", "=X(28) + 19", 579, 50, 173],
+								["write", "皮", 1618, 673, 35],
+								{
+									"if": "i === 129",
+									"do": [
+										{
+											"let": {
+												"offset": "=191 * slide"
+											}
+										},
+										["row", "=73 + offset", 76, 1768, 269],
+										["record", 248, "=offset", true, true],
+										{
+											"let": {
+												"down": "=lift(6.7, 8.21) + lift(8.47, 10.34)"
+											}
+										},
+										{
+											"set": {
+												"x": "=X(0)",
+												"y": "=211 + down * 225"
+											}
+										},
+										{
+											"if": "u < 5.98",
+											"do": [
+												[
+													"hand.steady",
+													"=0.57 + offset / 1000 + 0.49 * lift(5.56, 5.96)",
+													0.236
+												],
+												{
+													"set": {
+														"x": -600
+													}
+												}
+											],
+											"else": [
+												{
+													"let": {
+														"enter": "=1 - lift(5.98, 6.66)"
+													}
+												},
+												{
+													"set": {
+														"x +": "=282 * enter",
+														"y +": "=962 * enter"
+													}
+												}
+											]
+										}
+									],
+									"else": [
+										{
+											"if": "i === 130",
+											"do": [
+												["hand.steady", "=0.57 + 0.45 * lift(0, 2.1)", -0.11],
+												{
+													"set": {
+														"x": -600
+													}
+												}
+											],
+											"else": [
+												{
+													"if": "i === 128",
+													"do": [
+														{
+															"set": {
+																"x": -600
+															}
+														},
+														[
+															"hand.steady",
+															"=0.46 + 0.67 * lift(0.32, 2.39)",
+															-0.13
+														]
+													],
+													"else": [
+														{
+															"let": {
+																"n": "=i === 131 ? lift(2.72, 3.39) + lift(4.42, 4.98) : i === 132 ? 2 + Math.floor(24 * lift(0.31, 2.17)) : 26 + lift(0.38, 1.02) + lift(2.13, 2.95)"
+															}
+														},
+														{
+															"set": {
+																"n": "=Math.min(28, n)",
+																"x": "=X(n)",
+																"y": 701
+															}
+														},
+														{
+															"if": "i === 132",
+															"do": [
+																{
+																	"set": {
+																		"y +": "=263 * lift(2.44, 2.93)"
+																	}
+																}
+															]
+														},
+														{
+															"if": "i === 133",
+															"do": [
+																{
+																	"set": {
+																		"y +": "=263 * (1 - lift(0, 0.36) + lift(3.09, 3.82))"
+																	}
+																}
+															]
+														},
+														{
+															"if": "n >= 26",
+															"do": [
+																[
+																	"write",
+																	"1019年",
+																	"=X(26) - 71",
+																	540,
+																	37,
+																	"=ink"
+																]
+															]
+														},
+														{
+															"if": "n === 28 && t >= Math.max(668.96, lines[78].at + (lines[78].take?.marks[0] ?? 1.92) + 0.91)",
+															"do": [
+																[
+																	"write",
+																	"1021年",
+																	"=X(28) - 116",
+																	817,
+																	46,
+																	"=ink"
+																]
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								},
+								{
+									"if": "t >= lines[74].at + 0.59",
+									"do": [["write", "993年", "=X(0) - 52", 545, 37, "=ink"]]
+								}
+							]
+						},
+						{
+							"set": {
+								"tex.needsUpdate": true
+							}
+						},
+						["put", "=paper"],
+						{
+							"let": {
+								"right": "=i === 130 || i === 133 ? 1 : i === 132 ? lift(0.31, 2.17) : 0",
+								"crop": "=i >= 130 && i <= 133",
+								"cx": "=crop ? mix(-0.444, 0.496, right) : 0",
+								"cy": "=crop ? -0.095 : 0"
+							}
+						},
+						[
+							"aim",
+							[
+								"=cx",
+								"=cy",
+								"=(crop ? 0.248 : 0.54) / Math.tan(Math.PI * camera.fov / 360)"
+							],
+							["=cx", "=cy", 0]
+						],
+						{
+							"if": "x > 0",
+							"do": [
+								{
+									"let": {
+										"a": "=(x - 960) / 1000",
+										"b": "=(540 - y) / 1000"
+									}
+								},
+								["hand.trace", "=a", "=b"]
+							]
+						}
+					]
+				},
+				{
+					"def": "shoot",
+					"takes": ["f"],
+					"do": [
+						{
+							"let": {
+								"{ i, u, p, put, sky, land, aim, shore, lift }": "=f"
+							}
+						},
+						{
+							"for": "g",
+							"of": "=set.children",
+							"do": [
+								{
+									"set": {
+										"g.visible": false
+									}
+								}
+							]
+						},
+						{
+							"if": "i <= 118 || i === 136",
+							"do": [
+								["sky", "sun", 0.63],
+								["put", "=land.cape", 0, 0, -53],
+								{
+									"if": "i <= 116",
+									"do": [
+										[
+											"aim",
+											[-0.13, "=1.1 + 3 * p", 6],
+											["=-3 + 4 * p", 1.37, -12]
+										]
+									],
+									"else": [
+										["shore"],
+										["put", "=land.ruins", 0, 0, -5],
+										[
+											"aim",
+											[
+												2.36,
+												"=i === 117 ? 0.51 + 12 * lift(0.12, 5.96) : 15 + 4 * p",
+												10.57
+											],
+											[0, 0.04, -2.14]
+										]
+									]
+								},
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"if": "i === 122",
+							"do": [
+								["sky", "sun"],
+								{
+									"set": {
+										"put(leaves, 0, 2.41, 0).rotation.z": "=0.1 * Math.sin(u * 3)"
+									}
+								},
+								["aim", [0.1, 1.56, 1.15], [0.13, 2.46, 0]],
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"if": "i === 125 || i >= 128 && i <= 133",
+							"do": [
+								["board", "=f"],
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						["put", "=bench"],
+						["room.feed", "=i === 124 ? lift(0.87, 2.87) : 0"],
+						{
+							"if": "i === 123 || i === 124",
+							"do": [
+								["put", "=tray"],
+								{
+									"let": {
+										"{ tip, chip: bit, open, press, finger }": "=transfer(rack.tube, i === 123 ? u : 6)"
+									}
+								},
+								["rack.bit.position.copy", "=bit"],
+								{
+									"if": "i === 123 && press",
+									"do": [
+										["hand.press", "=finger"],
+										["aim", [-0.023, 0.165, 0.265], [0.033, 0.102, 0.076]]
+									],
+									"else": [
+										{
+											"if": "i === 123",
+											"do": [
+												["hand.deposit", "=tip", "=open"],
+												{
+													"let": {
+														"slide": "=lift(1.23, 4.54)",
+														"follow": "=lift(0.58, 1.8) - lift(3.16, 4.62)"
+													}
+												},
+												[
+													"aim",
+													[
+														"=-0.104 + 0.058 * slide",
+														"=0.21 - 0.018 * slide",
+														"=0.458 + follow * 0.035"
+													],
+													[
+														"=-0.045 + 0.06 * slide",
+														"=0.063 + 0.019 * slide + 0.067 * follow",
+														0.067
+													]
+												]
+											],
+											"else": [
+												{
+													"let": {
+														"pull": "=lift(1.79, 6.84)"
+													}
+												},
+												[
+													"aim",
+													[
+														"=-0.881 + 1.96 * pull",
+														"=0.54 + 0.41 * pull",
+														"=-0.836 + 2.73 * pull"
+													],
+													[
+														"=-0.72 + 0.94 * pull",
+														"=0.266 - 0.09 * pull",
+														"=-1.245 - 0.52 * pull"
+													]
+												]
+											]
+										}
+									]
+								},
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"let": {
+								"branch": "=i === 126 || i === 127",
+								"rise": "=branch ? 0 : i === 119 ? lift(2.91, 4.87) : i === 134 ? 0 : 1",
+								"twigUp": "=i === 126 ? lift(0.95, 3.69) : i === 127 ? 1 - lift(2.41, 4.71) : 0"
+							}
+						},
+						["put", "=samples"],
+						{
+							"let": {
+								"angle": "=-0.39 * rise"
+							}
+						},
+						[
+							"put(chip, -0.058, 0.029 + rise * 0.132, 0.056).rotation.set",
+							"=angle",
+							"=0.18 + (i === 120 ? 0.68 * Math.sin(p * Math.PI) : 0)",
+							0
+						],
+						{
+							"set": {
+								"put(twig, -0.195, 0.02 + 0.145 * twigUp, 0.022).rotation.x": "=-0.31 * twigUp"
+							}
+						},
+						{
+							"if": "i !== 134",
+							"do": [
+								{
+									"let": {
+										"take": "=i === 119 ? lift(0.34, 2.76) : i === 126 ? lift(0, 0.91) : i === 127 ? 1 - lift(4.72, 5) : 1"
+									}
+								},
+								["hand.take", "=branch ? twig : chip", "=branch", "=take"]
+							]
+						},
+						{
+							"if": "i === 119 || i === 126 || i === 134",
+							"do": [["aim", [-0.065, 0.52, 0.447], [0, 0.052, 0.055]]],
+							"else": [
+								{
+									"if": "i === 127",
+									"do": [
+										[
+											"aim",
+											[-0.205, "=0.049 + 0.177 * twigUp", 0.289],
+											[-0.194, "=0.02 + 0.18 * twigUp", 0.127]
+										]
+									],
+									"else": [
+										{
+											"if": "i === 121",
+											"do": [
+												["aim", [-0.023, 0.257, 0.293], [-0.046, 0.193, 0.128]]
+											],
+											"else": [
+												[
+													"aim",
+													[-0.089, 0.319, "=0.378 + 0.034 * p"],
+													[-0.04, 0.183, 0.115]
+												]
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": {
+						"shoot": "=shoot",
+						"render": {
+							"$fn": ["f"],
+							"do": [
+								["hand.sync"],
+								{
+									"let": {
+										"{ shadowMap }": "=renderer",
+										"{ enabled, type }": "=shadowMap",
+										"wide": "=f.i === 124",
+										"record": "=paper.visible",
+										"range": "=wide ? 2.6 : 0.68"
+									}
+								},
+								["key.target.position.set", 0, 0, "=wide ? -1.2 : 0"],
+								[
+									"Object.assign",
+									"=key.shadow.camera",
+									{
+										"left": "=-range",
+										"right": "=range",
+										"bottom": "=-range",
+										"top": "=range"
+									}
+								],
+								["key.shadow.camera.updateProjectionMatrix"],
+								{
+									"note": "Omit the light's shadow on the enlarged chart. Disabling the map"
+								},
+								{
+									"note": "alone leaves the previous bench shadow bound to the sleeve shader."
+								},
+								{
+									"set": {
+										"key.castShadow": "=!record",
+										"shadowMap.enabled": "=!record",
+										"shadowMap.type": "=T.PCFShadowMap"
+									}
+								},
+								{
+									"try": [["renderer.render", "=scene", "=f.camera"]],
+									"finally": [
+										{
+											"set": {
+												"shadowMap.enabled": "=enabled",
+												"shadowMap.type": "=type"
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["hand.dispose"],
+								["room.dispose"],
+								["rack.dispose"],
+								["key.shadow.dispose"],
+								["env.dispose"],
+								["released", "=scene"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

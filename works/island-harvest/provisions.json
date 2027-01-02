@@ -1,0 +1,203 @@
+{
+	"format": "film",
+	"needs": {
+		"./kit": ["G", "V", "jitter", "blob"],
+		"./library": ["put"],
+		"./nuts": ["seed"],
+		"./surface": ["skin", "surface", "pigment"]
+	},
+	"gives": ["piece", "flake", "walnuts", "handful", "halves"],
+	"do": [
+		{
+			"def": "piece",
+			"takes": ["p", "x", "z", "s"],
+			"do": [
+				{
+					"let": {
+						"g": "=G(p,x,0,z)"
+					}
+				},
+				{
+					"run": "=put(g,'square',0,0,0,s)"
+				},
+				{
+					"give": "=g"
+				}
+			]
+		},
+		{
+			"def": "flake",
+			"takes": ["p", "x", "z", "s=1"],
+			"do": [
+				{
+					"def": "cook",
+					"takes": [],
+					"do": [
+						{
+							"let": {
+								"g": "=surface()"
+							}
+						},
+						{
+							"let": {
+								"r": "=jitter(927)"
+							}
+						},
+						{
+							"def": "curl",
+							"takes": ["u", "v"],
+							"do": [
+								{
+									"let": {
+										"a": "=6.2831853*u"
+									}
+								},
+								{
+									"let": {
+										"w": "=v*(.016+.001*Math.sin(9*a)+.001*Math.sin(3*a))"
+									}
+								},
+								{
+									"let": {
+										"h": "=w*Math.sin(a)"
+									}
+								},
+								{
+									"give": "=[V(w*Math.cos(a),.0004+h*h*16+.001*v*Math.sin(3*a),h*.84),pigment('#e8a04c',.65+.55*r())]"
+								}
+							]
+						},
+						{
+							"run": "=g.grid(46,13,curl)"
+						},
+						{
+							"give": "=g.finish()"
+						}
+					]
+				},
+				{
+					"let": {
+						"chip": "=G(p,x,.0005,z,0,371*z)"
+					}
+				},
+				{
+					"run": "=chip.scale.setScalar(s)"
+				},
+				{
+					"run": "=skin(chip,'crisps',cook,.46)"
+				},
+				{
+					"give": "=chip"
+				}
+			]
+		},
+		{
+			"def": "halves",
+			"takes": ["p", "x", "y", "z", "n", "type='peeling'"],
+			"do": [
+				{
+					"let": {
+						"r": "=jitter(n*112)"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=n",
+					"do": [
+						{
+							"let": {
+								"a": "=i*2.4"
+							}
+						},
+						{
+							"let": {
+								"d": "=.027*Math.sqrt(i)"
+							}
+						},
+						{
+							"let": {
+								"xx": "=x+Math.sin(a)*d"
+							}
+						},
+						{
+							"let": {
+								"zz": "=z+Math.cos(a)*d*.69"
+							}
+						},
+						{
+							"let": {
+								"w": "=type==='peeling'?1.18:1.26"
+							}
+						},
+						{
+							"let": {
+								"shell": "=seed(p,xx,y+(type==='peeling'?.012:.017),zz,type,w)"
+							}
+						},
+						{
+							"run": "=shell.rotation.set(-1.32+.42*r(),.58*r(),a)"
+						},
+						{
+							"run": "=blob(p,xx,y+.001,zz,.049,.039,.4)"
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "handful",
+			"takes": ["p", "x", "y", "z", "n", "kind='kernel'", "s=1"],
+			"do": [
+				{
+					"let": {
+						"r": "=jitter(n)"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=n",
+					"do": [
+						{
+							"let": {
+								"a": "=i*2.4"
+							}
+						},
+						{
+							"let": {
+								"d": "=.023*Math.sqrt(i)"
+							}
+						},
+						{
+							"let": {
+								"item": "=seed(p,x+Math.cos(a)*d,y+.009+r()*.002,z+Math.sin(a)*d,kind,s*(.83+.23*r()))"
+							}
+						},
+						{
+							"run": "=item.rotation.set(.48+.82*r(),a,-.44+.81*r())"
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "walnuts",
+			"takes": ["p"],
+			"do": [
+				{
+					"run": "=put(p,'board',0,0,0,1.29,.08)"
+				},
+				{
+					"run": "=halves(p,-.086,.031,.01,4,'cracked')"
+				},
+				{
+					"run": "=handful(p,.048,.031,.01,3,'meat')"
+				},
+				{
+					"run": "=seed(p,.08,.031,-.071,'walnut')"
+				}
+			]
+		}
+	]
+}

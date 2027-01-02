@@ -1,0 +1,61 @@
+{
+	"format": "film",
+	"gives": ["splitAt"],
+	"do": [
+		{
+			"note": "脚を追う画では、字幕を二段にしない。長い文を、句読点でひと息つく所で送る。"
+		},
+		{
+			"def": "splitAt",
+			"takes": ["text"],
+			"do": [
+				{
+					"if": "text.length <= 32",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"let": {
+						"options": {
+							"$then": [
+								{
+									"$": [
+										"Array.from",
+										"=text.matchAll(/[。！？、]/g)",
+										{
+											"$fn": ["m"],
+											"do": [
+												{
+													"let": {
+														"index": "=m.index + 1",
+														"cost": "=Math.abs(text.length / 2 - index) + (m[0] === \"、\" ? 5 : 0)"
+													}
+												},
+												{
+													"give": {
+														"index": "=index",
+														"cost": "=cost"
+													}
+												}
+											]
+										}
+									]
+								},
+								[
+									".filter",
+									"=({ index }) => index >= text.length - 31 && index <= 31"
+								]
+							]
+						}
+					}
+				},
+				{
+					"give": "=options.sort((a, b) => a.cost - b.cost)[0]?.index"
+				}
+			]
+		}
+	]
+}

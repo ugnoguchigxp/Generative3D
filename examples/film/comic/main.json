@@ -1,0 +1,281 @@
+{
+	"format": "film",
+	"needs": {
+		"../../../film/comic": ["comicTrack"],
+		"../../../film/ease": ["ease", "ramp"],
+		"./night": ["night", "owl", "bell", "star"]
+	},
+	"gives": ["takes"],
+	"do": [
+		{
+			"note": "落ちてきた星が呼び鈴を鳴らす。三つのテイクで絵と時刻を共用する。"
+		},
+		{
+			"let": {
+				"point": "=(x, y) => [(x - 800) / 1000, (450 - y) / 1000]"
+			}
+		},
+		{
+			"def": "example",
+			"takes": ["strength"],
+			"do": [
+				{
+					"let": {
+						"strong": "=strength === \"strong\"",
+						"cues": [
+							{
+								"id": "see",
+								"recipe": "notice",
+								"target": "temple",
+								"from": 20,
+								"until": 28,
+								"enter": 2,
+								"leave": 2,
+								"size": "=strong ? 0.17 : 0.105",
+								"set": {
+									"width": "=strong ? 0.026 : 0.015"
+								}
+							},
+							{
+								"id": "hit",
+								"recipe": "impact",
+								"target": "contact",
+								"from": 70,
+								"until": 76,
+								"enter": 2,
+								"leave": 2,
+								"size": "=strong ? 0.19 : 0.136",
+								"paint": {
+									"ink": "#402536",
+									"rim": "#ffe7b6"
+								},
+								"set": {
+									"aim": "=-Math.PI / 2",
+									"width": "=strong ? 0.021 : 0.013",
+									"span": 5.3,
+									"rim": 0.003
+								}
+							},
+							{
+								"id": "find",
+								"recipe": "focus",
+								"target": "star",
+								"from": 116,
+								"until": 128,
+								"enter": 3,
+								"leave": 3,
+								"hole": [0.145, 0.14],
+								"set": {
+									"width": "=strong ? 0.011 : 0.005",
+									"reach": "=strong ? 0.97 : 0.77",
+									"vary": 0.32,
+									"jitter": 0.6,
+									"opacity": "=strong ? 0.98 : 0.75"
+								}
+							}
+						]
+					}
+				},
+				{
+					"give": {
+						"fps": 24,
+						"duration": 6,
+						"size": [1920, 1080],
+						"seed": 73,
+						"create": {
+							"$fn": ["{ width, height, seed }"],
+							"do": [
+								{
+									"let": {
+										"track": {
+											"$": [
+												"comicTrack",
+												{
+													"version": 1,
+													"seed": "=seed",
+													"cues": "=strength === \"off\" ? [] : cues",
+													"style": {
+														"paint": {
+															"ink": "#ffe9af",
+															"rim": "#442637"
+														},
+														"rim": 0.0015
+													}
+												}
+											]
+										},
+										"canvas": "=document.createElement(\"canvas\")"
+									}
+								},
+								{
+									"set": {
+										"canvas.width": "=width",
+										"canvas.height": "=height"
+									}
+								},
+								{
+									"let": {
+										"c": "=canvas.getContext(\"2d\")",
+										"report": {}
+									}
+								},
+								{
+									"give": {
+										"canvas": "=canvas",
+										"draw": {
+											"$fn": ["{ frame: f }"],
+											"do": [
+												{
+													"let": {
+														"rise": "=ease(f, 17, 25)",
+														"blink": "=1 - ease(f, 66, 70) + ease(f, 72, 78)",
+														"look": "=ease(f, 14, 18)",
+														"bow": "=ease(f, 90, 114)",
+														"x": "=444 + 46 * rise + 30 * bow",
+														"y": "=408 - 48 * rise + 25 * bow + 5 * Math.cos(f / 7)",
+														"fall": "=ramp(f, 39, 70)",
+														"bounce": "=ramp(f, 72, 90)",
+														"push": "=22 * (ease(f, 70, 72) - ease(f, 72, 77))",
+														"contact": "=374 + push",
+														"sx": "=1110 + 175 * (1 - ease(f, 15, 70))",
+														"sy": "=113 + 171 * fall ** 2 + push - 70 * Math.sin(Math.PI * bounce)"
+													}
+												},
+												[
+													"c.setTransform",
+													"=width / 1600",
+													0,
+													0,
+													"=height / 900",
+													0,
+													0
+												],
+												["night", "=c"],
+												[
+													"owl",
+													"=c",
+													"=x",
+													"=y",
+													"=look",
+													"=blink",
+													"=(sy - y) / (sx - x)"
+												],
+												["bell", "=c", "=contact"],
+												[
+													"star",
+													"=c",
+													"=sx",
+													"=sy",
+													"=(fall - 1) * 0.52 + 0.16 * Math.sin(Math.PI * bounce)"
+												],
+												{
+													"set": {
+														"c.textAlign": "center",
+														"c.fillStyle": "#ffebc5",
+														"c.font": "bold 38px \"Hiragino Sans\", sans-serif"
+													}
+												},
+												[
+													"c.fillText",
+													"=f < 70 ? \"星が、ひとつ。\" : f < 98 ? \"ちりん。\" : \"星の呼び鈴だ。\"",
+													800,
+													845
+												],
+												{
+													"let": {
+														"picture": {
+															"$": [
+																"track.draw",
+																"=c",
+																"=f",
+																{
+																	"temple": {
+																		"at": "=point(x + 215, y - 172)",
+																		"face": "=point(x, y)"
+																	},
+																	"contact": {
+																		"at": "=point(1110, contact)"
+																	},
+																	"star": {
+																		"at": "=point(sx, sy)"
+																	}
+																},
+																[
+																	{
+																		"id": "eyes",
+																		"kind": "ellipse",
+																		"at": "=point(x, y)",
+																		"radii": [0.23, 0.193]
+																	},
+																	{
+																		"id": "ears",
+																		"kind": "polygon",
+																		"points": [
+																			"=point(x - 222, y - 200)",
+																			"=point(x + 222, y - 200)",
+																			"=point(x + 204, y - 22)",
+																			"=point(x - 204, y - 22)"
+																		]
+																	},
+																	{
+																		"id": "body",
+																		"kind": "ellipse",
+																		"at": "=point(466, 574)",
+																		"radii": [0.216, 0.173]
+																	},
+																	{
+																		"id": "caption",
+																		"kind": "rect",
+																		"at": "=point(800, 831)",
+																		"wide": 1.6,
+																		"high": 0.138
+																	}
+																]
+															]
+														}
+													}
+												},
+												{
+													"set": {
+														"report": {
+															"visible": "=picture.visible",
+															"issues": "=picture.issues"
+														}
+													}
+												}
+											],
+											"method": true
+										},
+										"inspect": "=() => report",
+										"dispose": {
+											"$fn": [],
+											"do": [
+												{
+													"set": {
+														"canvas.width": 0
+													}
+												}
+											],
+											"method": true
+										}
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"takes": {
+					"off": "=example(\"off\")",
+					"soft": "=example(\"soft\")",
+					"strong": "=example(\"strong\")"
+				}
+			}
+		}
+	],
+	"film": "=takes.soft"
+}

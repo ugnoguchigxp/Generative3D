@@ -1,0 +1,240 @@
+{
+	"format": "film",
+	"needs": {
+		"three": [
+			"DirectionalLight",
+			"HemisphereLight",
+			"OrthographicCamera",
+			"Scene",
+			"Vector3"
+		],
+		"../../film/cast": ["cast"],
+		"./cast.json": ["default as roles"],
+		"./stage": ["smooth"],
+		"./phrases": ["phrases"]
+	},
+	"gives": ["listener"],
+	"do": [
+		{
+			"note": "Part: 左にソラ、右にソラが見ているもの。考えるときはいったん目を外す。"
+		},
+		{
+			"let": {
+				"turns": {
+					"wonder": ["glad", "troubled", "think"],
+					"crease": ["troubled", "glad", "point"],
+					"pocket": ["surprised", "troubled", "think"],
+					"lettersPea": ["surprised", "glad", "point"],
+					"rescue": ["surprised", "troubled", "shrug"],
+					"promise": ["calm", "troubled", "think"],
+					"same": ["surprised", "glad"],
+					"copyPage": ["calm", "glad", "point"],
+					"correct": ["surprised", "glad", "shake-head"],
+					"answerSeed": ["surprised", "glad"],
+					"cheek": ["glad", "surprised", "=undefined", 0.65],
+					"think": ["surprised", "glad", "=undefined", 0.65],
+					"curious": ["glad", "troubled", "think", 0.65],
+					"finish": ["troubled", "glad"]
+				}
+			}
+		},
+		{
+			"async": "listener",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"play": "=await cast()",
+						"child": "=play(roles.sora)",
+						"scene": "=new Scene()",
+						"lamp": "=new DirectionalLight(0xfff2da, 2.3)"
+					}
+				},
+				["lamp.position.set", -2, 3, 4],
+				{
+					"let": {
+						"rim": "=new DirectionalLight(0xc4f6f4, 1.6)"
+					}
+				},
+				["rim.position.set", 2, 3, -2],
+				[
+					"scene.add",
+					"=child.actor.object",
+					"=lamp",
+					"=rim",
+					"=new HemisphereLight(0xfff8e8, 0x92b4c3, 1.12)"
+				],
+				[
+					"child.pose",
+					{
+						"at": [0, 0],
+						"yaw": 0
+					},
+					0,
+					{}
+				],
+				["child.actor.object.updateMatrixWorld", true],
+				{
+					"let": {
+						"{ at: [x, y, z], round }": "=child.actor.head()",
+						"camera": "=new OrthographicCamera(-1, 1, 1, -1, 0.01, 8)",
+						"subject": "=new Vector3(1.42, y - 0.14, 1.48)",
+						"viewer": "=new Vector3(0, y + 0.03, 2.8)"
+					}
+				},
+				{
+					"def": "over",
+					"takes": ["f"],
+					"do": [
+						{
+							"let": {
+								"cue": "=turns[f.view]"
+							}
+						},
+						{
+							"if": "!cue",
+							"do": [
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"let": {
+								"[before, mood, g, near = 0]": "=cue",
+								"thinking": "=mood === \"troubled\"",
+								"late": "=f.view === \"finish\" || f.view === \"think\"",
+								"turn": "=late ? 0.65 : thinking ? 0.61 : 0.46",
+								"span": "=f.end - f.start",
+								"how": "=smooth(turn - 0.14, turn + 0.06, f.p)",
+								"view": "=late ? 1 - smooth(0.63, 0.94, f.p) : thinking ? 1 - how : 0.15 + 0.85 * how",
+								"pose": {
+									"at": [0, 0],
+									"yaw": "=0.23 + view * 0.14",
+									"looks": {
+										"before": "viewer",
+										"at": "diagram",
+										"how": "=view"
+									},
+									"feels": {
+										"before": "=before",
+										"mood": "=mood",
+										"how": "=how",
+										"since": "=Math.max(0, f.local - (turn - 0.14) * span)"
+									}
+								},
+								"since": "=f.local - 0.64"
+							}
+						},
+						{
+							"if": "g && since >= 0 && since < 2.85",
+							"do": [
+								{
+									"set": {
+										"pose.gesture": {
+											"how": "=g",
+											"since": "=since",
+											"long": 2.85,
+											"to": "=g === \"point\" ? \"diagram\" : undefined"
+										}
+									}
+								}
+							]
+						},
+						{
+							"if": "late || f.view === \"same\"",
+							"do": [
+								{
+									"set": {
+										"pose.nods": "=smooth(turn, turn + 0.22, f.p)"
+									}
+								}
+							]
+						},
+						{
+							"if": "f.speech && f.voice === \"ソラ\"",
+							"do": [
+								{
+									"let": {
+										"dt": "=f.time - f.speech.start",
+										"windows": "=phrases[f.view] ?? [[0, f.speech.take.seconds]]",
+										"passage": "=windows.find(([a, b]) => dt >= a && dt < b)"
+									}
+								},
+								{
+									"if": "passage",
+									"do": [
+										{
+											"set": {
+												"pose.says": {
+													"since": "=dt - passage[0]",
+													"long": "=passage[1] - passage[0]"
+												}
+											}
+										}
+									]
+								}
+							]
+						},
+						[
+							"child.pose",
+							"=pose",
+							"=f.time",
+							{
+								"diagram": "=subject",
+								"viewer": "=viewer"
+							}
+						],
+						["child.actor.object.updateMatrixWorld", true],
+						{
+							"let": {
+								"h": "=round * (6.05 - near - 0.15 * smooth(0.08, 0.86, f.p))",
+								"w": "=h * 16 / 9"
+							}
+						},
+						["camera.position.set", "=x", "=y", "=z + 3"],
+						{
+							"set": {
+								"camera.left": "=-w * 0.188",
+								"camera.right": "=w * 0.812",
+								"camera.top": "=h * 0.485",
+								"camera.bottom": "=-h * 0.515"
+							}
+						},
+						["camera.updateProjectionMatrix"],
+						{
+							"let": {
+								"auto": "=renderer.autoClear"
+							}
+						},
+						{
+							"set": {
+								"renderer.autoClear": false
+							}
+						},
+						{
+							"try": [
+								["renderer.clearDepth"],
+								["renderer.render", "=scene", "=camera"]
+							],
+							"finally": [
+								{
+									"set": {
+										"renderer.autoClear": "=auto"
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": {
+						"over": "=over",
+						"dispose": "=() => child.actor.dispose()",
+						"inspect": "=(f) => turns[f.view] ? child.face(camera) : undefined"
+					}
+				}
+			]
+		}
+	]
+}

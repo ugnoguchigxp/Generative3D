@@ -1,0 +1,357 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/algorithms/random": ["randomOf"],
+		"../../src/rooms": ["buildRoom", "planRoom"],
+		"../../src/stages/rooms/build": ["heapsOf"],
+		"../../src/parts/rooms/kinds": ["roomTable"],
+		"../../src/parts/rooms/looks-glsl": ["laidGlsl"],
+		"../../src/parts/household/pile": ["createPile"],
+		"../../src/parts/household/skin-glsl": [
+			"CUBE",
+			"noiseCube",
+			"skinFragment",
+			"skinVertex"
+		]
+	},
+	"gives": ["telegraphRoom", "roomFinish", "interior"],
+	"do": [
+		{
+			"let": {
+				"rear": -1.42
+			}
+		},
+		{
+			"note": "机と人は同じ座標に残し、窓を本棚の脇に寄せる。丸窓も部屋の開口として壁を抜く。"
+		},
+		{
+			"def": "telegraphRoom",
+			"takes": ["site"],
+			"do": [
+				{
+					"let": {
+						"shore": "=site === \"shore\"",
+						"wide": "=shore ? 5.8 : 5.1",
+						"deep": "=shore ? 5.2 : 4.85",
+						"plan": {
+							"$": [
+								"planRoom",
+								{
+									"style": "western",
+									"wide": "=wide",
+									"deep": "=deep",
+									"high": "=shore ? 3.12 : 2.58",
+									"beams": "beams",
+									"posts": "=shore ? 1.38 : 1.16",
+									"wallStuff": "=shore ? \"timber-wall\" : \"blue-wall\"",
+									"dado": "=shore ? \"boarded-wall\" : \"timber-wall\"",
+									"dadoHigh": "=shore ? 0.78 : 0.98",
+									"ceilingStuff": "=shore ? \"cedar-ceiling\" : \"dark-ceiling\"",
+									"floorStuff": "dark-floor",
+									"trimStuff": "=shore ? \"walnut\" : \"paint-blue\"",
+									"windowStuff": "=shore ? \"oak\" : \"iron\"",
+									"casing": "=shore ? 0.093 : 0.058",
+									"window": "=shore ? \"sash\" : \"fixed\"",
+									"windowHead": "=shore ? \"flat\" : \"round\"",
+									"windows": "=shore ? 1 : 2",
+									"windowLow": "=shore ? 0.9 : 1.26",
+									"windowWide": "=shore ? 1.66 : 0.76",
+									"windowHigh": "=shore ? 1.72 : 0.76",
+									"doors": 1,
+									"door": "panelled",
+									"doorStuff": "walnut",
+									"lamps": 0
+								},
+								1866
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"buildRoom",
+							{
+								"...": "=plan",
+								"outline": "=plan.outline.map(([x, z]) => [x, z + deep / 2 + rear])",
+								"walls": {
+									"$": [
+										"plan.walls.map",
+										{
+											"$fn": ["wall", "i"],
+											"give": {
+												"...": "=wall",
+												"openings": {
+													"$": [
+														"wall.openings.map",
+														{
+															"$fn": ["o"],
+															"give": {
+																"$if": "o.is === \"window\"",
+																"then": {
+																	"...": "=o",
+																	"at": "=i === 0 ? wide / 2 + 0.88 : deep - 1.1"
+																},
+																"else": "=o"
+															}
+														}
+													]
+												}
+											}
+										}
+									]
+								}
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "部屋の舞台と同じ材料表、木目と板の継ぎ目。照明は俳優と共有し、窓越しには本編の海を映す。"
+		},
+		{
+			"def": "roomFinish",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"table": "=roomTable()",
+						"stuff": "=new T.DataTexture(table, table.length / 4, 1, T.RGBAFormat, T.FloatType)"
+					}
+				},
+				{
+					"set": {
+						"stuff.needsUpdate": true
+					}
+				},
+				{
+					"let": {
+						"noise": "=new T.Data3DTexture(noiseCube(randomOf(32, 5)), CUBE, CUBE, CUBE)"
+					}
+				},
+				{
+					"set": {
+						"noise.wrapS": "=noise.wrapT = noise.wrapR = T.RepeatWrapping",
+						"noise.minFilter": "=T.LinearMipmapLinearFilter",
+						"noise.magFilter": "=T.LinearFilter",
+						"noise.needsUpdate": true,
+						"noise.generateMipmaps": true
+					}
+				},
+				{
+					"let": {
+						"material": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"side": "=T.DoubleSide"
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"material.onBeforeCompile": {
+							"$fn": ["shader"],
+							"do": [
+								{
+									"set": {
+										"shader.uniforms.uStuff": {
+											"value": "=stuff"
+										},
+										"shader.uniforms.uNoise": {
+											"value": "=noise"
+										},
+										"shader.vertexShader": "=shader.vertexShader.replace(\"#include <common>\", `#include <common>\n\t\t\t${skinVertex}\n\t\t\tattribute float openness;\n\t\t\tvarying float vOpen;`).replace(\"#include <begin_vertex>\", `#include <begin_vertex>\n\t\t\tskinned();\n\t\t\tvOpen = openness;`)",
+										"shader.fragmentShader": "=shader.fragmentShader.replace(\"#include <common>\", `#include <common>\n\t\t\tvarying float vOpen;\n\t\t\t${skinFragment}\n\t\t\t${laidGlsl}`).replace(\"#include <color_fragment>\", `Skin finish = skinAt();\n\t\t\tdiffuseColor.rgb *= laid(finish.colour, int(vKind.y + 0.5), 0.0) * vOpen;`).replace(\"#include <roughnessmap_fragment>\", `#include <roughnessmap_fragment>\n\t\t\troughnessFactor *= finish.rough;`)"
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"material": "=material",
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["material.dispose"],
+								["stuff.dispose"],
+								["noise.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"def": "interior",
+			"takes": ["site", "furniture", "material", "graphite"],
+			"do": [
+				{
+					"let": {
+						"room": "=telegraphRoom(site)",
+						"piles": {
+							"$": [
+								"heapsOf",
+								"=room",
+								"=randomOf(1866, 1)",
+								[
+									{
+										"at": [-1.32, -1.12],
+										"half": [0.54, 0.21],
+										"low": 0,
+										"high": 1.98
+									},
+									{
+										"at": [0, 0.745],
+										"half": [1.16, 0.48],
+										"low": 0,
+										"high": 1
+									}
+								]
+							]
+						},
+						"pile": "=createPile()"
+					}
+				},
+				{
+					"def": "furnish",
+					"takes": ["name", "at", "size", "yaw"],
+					"do": [
+						{
+							"let": {
+								"to": "=new T.Matrix4().makeRotationY(yaw).scale(new T.Vector3(...size)).setPosition(...at)"
+							}
+						},
+						{
+							"for": "part",
+							"of": "=furniture[name].parts",
+							"do": [
+								[
+									"pile.add",
+									"=part",
+									{
+										"to": "=to.elements"
+									}
+								]
+							]
+						}
+					]
+				},
+				{
+					"note": "電鍵と指先の接点が変わらないよう、机の天板を高さ1mに合わせる。"
+				},
+				["furnish", "desk", [0, 0, 0.745], [2, "=1 / 0.72", 1.61], "=Math.PI"],
+				["furnish", "papers", [-0.112, 1, 0.521], [1.36, 1.4, 1.5], 1.43],
+				{
+					"let": {
+						"group": "=new T.Group()",
+						"pencil": "=graphite.clone()"
+					}
+				},
+				["pencil.position.set", -0.139, 1.012, 0.55],
+				["pencil.scale.setScalar", 1.24],
+				{
+					"set": {
+						"pencil.rotation.y": 0.43
+					}
+				},
+				["group.add", "=pencil"],
+				{
+					"def": "put",
+					"takes": ["{ position, normal, on, index }"],
+					"do": [
+						{
+							"if": "!index.length",
+							"do": [
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"let": {
+								"g": "=new T.BufferGeometry()",
+								"normals": "=new T.InterleavedBuffer(normal, 4)"
+							}
+						},
+						[
+							"g.setAttribute",
+							"position",
+							"=new T.BufferAttribute(position, 3)"
+						],
+						[
+							"g.setAttribute",
+							"normal",
+							"=new T.InterleavedBufferAttribute(normals, 3, 0, true)"
+						],
+						[
+							"g.setAttribute",
+							"openness",
+							"=new T.InterleavedBufferAttribute(normals, 1, 3, true)"
+						],
+						["g.setAttribute", "aOn", "=new T.BufferAttribute(on, 4)"],
+						["g.setIndex", "=new T.BufferAttribute(index, 1)"],
+						["group.add", "=new T.Mesh(g, material)"]
+					]
+				},
+				{
+					"for": "heap",
+					"of": [
+						"=piles.floor",
+						"=...piles.drawn",
+						"=...piles.lids",
+						"=...piles.near.drawn",
+						"=...piles.near.lids"
+					],
+					"do": [["put", "=heap"]]
+				},
+				{
+					"let": {
+						"desk": "=pile.heap()"
+					}
+				},
+				{
+					"loop": "let i = 3",
+					"while": "i < desk.normal.length",
+					"then": "i += 4",
+					"do": [
+						{
+							"set": {
+								"desk.normal[i]": 127
+							}
+						}
+					]
+				},
+				["put", "=desk"],
+				{
+					"give": {
+						"group": "=group",
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "mesh",
+									"of": "=group.children",
+									"do": [
+										{
+											"if": "mesh instanceof T.Mesh",
+											"do": [["mesh.geometry.dispose"]]
+										}
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,408 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./forms": ["box", "joined", "mesh", "plainStuff", "rod"],
+		"./ink": ["painted", "rolls"],
+		"./study": ["study", "TOP"],
+		"./timing": ["ease"]
+	},
+	"gives": ["LENS", "STAGE", "optics"],
+	"do": [
+		{
+			"note": "マルピーギの机。真ちゅうの支えに付けたレンズと、その下に置く、うすい膜の板。"
+		},
+		{
+			"note": "レンズのまんなかと、膜の板。"
+		},
+		{
+			"let": {
+				"LENS": [0, "=TOP + 0.2", 0],
+				"STAGE": [0, "=TOP + 0.13", 0]
+			}
+		},
+		{
+			"note": "うすくて、向こうがすける膜。細かい部屋の筋がある。"
+		},
+		{
+			"def": "membrane",
+			"takes": ["c", "w", "dry", "seed"],
+			"do": [
+				{
+					"let": {
+						"next": "=rolls(seed)"
+					}
+				},
+				["c.clearRect", 0, 0, "=w", "=w"],
+				{
+					"let": {
+						"edge": {
+							"$": [
+								"Array.from",
+								{
+									"length": 26
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"a": "=i / 26 * 2 * Math.PI",
+												"r": "=w * (0.36 + 0.05 * next())"
+											}
+										},
+										{
+											"give": [
+												"=w / 2 + r * 0.86 * Math.cos(a)",
+												"=w / 2 + r * Math.sin(a) * (1 + 0.1 * Math.cos(a))"
+											]
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["c.beginPath"],
+				{
+					"for": "p",
+					"of": "=edge",
+					"do": [["c.lineTo", "=...p"]]
+				},
+				["c.closePath"],
+				{
+					"set": {
+						"c.fillStyle": "=dry ? \"#c7a87cf0\" : \"#d9a79c9c\""
+					}
+				},
+				["c.fill"],
+				["c.save"],
+				["c.clip"],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 260,
+					"do": [
+						{
+							"let": {
+								"[x, y, r]": [
+									"=next() * w",
+									"=next() * w",
+									"=w * (0.012 + 0.022 * next())"
+								]
+							}
+						},
+						{
+							"set": {
+								"c.strokeStyle": "=dry ? \"#94714a70\" : \"#b8716a66\"",
+								"c.lineWidth": "=w * 0.0028"
+							}
+						},
+						["c.beginPath"],
+						["c.ellipse", "=x", "=y", "=r", "=r * 0.8", "=next() * 3", 0, 7],
+						["c.stroke"]
+					]
+				},
+				{
+					"if": "dry",
+					"do": [
+						{
+							"for": "i",
+							"from": 0,
+							"below": 14,
+							"do": [
+								{
+									"let": {
+										"[x, y, r]": [
+											"=w * (0.3 + 0.4 * next())",
+											"=w * (0.3 + 0.4 * next())",
+											"=w * (0.05 + 0.08 * next())"
+										],
+										"g": "=c.createRadialGradient(x, y, 0, x, y, r)"
+									}
+								},
+								["g.addColorStop", 0, "#9c433a80"],
+								["g.addColorStop", 1, "#9c433a00"],
+								{
+									"set": {
+										"c.fillStyle": "=g"
+									}
+								},
+								["c.fillRect", 0, 0, "=w", "=w"]
+							]
+						}
+					]
+				},
+				["c.restore"],
+				{
+					"set": {
+						"c.strokeStyle": "=dry ? \"#8a6840\" : \"#b06d66\"",
+						"c.lineWidth": "=w * 0.007"
+					}
+				},
+				["c.stroke"]
+			]
+		},
+		{
+			"def": "optics",
+			"takes": ["env"],
+			"do": [
+				{
+					"let": {
+						"place": "=study(env, \"bologna\", false)",
+						"{ scene }": "=place",
+						"brass": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "#a98a56",
+									"roughness": 0.34,
+									"metalness": 0.65,
+									"envMap": "=env",
+									"envMapIntensity": 0.7
+								}
+							]
+						},
+						"clear": {
+							"$": [
+								"new T.MeshPhysicalMaterial",
+								{
+									"color": "#e6efee",
+									"transparent": true,
+									"opacity": 0.22,
+									"roughness": 0.05,
+									"envMap": "=env",
+									"envMapIntensity": 0.9,
+									"depthWrite": false
+								}
+							]
+						},
+						"stand": "=new T.Group()"
+					}
+				},
+				["scene.add", "=stand"],
+				[
+					"stand.add",
+					"=mesh(joined([rod(0.05, 0.016, 32).translate(0.13, TOP + 0.008, -0.05), rod(0.008, 0.27, 14).translate(0.13, TOP + 0.14, -0.05), box(0.012, 0.01, 0.052).translate(0.125, STAGE[1] - 0.006, -0.025), box(0.13, 0.008, 0.012).translate(0.068, STAGE[1] - 0.006, -0.005)]), brass)",
+					"=mesh(new T.TorusGeometry(0.052, 0.005, 10, 40).rotateX(Math.PI / 2).translate(0, STAGE[1] - 0.004, 0), brass)"
+				],
+				{
+					"note": "レンズ。取り替えると、もっと小さい玉になる。"
+				},
+				{
+					"let": {
+						"lenses": {
+							"$": [
+								"[0.026, 0.014].map",
+								{
+									"$fn": ["r"],
+									"do": [
+										{
+											"let": {
+												"root": "=new T.Group()",
+												"ball": "=new T.Mesh(new T.SphereGeometry(r, 28, 20).scale(1, 0.4, 1), clear)"
+											}
+										},
+										{
+											"set": {
+												"ball.renderOrder": 4
+											}
+										},
+										[
+											"root.add",
+											"=mesh(new T.TorusGeometry(r + 0.004, 0.0045, 10, 36).rotateX(Math.PI / 2), brass)",
+											"=mesh(rod(0.0036, 0.13 - r, 10).rotateZ(Math.PI / 2).translate((0.13 + r) / 2, 0, 0), brass)",
+											"=ball"
+										],
+										["scene.add", "=root"],
+										{
+											"give": "=root"
+										}
+									]
+								}
+							]
+						},
+						"plates": {
+							"$": [
+								"Array.from",
+								{
+									"length": 23
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"dry": "=i === 1",
+												"map": "=new T.CanvasTexture(painted(512, 512, (c, w) => membrane(c, w, dry, 40 + i * 7)))"
+											}
+										},
+										{
+											"set": {
+												"map.colorSpace": "=T.SRGBColorSpace"
+											}
+										},
+										{
+											"let": {
+												"root": "=new T.Group()",
+												"pane": "=new T.Mesh(new T.BoxGeometry(0.1, 0.003, 0.1), clear)"
+											}
+										},
+										{
+											"set": {
+												"pane.renderOrder": 2
+											}
+										},
+										{
+											"let": {
+												"skin": {
+													"$": [
+														"new T.Mesh",
+														"=new T.PlaneGeometry(0.096, 0.096).rotateX(-Math.PI / 2).translate(0, 0.0022, 0)",
+														{
+															"$": [
+																"new T.MeshStandardMaterial",
+																{
+																	"map": "=map",
+																	"transparent": true,
+																	"roughness": 0.35,
+																	"side": "=T.DoubleSide",
+																	"depthWrite": false
+																}
+															]
+														}
+													]
+												}
+											}
+										},
+										{
+											"set": {
+												"skin.renderOrder": 3
+											}
+										},
+										{
+											"let": {
+												"rim": "=mesh(joined([-1, 1].flatMap((s) => [box(0.108, 0.005, 0.005).translate(0, 0, s * 0.052), box(0.005, 0.005, 0.108).translate(s * 0.052, 0, 0)])), plainStuff(\"#7d5b40\", 0.7))"
+											}
+										},
+										["root.add", "=pane", "=skin", "=rim"],
+										["scene.add", "=root"],
+										{
+											"give": "=root"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "書きかけの手紙。"
+				},
+				{
+					"let": {
+						"letter": "=mesh(box(0.2, 0.001, 0.28).rotateY(0.3).translate(-0.4, TOP + 0.001, 0.16), plainStuff(\"#e4d9bf\", 0.95))"
+					}
+				},
+				["scene.add", "=letter"],
+				{
+					"give": {
+						"...": "=place",
+						"lay": {
+							"$fn": ["{ dry = false, swap = 0, many = 0 } = {  }"],
+							"do": [
+								{
+									"note": "`dry` で、レンズの下がかわいた膜。`swap` は、レンズの取り替え（0 で始めの、1 で小さい玉）。`many` は、ならべた板の数。"
+								},
+								{
+									"for": "[i, it]",
+									"of": "=plates.entries()",
+									"do": [
+										{
+											"if": "i < 2",
+											"do": [
+												{
+													"set": {
+														"it.visible": "=many === 0 && i === 1 === dry"
+													}
+												},
+												["it.position.set", "=...STAGE"],
+												["it.rotation.set", 0, 0.06, 0]
+											],
+											"else": [
+												{
+													"let": {
+														"k": "=i - 2"
+													}
+												},
+												{
+													"set": {
+														"it.visible": "=k < many"
+													}
+												},
+												[
+													"it.position.set",
+													"=-0.5 + k % 7 * 0.165",
+													"=TOP + 0.004",
+													"=-0.22 + Math.floor(k / 7) * 0.2"
+												],
+												["it.rotation.set", 0, "=0.16 * Math.sin(k * 5.1)", 0]
+											]
+										}
+									]
+								},
+								{
+									"set": {
+										"letter.visible": "=many === 0"
+									}
+								},
+								{
+									"note": "のぞく目を写す時は、支えも外す。"
+								},
+								{
+									"set": {
+										"stand.visible": "=many >= 0"
+									}
+								},
+								{
+									"let": {
+										"out": "=ease(swap, 0, 0.45)",
+										"back": "=ease(swap, 0.55, 1)"
+									}
+								},
+								[
+									"lenses[0].position.set",
+									"=LENS[0] + 0.02 * out",
+									"=LENS[1] + 0.05 * out",
+									"=LENS[2] + 0.26 * out"
+								],
+								{
+									"set": {
+										"lenses[0].visible": "=out < 1"
+									}
+								},
+								[
+									"lenses[1].position.set",
+									"=LENS[0] + 0.02 * (1 - back)",
+									"=LENS[1] - 0.012 + 0.05 * (1 - back)",
+									"=LENS[2] + 0.26 * (1 - back)"
+								],
+								{
+									"set": {
+										"lenses[1].visible": "=back > 0"
+									}
+								},
+								{
+									"for": "it",
+									"of": "=lenses",
+									"do": [["it.scale.setScalar", "=many ? 0.001 : 1"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,70 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/jointed": ["jointed"],
+		"../../src/props/made-drawn": ["drawnBy"],
+		"../../src/things/bed": ["bed"],
+		"../../src/things/briefcase": ["briefcase"],
+		"../../src/things/chair": ["chair"],
+		"../../src/things/oillamp": ["oillamp"],
+		"three": ["* as T"]
+	},
+	"gives": ["DAY", "DUSK", "NIGHT", "SNOW", "put", "chairAt"],
+	"do": [
+		{
+			"note": "人の立つ部屋。どれも、共通の部屋の舞台に、共通の家具を置く。机のまん中か、部屋のまん中が原点。"
+		},
+		{
+			"let": {
+				"SEAT": 0.44,
+				"DAY": { "time": "day", "weather": "clear" },
+				"DUSK": { "time": "evening", "weather": "clear" },
+				"NIGHT": { "time": "night", "weather": "clear" },
+				"SNOW": { "time": "day", "weather": "snow" }
+			}
+		},
+		{
+			"note": "人の立ち位置と向きから、腰を下ろす10cm後ろに座面の中心を置く。drawnBy の椅子は背もたれが手前に来るので半回転させる。"
+		},
+		{
+			"def": "chairAt",
+			"takes": ["place", "[x, z]", "yaw", "back = 'upright'"],
+			"do": [
+				{
+					"give": "=put(place, chair, { wood: 'walnut', seat: SEAT, back }, [x - 0.1 * Math.sin(yaw), z - 0.1 * Math.cos(yaw), yaw + Math.PI])"
+				}
+			]
+		},
+		{ "note": "置いた家具の一つ。足もとのかさは、陰を作る。" },
+		{
+			"async": "put",
+			"takes": [
+				"place",
+				"thing",
+				"values",
+				"[x, z, turn = 0, y = 0]",
+				"[wide, deep] = [0, 0]"
+			],
+			"do": [
+				{
+					"let": {
+						"it": "=thing === oillamp || thing === bed || thing === briefcase ? { object: jointed(thing(values, 3), { along: 1 }).object, lies: 0, ready: undefined } : drawnBy(thing)(values)",
+						"g": "=new T.Group()"
+					}
+				},
+				["it.object.matrix.makeTranslation", 0, "=it.lies", 0],
+				{ "set": { "it.object.matrixAutoUpdate": false } },
+				["g.add", "=it.object"],
+				["g.position.set", "=x", "=y", "=z"],
+				{ "set": { "g.rotation.y": "=turn" } },
+				[
+					"place.add",
+					"=g",
+					"=wide ? [{ from: [x - wide / 2 + deep / 2, 0.3, z], to: [x + wide / 2 - deep / 2, 0.3, z], round: deep / 2 }] : []"
+				],
+				{ "let": { "ready1": { "$await": "=Promise.all([it.ready])" } } },
+				{ "give": "=g" }
+			]
+		}
+	]
+}

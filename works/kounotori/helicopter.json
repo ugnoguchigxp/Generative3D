@@ -1,0 +1,194 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./metal": ["pi", "V"]
+	},
+	"gives": ["helicopter"],
+	"do": [
+		{
+			"def": "helicopter",
+			"takes": ["w", "heli", "rotor", "tail"],
+			"do": [
+				{
+					"let": {
+						"{mesh,ball,box,round,cyl,group,bar,tube}": "=w",
+						"profiles": "=[[0,-2.87],[.45,-2.73],[.79,-2.41],[.987,-1.78],[1.034,-1.132],[1.04,.62],[.927,1.33],[.72,1.847],[.417,2.24],[.276,2.635],[.131,5.718],[.01,5.87]]",
+						"curve": "=new T.SplineCurve(profiles.map(q=>new T.Vector2(...q)))",
+						"g": "=new T.LatheGeometry(curve.getPoints(80),64)",
+						"v": "=g.attributes.position",
+						"glaze": "=new T.MeshStandardMaterial({color:0x19374a,metalness:.48,roughness:.14})",
+						"blades": "=new T.MeshStandardMaterial({color:0x202633,transparent:true,opacity:.41,depthWrite:false})",
+						"blur": "=new T.MeshBasicMaterial({color:0x172531,transparent:true,opacity:.125,side:T.DoubleSide,depthWrite:false})",
+						"pigment": []
+					}
+				},
+				{
+					"note": "機首からテールブームまで同じ断面曲線を使う。機首を下げ、尾端は持ち上げる。"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=v.count",
+					"do": [
+						{
+							"let": {
+								"x": "=v.getY(i)",
+								"y": "=v.getX(i)",
+								"lift": "=x>0?.117*x:.242*Math.min(0,x+1.51)"
+							}
+						},
+						{
+							"run": "=v.setXYZ(i,x,y+lift,v.getZ(i))"
+						},
+						{
+							"let": {
+								"skin": "=new T.Color(x<2.2&&y<-.36?0x285b87:x<2.12&&y<-.273?0x5d94a6:0xebece3)"
+							}
+						},
+						{
+							"run": "=pigment.push(skin.r,skin.g,skin.b)"
+						}
+					]
+				},
+				{
+					"run": "=g.computeVertexNormals()"
+				},
+				{
+					"run": "=g.setAttribute('color',new T.Float32BufferAttribute(pigment,3))"
+				},
+				{
+					"run": "=mesh(heli,g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.51}))"
+				},
+				{
+					"run": "=ball(heli,glaze,1.139,.853,1.018,-1.722,.104,0)"
+				},
+				{
+					"run": "=tube(heli,'white',.048,[[-1.32,.927,0],[-2.159,.885,0],[-2.689,.505,0],[-2.809,.084,0],[-2.769,-.292,0]])"
+				},
+				{
+					"run": "=ball(heli,'dark',.224,.167,.216,-2.428,-.718,0)"
+				},
+				{
+					"run": "=ball(heli,'light',.104,.097,.097,-2.584,-.72,.06)"
+				},
+				{
+					"for": "s",
+					"of": "=[-1,1]",
+					"do": [
+						{
+							"run": "=round(heli,0xc3c8c5,1.715,1.38,.154,.072,.12,.015,s*.943)"
+						},
+						{
+							"run": "=round(heli,'white',1.642,1.311,.146,.059,.12,.013,s*.965)"
+						},
+						{
+							"run": "=round(heli,0x22548c,1.634,.193,.048,.017,.106,-.434,s*1.037)"
+						},
+						{
+							"for": "x",
+							"of": "=[-.286,.48]",
+							"do": [
+								{
+									"run": "=round(heli,glaze,.675,.59,.066,.032,x,.221,s*1.051)"
+								}
+							]
+						},
+						{
+							"run": "=tube(heli,'white',.053,[[-1.282,.945,s*.22],[-1.192,.78,s*.686],[-1.09,.28,s*.972],[-1.084,-.221,s*1.017]])"
+						},
+						{
+							"run": "=tube(heli,'dark',.039,[[-2.07,-1.013,s*.873],[-1.771,-1.217,s*.887],[-1.315,-1.255,s*.895],[1.07,-1.25,s*.895],[1.634,-1.25,s*.889]])"
+						},
+						{
+							"for": "x",
+							"of": "=[-.98,1.045]",
+							"do": [
+								{
+									"run": "=bar(heli,'steel',.05,[x,-.68,.55*s],[x,-1.25,.895*s])"
+								}
+							]
+						},
+						{
+							"run": "=round(heli,'white',1.934,.48,.737,.227,.587,.939,s*.407)"
+						},
+						{
+							"run": "=bar(heli,'steel',.183,[1.215,.942,s*.443],[1.782,1.008,s*.537])"
+						},
+						{
+							"run": "=bar(heli,'black',.143,[1.784,1.008,s*.537],[1.81,1.009,s*.543])"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 7,
+							"do": [
+								{
+									"run": "=round(heli,'dark',.046,.18,.02,.008,.58+i*.081,.96,.781*s)"
+								}
+							]
+						},
+						{
+							"run": "=bar(heli,'dark',.028,[.646,-.171,1.068*s],[.806,-.171,1.068*s])"
+						}
+					]
+				},
+				{
+					"run": "=bar(heli,'steel',.097,[0,.808,0],[0,1.57,0])"
+				},
+				{
+					"run": "=cyl(heli,'dark',.24,.073,1.341,.18)"
+				},
+				{
+					"run": "=round(heli,0x22548c,.47,1.62,.159,.057,5.71,1.037,0).rotateZ(-.36)"
+				},
+				{
+					"run": "=round(heli,'white',.42,.274,.164,.04,5.912,1.592,0).rotateZ(-.36)"
+				},
+				{
+					"run": "=round(heli,0x22548c,.473,.083,1.63,.04,4.833,.602,0)"
+				},
+				{
+					"run": "=bar(heli,'steel',.092,[5.68,1,0],[5.68,1,.31])"
+				},
+				{
+					"run": "=mesh(rotor,new T.RingGeometry(.39,5.68,112),blur).rotateX(-pi/2)"
+				},
+				{
+					"run": "=mesh(tail,new T.RingGeometry(.089,.86,52),blur)"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 4,
+					"do": [
+						{
+							"let": {
+								"r": "=group(rotor)",
+								"b": "=group(tail)"
+							}
+						},
+						{
+							"set": {
+								"r.rotation.y": "=i*pi/2",
+								"b.rotation.z": "=i*pi/2"
+							}
+						},
+						{
+							"run": "=bar(r,'steel',.049,[0,0,0],[.65,0,0])"
+						},
+						{
+							"run": "=box(r,blades,5.015,.046,.234,3.135,0,0)"
+						},
+						{
+							"run": "=box(b,blades,.794,.09,.054,.442,0,0)"
+						},
+						{
+							"run": "=mesh(r,new T.RingGeometry(.64,5.638,36,1,0,.57),blur).rotateX(-pi/2)"
+						}
+					]
+				}
+			]
+		}
+	]
+}

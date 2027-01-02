@@ -1,0 +1,400 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"three/examples/jsm/utils/BufferGeometryUtils.js": ["mergeGeometries"],
+		"../../src/props/cel": ["celledPieces"]
+	},
+	"gives": [
+		"box",
+		"rod",
+		"ball",
+		"hoop",
+		"turned",
+		"bar",
+		"painted",
+		"made",
+		"haze",
+		"halo",
+		"letGo"
+	],
+	"do": [
+		{
+			"note": "この作品の物を組み立てる形と色。人と同じ、線と二段の影で描かれる。"
+		},
+		{
+			"note": "Print\nbright: 紙のように、面そのものの明るさで見せる。"
+		},
+		{
+			"let": {
+				"placed": "=(at = [0, 0, 0], turn = [0, 0, 0], size = 1) => new T.Matrix4().compose(new T.Vector3(...at), new T.Quaternion().setFromEuler(new T.Euler(...turn)), typeof size === \"number\" ? new T.Vector3().setScalar(size) : new T.Vector3(...size))"
+			}
+		},
+		{
+			"def": "whole",
+			"takes": ["parts"],
+			"do": [
+				{
+					"let": {
+						"all": {
+							"$": [
+								"parts.map",
+								{
+									"$fn": ["{ shape, colour, at, turn, size }"],
+									"do": [
+										{
+											"let": {
+												"flat": "=shape.index ? shape.toNonIndexed() : shape.clone()"
+											}
+										},
+										{
+											"for": "name",
+											"of": "=Object.keys(flat.attributes)",
+											"do": [
+												{
+													"if": "!/position|normal/.test(name)",
+													"do": [["flat.deleteAttribute", "=name"]]
+												}
+											]
+										},
+										["flat.applyMatrix4", "=placed(at, turn, size)"],
+										{
+											"let": {
+												"rgb": "=new T.Color(colour).toArray()"
+											}
+										},
+										[
+											"flat.setAttribute",
+											"color",
+											{
+												"$": [
+													"new T.BufferAttribute",
+													{
+														"$": [
+															"Float32Array.from",
+															{
+																"length": "=flat.getAttribute(\"position\").count * 3"
+															},
+															"=(_, i) => rgb[i % 3]"
+														]
+													},
+													3
+												]
+											}
+										],
+										["shape.dispose"],
+										{
+											"give": "=flat"
+										}
+									]
+								}
+							]
+						},
+						"one": "=mergeGeometries(all)"
+					}
+				},
+				{
+					"for": "it",
+					"of": "=all",
+					"do": [["it.dispose"]]
+				},
+				{
+					"give": "=one"
+				}
+			]
+		},
+		{
+			"let": {
+				"box": "=(wide, high, deep) => new T.BoxGeometry(wide, high, deep)",
+				"rod": "=(round, high, sides = 24, top = round) => new T.CylinderGeometry(top, round, high, sides)",
+				"ball": "=(round, sides = 28) => new T.SphereGeometry(round, sides, Math.ceil(sides * 0.7))",
+				"hoop": "=(round, thick, sides = 48) => new T.TorusGeometry(round, thick, 8, sides)"
+			}
+		},
+		{
+			"note": "横へ出る長さと高さの組を、ろくろで回した形。"
+		},
+		{
+			"let": {
+				"turned": "=(line, sides = 32) => new T.LatheGeometry(line.map((p) => new T.Vector2(...p)), sides)"
+			}
+		},
+		{
+			"note": "a から b へ渡した棒。"
+		},
+		{
+			"def": "bar",
+			"takes": ["a", "b", "round", "colour", "sides = 12"],
+			"do": [
+				{
+					"let": {
+						"[from, to]": ["=new T.Vector3(...a)", "=new T.Vector3(...b)"],
+						"way": "=to.clone().sub(from)",
+						"turn": "=new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), way.clone().normalize()))"
+					}
+				},
+				{
+					"give": {
+						"shape": "=rod(round, way.length(), sides)",
+						"colour": "=colour",
+						"at": "=from.add(to).multiplyScalar(0.5).toArray()",
+						"turn": ["=turn.x", "=turn.y", "=turn.z"]
+					}
+				}
+			]
+		},
+		{
+			"note": "絵を描いた面。`redraw` で描き直せる。"
+		},
+		{
+			"def": "painted",
+			"takes": ["wide", "high", "run"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=wide",
+						"canvas.height": "=high"
+					}
+				},
+				{
+					"let": {
+						"c": "=canvas.getContext(\"2d\")"
+					}
+				},
+				["run", "=c", "=wide", "=high"],
+				{
+					"let": {
+						"map": "=new T.CanvasTexture(canvas)"
+					}
+				},
+				{
+					"set": {
+						"map.colorSpace": "=T.SRGBColorSpace",
+						"map.anisotropy": 8
+					}
+				},
+				{
+					"give": "=map"
+				}
+			]
+		},
+		{
+			"let": {
+				"white": "=new T.Color(1, 1, 1)"
+			}
+		},
+		{
+			"def": "made",
+			"takes": ["parts", "more = {  }"],
+			"do": [
+				{
+					"let": {
+						"{ metal, glass, prints = [], bulks = [] }": "=more",
+						"{ object, dispose }": {
+							"$": [
+								"celledPieces",
+								[
+									{
+										"$...": {
+											"$if": "parts.length",
+											"then": [
+												{
+													"geometry": "=whole(parts)",
+													"colour": "=white",
+													"metal": 0
+												}
+											],
+											"else": []
+										}
+									},
+									{
+										"$...": {
+											"$if": "metal?.length",
+											"then": [
+												{
+													"geometry": "=whole(metal)",
+													"colour": "=white",
+													"metal": 0.75
+												}
+											],
+											"else": []
+										}
+									},
+									{
+										"$...": {
+											"$if": "glass?.length",
+											"then": [
+												{
+													"geometry": "=whole(glass)",
+													"colour": "=white",
+													"metal": 0,
+													"clear": true
+												}
+											],
+											"else": []
+										}
+									},
+									{
+										"$...": {
+											"$": [
+												"prints.map",
+												{
+													"$fn": [
+														"{ wide, high, at, turn, map, bright = 0.74 }"
+													],
+													"do": [
+														{
+															"let": {
+																"geometry": "=new T.PlaneGeometry(wide, high).applyMatrix4(placed(at, turn))"
+															}
+														},
+														[
+															"geometry.setAttribute",
+															"color",
+															"=new T.BufferAttribute(new Float32Array(geometry.getAttribute(\"position\").count * 3).fill(1), 3)"
+														],
+														{
+															"give": {
+																"geometry": "=geometry",
+																"colour": "=new T.Color(bright, bright, bright)",
+																"metal": 0,
+																"map": "=map"
+															}
+														}
+													]
+												}
+											]
+										}
+									}
+								]
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"object.matrixAutoUpdate": true
+					}
+				},
+				{
+					"give": {
+						"object": "=object",
+						"bulks": "=bulks",
+						"dispose": "=dispose"
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"soft": "=undefined"
+			}
+		},
+		{
+			"note": "まんなかが明るく、縁で消える光。"
+		},
+		{
+			"def": "haze",
+			"takes": [],
+			"do": [
+				{
+					"give": {
+						"$set": "soft",
+						"by": "??=",
+						"is": {
+							"$": [
+								"painted",
+								128,
+								128,
+								{
+									"$fn": ["c"],
+									"do": [
+										{
+											"let": {
+												"g": "=c.createRadialGradient(64, 64, 0, 64, 64, 64)"
+											}
+										},
+										["g.addColorStop", 0, "rgba(255,255,255,1)"],
+										["g.addColorStop", 0.18, "rgba(255,255,255,.5)"],
+										["g.addColorStop", 0.45, "rgba(255,255,255,.14)"],
+										["g.addColorStop", 1, "rgba(255,255,255,0)"],
+										{
+											"set": {
+												"c.fillStyle": "=g"
+											}
+										},
+										["c.fillRect", 0, 0, 128, 128]
+									]
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "いつもこちらを向く、光のにじみ。"
+		},
+		{
+			"def": "halo",
+			"takes": ["colour", "size"],
+			"do": [
+				{
+					"let": {
+						"it": {
+							"$": [
+								"new T.Sprite",
+								{
+									"$": [
+										"new T.SpriteMaterial",
+										{
+											"map": "=haze()",
+											"color": "=colour",
+											"transparent": true,
+											"blending": "=T.AdditiveBlending",
+											"depthWrite": false
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["it.scale.setScalar", "=size"],
+				{
+					"give": "=it"
+				}
+			]
+		},
+		{
+			"def": "letGo",
+			"takes": ["root"],
+			"do": [
+				[
+					"root.traverse",
+					{
+						"$fn": ["it"],
+						"do": [
+							{
+								"if": "it instanceof T.Mesh || it instanceof T.Sprite || it instanceof T.Line",
+								"do": [
+									["it.geometry.dispose"],
+									{
+										"for": "material",
+										"of": "=[it.material].flat()",
+										"do": [["material.dispose"]]
+									}
+								]
+							}
+						]
+					}
+				]
+			]
+		}
+	]
+}

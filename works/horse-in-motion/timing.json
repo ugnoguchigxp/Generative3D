@@ -1,0 +1,249 @@
+{
+	"format": "film",
+	"needs": {
+		"../../src/algorithms/horse/motion/gait": ["landings"],
+		"./script": ["shots"],
+		"../../film/gallop": ["beats", "seconds", "stride"],
+		"./rehearsal": ["chest", "wires"]
+	},
+	"gives": [
+		"opening",
+		"duration",
+		"step",
+		"edit",
+		"shutters",
+		"trot",
+		"taps",
+		"leaf"
+	],
+	"do": [
+		{
+			"note": "始めのポスターの5秒。本編の時計は、この後に0から始まる。カット、台詞、音の秒はどれも本編の時計で書く。"
+		},
+		{
+			"let": {
+				"opening": 5,
+				"duration": 524,
+				"full": "=11 / seconds",
+				"step": "=stride / 11",
+				"firstWire": "=wires[0] - chest",
+				"pass": {
+					"$fn": ["from", "to", "first", "last = first + (to - from) * full"],
+					"give": {
+						"from": "=from",
+						"to": "=to",
+						"first": "=first",
+						"rate": "=(last - first) / (to - from)"
+					}
+				},
+				"passes": [
+					"=pass(0, 33, 2)",
+					"=pass(53, 62, 0)",
+					"=pass(154, 181, -(176 - 154) * full)",
+					"=pass(184, 189, -1, 0.14)",
+					"=pass(196, 201, 0.14, 11)",
+					"=pass(201, 214, 11)",
+					"=pass(229, 233, 6.25 - 4 * full)",
+					"=pass(233, 241, 6.25, 8.45)",
+					"=pass(271, 278, 0, 2)",
+					"=pass(278, 293, 2, 2)",
+					"=pass(293, 298, 2, 2.85)",
+					"=pass(298, 301, 2.85, 3.2)",
+					"=pass(308, 315, -0.36, 4.1)",
+					"=pass(315, 336, 4.1)",
+					"=pass(386, 395, 0)",
+					"=pass(431, 440, 6.2 - 9 * full)",
+					"=pass(440, 447, 6.2, 8.45)",
+					"=pass(447, 479, 2.8 - 32 * full)",
+					"=pass(479, 486, 2.8, 11.04)",
+					"=pass(486, 491, 11.04, 13.85)",
+					"=pass(491, 494, 13.85, 15.6)",
+					"=pass(494, 524, 15.6)"
+				]
+			}
+		},
+		{
+			"note": "同じ接触を拡大して見せている間、カメラの列では時間を進めない。"
+		},
+		{
+			"def": "edit",
+			"takes": ["t"],
+			"do": [
+				{
+					"let": {
+						"i": "=Math.max(0, shots.findLastIndex(([at]) => at <= t))",
+						"[start, fov, subject, speed]": "=shots[i]",
+						"end": "=shots[i + 1]?.[0] ?? duration",
+						"run": "=passes.find((p) => t >= p.from && t < p.to)",
+						"f": "=run ? run.first + (t - run.from) * run.rate : 0"
+					}
+				},
+				{
+					"give": {
+						"n": "=i + 1",
+						"compare": "=t >= 429.625 && t < 431",
+						"t": "=t",
+						"start": "=start",
+						"end": "=end",
+						"u": "=(t - start) / (end - start)",
+						"fov": "=fov",
+						"subject": "=subject",
+						"speed": "=speed",
+						"f": "=f",
+						"metres": "=f * step + (t >= 154 && t < 214 ? firstWire : 0)"
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"shutters": {
+					"$": [
+						"passes.filter((p) => [154, 184, 196].includes(p.from)).flatMap",
+						{
+							"$fn": ["{ from, to, first, rate }"],
+							"give": {
+								"$then": [
+									{
+										"$": [
+											"wires.map",
+											{
+												"$fn": ["wire", "i"],
+												"give": {
+													"at": "=from + ((wire - chest - firstWire) / step - first) / rate",
+													"i": "=i"
+												}
+											}
+										]
+									},
+									[".filter", "=({ at }) => at >= from && at < to"]
+								]
+							}
+						}
+					]
+				},
+				"trotRuns": [
+					[71, 82],
+					[94, 98],
+					[101, 105]
+				],
+				"trot": {
+					"length": 80,
+					"height": 1.62,
+					"speed": 3.6,
+					"lead": 9
+				},
+				"pairs": {
+					"$": [
+						"trotRuns.flatMap",
+						{
+							"$fn": ["[from, to]"],
+							"give": {
+								"$then": [
+									{
+										"$": [
+											"landings",
+											{
+												"gait": "trot",
+												"total": "=trot.length"
+											},
+											"=trot.height"
+										]
+									},
+									[
+										".map",
+										{
+											"$fn": ["{ foot, gone }"],
+											"give": {
+												"foot": "=foot",
+												"at": "=from + (gone - trot.lead) / trot.speed",
+												"slow": false,
+												"trot": true
+											}
+										}
+									],
+									[".filter", "=({ at }) => at >= from && at < to"]
+								]
+							}
+						}
+					]
+				},
+				"taps": {
+					"$then": [
+						{
+							"$": [
+								"passes.flatMap",
+								{
+									"$fn": ["{ from, to, first, rate }"],
+									"do": [
+										{
+											"if": "!rate",
+											"do": [
+												{
+													"give": []
+												}
+											]
+										},
+										{
+											"let": {
+												"list": []
+											}
+										},
+										{
+											"for": "{ foot, down }",
+											"of": "=beats",
+											"do": [
+												{
+													"loop": "let u = down + Math.ceil((first - down - 1e-7) / 11) * 11",
+													"while": "u < first + (to - from) * rate - 1e-7",
+													"then": "u += 11",
+													"do": [
+														[
+															"list.push",
+															{
+																"at": "=from + (u - first) / rate",
+																"foot": "=foot",
+																"slow": "=rate < full * 0.9",
+																"trot": false
+															}
+														]
+													]
+												}
+											]
+										},
+										{
+											"give": "=list"
+										}
+									]
+								}
+							]
+						},
+						[".concat", "=pairs"],
+						[".sort", "=(a, b) => a.at - b.at"]
+					]
+				}
+			}
+		},
+		{
+			"note": "紙の束を巻き戻す。十二番が混じる一回目のあと、十、十一、十二の順をゆっくり送る。"
+		},
+		{
+			"def": "leaf",
+			"takes": ["t"],
+			"do": [
+				{
+					"let": {
+						"cursor": "=t < 355 ? (t - 350) * 2.4 : t < 359 ? 11 : t < 366 ? 9 + Math.min(2.9, (t - 359) * 0.53) : t < 374 ? 0 : t < 379 ? Math.min(2.95, (t - 374) * 0.76) : 3 + 5 * (t - 379) + 1.08 * (t - 379) ** 2",
+						"id": "=Math.floor(cursor)"
+					}
+				},
+				{
+					"give": {
+						"index": "=id % (t < 366 ? 12 : 11)",
+						"turn": "=cursor - id"
+					}
+				}
+			]
+		}
+	]
+}

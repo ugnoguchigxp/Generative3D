@@ -1,0 +1,1792 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/strata/cliff": ["bushSet", "fields"],
+		"../../film/strata/kit": [
+			"ball",
+			"joined",
+			"mesh",
+			"noise",
+			"rolls",
+			"rough",
+			"skinned",
+			"soft",
+			"tinted",
+			"tube",
+			"woven"
+		],
+		"../../film/strata/set": ["airs", "blend", "setOf"],
+		"../../film/strata/shell": [
+			"egg",
+			"fossilStuff",
+			"shard",
+			"shellShape",
+			"stony"
+		],
+		"./cup": ["cup"],
+		"./timing": ["clamp", "mix"]
+	},
+	"gives": [
+		"SLOPE",
+		"ASH",
+		"inBed",
+		"shelfAt",
+		"faceAt",
+		"HERO",
+		"MATE",
+		"floorAt",
+		"heroShell",
+		"SLAB",
+		"SEAT",
+		"PERCH",
+		"skies",
+		"skyBetween",
+		"crag"
+	],
+	"do": [
+		{
+			"note": "語り手のいる崖。x は東、-z は北、メートル。崖は東を向き、前に人の立てる段（y=0）、下に道、はるか下に平野がある。\n貝と丸い石の帯は、北へ行くほど高い。だれも、そのかたむきの話はしない。"
+		},
+		{
+			"note": "帯のかたむき。北へ1メートルで、これだけ上がる。"
+		},
+		{
+			"let": {
+				"SLOPE": 0.27
+			}
+		},
+		{
+			"note": "帯の厚さの半分と、貝の高さ。"
+		},
+		{
+			"let": {
+				"HALF": 0.5,
+				"HIGH": 1.36
+			}
+		},
+		{
+			"note": "貝の上の、火山灰の層。帯のまん中から測る。"
+		},
+		{
+			"let": {
+				"ASH": 0.27,
+				"STEP": 1.75
+			}
+		},
+		{
+			"note": "帯のまん中を0とする、層の中の高さ。"
+		},
+		{
+			"let": {
+				"inBed": "=(y, z) => y - HIGH + SLOPE * z",
+				"ROAD": -15
+			}
+		},
+		{
+			"note": "段の高さ。南（+z）は、下の道まで下りる坂になる。"
+		},
+		{
+			"let": {
+				"shelfAt": "=(z) => ROAD * soft(9, 58, z)"
+			}
+		},
+		{
+			"note": "段のふちの x。貝の前だけが広い。"
+		},
+		{
+			"let": {
+				"rim": "=(z) => mix(1.5, 4.1, soft(24, 9, Math.abs(z + 2))) + 1.1 * (noise(z * 0.16, 4) - 0.5) * soft(1, 5, Math.abs(z)) + 0.5 * (noise(z * 0.7, 9) - 0.5)"
+			}
+		},
+		{
+			"note": "崖の面の x。"
+		},
+		{
+			"def": "faceAt",
+			"takes": ["y", "z"],
+			"do": [
+				{
+					"let": {
+						"h": "=inBed(y, z) + STEP * 0.5",
+						"k": "=Math.floor(h / STEP)",
+						"f": "=h / STEP - k",
+						"near": "=Math.hypot(y - HIGH, z * 0.8)",
+						"calm": "=soft(0.35, 2.6, near)",
+						"far": "=soft(7, 34, near)",
+						"own": "=noise(k * 5.3 + 2, z * 0.07)",
+						"next": "=noise((k + 1) * 5.3 + 2, z * 0.07)",
+						"beds": "=k === 0 ? 0 : 1.15 * (mix(own, next, soft(0.88, 1, f)) - 0.5)",
+						"fold": "=1 - Math.abs(2 * noise(z * 0.029 + 2.2, y * 0.004) - 1)",
+						"gully": "=1 - Math.abs(2 * noise(z * 0.075 + 9, y * 0.013 + 3) - 1)",
+						"over": "=Math.max(0, y - 9)"
+					}
+				},
+				{
+					"note": "貝と丸い石のまわりは、岩が盛り上がって、石を抱いている。"
+				},
+				{
+					"let": {
+						"held": "=0.052 * soft(0.25, 0.13, Math.hypot(y - HIGH, z)) + 0.03 * soft(0.2, 0.1, Math.hypot(y - HIGH + 0.09, z - 0.3))"
+					}
+				},
+				{
+					"give": "=held - 0.1 * Math.max(0, y) - 0.34 * over + 0.42 * soft(0.5, -0.1, y - shelfAt(z)) + beds * calm + far * ((15 + 0.36 * over) * (fold - 0.66) + (5 + 0.14 * over) * (gully - 0.62)) + 1.3 * (rough(z * 0.24, y * 0.16) - 0.5) * calm + 0.42 * (rough(z * 0.9, y * 1.1 + 5) - 0.5) * mix(0.28, 1, calm) + 0.07 * (rough(z * 5.2, y * 6.1 + 3) - 0.5)"
+				}
+			]
+		},
+		{
+			"let": {
+				"HERO": ["=faceAt(HIGH, 0) + 0.022", "=HIGH", 0]
+			}
+		},
+		{
+			"note": "となりの丸い石。"
+		},
+		{
+			"let": {
+				"MATE": ["=faceAt(HIGH - 0.09, 0.3) - 0.006", "=HIGH - 0.09", 0.3]
+			}
+		},
+		{
+			"note": "平野の高さ。近い物しか大きさが分からないので、縮めて置いてある。"
+		},
+		{
+			"let": {
+				"PLAIN": -150
+			}
+		},
+		{
+			"note": "段、道、山の斜面、平野の高さ。"
+		},
+		{
+			"def": "floorAt",
+			"takes": ["x", "z"],
+			"do": [
+				{
+					"let": {
+						"e": "=rim(z)",
+						"top": "=0.1 * (rough(x * 0.8, z * 0.8) - 0.5) * soft(-0.5, 1, x)",
+						"shelf": "=shelfAt(z)",
+						"drop": "=shelf + (ROAD - shelf) * soft(e - 0.12, e + 2.3, x)",
+						"road": "=1 - soft(14.4, 17, x)",
+						"spur": "=1 - Math.abs(2 * noise(z * 0.024 + 1, x * 0.006) - 1)",
+						"slope": "=(PLAIN - ROAD) * soft(12, 170, x + 34 * (spur - 0.5) * soft(16, 60, x))",
+						"lumps": "=(1 - road) * (1 - soft(120, 190, x)) * (7 * (rough(x * 0.05, z * 0.05) - 0.5) + 1.6 * (rough(x * 0.3, z * 0.3) - 0.5))",
+						"face": "=soft(e, e + 0.8, x) * (1 - soft(e + 1.6, e + 3, x)) * 1.1 * (rough(x * 1.2, z * 0.5) - 0.5)"
+					}
+				},
+				{
+					"give": "=top + drop + slope * (x > 12 ? 1 : 0) + lumps + face - 6 * soft(190, 215, x)"
+				}
+			]
+		},
+		{
+			"note": "岩の肌。帯と灰の層、雪、雨のぬれを、置いた所から描く。"
+		},
+		{
+			"let": {
+				"rock": {
+					"$fn": ["weather"],
+					"give": {
+						"$": [
+							"skinned",
+							{
+								"color": "#8d877c",
+								"roughness": 0.94,
+								"bump": 0.075,
+								"side": "=T.DoubleSide",
+								"uniforms": "=weather",
+								"paint": "=`\nfloat w=length(fwidth(p));float near=1.-smoothstep(.012,.09,w);float mid=1.-smoothstep(.2,1.1,w);\nvec3 gn=normalize(cross(dFdx(p),dFdy(p)));float up=abs(gn.y);\nfloat h=p.y-${HIGH.toFixed(3)}+${SLOPE}*p.z;float big=f3(p*.31);float fine=f3(p*3.1);float dust=f3(p*17.);float grit=f3(p*83.)*(1.-smoothstep(.0008,.006,w));float hh=h+.12*(fine-.5);\nfloat k=floor((hh+${(STEP / 2).toFixed(3)})/${STEP.toFixed(3)});float f=fract((hh+${(STEP / 2).toFixed(3)})/${STEP.toFixed(3)});\nvec3 a=vec3(.44,.425,.385),d=vec3(.35,.345,.33),r=vec3(.42,.375,.32);\nfloat s=h3(vec3(k,3.,1.));c=s<.4?a:s<.75?d:r;\nfloat lam=.55*n3(vec3(p.x*.3,hh*4.4+.3*n3(p*.5),p.z*.22))+.45*n3(vec3(p.x*.5,hh*15.,p.z*.5));\nc*=.78+.36*mix(.5,lam,mid);c*=.72+.56*big;c*=mix(1.,.76+.44*fine,mid);c*=mix(1.,.8+.4*dust,near);c*=.86+.3*grit;\nfloat seam=smoothstep(.05,.0,min(f,1.-f));\nfloat ju=p.z*.7+p.x*.3+5.*h3(vec3(k,5.,2.))+.5*(fine-.5);float joint=smoothstep(.06,.0,abs(fract(ju)-.5))*step(.66,h3(vec3(floor(ju),k,4.)));\nc*=1.-.45*seam*mid-.4*joint*mid*(1.-near*.3);\nfloat band=smoothstep(${(-HALF - 0.05).toFixed(2)},${(-HALF + 0.05).toFixed(2)},hh)*(1.-smoothstep(${(HALF - 0.05).toFixed(2)},${(HALF + 0.05).toFixed(2)},hh));\nvec3 grey=vec3(.285,.30,.305)*(.66+.5*big+.3*(fine-.5)+.42*(dust-.5)*near);c=mix(c,grey,band*.95);\nfloat ash=smoothstep(.045,.03,abs(h-${ASH.toFixed(2)}+.02*(fine-.5)));c=mix(c,vec3(.64,.635,.60)*(.82+.3*dust),ash*.92);\nfloat green=smoothstep(.56,.72,f3(p*vec3(.5,.35,.5)+7.))*(1.-band)*(1.-snow);c=mix(c,vec3(.27,.28,.18)*(.7+.6*fine),green*.4);\nc*=1.-.42*wet*(.6+.5*big);\nfloat cover=smoothstep(.62,.9,up+.75*(fine-.5)*mid+.4*(f3(p*vec3(1.4,1.4,1.1)+5.)-.5))*snow;\ncover=max(cover,.75*snow*smoothstep(.46,.58,f3(p*vec3(.8,2.,.8)+3.))*smoothstep(.12,.4,up)*(1.-near));\nc=mix(c,vec3(.74,.775,.82)*(.93+.12*dust),cover);\nb=(.4*lam*mid+.7*big+.5*fine*mid+.16*dust*near+.05*grit-.5*joint*mid-.4*seam*mid)*(1.-.8*cover);`"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "glsl"
+		},
+		{
+			"note": "段と道と斜面。急な所は岩、ゆるい所は砂利と枯れ草。"
+		},
+		{
+			"let": {
+				"ground": {
+					"$fn": ["weather"],
+					"give": {
+						"$": [
+							"skinned",
+							{
+								"color": "#8b8158",
+								"bump": 0.05,
+								"side": "=T.DoubleSide",
+								"uniforms": "=weather",
+								"paint": "=`\nfloat w=length(fwidth(p));float near=1.-smoothstep(.015,.12,w);float mid=1.-smoothstep(.2,1.2,w);\nvec3 gn=normalize(cross(dFdx(p),dFdy(p)));float up=abs(gn.y);\nfloat big=f3(p*.33);float g=f3(p*1.1);float d=f3(p*6.);float dust=f3(p*21.);\nfloat bed=(p.y+.27*p.z+.5*(g-.5))/1.9;float seam=smoothstep(.07,.0,min(fract(bed),1.-fract(bed)));float lam=n3(vec3(p.x*.3,bed*9.,p.z*.25));\nfloat ju=p.z*.55+4.*h3(vec3(floor(bed),2.,1.))+.6*(d-.5);float joint=smoothstep(.07,.0,abs(fract(ju)-.5))*step(.62,h3(vec3(floor(ju),floor(bed),4.)));\nvec3 stone=mix(vec3(.42,.395,.345),vec3(.35,.345,.33),step(.5,h3(vec3(floor(bed),7.,3.))))*(.5+.4*big+.35*d+.35*lam+.3*(dust-.5)*near)*(1.-.5*seam-.42*joint);\nvec3 gravel=vec3(.455,.42,.355)*(.62+.42*d+.4*(dust-.4)*near);\nvec3 grass=mix(vec3(.29,.29,.16),vec3(.43,.385,.235),g)*(.66+.6*d);\nfloat steep=smoothstep(.82,.6,up);\nc=mix(gravel,grass,smoothstep(.5,.62,g+.16*(d-.5))*smoothstep(-1.,-14.,p.y)+smoothstep(.62,.7,g)*.55);\nfloat road=1.-smoothstep(1.2,1.9,abs(p.x-10.6-.7*sin(p.z*.07))+.7*(g-.5));c=mix(c,vec3(.49,.43,.33)*(.8+.34*d),road*step(p.y,-13.));\nc=mix(c,stone,steep);c*=1.-.38*wet;\nfloat cover=smoothstep(.62,.86,up+.4*(g-.5)+.2*(d-.5))*snow*smoothstep(-170.,-60.,p.y);\ncover=max(cover,snow*steep*smoothstep(.62,.8,lam+.3*(d-.5))*.8*smoothstep(-20.,-15.,p.y));\nc=mix(c,vec3(.75,.785,.83)*(.92+.14*dust*near+.06*g),cover);\nb=(.6*g+.5*d*mid+.2*dust*near+steep*mid*(.7*lam-.9*seam-.8*joint))*(1.-.7*cover);`"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "glsl"
+		},
+		{
+			"note": "粗い所と細かい所のある、網の目。"
+		},
+		{
+			"def": "spaced",
+			"takes": ["from", "to", "bands", "wide"],
+			"do": [
+				{
+					"let": {
+						"all": []
+					}
+				},
+				{
+					"loop": "let v = from",
+					"while": "v < to",
+					"then": "",
+					"do": [
+						["all.push", "=v"],
+						{
+							"let": {
+								"step": "=bands.find(([a, b]) => v >= a && v < b)?.[2] ?? wide"
+							}
+						},
+						{
+							"note": "粗い目のまま、細かい帯の始まりを飛びこさない。"
+						},
+						{
+							"set": {
+								"v": "=Math.min(v + step, ...bands.map(([a]) => a).filter((a) => a > v))"
+							}
+						}
+					]
+				},
+				{
+					"give": ["=...all", "=to"]
+				}
+			]
+		},
+		{
+			"def": "net",
+			"takes": ["us", "vs", "at"],
+			"do": [
+				{
+					"let": {
+						"[i, j]": ["=us.length - 1", "=vs.length - 1"]
+					}
+				},
+				{
+					"give": "=woven(i, j, (u, v) => at(us[Math.round(u * i)], vs[Math.round(v * j)]))"
+				}
+			]
+		},
+		{
+			"note": "貝の口が上と前を向き、とがった先が南（崖の正面から見て左）を向く。"
+		},
+		{
+			"def": "lay",
+			"takes": ["shell"],
+			"do": [
+				{
+					"let": {
+						"mouth": "=5.2 * 2 * Math.PI",
+						"tip": "=new T.Vector3(0.1, 0.06, 1).normalize()",
+						"up": "=new T.Vector3(0.44, 0.9, 0.1)"
+					}
+				},
+				["up.addScaledVector(tip, -up.dot(tip)).normalize"],
+				{
+					"let": {
+						"own": "=new T.Matrix4().makeBasis(new T.Vector3(-Math.sin(mouth), 0, Math.cos(mouth)), new T.Vector3(0, -1, 0), new T.Vector3(Math.cos(mouth), 0, Math.sin(mouth)))",
+						"next": "=new T.Matrix4().makeBasis(up, tip, up.clone().cross(tip))"
+					}
+				},
+				[
+					"shell.quaternion.setFromRotationMatrix",
+					"=next.multiply(own.transpose())"
+				]
+			]
+		},
+		{
+			"note": "主役の貝。冷たい岩の中で、これだけが、あたたかい白。"
+		},
+		{
+			"def": "heroShell",
+			"takes": ["size = 0.25"],
+			"do": [
+				{
+					"let": {
+						"it": {
+							"$": [
+								"mesh",
+								"=shellShape([\"#ded2b4\", \"#bba783\", \"#6d5f49\"], 1.6)",
+								{
+									"$": [
+										"skinned",
+										{
+											"vertexColors": true,
+											"roughness": 0.74,
+											"own": true,
+											"bump": 0.005,
+											"side": "=T.DoubleSide",
+											"paint": "=`float g=f3(p*12.);c*=.8+.36*g;c=mix(c,vec3(.34,.33,.30),.34*smoothstep(.55,.78,f3(p*4.+3.)));b=g+.4*n3(p*50.);`"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["it.scale.setScalar", "=size"],
+				["lay", "=it"],
+				{
+					"give": "=it"
+				}
+			]
+		},
+		{
+			"note": "空から降る物。雪と雨。目のまわりの箱の中だけに降らせる。"
+		},
+		{
+			"def": "falling",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"rnd": "=rolls(77)",
+						"many": 1600,
+						"seeds": {
+							"$": [
+								"Float32Array.from",
+								{
+									"length": "=many * 3"
+								},
+								"=() => rnd()"
+							]
+						},
+						"shape": "=new T.BufferGeometry()"
+					}
+				},
+				[
+					"shape.setAttribute",
+					"position",
+					"=new T.BufferAttribute(new Float32Array(many * 3), 3)"
+				],
+				["shape.setAttribute", "aSeed", "=new T.BufferAttribute(seeds, 3)"],
+				{
+					"let": {
+						"uniforms": {
+							"second": {
+								"value": 0
+							},
+							"wind": {
+								"value": 0
+							},
+							"much": {
+								"value": 0
+							},
+							"eye": {
+								"value": "=new T.Vector3()"
+							},
+							"size": {
+								"value": 1
+							},
+							"room": {
+								"value": 6
+							}
+						},
+						"it": {
+							"$": [
+								"new T.Points",
+								"=shape",
+								{
+									"$": [
+										"new T.ShaderMaterial",
+										{
+											"uniforms": "=uniforms",
+											"transparent": true,
+											"depthWrite": false,
+											"vertexShader": "=`attribute vec3 aSeed;uniform float second,wind,much,size,room;uniform vec3 eye;varying float a;\nvoid main(){vec3 s=aSeed;float v=.55+.5*s.x;vec3 drift=vec3(wind*(.7+.6*s.y)*second+.2*sin(second*(.6+s.z)+s.x*20.),-v*second*(1.+wind*.2),.25*sin(second*.7+s.y*30.)-wind*.5*second);\nvec3 box=vec3(room);vec3 q=mod(s*box+drift-eye,box)-box*.5+eye;vec4 m=viewMatrix*vec4(q,1.);gl_Position=projectionMatrix*m;\nfloat d=-m.z;a=step(fract(s.x*7.31+s.y*3.7),much)*smoothstep(.12,.5,d)*(1.-smoothstep(room*.36,room*.5,length(q-eye)));gl_PointSize=clamp(size*(9.+9.*s.z)/max(d,.2),1.5,26.);}`",
+											"fragmentShader": "=`varying float a;void main(){float r=length(gl_PointCoord-.5);float k=smoothstep(.5,.12,r);gl_FragColor=vec4(.93,.95,.98,a*k*.9);\n#include <colorspace_fragment>\n}`"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"it.frustumCulled": false
+					}
+				},
+				{
+					"let": {
+						"rain": {
+							"$": [
+								"new T.LineSegments",
+								"=new T.BufferGeometry()",
+								{
+									"$": [
+										"new T.ShaderMaterial",
+										{
+											"uniforms": "=uniforms",
+											"transparent": true,
+											"depthWrite": false,
+											"vertexShader": "=`attribute vec3 aSeed;attribute float aEnd;uniform float second,wind,much,room;uniform vec3 eye;varying float a;\nvoid main(){vec3 s=aSeed;vec3 way=vec3(wind*.6,-7.5-2.*s.x,-wind*.3);vec3 box=vec3(room);vec3 q=mod(s*box+way*second-eye,box)-box*.5+eye;q+=way*aEnd*.028;\nvec4 m=viewMatrix*vec4(q,1.);gl_Position=projectionMatrix*m;float d=-m.z;a=step(fract(s.x*7.31+s.y*3.7),much)*smoothstep(.2,.9,d)*(1.-smoothstep(room*.36,room*.5,length(q-eye)))*(1.-aEnd*.7);}`",
+											"fragmentShader": "=`varying float a;void main(){gl_FragColor=vec4(.86,.9,.94,a*.72);\n#include <colorspace_fragment>\n}`"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				[
+					"rain.geometry.setAttribute",
+					"position",
+					"=new T.BufferAttribute(new Float32Array(many * 6), 3)"
+				],
+				[
+					"rain.geometry.setAttribute",
+					"aSeed",
+					{
+						"$": [
+							"new T.BufferAttribute",
+							{
+								"$": [
+									"Float32Array.from",
+									{
+										"length": "=many * 6"
+									},
+									"=(_, i) => seeds[Math.floor(i / 6) * 3 + i % 3]"
+								]
+							},
+							3
+						]
+					}
+				],
+				[
+					"rain.geometry.setAttribute",
+					"aEnd",
+					{
+						"$": [
+							"new T.BufferAttribute",
+							{
+								"$": [
+									"Float32Array.from",
+									{
+										"length": "=many * 2"
+									},
+									"=(_, i) => i % 2"
+								]
+							},
+							1
+						]
+					}
+				],
+				{
+					"set": {
+						"rain.frustumCulled": false,
+						"rain.renderOrder": 8,
+						"it.renderOrder": 8
+					}
+				},
+				{
+					"give": {
+						"snow": "=it",
+						"rain": "=rain",
+						"uniforms": "=uniforms"
+					}
+				}
+			]
+		},
+		{
+			"note": "貝の口からあふれて、貝の下から岩へ伝う水。`at(u)` は、その道の上の点。"
+		},
+		{
+			"def": "trickle",
+			"takes": ["lip", "solids"],
+			"do": [
+				{
+					"let": {
+						"[LONG, STEPS]": [1.3, 130],
+						"ray": "=new T.Raycaster()",
+						"way": "=new T.Vector3(-1, 0, 0)",
+						"sway": "=(u) => lip.z - 0.05 * soft(0, 0.12, u) + 0.024 * Math.sin(u * 19) * soft(0, 0.2, u)",
+						"last": "=lip.x + 0.004"
+					}
+				},
+				{
+					"note": "貝、丸い石、岩の、いちばん手前の面にそわせる。"
+				},
+				{
+					"let": {
+						"path": {
+							"$": [
+								"Array.from",
+								{
+									"length": "=STEPS + 1"
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"u": "=i / STEPS",
+												"[y, z]": ["=lip.y - 0.004 - LONG * u", "=sway(u)"]
+											}
+										},
+										["ray.set", "=new T.Vector3(lip.x + 0.3, y, z)", "=way"],
+										{
+											"let": {
+												"hit": "=ray.intersectObjects([...solids], true)[0]?.point.x ?? -9"
+											}
+										},
+										{
+											"note": "岩は網目なので、まわりの高い所に合わせて、水をもぐらせない。"
+										},
+										{
+											"let": {
+												"rock": "=Math.max(...[-0.03, 0, 0.03].map((d) => faceAt(y + d, z)))"
+											}
+										},
+										{
+											"set": {
+												"last": "=Math.max(hit, rock + 0.008, last - 0.02) + 0.0004"
+											}
+										},
+										{
+											"give": ["=last", "=y", "=z"]
+										}
+									]
+								}
+							]
+						},
+						"at": {
+							"$fn": ["u"],
+							"do": [
+								{
+									"let": {
+										"k": "=Math.min(0.9999, Math.max(0, u)) * STEPS",
+										"[p, q]": [
+											"=path[Math.floor(k)]",
+											"=path[Math.floor(k) + 1]"
+										]
+									}
+								},
+								{
+									"give": "=[0, 1, 2].map((n) => mix(p[n], q[n], k % 1))"
+								}
+							]
+						},
+						"second": {
+							"value": 0
+						},
+						"far": {
+							"value": 0
+						},
+						"shape": {
+							"$": [
+								"woven",
+								200,
+								10,
+								{
+									"$fn": ["u", "v"],
+									"do": [
+										{
+											"let": {
+												"[x, y, z]": "=at(u)",
+												"wide": "=0.0045 + 0.005 * noise(u * 24, 3) * soft(0, 0.2, u)",
+												"a": "=Math.PI * v"
+											}
+										},
+										{
+											"give": [
+												"=x + 0.0045 * Math.sin(a)",
+												"=y",
+												"=z + wide * Math.cos(a)"
+											]
+										}
+									]
+								}
+							]
+						},
+						"root": {
+							"$": [
+								"new T.Mesh",
+								"=shape",
+								{
+									"$": [
+										"skinned",
+										{
+											"color": "#93a5ad",
+											"roughness": 0.12,
+											"transparent": true,
+											"opacity": 0.78,
+											"side": "=T.DoubleSide",
+											"uniforms": {
+												"second": "=second",
+												"far": "=far"
+											},
+											"paint": "=`if(p.y<far)discard;float g=n3(vec3(p.z*160.,p.y*34.+second*16.,1.));c*=.7+.6*g;b=g*.2;`"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"root.renderOrder": 3
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"at": "=at",
+						"run": {
+							"$fn": ["u", "now"],
+							"do": [
+								{
+									"note": "水の先が、どこまで来たか。0 で無し。"
+								},
+								{
+									"set": {
+										"root.visible": "=u > 0.002",
+										"second.value": "=now",
+										"far.value": "=lip.y - LONG * u"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "今の人が、机のかわりに使う平らな石と、腰かける石。"
+		},
+		{
+			"let": {
+				"SLAB": {
+					"at": [1.95, -0.72],
+					"high": 0.72
+				},
+				"SEAT": {
+					"at": [2.72, -0.86],
+					"high": 0.44
+				}
+			}
+		},
+		{
+			"def": "slab",
+			"takes": ["wide", "high", "deep", "seed"],
+			"do": [
+				{
+					"let": {
+						"it": "=new T.BoxGeometry(wide, high, deep, 26, 10, 18)",
+						"at": "=it.getAttribute(\"position\")"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=at.count",
+					"do": [
+						{
+							"let": {
+								"[x, y, z]": ["=at.getX(i)", "=at.getY(i)", "=at.getZ(i)"],
+								"top": "=y > high / 2 - 1e-4",
+								"[u, v]": ["=2 * x / wide", "=2 * z / deep"],
+								"r": "=Math.min(1, 1 / (Math.abs(u) ** 5 + Math.abs(v) ** 5) ** 0.2)",
+								"k": "=(0.93 + 0.12 * rough(x * 5 + seed, z * 5 + y * 4)) * mix(1.06, 0.98, y / high + 0.5)"
+							}
+						},
+						[
+							"at.setXYZ",
+							"=i",
+							"=x * r * k",
+							"=top ? y : y + 0.03 * (rough(x * 6, z * 6) - 0.5)",
+							"=z * r * k"
+						]
+					]
+				},
+				["it.translate", 0, "=high / 2", 0],
+				["it.computeVertexNormals"],
+				{
+					"give": "=it"
+				}
+			]
+		},
+		{
+			"note": "曲がった松。先の枝に、鳥がとまる。"
+		},
+		{
+			"let": {
+				"PERCH": [1.34, 2.42, -2.5]
+			}
+		},
+		{
+			"def": "pine",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"parts": [],
+						"wood": "=(points, a, b) => parts.push(tinted(tube(points, (u) => mix(a, b, u)), \"#5a4a3d\"))",
+						"foot": ["=faceAt(1.7, -3.5) - 0.1", 1.7, -3.5]
+					}
+				},
+				[
+					"wood",
+					["=foot", [0.62, 1.82, -3.2], [0.9, 2.3, -2.95], [1.5, 2.55, -3.1]],
+					0.085,
+					0.03
+				],
+				[
+					"wood",
+					[[0.9, 2.3, -2.95], [1.15, 2.36, -2.7], "=PERCH", [1.62, 2.52, -2.3]],
+					0.032,
+					0.012
+				],
+				[
+					"wood",
+					[
+						[1.2, 2.45, -3],
+						[1.45, 2.9, -3.3],
+						[1.4, 3.15, -3.5]
+					],
+					0.03,
+					0.01
+				],
+				{
+					"let": {
+						"rnd": "=rolls(5)",
+						"tufts": [
+							[1.72, 2.62, -3.12],
+							[1.5, 2.72, -3.22],
+							[1.42, 3.2, -3.52],
+							[1.2, 3.02, -3.36],
+							[1.74, 2.56, -2.2],
+							[1.95, 2.6, -2.96]
+						]
+					}
+				},
+				{
+					"for": "[x, y, z]",
+					"of": "=tufts",
+					"do": [
+						{
+							"for": "i",
+							"from": 0,
+							"below": 90,
+							"do": [
+								{
+									"let": {
+										"a": "=rnd() * 6.28",
+										"e": "=-0.25 + 1.3 * rnd()",
+										"long": "=0.13 + 0.1 * rnd()",
+										"way": "=new T.Vector3(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e))",
+										"it": "=new T.ConeGeometry(0.0055, long, 3, 1, true).translate(0, long / 2, 0).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), way)).translate(x + 0.1 * (rnd() - 0.5), y + 0.06 * (rnd() - 0.5), z + 0.1 * (rnd() - 0.5))"
+									}
+								},
+								[
+									"parts.push",
+									"=tinted(it, [\"#4d5b43\", \"#5d6a4a\", \"#445240\"][i % 3])"
+								]
+							]
+						}
+					]
+				},
+				{
+					"give": {
+						"$": [
+							"mesh",
+							"=joined(parts)",
+							{
+								"$": [
+									"skinned",
+									{
+										"vertexColors": true,
+										"bump": 0.004,
+										"side": "=T.DoubleSide",
+										"paint": "=`float g=f3(p*vec3(22.,9.,22.));c*=.7+.6*g;b=g;`"
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"skies": {
+					"winter": {
+						"...": "=airs.day",
+						"low": "#c9d0d4",
+						"high": "#8098b0",
+						"glow": "#e8dcc4",
+						"cloud": 0.75,
+						"from": [0.72, 0.5, 0.46],
+						"sun": "#f4ead8",
+						"power": 2.5,
+						"above": "#cdd9e4",
+						"below": "#8f8a80",
+						"soft": 1.35,
+						"fog": 0.0012
+					},
+					"clear": {
+						"...": "=airs.day",
+						"low": "#ccd6d8",
+						"high": "#6688ab",
+						"cloud": 0.42,
+						"from": [0.7, 0.56, 0.44],
+						"power": 2.9,
+						"fog": 0.0011
+					},
+					"rain": {
+						"...": "=airs.day",
+						"low": "#aeb6b9",
+						"high": "#7f8b95",
+						"glow": "#b9b9b0",
+						"cloud": 1,
+						"from": [0.4, 0.8, 0.45],
+						"sun": "#dfe3e4",
+						"power": 1.15,
+						"above": "#b9c4cc",
+						"below": "#77736a",
+						"soft": 1.5,
+						"fog": 0.0042
+					},
+					"after": {
+						"...": "=airs.day",
+						"low": "#d3dbd6",
+						"high": "#5f86ad",
+						"glow": "#f2dcae",
+						"cloud": 0.5,
+						"from": [0.78, 0.42, 0.46],
+						"power": 2.9,
+						"fog": 0.0014
+					}
+				}
+			}
+		},
+		{
+			"note": "雨がやんだあとの、青い空。"
+		},
+		{
+			"let": {
+				"skyBetween": "=blend"
+			}
+		},
+		{
+			"note": "天気。`snow` 積もった雪、`flakes` と `drops` は降る雪と雨、`plop` は貝に雪が落ちてからの秒、`round` は丸い石のあるなし、`pool` は貝の口にたまった水、`tilt` はその水面のかたむき、`room` は降る物を置く箱の広さ、`sea` は遠くの海。"
+		},
+		{
+			"def": "crag",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"place": "=setOf(skies.clear)",
+						"{ scene }": "=place",
+						"weather": {
+							"snow": {
+								"value": 0
+							},
+							"wet": {
+								"value": 0
+							}
+						},
+						"rnd": "=rolls(512)",
+						"stuff": "=rock(weather)",
+						"ys": {
+							"$": [
+								"spaced",
+								-17,
+								96,
+								[
+									[0.3, 1.85, 0.024],
+									[-0.6, 0.3, 0.09],
+									[1.85, 3.4, 0.08],
+									[3.4, 14, 0.26],
+									[14, 40, 0.7]
+								],
+								1.8
+							]
+						},
+						"zs": "=spaced(-300, 240, [[-0.6, 0.75, 0.024], [-2.6, 2.8, 0.07], [-14, 14, 0.2], [-50, 50, 0.6]], 3.2)"
+					}
+				},
+				[
+					"scene.add",
+					{
+						"$": [
+							"mesh",
+							{
+								"$": [
+									"net",
+									"=[...zs].reverse()",
+									"=ys",
+									{
+										"$fn": ["z", "y"],
+										"do": [
+											{
+												"let": {
+													"peak": "=1 - Math.abs(2 * noise(z * 0.021 + 3, 4) - 1)"
+												}
+											},
+											{
+												"note": "網の目を、層のかたむきに沿わせる。"
+											},
+											{
+												"let": {
+													"high": "=(y < 9 ? y + shelfAt(z) * soft(9, 1, y) : 9 + (y - 9) * (0.42 + 0.72 * peak + 0.16 * noise(z * 0.09, 6))) - SLOPE * 22 * Math.tanh(z / 22)"
+												}
+											},
+											{
+												"give": ["=faceAt(high, z)", "=high", "=z"]
+											}
+										]
+									}
+								]
+							},
+							"=stuff"
+						]
+					}
+				],
+				{
+					"let": {
+						"xs": "=spaced(-0.4, 216, [[-0.4, 5, 0.13], [5, 17, 0.4], [17, 60, 1.6]], 6)",
+						"gz": "=spaced(-300, 240, [[-4, 5, 0.13], [-30, 40, 0.8]], 4)"
+					}
+				},
+				[
+					"scene.add",
+					"=mesh(net(xs, [...gz].reverse(), (x, z) => [x, floorAt(x, z), z]), ground(weather))"
+				],
+				{
+					"note": "はるか下の平野。畑と、にごった川。"
+				},
+				{
+					"let": {
+						"land": {
+							"$": [
+								"mesh",
+								{
+									"$": [
+										"woven",
+										90,
+										90,
+										{
+											"$fn": ["u", "v"],
+											"do": [
+												{
+													"let": {
+														"x": "=mix(150, 2900, u ** 1.6)",
+														"z": "=mix(1900, -1900, v)"
+													}
+												},
+												{
+													"give": [
+														"=x",
+														"=PLAIN - 2 + 1.5 * Math.sin(x * 0.011) * Math.sin(z * 0.013)",
+														"=z"
+													]
+												}
+											]
+										}
+									]
+								},
+								"=fields()"
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"land.castShadow": false
+					}
+				},
+				{
+					"let": {
+						"river": {
+							"$": [
+								"mesh",
+								{
+									"$": [
+										"woven",
+										220,
+										1,
+										{
+											"$fn": ["u", "v"],
+											"do": [
+												{
+													"let": {
+														"x": "=mix(150, 2900, u)",
+														"z": "=-170 + 120 * Math.sin(x * 0.0085) + 60 * Math.sin(x * 0.021)"
+													}
+												},
+												{
+													"give": [
+														"=x",
+														"=PLAIN + 0.6",
+														"=z - (v - 0.5) * (11 + x * 0.012)"
+													]
+												}
+											]
+										}
+									]
+								},
+								{
+									"$": [
+										"skinned",
+										{
+											"color": "#b39a6c",
+											"roughness": 0.4,
+											"paint": ""
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"river.castShadow": false
+					}
+				},
+				{
+					"note": "ずっと東の、海。空気のすんだ、終わりの画だけで見せる。"
+				},
+				{
+					"let": {
+						"ocean": {
+							"$": [
+								"new T.Mesh",
+								"=new T.PlaneGeometry(2600, 7000).rotateX(-Math.PI / 2).translate(3300, PLAIN + 3, 0)",
+								{
+									"$": [
+										"new T.MeshBasicMaterial",
+										{
+											"color": "#5b8aa3"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["scene.add", "=land", "=river", "=ocean"],
+				{
+					"note": "奥へ、奥へとつづく、切り立った山。"
+				},
+				{
+					"for": "[k, [far, high, tone]]",
+					"of": "=[[-70, 105, \"#7f7c75\"], [-170, 170, \"#888a8b\"], [-330, 235, \"#969ea5\"]].entries()",
+					"do": [
+						[
+							"scene.add",
+							{
+								"$": [
+									"new T.Mesh",
+									{
+										"$": [
+											"woven",
+											230,
+											26,
+											{
+												"$fn": ["u", "v"],
+												"do": [
+													{
+														"let": {
+															"z": "=mix(720, -900, u)",
+															"ridge": "=1 - Math.abs(2 * noise(z * 0.013 + k * 5, 2.2) - 1)",
+															"y": "=high * v * (0.42 + 0.62 * ridge + 0.2 * noise(z * 0.05, k)) - 30"
+														}
+													},
+													{
+														"give": [
+															"=far - 46 * v + 34 * (rough(z * 0.018, v * 3.2 + k) - 0.5)",
+															"=y + 7 * (rough(z * 0.09, v * 8) - 0.5)",
+															"=z"
+														]
+													}
+												]
+											}
+										]
+									},
+									{
+										"$": [
+											"skinned",
+											{
+												"color": "=tone",
+												"side": "=T.DoubleSide",
+												"bump": 1.1,
+												"uniforms": "=weather",
+												"paint": "=`vec3 gn=normalize(cross(dFdx(p),dFdy(p)));float g=f3(p*vec3(.03,.09,.03));float d=f3(p*vec3(.12,.3,.12));c*=.5+.5*g+.5*d;float cover=smoothstep(.34,.62,abs(gn.y)+.6*(d-.5)+.3*(g-.5))*snow;c=mix(c,vec3(.74,.785,.84),cover*.92);b=g+.6*d;`"
+											}
+										]
+									}
+								]
+							}
+						]
+					]
+				},
+				{
+					"note": "帯の、貝と丸い石。"
+				},
+				{
+					"let": {
+						"stones": "=new T.Group()"
+					}
+				},
+				{
+					"note": "丸い石だけ。別の崖には、無い。"
+				},
+				{
+					"let": {
+						"eggs": [],
+						"taken": [
+							{
+								"y": "=HERO[1]",
+								"z": 0,
+								"r": 0.2
+							},
+							{
+								"y": "=MATE[1]",
+								"z": "=MATE[2]",
+								"r": 0.13
+							}
+						],
+						"spread": {
+							"$fn": ["n", "reach", "size"],
+							"do": [
+								{
+									"let": {
+										"all": []
+									}
+								},
+								{
+									"loop": "let tries = 0",
+									"while": "all.length < n && tries < n * 16",
+									"then": "tries++",
+									"do": [
+										{
+											"let": {
+												"z": "=(rnd() * 2 - 1) * reach * (0.2 + 0.8 * rnd())",
+												"h": "=(HALF - 0.09) * (rnd() + rnd() - 1)",
+												"y": "=HIGH + h - SLOPE * z",
+												"s": "=mix(size[0], size[1], rnd() ** 2)"
+											}
+										},
+										{
+											"note": "灰の層には、石が無い。"
+										},
+										{
+											"if": "y < 0.12 || Math.abs(h - ASH) < 0.05 + s * 0.4",
+											"do": ["continue"]
+										},
+										{
+											"if": "taken.some((it) => Math.hypot(it.y - y, it.z - z) < it.r + s * 0.62)",
+											"do": ["continue"]
+										},
+										[
+											"taken.push",
+											{
+												"y": "=y",
+												"z": "=z",
+												"r": "=s * 0.62"
+											}
+										],
+										[
+											"all.push",
+											{
+												"y": "=y",
+												"z": "=z",
+												"size": "=s"
+											}
+										]
+									]
+								},
+								{
+									"give": "=all"
+								}
+							]
+						},
+						"put": {
+							"$fn": ["shape", "material", "all", "out"],
+							"do": [
+								{
+									"let": {
+										"it": "=new T.InstancedMesh(shape, material, all.length)",
+										"m": "=new T.Matrix4()"
+									}
+								},
+								{
+									"for": "[i, { y, z, size }]",
+									"of": "=all.entries()",
+									"do": [
+										[
+											"it.setMatrixAt",
+											"=i",
+											"=m.makeRotationFromEuler(new T.Euler(rnd() * 6, rnd() * 6, rnd() * 6)).scale(new T.Vector3(size, size, size)).setPosition(faceAt(y, z) + out * size, y, z)"
+										]
+									]
+								},
+								{
+									"set": {
+										"it.receiveShadow": true,
+										"it.castShadow": true
+									}
+								},
+								["stones.add", "=it"],
+								{
+									"give": "=it"
+								}
+							]
+						}
+					}
+				},
+				[
+					"put",
+					"=shellShape(stony, 0.55)",
+					"=fossilStuff()",
+					"=spread(70, 16, [0.08, 0.15])",
+					0.02
+				],
+				{
+					"let": {
+						"smooth": {
+							"$": [
+								"skinned",
+								{
+									"vertexColors": true,
+									"roughness": 0.62,
+									"own": true,
+									"bump": 0.002,
+									"paint": "=`float g=f3(p*9.);c*=.8+.36*g;b=g;`"
+								}
+							]
+						}
+					}
+				},
+				{
+					"for": "[k, tone]",
+					"of": "=[\"#b9b0a0\", \"#98958d\", \"#a99a83\", \"#c6bfb1\"].entries()",
+					"do": [
+						[
+							"eggs.push",
+							"=put(egg(tone, k * 1.7), smooth, spread(150, 20, [0.07, 0.21]), -0.06)"
+						]
+					]
+				},
+				{
+					"let": {
+						"hero": "=heroShell()"
+					}
+				},
+				["hero.position.set", "=...HERO"],
+				{
+					"let": {
+						"mate": "=mesh(egg(\"#c4bcab\", 2.2), smooth)"
+					}
+				},
+				["mate.scale.setScalar", 0.2],
+				["mate.position.set", "=...MATE"],
+				["mate.rotation.set", 0.15, "=Math.PI / 2", 0],
+				{
+					"let": {
+						"mouth": "=cup(hero, 43)"
+					}
+				},
+				["stones.add", "=hero", "=mate", "=mouth.root"],
+				["eggs.push", "=mate"],
+				["scene.add", "=stones"],
+				["stones.updateMatrixWorld", true],
+				{
+					"let": {
+						"course": "=trickle(mouth.lip, stones.children.filter((it) => it !== mouth.root))"
+					}
+				},
+				["scene.add", "=course.root"],
+				{
+					"note": "段の上に落ちた、山の割れた石。"
+				},
+				{
+					"let": {
+						"jagged": {
+							"$": [
+								"skinned",
+								{
+									"vertexColors": true,
+									"own": true,
+									"bump": 0.02,
+									"flatShading": true,
+									"uniforms": "=weather",
+									"paint": "=`float g=f3(p*6.);c*=.75+.45*g;c*=1.-.35*wet;b=g;`"
+								}
+							]
+						},
+						"broken": "=new T.Group()"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 74,
+					"do": [
+						{
+							"let": {
+								"it": "=mesh(shard([\"#8e8574\", \"#7b7469\", \"#9c9282\"][i % 3], i), jagged)",
+								"heap": "=i < 13",
+								"z": "=heap ? 3.1 + 1.5 * rnd() : -22 + 46 * rnd()",
+								"x": "=heap ? 0.9 + 1.1 * rnd() : 0.5 + (rim(z) - 0.8) * rnd() ** 1.7"
+							}
+						},
+						{
+							"if": "!heap && Math.abs(z) < 2.8 && x < 3.6",
+							"do": ["continue"]
+						},
+						{
+							"let": {
+								"s": "=heap ? 0.14 + 0.24 * rnd() : 0.1 + 0.42 * rnd() ** 3"
+							}
+						},
+						["it.scale.setScalar", "=s"],
+						["it.rotation.set", "=rnd() * 6", "=rnd() * 6", "=rnd() * 6"],
+						["it.position.set", "=x", "=floorAt(x, z) + s * 0.24", "=z"],
+						["broken.add", "=it"]
+					]
+				},
+				["scene.add", "=broken"],
+				{
+					"note": "今の人の、机と腰かけ。"
+				},
+				{
+					"let": {
+						"today": "=new T.Group()"
+					}
+				},
+				{
+					"for": "[{ at, high }, wide, deep, turn, seed]",
+					"of": [
+						["=SLAB", 0.98, 0.72, 0.1, 3],
+						["=SEAT", 0.52, 0.5, 0.5, 8]
+					],
+					"do": [
+						{
+							"let": {
+								"it": "=mesh(slab(wide, high + 0.04, deep, seed), stuff)"
+							}
+						},
+						["it.position.set", "=at[0]", -0.04, "=at[1]"],
+						{
+							"set": {
+								"it.rotation.y": "=turn"
+							}
+						},
+						["today.add", "=it"]
+					]
+				},
+				["scene.add", "=today"],
+				{
+					"note": "草、しげみ、松。"
+				},
+				{
+					"let": {
+						"greens": []
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 70,
+					"do": [
+						{
+							"let": {
+								"z": "=-70 + 130 * rnd()",
+								"y": "=3 + 36 * rnd()"
+							}
+						},
+						[
+							"greens.push",
+							{
+								"at": ["=faceAt(y, z) + 0.1", "=y", "=z"],
+								"size": "=0.14 + 0.4 * rnd() ** 2"
+							}
+						]
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 260,
+					"do": [
+						{
+							"let": {
+								"[x, z]": ["=15 + 120 * rnd()", "=-170 + 300 * rnd()"]
+							}
+						},
+						[
+							"greens.push",
+							{
+								"at": ["=x", "=floorAt(x, z) + 0.2", "=z"],
+								"size": "=0.6 + 1.2 * rnd()"
+							}
+						]
+					]
+				},
+				{
+					"let": {
+						"bushes": "=bushSet(greens, \"#767a5c\")",
+						"blades": []
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 300,
+					"do": [
+						{
+							"let": {
+								"[cx, cz]": {
+									"$then": [
+										[
+											[2.9, 2.3],
+											[3.5, 1.1],
+											[0.75, -2.3],
+											[1.1, 2.4],
+											[3.7, -2.4]
+										],
+										"[i % 5]"
+									]
+								},
+								"[x, z]": [
+									"=cx + 0.34 * (rnd() - 0.5)",
+									"=cz + 0.34 * (rnd() - 0.5)"
+								],
+								"y": "=floorAt(x, z)",
+								"long": "=0.12 + 0.17 * rnd()",
+								"[dx, dz]": ["=0.09 * (rnd() - 0.5)", "=0.09 * (rnd() - 0.5)"]
+							}
+						},
+						[
+							"blades.push",
+							"=tinted(tube([[x, y - 0.02, z], [x + dx * 0.4, y + long * 0.6, z + dz * 0.4], [x + dx * 1.6, y + long, z + dz * 1.6]], (u) => 0.0055 * (1 - 0.85 * u)), [\"#8d8656\", \"#7a7a4c\", \"#a2966a\"][i % 3])"
+						]
+					]
+				},
+				{
+					"let": {
+						"tuft": {
+							"$": [
+								"mesh",
+								"=joined(blades)",
+								{
+									"$": [
+										"skinned",
+										{
+											"vertexColors": true,
+											"paint": "=`c*=.8+.4*n3(p*20.);`"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["scene.add", "=bushes", "=tuft", "=pine()"],
+				{
+					"note": "花。春の印。"
+				},
+				{
+					"let": {
+						"petals": []
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 46,
+					"do": [
+						{
+							"note": "段の上と、貝のそばの、岩の割れ目。"
+						},
+						{
+							"let": {
+								"high": "=i > 25",
+								"z": "=high ? 0.42 + 0.34 * rnd() : -0.9 + 2.1 * rnd()",
+								"x": "=high ? faceAt(HIGH - 0.24 - SLOPE * z, z) + 0.02 + 0.07 * rnd() : 0.62 + 0.5 * rnd()",
+								"y": "=high ? HIGH - 0.24 - SLOPE * z : floorAt(x, z)",
+								"h": "=0.12 + 0.16 * rnd()"
+							}
+						},
+						[
+							"petals.push",
+							"=tinted(tube([[x, y, z], [x + 0.02, y + h * 0.5, z], [x + 0.03, y + h, z + 0.01]], () => 0.004), \"#6f7c4c\")"
+						],
+						{
+							"for": "k",
+							"from": 0,
+							"below": 5,
+							"do": [
+								{
+									"let": {
+										"a": "=k / 5 * 6.28"
+									}
+								},
+								[
+									"petals.push",
+									"=tinted(ball(0.018, 10).scale(1, 0.4, 0.7).translate(0.021, 0, 0).rotateY(a).rotateZ(-0.5).translate(x + 0.03, y + h, z + 0.01), i % 3 ? \"#cfc3d6\" : \"#e2d8b4\")"
+								]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"flowers": {
+							"$": [
+								"mesh",
+								"=joined(petals)",
+								{
+									"$": [
+										"skinned",
+										{
+											"vertexColors": true,
+											"paint": ""
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["scene.add", "=flowers"],
+				{
+					"note": "貝の上に積もる雪と、ぽそりと落ちる雪。"
+				},
+				{
+					"let": {
+						"drift": {
+							"$run": {
+								"$fn": [],
+								"do": [
+									{
+										"let": {
+											"it": "=ball(1, 72)",
+											"at": "=it.getAttribute(\"position\")"
+										}
+									},
+									{
+										"for": "i",
+										"from": 0,
+										"below": "=at.count",
+										"do": [
+											{
+												"let": {
+													"[x, y, z]": [
+														"=at.getX(i)",
+														"=at.getY(i)",
+														"=at.getZ(i)"
+													],
+													"k": "=0.84 + 0.34 * rough(x * 2.4 + 3, z * 2.4 + y * 1.8)"
+												}
+											},
+											[
+												"at.setXYZ",
+												"=i",
+												"=x * k",
+												"=Math.max(-0.2, y * k)",
+												"=z * k"
+											]
+										]
+									},
+									["it.computeVertexNormals"],
+									{
+										"give": "=it"
+									}
+								]
+							},
+							"with": []
+						},
+						"white": {
+							"$": [
+								"skinned",
+								{
+									"color": "#dfe5ea",
+									"roughness": 0.96,
+									"own": true,
+									"paint": "=`float g=f3(p*5.);c*=.9+.16*g;`"
+								}
+							]
+						},
+						"cap": "=mesh(drift, white)"
+					}
+				},
+				["cap.position.set", "=HERO[0] + 0.03", "=HERO[1] + 0.12", 0.055],
+				{
+					"let": {
+						"lump": "=mesh(drift, white)",
+						"crumbs": {
+							"$": [
+								"Array.from",
+								{
+									"length": 14
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"it": "=mesh(drift, white)"
+											}
+										},
+										["it.scale.setScalar", "=0.004 + 0.009 * rnd()"],
+										{
+											"set": {
+												"it.userData.way": [
+													"=0.4 * rnd() + 0.1",
+													"=0.5 * rnd()",
+													"=0.7 * (rnd() - 0.5) + 0.0001 * i"
+												]
+											}
+										},
+										["scene.add", "=it"],
+										{
+											"give": "=it"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["scene.add", "=cap", "=lump"],
+				{
+					"let": {
+						"sky": "=falling()"
+					}
+				},
+				["scene.add", "=sky.snow", "=sky.rain"],
+				{
+					"give": {
+						"...": "=place",
+						"hero": "=hero",
+						"mouth": "=mouth",
+						"course": "=course",
+						"weather": {
+							"$fn": [
+								"second",
+								"eye",
+								"{ snow = 0, flakes = 0, drops = 0, wind = 0.25, wet = 0, bloom = false, plop = -9, now = false, round = true, pool = 0, tilt = 0, room = 6, sea = false } = {  }"
+							],
+							"do": [
+								{
+									"set": {
+										"weather.snow.value": "=snow",
+										"weather.wet.value": "=wet",
+										"today.visible": "=now",
+										"ocean.visible": "=sea"
+									}
+								},
+								["mouth.fill", "=pool", "=tilt"],
+								{
+									"set": {
+										"mouth.uniforms.second.value": "=second"
+									}
+								},
+								{
+									"for": "it",
+									"of": "=eggs",
+									"do": [
+										{
+											"set": {
+												"it.visible": "=round"
+											}
+										}
+									]
+								},
+								{
+									"set": {
+										"flowers.visible": "=bloom",
+										"bushes.visible": "=tuft.visible = snow < 0.6",
+										"sky.snow.visible": "=flakes > 0.01",
+										"sky.rain.visible": "=drops > 0.01",
+										"sky.uniforms.second.value": "=second",
+										"sky.uniforms.much.value": "=Math.max(flakes, drops)",
+										"sky.uniforms.wind.value": "=wind",
+										"sky.uniforms.room.value": "=room",
+										"sky.uniforms.size.value": "=room / 6"
+									}
+								},
+								["sky.uniforms.eye.value.set", "=...eye"],
+								{
+									"let": {
+										"settled": "=clamp(plop / 0.05)"
+									}
+								},
+								{
+									"set": {
+										"cap.visible": "=snow > 0.5 && plop > 0"
+									}
+								},
+								["cap.scale.set", 0.062, "=0.058 * settled", 0.07],
+								{
+									"let": {
+										"down": "=Math.max(0, -plop)"
+									}
+								},
+								{
+									"set": {
+										"lump.visible": "=plop <= 0 && plop > -0.5"
+									}
+								},
+								["lump.scale.set", 0.06, 0.04, 0.08],
+								[
+									"lump.position.set",
+									"=HERO[0] + 0.03",
+									"=HERO[1] + 0.13 + 4.9 * down * down",
+									0.085
+								],
+								{
+									"for": "it",
+									"of": "=crumbs",
+									"do": [
+										{
+											"let": {
+												"[a, b, c]": "=it.userData.way"
+											}
+										},
+										{
+											"set": {
+												"it.visible": "=plop > 0 && plop < 0.7"
+											}
+										},
+										[
+											"it.position.set",
+											"=HERO[0] + 0.05 + a * plop",
+											"=HERO[1] + 0.12 + b * plop - 4.9 * plop * plop",
+											"=0.085 + c * plop"
+										]
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

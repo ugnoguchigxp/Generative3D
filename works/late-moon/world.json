@@ -1,0 +1,681 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/cast": ["cast"],
+		"../../src/stages/grounds": ["createGround"],
+		"../../src/stages/rooms": ["createRoom"],
+		"./cast.json": ["default as roles"],
+		"./hands": ["finger"],
+		"./ride": ["coach"],
+		"./kit": ["haze", "letGo"]
+	},
+	"gives": ["sheetGrips", "world"],
+	"do": [
+		{
+			"note": "共通の舞台に立てた、庭・島・集まりの部屋。画に写る物は、その秒の指示だけから決まる。"
+		},
+		{
+			"let": {
+				"bare": {
+					"benches": 0,
+					"bench": "none",
+					"bins": 0,
+					"planters": 0,
+					"bollards": 0,
+					"tables": 0,
+					"lamps": "none"
+				},
+				"places": {
+					"garden": {
+						"stage": "=createGround(\"stone-town\")",
+						"hour": {
+							"time": "night",
+							"weather": "clear"
+						},
+						"values": {
+							"...": "=bare",
+							"town": "stone",
+							"houses": "back-and-sides",
+							"floors": 3,
+							"gaps": 0.45,
+							"shops": 0,
+							"floor": "grass",
+							"centre": "none",
+							"trees": "corners",
+							"tree": "beech",
+							"tall": 6,
+							"beyond": "hills",
+							"border": "hedge"
+						}
+					},
+					"island": {
+						"stage": "=createGround(\"seaside-town\")",
+						"hour": {
+							"time": "night",
+							"weather": "clear"
+						},
+						"values": {
+							"...": "=bare",
+							"town": "none",
+							"floor": "grass",
+							"beyond": "sea",
+							"trees": "none",
+							"border": "none",
+							"centre": "none"
+						}
+					},
+					"coach": {
+						"stage": "=coach",
+						"hour": {
+							"time": "day",
+							"weather": "clear"
+						},
+						"values": {}
+					},
+					"hall": {
+						"stage": "=createRoom",
+						"hour": {
+							"time": "day",
+							"weather": "clear"
+						},
+						"values": {
+							"style": "western",
+							"wide": 9,
+							"deep": 7,
+							"high": 4.2,
+							"table": "none",
+							"switch": "none",
+							"wallStuff": "sage-wall",
+							"dado": "boarded-wall",
+							"dadoHigh": 1.15,
+							"floorStuff": "herring-floor",
+							"ceilingStuff": "white-ceiling",
+							"trimStuff": "walnut",
+							"windowStuff": "walnut",
+							"doorStuff": "walnut",
+							"beams": "beams",
+							"window": "grid",
+							"windows": 3,
+							"windowWide": 1.35,
+							"windowHigh": 2.3,
+							"windowLow": 0.9,
+							"lamp": "candles",
+							"lamps": 2,
+							"outside": "garden",
+							"farView": "forest",
+							"season": "summer"
+						}
+					}
+				}
+			}
+		},
+		{
+			"note": "Put\nwhat: `propsOf` で作った物の名前。\nlevel: 地面からでなく、0の高さから数える。\neyeOf: この人の右目に、手前の端を合わせる。"
+		},
+		{
+			"note": "Figure\nstill: 息もつかずに、じっとしている。\npeered: 望遠鏡から離れていても、筒はのぞいていた時の目の所にある。"
+		},
+		{
+			"note": "Picture\nflames: 炎。強さは0から1。"
+		},
+		{
+			"note": "両手で持つ紙。"
+		},
+		{
+			"let": {
+				"sheetGrips": {
+					"$fn": ["wide", "high"],
+					"give": {
+						"left": {
+							"palm": ["=wide / 2 - 0.012", "=-high * 0.24", -0.034],
+							"into": [0, 0, 1]
+						},
+						"right": {
+							"palm": ["=-wide / 2 + 0.012", "=-high * 0.24", -0.034],
+							"into": [0, 0, 1]
+						},
+						"thick": 0.02,
+						"tilt": 0.85
+					}
+				}
+			}
+		},
+		{
+			"async": "open",
+			"takes": [
+				"renderer",
+				"{ stage: make, values, hour }",
+				"size",
+				"seed",
+				"player",
+				"props"
+			],
+			"do": [
+				{
+					"let": {
+						"stage": {
+							"$": [
+								"make",
+								"=renderer",
+								{
+									"seed": "=seed",
+									"values": "=values"
+								}
+							]
+						}
+					}
+				},
+				["stage.resize", "=...size", 1],
+				["await stage.prepare", "=undefined", ["=hour"]],
+				{
+					"let": {
+						"people": "=new Map()",
+						"inside": "=new Set()",
+						"lights": [],
+						"person": {
+							"$fn": ["who"],
+							"do": [
+								{
+									"let": {
+										"it": "=people.get(who)"
+									}
+								},
+								{
+									"if": "!it",
+									"do": [
+										{
+											"set": {
+												"it": "=player(roles[who])"
+											}
+										},
+										["people.set", "=who", "=it"],
+										["stage.actors.add", "=it.actor.object"]
+									]
+								},
+								{
+									"give": "=it"
+								}
+							]
+						},
+						"prop": {
+							"$fn": ["name"],
+							"do": [
+								{
+									"let": {
+										"it": "=props[name]"
+									}
+								},
+								{
+									"if": "!it",
+									"do": [
+										{
+											"fail": "=new Error(`物がありません ${name}`)"
+										}
+									]
+								},
+								{
+									"if": "it.object.parent !== stage.actors",
+									"do": [["stage.actors.add", "=it.object"]]
+								},
+								["inside.add", "=it"],
+								{
+									"give": "=it"
+								}
+							]
+						},
+						"asDrawn": {
+							"$fn": ["it"],
+							"give": {
+								"object": "=it.object",
+								"grips": {
+									"$??": ["=it.grips", {}]
+								},
+								"lies": 0,
+								"floats": 0,
+								"bulks": "=() => it.bulks",
+								"dispose": {
+									"$fn": [],
+									"do": [],
+									"method": true
+								}
+							}
+						},
+						"spot": "=new T.Vector3()",
+						"heads": "=new Map()",
+						"eyes": "=new Map()"
+					}
+				},
+				{
+					"def": "draw",
+					"takes": ["picture", "second"],
+					"do": [
+						{
+							"let": {
+								"{ seen, things = [], people: who = [], flames = [], cue, shines = [] }": "=picture"
+							}
+						},
+						{
+							"for": "it",
+							"of": "=inside",
+							"do": [
+								{
+									"set": {
+										"it.object.visible": false
+									}
+								}
+							]
+						},
+						{
+							"for": "{ actor }",
+							"of": "=people.values()",
+							"do": [
+								{
+									"set": {
+										"actor.object.visible": false
+									}
+								}
+							]
+						},
+						{
+							"let": {
+								"standing": []
+							}
+						},
+						{
+							"for": "{ who: id, now, sees = {  }, still, holds, peered, hands = [] }",
+							"of": "=who",
+							"do": [
+								{
+									"let": {
+										"one": "=person(id)",
+										"targets": "=Object.fromEntries(Object.entries(sees).map(([to, at]) => [to, new T.Vector3(...at)]))",
+										"held": "=holds ? prop(holds) : undefined",
+										"eye": "=eyes.get(id) ?? new T.Vector3()"
+									}
+								},
+								["eyes.set", "=id", "=eye"],
+								{
+									"let": {
+										"look": {
+											"$fn": [],
+											"do": [
+												["one.actor.object.updateMatrixWorld", true],
+												[
+													"one.actor.object.getObjectByName(\"right_eye\").getWorldPosition",
+													"=eye"
+												]
+											]
+										}
+									}
+								},
+								{
+									"if": "peered",
+									"do": [
+										[
+											"one.pose",
+											"=peered",
+											0,
+											"=targets",
+											{
+												"groundAt": "=(x, z) => stage.groundAt(x, z)",
+												"still": true
+											}
+										],
+										["look"]
+									]
+								},
+								[
+									"one.pose",
+									{
+										"$if": "held",
+										"then": {
+											"...": "=now",
+											"holds": "=holds"
+										},
+										"else": "=now"
+									},
+									"=still ? 0 : second",
+									"=targets",
+									{
+										"groundAt": "=(x, z) => stage.groundAt(x, z)",
+										"prop": "=(name) => asDrawn(prop(name))",
+										"...": {
+											"$&&": [
+												"=still",
+												{
+													"still": true
+												}
+											]
+										}
+									}
+								],
+								{
+									"let": {
+										"{ actor }": "=one"
+									}
+								},
+								{
+									"set": {
+										"actor.object.visible": true
+									}
+								},
+								["actor.object.updateMatrixWorld", true],
+								{
+									"if": "!peered",
+									"do": [["look"]]
+								},
+								{
+									"for": "hand",
+									"of": "=hands",
+									"do": [["finger", "=actor.object", "=hand"]]
+								},
+								{
+									"let": {
+										"head": "=actor.head()"
+									}
+								},
+								["heads.set", "=id", "=new T.Vector3(...head.at)"],
+								[
+									"standing.push",
+									{
+										"object": "=actor.object",
+										"bulks": "=actor.bulks()",
+										"head": "=head"
+									}
+								],
+								{
+									"if": "held",
+									"do": [
+										{
+											"set": {
+												"held.object.visible": true,
+												"held.object.matrixAutoUpdate": false
+											}
+										},
+										["actor.hands", "=held.object.matrix"],
+										{
+											"set": {
+												"held.object.matrixWorldNeedsUpdate": true
+											}
+										},
+										[
+											"standing.push",
+											{
+												"object": "=held.object",
+												"bulks": []
+											}
+										]
+									]
+								}
+							]
+						},
+						{
+							"for": "{ what, at, yaw = 0, size: large = 1, level, eyeOf }",
+							"of": "=things",
+							"do": [
+								{
+									"let": {
+										"it": "=prop(what)",
+										"{ object }": "=it"
+									}
+								},
+								{
+									"set": {
+										"object.visible": true,
+										"object.matrixAutoUpdate": true
+									}
+								},
+								[
+									"object.position.set",
+									"=at[0]",
+									"=at[1] + (level ? 0 : stage.groundAt(at[0], at[2]))",
+									"=at[2]"
+								],
+								{
+									"if": "eyeOf",
+									"do": [
+										["object.position.copy", "=eyes.get(eyeOf)"],
+										{
+											"set": {
+												"object.position.x +": "=0.03 * Math.sin(yaw)",
+												"object.position.z +": "=0.03 * Math.cos(yaw)"
+											}
+										}
+									]
+								},
+								["object.rotation.set", 0, "=yaw", 0],
+								["object.scale.setScalar", "=large"],
+								["object.updateMatrixWorld", true],
+								{
+									"let": {
+										"put": "=(p) => spot.set(...p).applyMatrix4(object.matrixWorld).toArray()"
+									}
+								},
+								[
+									"standing.push",
+									{
+										"object": "=object",
+										"bulks": {
+											"$": [
+												"it.bulks.map",
+												{
+													"$fn": ["bulk"],
+													"give": {
+														"...": "=bulk",
+														"from": "=put(bulk.from)",
+														"to": "=put(bulk.to)",
+														"round": "=bulk.round * large"
+													}
+												}
+											]
+										}
+									}
+								]
+							]
+						},
+						{
+							"for": "[i, { at, power, size: wide = 0.9 }]",
+							"of": "=flames.entries()",
+							"do": [
+								{
+									"let": {
+										"it": "=lights[i]"
+									}
+								},
+								{
+									"if": "!it",
+									"do": [
+										{
+											"set": {
+												"it": {
+													"$": [
+														"new T.Sprite",
+														{
+															"$": [
+																"new T.SpriteMaterial",
+																{
+																	"map": "=haze()",
+																	"color": "#ffc27a",
+																	"transparent": true,
+																	"blending": "=T.AdditiveBlending",
+																	"depthWrite": false
+																}
+															]
+														}
+													]
+												}
+											}
+										},
+										["lights.push", "=it"],
+										["stage.air.add", "=it"]
+									]
+								},
+								{
+									"set": {
+										"it.visible": "=power > 0"
+									}
+								},
+								["it.position.set", "=...at"],
+								[
+									"it.scale.setScalar",
+									"=wide * (0.97 + 0.03 * Math.sin(second * 9 + i))"
+								],
+								{
+									"set": {
+										"it.material.opacity": "=0.62 * power"
+									}
+								}
+							]
+						},
+						{
+							"for": "it",
+							"of": "=lights.slice(flames.length)",
+							"do": [
+								{
+									"set": {
+										"it.visible": false
+									}
+								}
+							]
+						},
+						[
+							"stage.draw",
+							"=seen",
+							"=second",
+							"=picture.hour ?? hour",
+							"=standing",
+							"=undefined",
+							[
+								"=...shines",
+								{
+									"$...": {
+										"$": [
+											"flames.map",
+											{
+												"$fn": ["{ at, power }"],
+												"give": {
+													"at": "=at",
+													"colour": [
+														"=0.2 * power",
+														"=0.13 * power",
+														"=0.065 * power"
+													],
+													"dark": 0
+												}
+											}
+										]
+									}
+								}
+							],
+							"=cue"
+						]
+					]
+				},
+				{
+					"give": {
+						"draw": "=draw",
+						"person": "=person",
+						"prop": "=prop",
+						"heads": "=heads",
+						"groundAt": "=(x, z) => stage.groundAt(x, z)",
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "it",
+									"of": "=lights",
+									"do": [["letGo", "=it"]]
+								},
+								{
+									"for": "{ actor }",
+									"of": "=people.values()",
+									"do": [["actor.dispose"]]
+								},
+								{
+									"for": "it",
+									"of": "=inside",
+									"do": [["it.object.removeFromParent"]]
+								},
+								["stage.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"async": "world",
+			"takes": ["renderer", "size", "seed", "props"],
+			"do": [
+				{
+					"let": {
+						"player": "=await cast()",
+						"ready": "=new Map()",
+						"place": {
+							"$fn": ["name"],
+							"do": [
+								{
+									"let": {
+										"it": "=ready.get(name)"
+									}
+								},
+								{
+									"if": "!it",
+									"do": [
+										{
+											"set": {
+												"it": "=open(renderer, places[name], size, seed, player, props)"
+											}
+										},
+										["ready.set", "=name", "=it"]
+									]
+								},
+								{
+									"give": "=it"
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "シェーダーは裏で組み立つので、四つの舞台を並べて待つ。"
+				},
+				["await Promise.all", "=Object.keys(places).map(place)"],
+				{
+					"give": {
+						"draw": {
+							"$async": ["picture", "second"],
+							"do": [
+								["(await place(picture.place)).draw", "=picture", "=second"]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$async": [],
+							"do": [
+								{
+									"for": "it",
+									"of": "=await Promise.allSettled(ready.values())",
+									"do": [
+										{
+											"if": "it.status === \"fulfilled\"",
+											"do": [["it.value.dispose"]]
+										}
+									]
+								},
+								{
+									"for": "it",
+									"of": "=Object.values(props)",
+									"do": [["it.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

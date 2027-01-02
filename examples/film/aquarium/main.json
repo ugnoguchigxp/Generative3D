@@ -1,0 +1,283 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["PerspectiveCamera"],
+		"../../../film/aquarium/fish": ["fish"],
+		"../../../film/aquarium/tank": ["gate", "passage", "tank"]
+	},
+	"gives": ["takes"],
+	"do": [
+		{
+			"note": "水槽と魚の見本。穴を抜けて餌へ向かう群れ、川で大きな魚に会う群れ、寄りの3通り。"
+		},
+		{
+			"let": {
+				"{ sin, cos }": "=Math",
+				"smooth": {
+					"$fn": ["from", "to", "t"],
+					"do": [
+						{
+							"let": {
+								"x": "=Math.max(0, Math.min(1, (t - from) / (to - from)))"
+							}
+						},
+						{
+							"give": "=x * x * (3 - 2 * x)"
+						}
+					]
+				},
+				"looks": [
+					{
+						"seed": 7,
+						"mark": "dots"
+					},
+					{
+						"seed": 5,
+						"mark": "band"
+					},
+					{
+						"$...": {
+							"$then": [
+								[1, 2, 3, 4, 6, 8],
+								[
+									".map",
+									{
+										"$fn": ["seed"],
+										"give": {
+											"seed": "=seed"
+										}
+									}
+								]
+							]
+						}
+					}
+				]
+			}
+		},
+		{
+			"def": "shot",
+			"takes": ["view"],
+			"do": [
+				{
+					"give": {
+						"duration": 8,
+						"fps": 24,
+						"size": [1920, 1080],
+						"seed": 714,
+						"create": {
+							"$fn": ["{ renderer, width, height }"],
+							"do": [
+								{
+									"let": {
+										"water": "=tank()",
+										"school": "=looks.map(fish)",
+										"hunter": {
+											"$": [
+												"fish",
+												{
+													"seed": 0,
+													"kind": "hunter"
+												}
+											]
+										}
+									}
+								},
+								[
+									"water.scene.add",
+									"=hunter.root",
+									"=...school.map((f) => f.root)"
+								],
+								{
+									"set": {
+										"water.door.visible": false
+									}
+								},
+								["water.dish.position.set", "=-gate", 0.06, -1.62],
+								{
+									"set": {
+										"hunter.root.visible": "=view === \"river\""
+									}
+								},
+								{
+									"let": {
+										"camera": "=new PerspectiveCamera(32, width / height, 0.04, 65)",
+										"look": {
+											"$fn": ["x", "y", "z", "to"],
+											"do": [
+												["camera.position.set", "=x", "=y", "=z"],
+												["camera.lookAt", "=...to"]
+											]
+										}
+									}
+								},
+								{
+									"give": {
+										"draw": {
+											"$fn": ["{ time: t }"],
+											"do": [
+												{
+													"let": {
+														"near": "=smooth(1.5, 4, t)",
+														"gather": "=smooth(3, 4.4, t)"
+													}
+												},
+												[
+													"water.set",
+													"=t",
+													"=view === \"river\" ? \"river\" : \"tank\"",
+													{
+														"$if": "view === \"river\"",
+														"then": {
+															"x": 1,
+															"z": 0.4,
+															"depth": "=near"
+														},
+														"else": "=undefined"
+													}
+												],
+												{
+													"if": "view === \"close\"",
+													"do": [
+														{
+															"set": {
+																"water.dish.visible": false,
+																"water.panel.visible": false
+															}
+														}
+													]
+												},
+												{
+													"for": "[k, f]",
+													"of": "=school.entries()",
+													"do": [
+														{
+															"let": {
+																"{ root }": "=f",
+																"phase": "=k * 3.58 + t * 1.42"
+															}
+														},
+														{
+															"if": "view === \"tank\"",
+															"do": [
+																{
+																	"let": {
+																		"u": "=smooth(0.4 + k * 0.22, 5.6 + k * 0.22, t)",
+																		"{ at, angle }": "=passage(-1.7, gate, -gate, k, u)"
+																	}
+																},
+																["root.position.copy", "=at"],
+																{
+																	"set": {
+																		"root.position.y": "=0.1 * sin(phase)"
+																	}
+																},
+																[
+																	"root.rotation.set",
+																	0,
+																	"=angle",
+																	"=0.03 * sin(phase)"
+																],
+																["root.scale.setScalar", 0.72]
+															],
+															"else": [
+																{
+																	"if": "view === \"river\"",
+																	"do": [
+																		{
+																			"let": {
+																				"apart": "=1 - 0.45 * gather"
+																			}
+																		},
+																		[
+																			"root.position.set",
+																			"=0.6 + (k % 4 - 1.5) * 1.05 * apart + 1.2 * gather",
+																			"=0.1 + (k < 4 ? 0.52 : -0.52) * apart + 0.1 * sin(phase) - 0.3 * gather",
+																			"=2 + 0.3 * sin(k * 4.6) * apart"
+																		],
+																		[
+																			"root.rotation.set",
+																			0,
+																			"=0.12 * cos(phase * 0.4)",
+																			"=0.06 * sin(phase)"
+																		],
+																		["root.scale.setScalar", 0.42]
+																	],
+																	"else": [
+																		{
+																			"set": {
+																				"root.visible": "=k < 2"
+																			}
+																		},
+																		[
+																			"root.position.set",
+																			"=k ? 0.9 : -0.55",
+																			"=k ? 0.42 : -0.12",
+																			"=k ? 1.4 : 2"
+																		],
+																		[
+																			"root.rotation.set",
+																			0,
+																			"=0.12 * sin(phase * 0.43)",
+																			"=0.04 * sin(phase)"
+																		]
+																	]
+																}
+															]
+														},
+														[
+															"f.beat",
+															"=t",
+															"=view === \"river\" ? 0.3 + 0.6 * gather : 0.6"
+														]
+													]
+												},
+												[
+													"hunter.root.position.set",
+													"=-4.4 + 3.1 * near",
+													0.1,
+													"=-1.6 + 0.5 * near"
+												],
+												{
+													"set": {
+														"hunter.root.rotation.y": "=-0.3 * near"
+													}
+												},
+												["hunter.root.scale.setScalar", 3],
+												["hunter.beat", "=t * 0.56", 0.4],
+												{
+													"if": "view === \"tank\"",
+													"do": [["look", 0, 10.25, 7.41, [0, 0, 0.71]]],
+													"else": [
+														{
+															"if": "view === \"river\"",
+															"do": [["look", 0.4, 0.6, 9, [0.2, 0, 0.4]]],
+															"else": [["look", 0, 0.3, 5.4, [0, 0.08, 1.8]]]
+														}
+													]
+												},
+												["renderer.render", "=water.scene", "=camera"]
+											],
+											"method": true
+										},
+										"dispose": "=() => water.dispose()"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"takes": {
+					"tank": "=shot(\"tank\")",
+					"river": "=shot(\"river\")",
+					"close": "=shot(\"close\")"
+				}
+			}
+		}
+	],
+	"film": "=takes.tank"
+}

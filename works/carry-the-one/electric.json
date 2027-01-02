@@ -1,0 +1,597 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/workbench/kit": ["add", "box", "lamp", "over", "pin"]
+	},
+	"gives": ["toggle", "relay", "analyzer", "tube"],
+	"do": [
+		{
+			"note": "電気で動く物。机のスイッチ、リレーの列、円板と軸の計算機械、真空管。"
+		},
+		{
+			"note": "明かりと、押して入れるスイッチ。"
+		},
+		{
+			"def": "toggle",
+			"takes": ["stuff"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()"
+					}
+				},
+				[
+					"add",
+					"=root",
+					"=new T.CylinderGeometry(0.5, 0.56, 0.16, 56)",
+					"=stuff.walnut",
+					[0, 0.08, 0]
+				],
+				[
+					"add",
+					"=root",
+					"=new T.CylinderGeometry(0.36, 0.38, 0.12, 56)",
+					"=stuff.brass",
+					[0, 0.2, 0]
+				],
+				{
+					"let": {
+						"lever": "=new T.Group()"
+					}
+				},
+				["lever.position.set", 0, 0.26, 0],
+				["root.add", "=lever"],
+				[
+					"add",
+					"=lever",
+					"=new T.CylinderGeometry(0.045, 0.06, 0.34, 24)",
+					"=stuff.steel",
+					[0, 0.17, 0]
+				],
+				[
+					"add",
+					"=lever",
+					"=new T.SphereGeometry(0.085, 28, 20)",
+					"=stuff.ink",
+					[0, 0.36, 0]
+				],
+				{
+					"let": {
+						"stand": "=new T.Group()"
+					}
+				},
+				["stand.position.set", 1.9, 0, -0.5],
+				["root.add", "=stand"],
+				[
+					"add",
+					"=stand",
+					"=new T.CylinderGeometry(0.3, 0.36, 0.14, 48)",
+					"=stuff.walnut",
+					[0, 0.07, 0]
+				],
+				[
+					"add",
+					"=stand",
+					"=new T.CylinderGeometry(0.13, 0.15, 0.24, 32)",
+					"=stuff.brass",
+					[0, 0.25, 0]
+				],
+				{
+					"let": {
+						"bulb": "=lamp(0.3, 0xffcf87, 0x8b857a)"
+					}
+				},
+				["bulb.mesh.position.set", 0, 0.62, 0],
+				["stand.add", "=bulb.mesh"],
+				{
+					"let": {
+						"light": "=new T.PointLight(0xffc98a, 0, 8, 1.7)"
+					}
+				},
+				["light.position.set", 0, 0.9, 0.3],
+				["stand.add", "=light"],
+				{
+					"let": {
+						"cord": "=new T.CatmullRomCurve3([[0.5, 0.05, -0.1], [0.9, 0.03, 0.12], [1.3, 0.03, -0.35], [1.6, 0.05, -0.5]].map(([x, y, z]) => new T.Vector3(x, y, z)))"
+					}
+				},
+				[
+					"add",
+					"=root",
+					"=new T.TubeGeometry(cord, 60, 0.03, 10)",
+					"=stuff.ink"
+				],
+				{
+					"give": {
+						"root": "=root",
+						"pose": {
+							"$fn": ["on"],
+							"do": [
+								{
+									"set": {
+										"lever.rotation.z": "=0.5 - on"
+									}
+								},
+								["bulb.set", "=on"],
+								{
+									"set": {
+										"light.intensity": "=9 * on"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "鉄の板が動くスイッチ。`on` で、板が下へ引かれて触れる。"
+		},
+		{
+			"def": "relay",
+			"takes": ["stuff"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()"
+					}
+				},
+				[
+					"add",
+					"=root",
+					"=box(1.5, 0.12, 0.72, 0.02)",
+					"=stuff.ink",
+					[0, 0, 0]
+				],
+				{
+					"let": {
+						"copper": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x9c6b4a",
+									"roughness": 0.42,
+									"metalness": 0.5
+								}
+							]
+						}
+					}
+				},
+				[
+					"add",
+					"=root",
+					"=new T.CylinderGeometry(0.21, 0.21, 0.62, 40)",
+					"=copper",
+					[-0.32, 0.4, 0]
+				],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 9,
+					"do": [
+						{
+							"set": {
+								"add(root, new T.TorusGeometry(0.212, 0.012, 8, 40).rotateX(Math.PI / 2), stuff.oldBrass, [-0.32, 0.14 + 0.063 * i, 0]).castShadow": false
+							}
+						}
+					]
+				},
+				[
+					"add",
+					"=root",
+					"=new T.CylinderGeometry(0.09, 0.09, 0.1, 24)",
+					"=stuff.steel",
+					[-0.32, 0.75, 0]
+				],
+				[
+					"add",
+					"=root",
+					"=box(0.08, 0.92, 0.42, 0.02)",
+					"=stuff.steel",
+					[-0.72, 0.46, 0]
+				],
+				{
+					"let": {
+						"plate": "=new T.Group()"
+					}
+				},
+				["plate.position.set", -0.72, 0.93, 0],
+				["root.add", "=plate"],
+				[
+					"add",
+					"=plate",
+					"=box(1.24, 0.045, 0.36, 0.012)",
+					"=stuff.steel",
+					[0.6, 0, 0]
+				],
+				[
+					"add",
+					"=plate",
+					"=new T.CylinderGeometry(0.055, 0.055, 0.07, 20)",
+					"=stuff.brass",
+					[1.14, -0.04, 0]
+				],
+				[
+					"add",
+					"=root",
+					"=box(0.09, 0.68, 0.24, 0.02)",
+					"=stuff.brass",
+					[0.42, 0.36, 0]
+				],
+				[
+					"add",
+					"=root",
+					"=new T.CylinderGeometry(0.055, 0.055, 0.07, 20)",
+					"=stuff.brass",
+					[0.42, 0.72, 0]
+				],
+				{
+					"let": {
+						"spark": "=lamp(0.045)"
+					}
+				},
+				["spark.mesh.position.set", 0.42, 0.785, 0],
+				["root.add", "=spark.mesh"],
+				{
+					"give": {
+						"root": "=root",
+						"pose": {
+							"$fn": ["on"],
+							"do": [
+								{
+									"set": {
+										"plate.rotation.z": "=0.16 - 0.27 * on"
+									}
+								},
+								["spark.set", "=over(on, 0.85, 0.15)"],
+								{
+									"set": {
+										"spark.mesh.visible": "=on > 0.85"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "円板の上を小さな車が転がり、長い軸が何本も回る計算機械。メートルの大きさ。"
+		},
+		{
+			"def": "analyzer",
+			"takes": ["stuff"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"discs": [],
+						"shafts": []
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 4,
+					"do": [
+						{
+							"let": {
+								"x": "=-1.65 + 1.1 * i"
+							}
+						},
+						[
+							"add",
+							"=root",
+							"=box(0.9, 0.72, 0.62, 0.015)",
+							"=stuff.walnut",
+							["=x", 0.36, 0]
+						],
+						{
+							"let": {
+								"disc": "=new T.Group()"
+							}
+						},
+						["disc.position.set", "=x", 0.78, 0],
+						["root.add", "=disc"],
+						[
+							"add",
+							"=disc",
+							"=new T.CylinderGeometry(0.3, 0.3, 0.03, 64)",
+							"=stuff.steel"
+						],
+						[
+							"add",
+							"=disc",
+							"=box(0.52, 0.006, 0.02, 0.002)",
+							"=stuff.brass",
+							[0, 0.018, 0]
+						],
+						["discs.push", "=disc"],
+						[
+							"add",
+							"=root",
+							"=new T.CylinderGeometry(0.07, 0.07, 0.014, 40).rotateZ(Math.PI / 2)",
+							"=stuff.brass",
+							["=x + 0.13", 0.865, 0]
+						],
+						[
+							"add",
+							"=root",
+							"=new T.CylinderGeometry(0.012, 0.012, 0.5, 12).rotateZ(Math.PI / 2)",
+							"=stuff.steel",
+							["=x + 0.22", 0.865, 0]
+						]
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 6,
+					"do": [
+						{
+							"let": {
+								"shaft": "=new T.Group()"
+							}
+						},
+						[
+							"shaft.position.set",
+							0,
+							"=0.98 + 0.075 * (i % 3)",
+							"=-0.42 - 0.13 * Math.floor(i / 3)"
+						],
+						["root.add", "=shaft"],
+						[
+							"add",
+							"=shaft",
+							"=new T.CylinderGeometry(0.014, 0.014, 4.8, 14).rotateZ(Math.PI / 2)",
+							"=stuff.steel"
+						],
+						{
+							"for": "k",
+							"from": 0,
+							"below": 4,
+							"do": [
+								{
+									"let": {
+										"gear": "=add(shaft, pin(0.055, 0.03, 20).rotateY(Math.PI / 2), stuff.brass, [-1.9 + 1.22 * k + 0.13 * i, 0, 0])"
+									}
+								},
+								{
+									"set": {
+										"gear.castShadow": true
+									}
+								},
+								[
+									"add",
+									"=shaft",
+									"=box(0.032, 0.11, 0.016, 0.003)",
+									"=stuff.oldBrass",
+									["=-1.9 + 1.22 * k + 0.13 * i", 0.03, 0]
+								]
+							]
+						},
+						["shafts.push", "=shaft"]
+					]
+				},
+				{
+					"for": "x",
+					"of": [-2.3, 0, 2.3],
+					"do": [
+						[
+							"add",
+							"=root",
+							"=box(0.05, 0.62, 0.42, 0.01)",
+							"=stuff.ink",
+							["=x", 0.95, -0.48]
+						]
+					]
+				},
+				{
+					"give": {
+						"root": "=root",
+						"turn": {
+							"$fn": ["t"],
+							"do": [
+								{
+									"for": "[i, disc]",
+									"of": "=discs.entries()",
+									"do": [
+										{
+											"set": {
+												"disc.rotation.y": "=t * (0.7 + 0.23 * i)"
+											}
+										}
+									]
+								},
+								{
+									"for": "[i, shaft]",
+									"of": "=shafts.entries()",
+									"do": [
+										{
+											"set": {
+												"shaft.rotation.x": "=t * (1.2 + 0.37 * i) * (i % 2 ? -1 : 1)"
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "ガラスの管。中に動く板は無い。"
+		},
+		{
+			"def": "tube",
+			"takes": ["stuff", "shines = true"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"glass": {
+							"$": [
+								"new T.MeshPhysicalMaterial",
+								{
+									"color": "=0xe8eeee",
+									"roughness": 0.06,
+									"transparent": true,
+									"opacity": 0.2,
+									"depthWrite": false
+								}
+							]
+						}
+					}
+				},
+				[
+					"add",
+					"=root",
+					"=new T.CylinderGeometry(0.42, 0.44, 0.42, 40)",
+					"=stuff.ink",
+					[0, 0.21, 0]
+				],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 8,
+					"do": [
+						[
+							"add",
+							"=root",
+							"=new T.CylinderGeometry(0.03, 0.03, 0.16, 10)",
+							"=stuff.brass",
+							[
+								"=0.28 * Math.cos(i * Math.PI / 4)",
+								-0.05,
+								"=0.28 * Math.sin(i * Math.PI / 4)"
+							]
+						]
+					]
+				},
+				{
+					"let": {
+						"shell": {
+							"$": [
+								"add",
+								"=root",
+								{
+									"$": [
+										"new T.LatheGeometry",
+										{
+											"$then": [
+												[
+													[0.4, 0.4],
+													[0.46, 0.6],
+													[0.46, 1.5],
+													[0.38, 1.82],
+													[0.12, 2],
+													[0.03, 2.12],
+													[0, 2.13]
+												],
+												[".map", "=([x, y]) => new T.Vector2(x, y)"]
+											]
+										},
+										48
+									]
+								},
+								"=glass"
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"shell.castShadow": false,
+						"shell.renderOrder": 2
+					}
+				},
+				{
+					"let": {
+						"screen": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x5d6266",
+									"roughness": 0.4,
+									"metalness": 0.7,
+									"side": "=T.DoubleSide"
+								}
+							]
+						}
+					}
+				},
+				[
+					"add",
+					"=root",
+					"=new T.CylinderGeometry(0.27, 0.27, 0.95, 32, 1, true, 0.5, Math.PI * 1.55)",
+					"=screen",
+					[0, 1.05, 0]
+				],
+				{
+					"for": "y",
+					"of": [0.52, 1.6],
+					"do": [
+						[
+							"add",
+							"=root",
+							"=new T.CylinderGeometry(0.33, 0.33, 0.025, 36)",
+							"=stuff.ivory",
+							[0, "=y", 0]
+						]
+					]
+				},
+				{
+					"let": {
+						"wire": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x5b4a3c",
+									"emissive": "=0xff8a3c",
+									"emissiveIntensity": 0
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"add(root, new T.CylinderGeometry(0.05, 0.05, 1, 16), wire, [0, 1.05, 0]).castShadow": false
+					}
+				},
+				{
+					"let": {
+						"light": "=new T.PointLight(0xff9a4e, 0, 5, 2)"
+					}
+				},
+				["light.position.set", 0, 1.1, 0.5],
+				{
+					"if": "shines",
+					"do": [["root.add", "=light"]]
+				},
+				{
+					"give": {
+						"root": "=root",
+						"glow": {
+							"$fn": ["on"],
+							"do": [
+								{
+									"set": {
+										"wire.emissiveIntensity": "=2.6 * on",
+										"light.intensity": "=3.2 * on"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,651 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/open-sea/ocean": ["V"]
+	},
+	"gives": ["group", "random", "grain", "shop"],
+	"do": [
+		{
+			"def": "group",
+			"takes": ["parent", "x = 0", "y = 0", "z = 0"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()"
+					}
+				},
+				["parent.add", "=root"],
+				["root.position.set", "=x", "=y", "=z"],
+				{
+					"give": "=root"
+				}
+			]
+		},
+		{
+			"def": "random",
+			"takes": ["seed"],
+			"do": [
+				{
+					"give": {
+						"$fn": [],
+						"do": [
+							{
+								"set": {
+									"seed": "=Math.imul(seed, 1664525) + 1013904223 >>> 0"
+								}
+							},
+							{
+								"give": "=seed / 4294967296"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"grain": {
+					"$fn": ["wood = false"],
+					"do": [
+						{
+							"let": {
+								"c": "=document.createElement(\"canvas\")"
+							}
+						},
+						{
+							"set": {
+								"c.width": 512,
+								"c.height": 512
+							}
+						},
+						{
+							"let": {
+								"ctx": "=c.getContext(\"2d\")",
+								"r": "=random(399)",
+								"img": "=ctx.createImageData(512, 512)"
+							}
+						},
+						{
+							"for": "y",
+							"from": 0,
+							"below": 512,
+							"do": [
+								{
+									"for": "x",
+									"from": 0,
+									"below": 512,
+									"do": [
+										{
+											"let": {
+												"a": "=(x + y * 512) * 4",
+												"wave": "=y + 0.9 * Math.sin(0.037 * x + y * 0.055) + 1.7 * Math.sin(0.012 * x - y * 0.092)",
+												"tone": "=wood ? 221 + 11 * Math.sin(wave * 0.42) + 14 * Math.cos(wave * 1.9) + 15 * Math.sin(wave * 2.6) + 24 * r() : 218 + 16 * Math.sin(x * Math.PI / 2) + 9 * Math.sin(y * Math.PI / 2) + 25 * r()"
+											}
+										},
+										{
+											"set": {
+												"img.data[a]": "=img.data[a + 1] = img.data[a + 2] = tone",
+												"img.data[a + 3]": 255
+											}
+										}
+									]
+								}
+							]
+						},
+						["ctx.putImageData", "=img", 0, 0],
+						{
+							"let": {
+								"texture": "=new T.CanvasTexture(c)"
+							}
+						},
+						{
+							"set": {
+								"texture.wrapS": "=texture.wrapT = T.RepeatWrapping",
+								"texture.anisotropy": 4
+							}
+						},
+						{
+							"give": "=texture"
+						}
+					]
+				}
+			}
+		},
+		{
+			"def": "shop",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"mats": "=new Map()",
+						"fine": "=grain()",
+						"oak": "=grain(true)",
+						"solid": {
+							"$fn": ["f"],
+							"do": [
+								{
+									"if": "typeof f !== \"number\"",
+									"do": [
+										{
+											"give": "=f"
+										}
+									]
+								},
+								{
+									"if": "!mats.has(f)",
+									"do": [
+										[
+											"mats.set",
+											"=f",
+											{
+												"$": [
+													"new T.MeshStandardMaterial",
+													{
+														"color": "=f",
+														"roughness": 0.87,
+														"side": "=T.DoubleSide"
+													}
+												]
+											}
+										]
+									]
+								},
+								{
+									"give": "=mats.get(f)"
+								}
+							]
+						},
+						"wood": {
+							"$fn": ["color"],
+							"give": {
+								"$": [
+									"new T.MeshStandardMaterial",
+									{
+										"color": "=color",
+										"map": "=oak",
+										"roughness": 0.82,
+										"side": "=T.DoubleSide"
+									}
+								]
+							}
+						},
+						"cloth": {
+							"$fn": ["color"],
+							"give": {
+								"$": [
+									"new T.MeshStandardMaterial",
+									{
+										"color": "=color",
+										"map": "=fine",
+										"roughness": 1,
+										"side": "=T.DoubleSide"
+									}
+								]
+							}
+						},
+						"boxGeo": "=new T.BoxGeometry()",
+						"ovalGeo": "=new T.SphereGeometry(1, 20, 14)",
+						"rockGeo": "=new T.DodecahedronGeometry(1, 0)"
+					}
+				},
+				{
+					"def": "mesh",
+					"takes": ["g", "geo", "m", "x = 0", "y = 0", "z = 0"],
+					"do": [
+						{
+							"let": {
+								"a": "=new T.Mesh(geo, solid(m))"
+							}
+						},
+						["g.add", "=a"],
+						["a.position.set", "=x", "=y", "=z"],
+						{
+							"give": "=a"
+						}
+					]
+				},
+				{
+					"def": "shape",
+					"takes": ["geo"],
+					"do": [
+						{
+							"give": {
+								"$fn": ["g", "m", "x", "y", "z", "w", "h", "d"],
+								"do": [
+									{
+										"let": {
+											"a": "=mesh(g, geo, m, x, y, z)"
+										}
+									},
+									["a.scale.set", "=w", "=h", "=d"],
+									{
+										"give": "=a"
+									}
+								]
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"box": "=shape(boxGeo)",
+						"oval": "=shape(ovalGeo)",
+						"rock": "=shape(rockGeo)",
+						"axis": "=V(0, 1, 0)"
+					}
+				},
+				{
+					"def": "pole",
+					"takes": ["g", "m", "a", "b", "r", "tip = r", "sides = 12"],
+					"do": [
+						{
+							"let": {
+								"from": "=V(...a)",
+								"to": "=V(...b)",
+								"dir": "=to.sub(from)",
+								"p": "=mesh(g, new T.CylinderGeometry(tip, r, dir.length(), sides), m)"
+							}
+						},
+						["p.position.copy(from).addScaledVector", "=dir", 0.5],
+						["p.quaternion.setFromUnitVectors", "=axis", "=dir.normalize()"],
+						{
+							"give": "=p"
+						}
+					]
+				},
+				{
+					"def": "rope",
+					"takes": ["g", "m", "points", "r = 0.025", "n = 24"],
+					"do": [
+						{
+							"give": "=mesh(g, new T.TubeGeometry(new T.CatmullRomCurve3(points.map((p) => V(...p))), n, r, 8, false), m)"
+						}
+					]
+				},
+				{
+					"def": "grid",
+					"takes": ["g", "m", "n", "k", "at"],
+					"do": [
+						{
+							"let": {
+								"geo": "=new T.PlaneGeometry(1, 1, n, k)",
+								"pos": "=geo.getAttribute(\"position\")"
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"to": "=n",
+							"do": [
+								{
+									"for": "j",
+									"from": 0,
+									"to": "=k",
+									"do": [
+										["pos.setXYZ", "=i + (n + 1) * j", "=...at(i / n, j / k)"]
+									]
+								}
+							]
+						},
+						["geo.computeVertexNormals"],
+						{
+							"give": "=mesh(g, geo, m)"
+						}
+					]
+				},
+				{
+					"note": "Join static pieces in local space. Keep the grain and the cloth in distinct draws."
+				},
+				{
+					"def": "batch",
+					"takes": ["root"],
+					"do": [
+						["root.updateWorldMatrix", true, true],
+						{
+							"let": {
+								"inv": "=root.matrixWorld.clone().invert()",
+								"items": "=new Map()",
+								"pt": "=new T.Vector3()"
+							}
+						},
+						[
+							"root.traverse",
+							{
+								"$fn": ["a"],
+								"do": [
+									{
+										"if": "!(a instanceof T.Mesh)",
+										"do": [
+											{
+												"give": "=undefined"
+											}
+										]
+									},
+									{
+										"let": {
+											"{ position, normal, uv }": "=a.geometry.attributes",
+											"index": "=a.geometry.index",
+											"mat": "=a.material",
+											"key": "=mat.map ?? null"
+										}
+									},
+									{
+										"if": "!items.has(key)",
+										"do": [
+											[
+												"items.set",
+												"=key",
+												{
+													"vertices": [],
+													"normals": [],
+													"uv": [],
+													"colors": []
+												}
+											]
+										]
+									},
+									{
+										"let": {
+											"data": "=items.get(key)",
+											"world": "=inv.clone().multiply(a.matrixWorld)",
+											"nm": "=new T.Matrix3().getNormalMatrix(world)"
+										}
+									},
+									{
+										"for": "i",
+										"from": 0,
+										"below": "=index?.count ?? position.count",
+										"do": [
+											{
+												"let": {
+													"j": "=index ? index.getX(i) : i"
+												}
+											},
+											[
+												"pt.fromBufferAttribute(position, j).applyMatrix4",
+												"=world"
+											],
+											["data.vertices.push", "=pt.x", "=pt.y", "=pt.z"],
+											[
+												"pt.fromBufferAttribute(normal, j).applyNormalMatrix",
+												"=nm"
+											],
+											["data.normals.push", "=pt.x", "=pt.y", "=pt.z"],
+											["data.uv.push", "=uv.getX(j)", "=uv.getY(j)"],
+											[
+												"data.colors.push",
+												"=mat.color.r",
+												"=mat.color.g",
+												"=mat.color.b"
+											]
+										]
+									}
+								]
+							}
+						],
+						["root.clear"],
+						{
+							"for": "[map, data]",
+							"of": "=items",
+							"do": [
+								{
+									"let": {
+										"geo": "=new T.BufferGeometry()"
+									}
+								},
+								{
+									"for": "[name, arr]",
+									"of": [
+										["position", "=data.vertices"],
+										["normal", "=data.normals"],
+										["color", "=data.colors"],
+										["uv", "=data.uv"]
+									],
+									"do": [
+										[
+											"geo.setAttribute",
+											"=name",
+											"=new T.Float32BufferAttribute(arr, name === \"uv\" ? 2 : 3)"
+										]
+									]
+								},
+								[
+									"mesh",
+									"=root",
+									"=geo",
+									{
+										"$": [
+											"new T.MeshStandardMaterial",
+											{
+												"map": "=map",
+												"vertexColors": true,
+												"roughness": 0.87,
+												"side": "=T.DoubleSide"
+											}
+										]
+									}
+								]
+							]
+						},
+						{
+							"give": "=root"
+						}
+					]
+				},
+				{
+					"let": {
+						"shade": {
+							"$": [
+								"new T.MeshBasicMaterial",
+								{
+									"color": "=0x130f13",
+									"transparent": true,
+									"opacity": 0.31,
+									"depthWrite": false
+								}
+							]
+						}
+					}
+				},
+				{
+					"def": "shadow",
+					"takes": ["g", "x", "y", "z", "w", "d"],
+					"do": [
+						{
+							"give": "=oval(g, shade, x, y, z, w, 0.006, d)"
+						}
+					]
+				},
+				{
+					"def": "rings",
+					"takes": [],
+					"do": [
+						{
+							"let": {
+								"c": "=document.createElement(\"canvas\")"
+							}
+						},
+						{
+							"set": {
+								"c.height": 768,
+								"c.width": 768
+							}
+						},
+						{
+							"let": {
+								"ctx": "=c.getContext(\"2d\")",
+								"r": "=random(47)"
+							}
+						},
+						{
+							"set": {
+								"ctx.fillStyle": "#dba366"
+							}
+						},
+						["ctx.fillRect", 0, 0, 768, 768],
+						{
+							"for": "i",
+							"from": 0,
+							"below": 48,
+							"do": [
+								{
+									"let": {
+										"radius": "=7 + i * 7.8"
+									}
+								},
+								["ctx.beginPath"],
+								{
+									"loop": "let a = 0",
+									"while": "a < 6.3",
+									"then": "a += 0.01",
+									"do": [
+										{
+											"let": {
+												"w": "=radius * (1 + 0.021 * Math.sin(4 * a) + 0.02 * Math.sin(3 * a + i * 0.09) + 0.009 * Math.sin(13 * a)) + 0.7 * r()"
+											}
+										},
+										[
+											"ctx.lineTo",
+											"=380 + w * Math.cos(a)",
+											"=372 + w * Math.sin(a)"
+										]
+									]
+								},
+								{
+									"set": {
+										"ctx.strokeStyle": "=i > 44 ? \"#684329\" : i % 3 ? \"#af703c\" : \"#955736\"",
+										"ctx.lineWidth": "=i > 44 ? 10 : 1.6 + 2 * r()"
+									}
+								},
+								["ctx.stroke"]
+							]
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 5300,
+							"do": [
+								{
+									"set": {
+										"ctx.fillStyle": "=r() > 0.45 ? \"#3c201635\" : \"#fff2c530\""
+									}
+								},
+								["ctx.fillRect", "=768 * r()", "=768 * r()", "=1 + r() * 5", 1]
+							]
+						},
+						{
+							"let": {
+								"map": "=new T.CanvasTexture(c)"
+							}
+						},
+						{
+							"set": {
+								"map.colorSpace": "=T.SRGBColorSpace",
+								"map.anisotropy": 4
+							}
+						},
+						{
+							"give": {
+								"$": [
+									"new T.MeshStandardMaterial",
+									{
+										"map": "=map",
+										"side": "=T.DoubleSide"
+									}
+								]
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"end": "=rings()",
+						"bark": "=wood(0x724633)"
+					}
+				},
+				{
+					"def": "trunk",
+					"takes": ["g", "x", "y", "z", "r", "length"],
+					"do": [
+						{
+							"let": {
+								"log": "=group(g, x, y, z)"
+							}
+						},
+						[
+							"pole",
+							"=log",
+							"=bark",
+							[0, 0, "=-length / 2"],
+							[0, 0, "=length / 2"],
+							"=r",
+							"=r * 0.98",
+							24
+						],
+						{
+							"for": "k",
+							"from": 0,
+							"below": 13,
+							"do": [
+								{
+									"let": {
+										"a": "=k * 6.28 / 13"
+									}
+								},
+								[
+									"pole",
+									"=log",
+									"=k % 2 ? 0x795339 : 0x61422d",
+									[
+										"=r * 0.96 * Math.cos(a)",
+										"=r * 0.96 * Math.sin(a)",
+										"=-length * 0.495"
+									],
+									[
+										"=r * 0.94 * Math.cos(a)",
+										"=r * 0.94 * Math.sin(a)",
+										"=length * 0.495"
+									],
+									"=r * 0.064",
+									"=r * 0.08",
+									5
+								]
+							]
+						},
+						{
+							"for": "s",
+							"of": [-1, 1],
+							"do": [
+								{
+									"set": {
+										"mesh(log, new T.CircleGeometry(r * 0.95, 50), end, 0, 0, s * (length * 0.5 + 0.002)).rotation.y": "=s < 0 ? Math.PI : 0"
+									}
+								}
+							]
+						},
+						{
+							"give": "=log"
+						}
+					]
+				},
+				{
+					"give": {
+						"box": "=box",
+						"oval": "=oval",
+						"rock": "=rock",
+						"pole": "=pole",
+						"rope": "=rope",
+						"grid": "=grid",
+						"mesh": "=mesh",
+						"wood": "=wood",
+						"cloth": "=cloth",
+						"batch": "=batch",
+						"shadow": "=shadow",
+						"trunk": "=trunk"
+					}
+				}
+			]
+		}
+	]
+}

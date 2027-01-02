@@ -1,0 +1,289 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/audio": ["sound"],
+		"./motion": ["air"],
+		"./timing": ["beats", "cuts", "duration", "fps", "freeze", "marks"]
+	},
+	"gives": ["clips", "track"],
+	"do": [
+		{
+			"let": {
+				"clips": {
+					"$": [
+						"beats.flatMap",
+						{
+							"$fn": ["{ speech }"],
+							"do": [
+								{
+									"if": "!speech",
+									"do": [
+										{
+											"give": []
+										}
+									]
+								},
+								{
+									"let": {
+										"{ start, take: { url, offset, gain, seconds } }": "=speech"
+									}
+								},
+								{
+									"give": [
+										{
+											"url": "=url",
+											"start": "=start",
+											"offset": "=offset",
+											"gain": "=gain",
+											"duration": "=seconds",
+											"fades": [0.006, 0.018]
+										}
+									]
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"def": "track",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"a": ["=...clips"],
+						"roomTone": {
+							"$asset": "./fx/office-1.mp3"
+						}
+					}
+				},
+				{
+					"loop": "let start = 0",
+					"while": "start < freeze",
+					"then": "start += 28",
+					"do": [
+						[
+							"a.push",
+							{
+								"url": "=roomTone",
+								"start": "=start",
+								"gain": 0.68,
+								"duration": "=Math.min(freeze - start, 29)",
+								"fades": [0.74, 1]
+							}
+						]
+					]
+				},
+				{
+					"let": {
+						"score": {
+							"$fn": ["url", "start", "until", "gain", "fade = 1.45"],
+							"do": [
+								[
+									"a.push",
+									{
+										"url": "=url",
+										"start": "=start",
+										"duration": "=until - start",
+										"gain": "=gain",
+										"fades": [0.32, "=fade"]
+									}
+								]
+							]
+						},
+						"m": "=marks",
+						"flight": "=m.flight.start"
+					}
+				},
+				[
+					"score",
+					{
+						"$asset": "./music/music-title-1.mp3"
+					},
+					0,
+					"=m.done.start + 0.4",
+					0.34,
+					0.86
+				],
+				[
+					"score",
+					{
+						"$asset": "./music/music-ask-1.mp3"
+					},
+					"=m.done.start",
+					"=m.refuse.end",
+					0.116
+				],
+				[
+					"score",
+					{
+						"$asset": "./music/music-why-1.mp3"
+					},
+					"=m.order.start",
+					"=m.howMany.start",
+					0.196
+				],
+				[
+					"score",
+					{
+						"$asset": "./music/music-stove-1.mp3"
+					},
+					"=m.every.start",
+					"=flight - 0.07",
+					0.113
+				],
+				[
+					"score",
+					{
+						"$asset": "./music/music-two-jobs-1.mp3"
+					},
+					"=m.today.start",
+					"=m.timer.end",
+					0.22
+				],
+				[
+					"score",
+					{
+						"$asset": "./music/music-lesson-1.mp3"
+					},
+					"=m.manual.start",
+					"=m.again.start",
+					0.125
+				],
+				[
+					"score",
+					{
+						"$asset": "./music/music-ask-1.mp3"
+					},
+					"=m.plan.start",
+					"=m.save.end",
+					0.108
+				],
+				[
+					"score",
+					{
+						"$asset": "./music/music-end-1.mp3"
+					},
+					"=freeze",
+					"=duration",
+					0.43,
+					1.45
+				],
+				{
+					"let": {
+						"paper": {
+							"$asset": "../../scripts/play/tales/ether/paper-1.mp3"
+						},
+						"keys": {
+							"$asset": "./fx/type.mp3"
+						},
+						"click": {
+							"$asset": "./fx/tick.mp3"
+						}
+					}
+				},
+				{
+					"for": "start",
+					"of": [
+						"=m.record.start",
+						"=m.test.start + 1.64",
+						"=m.save.start - 0.34"
+					],
+					"do": [
+						[
+							"a.push",
+							{
+								"url": "=paper",
+								"start": "=start",
+								"gain": 0.37,
+								"duration": 1.1,
+								"fades": [0.018, 0.2]
+							}
+						]
+					]
+				},
+				{
+					"for": "{ from, to, lens }",
+					"of": "=cuts",
+					"do": [
+						{
+							"if": "lens !== \"keys\"",
+							"do": ["continue"]
+						},
+						[
+							"a.push",
+							{
+								"url": "=keys",
+								"start": "=from / fps",
+								"offset": 0.235,
+								"gain": 1.08,
+								"duration": "=(to - from) / fps",
+								"fades": [0.035, 0.15]
+							}
+						]
+					]
+				},
+				{
+					"for": "b",
+					"of": ["=m.manual", "=m.second", "=m.seven"],
+					"do": [
+						[
+							"a.push",
+							{
+								"url": "=click",
+								"start": "=b.start + (b === m.seven ? (b.end - b.start) * 0.59 : 0)",
+								"offset": 0.07,
+								"gain": 0.41,
+								"duration": 0.73,
+								"fades": [0.005, 0.21]
+							}
+						]
+					]
+				},
+				[
+					"a.push",
+					{
+						"url": {
+							"$asset": "./fx/purr-1.mp3"
+						},
+						"start": "=m.cat.start + 0.63",
+						"gain": 1.2,
+						"duration": "=m.heat.start - m.cat.start - 0.63",
+						"fades": [0.22, 0.32]
+					},
+					{
+						"url": {
+							"$asset": "./fx/cat-1.mp3"
+						},
+						"start": "=flight - 0.06",
+						"offset": 0.4,
+						"duration": 1.41,
+						"gain": 3.2,
+						"fades": [0.025, 0.22]
+					},
+					{
+						"url": {
+							"$asset": "./fx/land.mp3"
+						},
+						"start": "=flight + air - 0.038",
+						"gain": 0.72
+					},
+					{
+						"url": {
+							"$asset": "./fx/bell-1.mp3"
+						},
+						"start": "=m.send.start - 0.174",
+						"gain": 1.75,
+						"duration": 1.58,
+						"rate": 1.1,
+						"fades": [0.002, 0.41]
+					}
+				],
+				{
+					"give": "=sound(a)"
+				}
+			]
+		}
+	]
+}

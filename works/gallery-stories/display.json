@@ -1,0 +1,753 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/gallery/frame": ["surround"],
+		"../../film/gallery/hall": ["hall"],
+		"../../film/workshop": ["art", "group", "lens", "mix"],
+		"./details": ["details"],
+		"./images": ["images"],
+		"./passage": ["gardenDoor", "walkway"],
+		"./moves": ["framing"],
+		"./script": ["lenses"],
+		"./timing": ["ease", "roomAt"]
+	},
+	"gives": ["installation", "display"],
+	"do": [
+		{
+			"def": "installation",
+			"takes": ["t", "n"],
+			"do": [
+				{
+					"if": "n === 2 && t >= 60 && t < 65",
+					"do": [
+						{
+							"give": "white-wing"
+						}
+					]
+				},
+				{
+					"if": "n === 10 && t >= 331 && t < 347",
+					"do": [
+						{
+							"give": "strap"
+						}
+					]
+				},
+				{
+					"if": "n === 12 && t < 398",
+					"do": [
+						{
+							"give": "letter"
+						}
+					]
+				},
+				{
+					"if": "n === 13 && t >= 439 && t < 485",
+					"do": [
+						{
+							"give": "=t < 457 ? \"hats\" : t < 466 ? \"radiograph\" : t < 472 ? \"theft\" : \"garden\""
+						}
+					]
+				},
+				{
+					"if": "n === 15 && t >= 542",
+					"do": [
+						{
+							"give": "=t < 547 ? \"blue\" : \"fuji\""
+						}
+					]
+				},
+				{
+					"if": "n === 16 && t >= 572",
+					"do": [
+						{
+							"give": "scrolls"
+						}
+					]
+				},
+				{
+					"give": "=String(n)"
+				}
+			]
+		},
+		{
+			"let": {
+				"ratio": "=(im) => im.naturalWidth / im.naturalHeight"
+			}
+		},
+		{
+			"def": "display",
+			"takes": ["k", "f", "photos", "camera", "n", "time"],
+			"do": [
+				{
+					"let": {
+						"key": "=installation(time, n)",
+						"scene": "=hall(k, f, roomAt(time), n === 0 ? 0 : n === 16 ? 3 : 1)",
+						"set": "=group(scene, 0, 1.86, 0)",
+						"maps": [],
+						"entrance": "=walkway(k, f, scene, photos, n, maps)",
+						"im": "=(i) => photos[i - 1]"
+					}
+				},
+				{
+					"note": "A crop is a window in the mount. Only the UV coordinates change."
+				},
+				{
+					"def": "mount",
+					"takes": [
+						"i",
+						"x",
+						"width",
+						"height",
+						"rect = [0, 0, 1, 1]",
+						"frame = true"
+					],
+					"do": [
+						{
+							"let": {
+								"panel": "=group(set, x, 0, 0)",
+								"material": "=art(im(i))",
+								"map": "=material.map"
+							}
+						},
+						["map.repeat.set", "=rect[2]", "=rect[3]"],
+						["map.offset.set", "=rect[0]", "=1 - rect[1] - rect[3]"],
+						["maps.push", "=map"],
+						[
+							"k.mesh",
+							"=panel",
+							"=new T.PlaneGeometry(width, height)",
+							"=material",
+							0,
+							0,
+							0
+						],
+						{
+							"if": "frame",
+							"do": [
+								[
+									"surround",
+									"=k",
+									"=f",
+									"=panel",
+									"=width",
+									"=height",
+									"=n === 3 || n === 15 || n === 17",
+									"=n === 15 || n === 17 || n === 20"
+								]
+							]
+						},
+						{
+							"give": "=panel"
+						}
+					]
+				},
+				{
+					"note": "A second print at native resolution is registered over the same"
+				},
+				{
+					"note": "rectangle of the plate. The lens can move across it without a cut."
+				},
+				{
+					"def": "closeUp",
+					"takes": ["parent", "w", "h"],
+					"do": [
+						{
+							"let": {
+								"index": "=details.findIndex((d) => d.n === n)",
+								"crop": "=details[index]"
+							}
+						},
+						{
+							"if": "!crop",
+							"do": [
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"let": {
+								"material": "=art(photos[images.length + index])"
+							}
+						},
+						{
+							"set": {
+								"material.polygonOffset": true,
+								"material.polygonOffsetUnits": -2
+							}
+						},
+						["maps.push", "=material.map"],
+						[
+							"k.mesh",
+							"=parent",
+							"=new T.PlaneGeometry(w * crop.w / crop.width, h * crop.h / crop.height)",
+							"=material",
+							"=w * ((crop.left + crop.w / 2) / crop.width - 0.5)",
+							"=h * (0.5 - (crop.top + crop.h / 2) / crop.height)",
+							0
+						],
+						{
+							"give": "=material"
+						}
+					]
+				},
+				{
+					"let": {
+						"h": "=n === 21 ? 0.241 : n === 22 ? 2 : n === 3 ? 2.07 : n === 0 || n === 1 ? 1.94 : 1.76",
+						"aspect": "=ratio(im(n || 1))",
+						"animate": "=undefined"
+					}
+				},
+				{
+					"if": "key === \"white-wing\"",
+					"do": [
+						{
+							"set": {
+								"aspect": "=ratio(im(33))"
+							}
+						},
+						["mount", 33, 0, "=h * aspect", "=h"]
+					],
+					"else": [
+						{
+							"if": "key === \"strap\" || key === \"hats\" || key === \"radiograph\" || key === \"fuji\"",
+							"do": [
+								{
+									"note": "Match the level of the shoulder, eyes or treeline across the two windows."
+								},
+								{
+									"let": {
+										"strap": "=key === \"strap\"",
+										"fuji": "=key === \"fuji\"",
+										"scope": "=fuji ? 1.49 : strap ? 1.03 : 0.94"
+									}
+								},
+								{
+									"set": {
+										"h": "=fuji ? 1.45 : 1.69",
+										"aspect": "=2 * scope + 0.21"
+									}
+								},
+								{
+									"def": "side",
+									"takes": ["i", "onRight", "x", "y", "size"],
+									"do": [
+										[
+											"mount",
+											"=i",
+											"=(onRight ? 1 : -1) * (scope + 0.21) * h / 2",
+											"=scope * h",
+											"=h"
+										],
+										{
+											"let": {
+												"map": "=maps.at(-1)"
+											}
+										},
+										{
+											"give": {
+												"$fn": ["u"],
+												"do": [
+													{
+														"let": {
+															"sy": "=size * u",
+															"sx": "=sy * scope / ratio(im(i))"
+														}
+													},
+													["map.repeat.set", "=sx", "=sy"],
+													[
+														"map.offset.set",
+														"=T.MathUtils.clamp(x - sx * 0.5, 0, 1 - sx)",
+														"=T.MathUtils.clamp(1 - y - sy * 0.5, 0, 1 - sy)"
+													]
+												]
+											}
+										}
+									]
+								},
+								{
+									"let": {
+										"left": "=strap ? side(26, false, 0.45, 0.218, 0.428) : fuji ? side(15, false, 0.5, 0.5, 0.98) : key === \"hats\" ? side(28, false, 0.461, 0.313, 0.603) : side(29, false, 0.38, 0.363, 0.538)",
+										"right": "=strap ? side(10, true, 0.45, 0.271, 0.45) : fuji ? side(30, true, 0.5, 0.5, 0.978) : side(13, true, 0.453, 0.308, 0.6)"
+									}
+								},
+								{
+									"set": {
+										"animate": {
+											"$fn": ["t"],
+											"do": [
+												{
+													"let": {
+														"u": "=strap ? 1 - 0.46 * ease(t, 335, 339) : key === \"hats\" ? 1 - 0.39 * ease(t, 448, 453) : 1"
+													}
+												},
+												["left", "=u"],
+												["right", "=u"]
+											]
+										}
+									}
+								}
+							],
+							"else": [
+								{
+									"if": "key === \"garden\"",
+									"do": [
+										{
+											"note": "A schematic section of the garden wall, deliberately separate from the paintings."
+										},
+										{
+											"set": {
+												"h": 2.1,
+												"aspect": 1.6
+											}
+										},
+										["k.box", "=set", "=0x564334", 0, 0, -0.06, 6, 4, 0.1],
+										{
+											"for": "row",
+											"from": -6,
+											"to": 6,
+											"do": [
+												{
+													"for": "col",
+													"from": -5,
+													"to": 5,
+													"do": [
+														[
+															"k.box",
+															"=set",
+															"=(row + col) % 3 === 0 ? 0xb18467 : 0xc79c7d",
+															"=col * 0.54 + row % 2 * 0.27",
+															"=row * 0.26",
+															0.01,
+															0.526,
+															0.246,
+															0.051
+														]
+													]
+												}
+											]
+										},
+										{
+											"set": {
+												"animate": "=gardenDoor(k, set)"
+											}
+										},
+										{
+											"let": {
+												"leaf": "=new T.SphereGeometry(1, 9, 6)"
+											}
+										},
+										{
+											"for": "stem",
+											"from": 0,
+											"below": 6,
+											"do": [
+												{
+													"for": "j",
+													"from": 0,
+													"below": "=20 - stem * 2",
+													"do": [
+														{
+															"let": {
+																"x": "=-1.61 + stem * 0.26 + 0.12 * Math.sin(j * 0.56 + stem)",
+																"y": "=1.725 - j * 0.168",
+																"vine": "=k.box(set, 0x384533, x, y, 0.12, 0.014, 0.2, 0.012)"
+															}
+														},
+														{
+															"set": {
+																"vine.rotation.z": "=0.39 * Math.cos(j * 0.56 + stem)"
+															}
+														},
+														{
+															"let": {
+																"l": "=k.mesh(set, leaf, stem % 2 ? 0x536344 : 0x3c503c, x + (-1) ** j * 0.065, y, 0.164)"
+															}
+														},
+														["l.scale.set", 0.073, 0.122, 0.012],
+														{
+															"set": {
+																"l.rotation.z": "=(-1) ** j * 0.754"
+															}
+														}
+													]
+												}
+											]
+										}
+									],
+									"else": [
+										{
+											"if": "n === 16",
+											"do": [
+												{
+													"note": "Both lengths refer to the painted paper. Blank space marks the physical separation."
+												},
+												{
+													"set": {
+														"h": 0.33,
+														"k.mesh(scene, new T.PlaneGeometry(24, 24), f.floor, 0, 0, 0).rotation.x": "=-Math.PI / 2"
+													}
+												},
+												{
+													"let": {
+														"long": 6.369,
+														"short": 0.514,
+														"gap": 0.16,
+														"pair": "=key === \"scrolls\"",
+														"len": "=long + (pair ? gap + short : 0)"
+													}
+												},
+												{
+													"set": {
+														"aspect": "=len / h"
+													}
+												},
+												["set.position.set", 0, 0.98, 1.68],
+												{
+													"set": {
+														"set.rotation.x": "=-Math.PI / 2"
+													}
+												},
+												[
+													"k.box",
+													"=set",
+													"=f.wood",
+													0,
+													0,
+													-0.105,
+													"=len + 0.37",
+													0.86,
+													0.145
+												],
+												[
+													"k.box",
+													"=set",
+													"=0x978665",
+													0,
+													0,
+													-0.029,
+													"=len + 0.26",
+													0.52,
+													0.046
+												],
+												{
+													"let": {
+														"paper": "=mount(16, (long - len) / 2, long, h, [0, 0, 1, 1], false)"
+													}
+												},
+												["closeUp", "=paper", "=long", "=h"],
+												{
+													"if": "pair",
+													"do": [
+														[
+															"mount",
+															31,
+															"=(len - short) / 2",
+															"=short",
+															"=h",
+															[0.058, 0.04, 0.194, 0.92],
+															false
+														]
+													]
+												},
+												{
+													"for": "s",
+													"of": [-1, 1],
+													"do": [
+														[
+															"k.box",
+															"=set",
+															"=f.wood",
+															"=s * (len / 2 - 0.18)",
+															0,
+															-0.63,
+															0.12,
+															0.61,
+															0.89
+														],
+														[
+															"k.box",
+															"=set",
+															"=0x755137",
+															"=s * (len / 2 + 0.067)",
+															0,
+															0.004,
+															0.044,
+															0.51,
+															0.052
+														]
+													]
+												}
+											],
+											"else": [
+												{
+													"if": "n === 19",
+													"do": [
+														{
+															"note": "Two six-panel screens. Hinge the leaves, keeping each printed strip intact."
+														},
+														{
+															"set": {
+																"h": 1.42
+															}
+														},
+														{
+															"let": {
+																"angle": 0.138,
+																"step": "=2.49 * h / 6",
+																"gap": 0.098
+															}
+														},
+														{
+															"set": {
+																"aspect": "=(step * 12 * Math.cos(angle) + gap) / h",
+																"set.position.z": 0.35
+															}
+														},
+														{
+															"for": "i",
+															"from": 0,
+															"below": 12,
+															"do": [
+																{
+																	"let": {
+																		"x": "=(i - 5.5) * step * Math.cos(angle) + (i < 6 ? -1 : 1) * gap * 0.5",
+																		"panel": "=mount(i < 6 ? 32 : 19, x, step, h, [i % 6 / 6, 0, 1 / 6, 1], false)"
+																	}
+																},
+																{
+																	"set": {
+																		"panel.rotation.y": "=(i % 2 ? 1 : -1) * angle"
+																	}
+																},
+																[
+																	"k.box",
+																	"=panel",
+																	"=0x291f18",
+																	0,
+																	0,
+																	-0.014,
+																	"=step",
+																	"=h",
+																	0.026
+																]
+															]
+														}
+													],
+													"else": [
+														{
+															"let": {
+																"id": "=key === \"letter\" ? 27 : key === \"blue\" ? 30 : n || 1"
+															}
+														},
+														{
+															"set": {
+																"aspect": "=ratio(im(id))"
+															}
+														},
+														{
+															"let": {
+																"panel": "=mount(id, 0, h * aspect, h)",
+																"detail": "=closeUp(panel, h * aspect, h)"
+															}
+														},
+														{
+															"if": "n === 4 && detail",
+															"do": [
+																{
+																	"note": "Adapt the exposure only when the dark mirror fills the entire lens."
+																},
+																{
+																	"set": {
+																		"animate": "=(t) => detail.color.setScalar(1 + 1.55 * ease(t, 132, 134.25) * (1 - ease(t, 137.25, 138)))"
+																	}
+																}
+															]
+														},
+														{
+															"if": "n <= 1",
+															"do": [
+																{
+																	"set": {
+																		"animate": {
+																			"$fn": ["t"],
+																			"do": [
+																				{
+																					"set": {
+																						"panel.rotation.z": "=Math.PI * ease(t, 23, 26)"
+																					}
+																				}
+																			]
+																		}
+																	}
+																}
+															]
+														},
+														{
+															"if": "key === \"theft\"",
+															"do": [
+																{
+																	"set": {
+																		"animate": {
+																			"$fn": ["t"],
+																			"do": [
+																				{
+																					"set": {
+																						"panel.visible": "=t < 468"
+																					}
+																				}
+																			]
+																		}
+																	}
+																}
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": {
+						"scene": "=scene",
+						"leave": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "map",
+									"of": "=maps",
+									"do": [
+										["map.dispose"],
+										{
+											"set": {
+												"map.needsUpdate": true
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						},
+						"aim": {
+							"$fn": ["t"],
+							"do": [
+								["animate?.", "=t"],
+								{
+									"let": {
+										"v": "=framing(t, aspect)",
+										"x": "=v.x",
+										"y": "=v.y",
+										"span": "=v.height"
+									}
+								},
+								{
+									"if": "n === 1 && t >= 22 && t < 29",
+									"do": [
+										{
+											"note": "Give the corners of the rotating frame room to clear the picture edges."
+										},
+										{
+											"let": {
+												"pull": "=ease(t, 22, 23.75) * (1 - ease(t, 25.25, 27))"
+											}
+										},
+										{
+											"set": {
+												"span +": "=0.226 * pull",
+												"y *": "=1 - pull"
+											}
+										}
+									]
+								},
+								{
+									"if": "key === \"garden\"",
+									"do": [
+										{
+											"let": {
+												"approach": "=ease(t, 473, 481)"
+											}
+										},
+										{
+											"set": {
+												"x": "=mix(-0.11, 0.083, approach)",
+												"y": "=mix(-0.12, -0.15, approach)",
+												"span": "=mix(1.41, 0.587, approach)"
+											}
+										}
+									]
+								},
+								{
+									"let": {
+										"angles": "=lenses[v.i]",
+										"fov": "=mix(angles[0], angles[1], v.p)",
+										"point": "=new T.Vector3(x * h, y * h, 0)",
+										"eye": "=point.clone().add(new T.Vector3(0, 0, h * span / (2 * Math.tan(fov * Math.PI / 360))))",
+										"angle": "=fov"
+									}
+								},
+								{
+									"if": "n === 3 && t >= 99 && t < 123",
+									"do": [
+										{
+											"note": "Move along the floor first, then close one eye and sight along the slanted form."
+										},
+										{
+											"let": {
+												"side": "=ease(t, 99, 106) * (1 - ease(t, 115, 122.9))",
+												"focus": "=ease(t, 106, 108) * (1 - ease(t, 115, 119))"
+											}
+										},
+										[
+											"point.lerp",
+											"=new T.Vector3(-0.025 * h, -0.384 * h, 0)",
+											"=side"
+										],
+										[
+											"eye.lerp",
+											"=new T.Vector3(0.83 * h, -0.032 * h, 0.113 * h)",
+											"=side"
+										],
+										{
+											"set": {
+												"angle": "=mix(fov, mix(26, 12, focus), side)"
+											}
+										}
+									]
+								},
+								["set.localToWorld", "=eye"],
+								["set.localToWorld", "=point"],
+								["entrance?.", "=t", "=eye", "=point"],
+								{
+									"set": {
+										"camera.near": "=Math.min(0.02, point.distanceTo(eye) * 0.055)"
+									}
+								},
+								[
+									"lens",
+									"=camera",
+									"=eye.toArray()",
+									"=point.toArray()",
+									"=angle"
+								],
+								["camera.up.set(0, 1, 0).applyQuaternion", "=set.quaternion"],
+								["camera.lookAt", "=point"],
+								["camera.updateMatrixWorld"],
+								{
+									"give": "=v.card"
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

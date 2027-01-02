@@ -1,0 +1,324 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/parts/cars/three": [
+			"carMaterials",
+			"disposeCarMaterials",
+			"sceneCar"
+		],
+		"./kit": [
+			"add",
+			"box",
+			"chance",
+			"halo",
+			"manage",
+			"matte",
+			"post",
+			"tube"
+		],
+		"./props": ["sky"]
+	},
+	"gives": ["road"],
+	"do": [
+		{
+			"note": "びんを運ぶ車と、三月の道。"
+		},
+		{
+			"def": "road",
+			"takes": ["s"],
+			"do": [
+				{
+					"let": {
+						"{ scene, key }": {
+							"$": [
+								"s.set",
+								{
+									"back": "=0xcfd2c8",
+									"warm": 0.35,
+									"reach": 7,
+									"from": [-5, 7, 6],
+									"key": 2.6,
+									"fill": 1,
+									"fog": [26, 80]
+								}
+							]
+						}
+					}
+				},
+				["sky", "=scene", "#93acbd", "#e4dcc6"],
+				{
+					"let": {
+						"pavement": 0.03,
+						"flat": "=new T.PlaneGeometry(400, 400).rotateX(-Math.PI / 2)"
+					}
+				},
+				{
+					"set": {
+						"add(scene, flat, matte(0x85835f, 1), [0, 0, -100]).castShadow": false
+					}
+				},
+				[
+					"add",
+					"=scene",
+					"=box(400, pavement, 5.4, 0.01)",
+					"=matte(0x77736a, 0.95)",
+					[0, 0, 0]
+				],
+				{
+					"let": {
+						"next": "=chance(12)"
+					}
+				},
+				{
+					"note": "芽ぶく前の木と、さく。"
+				},
+				{
+					"let": {
+						"bark": "=matte(0x6b5a48, 0.95)",
+						"trunks": {
+							"$": [
+								"Array.from",
+								{
+									"length": 3
+								},
+								{
+									"$fn": [],
+									"do": [
+										{
+											"let": {
+												"high": "=3.6 + 1.6 * next()"
+											}
+										},
+										{
+											"give": "=tube([[0, 0, 0], [0.08 * (next() - 0.5), high * 0.5, 0], [0.3 * (next() - 0.5), high, 0]], 0.09, 8)"
+										}
+									]
+								}
+							]
+						},
+						"twigs": {
+							"$": [
+								"Array.from",
+								{
+									"length": 3
+								},
+								{
+									"$fn": [],
+									"give": {
+										"$": [
+											"Array.from",
+											{
+												"length": 9
+											},
+											{
+												"$fn": [],
+												"do": [
+													{
+														"let": {
+															"a": "=next() * 6.3",
+															"from": "=1.6 + 1.9 * next()",
+															"long": "=0.8 + 0.9 * next()"
+														}
+													},
+													{
+														"give": "=tube([[0, from, 0], [Math.cos(a) * long * 0.5, from + long * 0.55, Math.sin(a) * long * 0.5], [Math.cos(a) * long * 0.8, from + long * 1.2, Math.sin(a) * long * 0.8]], 0.028, 5)"
+													}
+												]
+											}
+										]
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 46,
+					"do": [
+						{
+							"let": {
+								"tree": "=new T.Group()",
+								"kind": "=i % 3"
+							}
+						},
+						["add", "=tree", "=trunks[kind]", "=bark"],
+						{
+							"for": "it",
+							"of": "=twigs[kind]",
+							"do": [["add", "=tree", "=it", "=bark"]]
+						},
+						[
+							"tree.position.set",
+							"=-60 + i * 3.2 + 1.4 * next()",
+							0,
+							"=-6 - 16 * next() ** 1.6"
+						],
+						{
+							"set": {
+								"tree.rotation.y": "=next() * 6"
+							}
+						},
+						["tree.scale.setScalar", "=0.8 + 0.5 * next()"],
+						["scene.add", "=tree"]
+					]
+				},
+				{
+					"let": {
+						"rail": "=matte(0xa9a28f, 0.9)"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 60,
+					"do": [
+						[
+							"add",
+							"=scene",
+							"=post(0.05, 0.05, 0.95, 8)",
+							"=rail",
+							["=-60 + i * 2.2", 0.47, -3.6]
+						]
+					]
+				},
+				{
+					"for": "y",
+					"of": [0.45, 0.8],
+					"do": [
+						[
+							"add",
+							"=scene",
+							"=box(132, 0.06, 0.04, 0.01)",
+							"=rail",
+							[5, "=y", -3.6]
+						]
+					]
+				},
+				{
+					"note": "ためたびんを薬の会社へ運び、同じ車が薬を病院へ持ち帰る。"
+				},
+				{
+					"let": {
+						"materials": "=carMaterials(\"moss\")"
+					}
+				},
+				["materials.paint.color.setHex", "=0x5f7975"],
+				{
+					"note": "真横から見たとき窓の周囲に空が白く映りすぎないようにする。"
+				},
+				{
+					"set": {
+						"materials.paint.clearcoat": 0.25,
+						"materials.paint.roughness": 0.54
+					}
+				},
+				["materials.glass.color.setHex", "=0x354b50"],
+				{
+					"set": {
+						"materials.glass.roughness": 0.21
+					}
+				},
+				["materials.second.color.setHex", "=0x314846"],
+				["materials.lit.emissive.setHex", "=0xffe2ac"],
+				{
+					"let": {
+						"car": "=sceneCar(\"delivery-truck\", materials)",
+						"root": "=new T.Group()"
+					}
+				},
+				{
+					"set": {
+						"root.position.y": "=pavement / 2"
+					}
+				},
+				["scene.add", "=root"],
+				["root.add", "=car.group"],
+				[
+					"manage",
+					{
+						"root": "=car.group",
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["car.group.removeFromParent"],
+								["car.dispose"],
+								["disposeCarMaterials", "=materials"]
+							],
+							"method": true
+						}
+					}
+				],
+				{
+					"let": {
+						"lamps": "=new T.Box3().setFromObject(car.group.getObjectByName(\"lamp light\"))",
+						"radius": "=(lamps.max.y - lamps.min.y) / 2"
+					}
+				},
+				{
+					"for": "side",
+					"of": [-1, 1],
+					"do": [
+						{
+							"let": {
+								"light": "=halo(0xffe2ac, 0.76, 0.57)"
+							}
+						},
+						[
+							"light.position.set",
+							"=side * (lamps.max.x - radius)",
+							"=(lamps.max.y + lamps.min.y) / 2",
+							"=lamps.max.z + 0.032"
+						],
+						["root.add", "=light"]
+					]
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["k", "back = false"],
+							"do": [
+								{
+									"note": "走りだしてからの秒。`back` なら、左へ帰る。"
+								},
+								{
+									"let": {
+										"side": "=back ? -1 : 1",
+										"gone": "=2.1 * k + 0.7 * k * k",
+										"x": "=side * (-3.6 + gone)"
+									}
+								},
+								{
+									"set": {
+										"root.rotation.y": "=side * Math.PI / 2"
+									}
+								},
+								["car.roll", "=gone"],
+								{
+									"set": {
+										"root.position.x": "=x"
+									}
+								},
+								["key.position.set", "=x - 5", 7, 6],
+								["key.target.position.set", "=x", 0, 0],
+								{
+									"let": {
+										"eye": "=side * (-0.8 + 0.72 * gone)"
+									}
+								},
+								[
+									"s.shoot",
+									"=scene",
+									[["=eye", 1.5, 9.6], ["=eye * 0.5 + x * 0.5", 1.35, 0], 34]
+								]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

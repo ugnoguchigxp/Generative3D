@@ -1,0 +1,145 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./metal": ["V", "pi", "ease"]
+	},
+	"gives": ["landing"],
+	"do": [
+		{
+			"def": "landing",
+			"takes": ["w", "ms", "land"],
+			"do": [
+				{
+					"let": {
+						"{cyl,rim,round,ball,group,mesh,air}": "=w",
+						"alt": "={value:0}",
+						"ground": {
+							"$": [
+								"new T.ShaderMaterial",
+								{
+									"uniforms": "={alt}",
+									"side": "=T.DoubleSide",
+									"vertexShader": "varying vec3 at;\nfloat hash(vec2 p){vec3 p3=fract(p.xyx*vec3(.103,.113,.137));p3+=dot(p3,p3.yzx+31.32);return fract((p3.x+p3.y)*p3.z);}\nfloat cells(vec2 p){\n vec2 f=fract(p),n=floor(p);\n f=f*f*(3.-2.*f);\n return mix(mix(hash(n),hash(n+vec2(1.,0.)),f.x),mix(hash(n+vec2(0.,1.)),hash(n+1.),f.x),f.y);}\nfloat billow(vec2 p){return cells(p)*.5+cells(p*2.07)*.26+cells(p*4.5)*.15+cells(p*10.1)*.09;}\n\nvoid main(){\n vec2 q=vec2(position.x,position.y-87.);\n float d=length(q);\n float h=(billow(q*.05)-.45)*smoothstep(3.,47.,d)*3.6;\n h+=smoothstep(54.,180.,d)*(12.*billow(q*.021)-3.);\n at=vec3(q.x,h,q.y);\n gl_Position=projectionMatrix*modelViewMatrix*vec4(at,1.);\n}",
+									"fragmentShader": "varying vec3 at;\nuniform float alt;\nfloat hash(vec2 p){vec3 p3=fract(p.xyx*vec3(.103,.113,.137));p3+=dot(p3,p3.yzx+31.32);return fract((p3.x+p3.y)*p3.z);}\nfloat cells(vec2 p){\n vec2 f=fract(p),n=floor(p);\n f=f*f*(3.-2.*f);\n return mix(mix(hash(n),hash(n+vec2(1.,0.)),f.x),mix(hash(n+vec2(0.,1.)),hash(n+1.),f.x),f.y);}\nfloat billow(vec2 p){return cells(p)*.5+cells(p*2.07)*.26+cells(p*4.5)*.15+cells(p*10.1)*.09;}\n\nvoid main(){\n vec2 q=at.xz;\n float grass=billow(q*vec2(.13,.49))+.24*cells(q*2.6);\n vec3 col=mix(vec3(.15,.103,.054),vec3(.66,.445,.188),grass);\n vec3 n=normalize(cross(dFdx(at),dFdy(at)));\n col*=.52+.59*dot(n,normalize(vec3(-.6,1.,.4)))+.14*cells(q*vec2(14.,3.));\n float road=abs(q.y+16.+.34*q.x+.3*sin(q.x*.27));\n col+=.12*(1.-smoothstep(.36,.68,road));\n float sh=length(q-vec2(.53,-.27)*alt);\n col*=1.-.38*exp(-sh*sh/(2.1+alt))-.38*exp(-dot(q,q)*2.7)*exp(-max(0.,alt-1.));\n float fog=smoothstep(20.,182.,length(q));\n gl_FragColor=vec4(mix(col,vec3(.5,.565,.56),fog),1.);\n #include <colorspace_fragment>\n}"
+								}
+							]
+						}
+					}
+				},
+				{
+					"run": "=mesh(land,new T.PlaneGeometry(860,600,360,300),ground).frustumCulled=false"
+				},
+				{
+					"note": "降下モジュールの断面を耐熱底からハッチへつなぐ。"
+				},
+				{
+					"for": "[y,r,b,t,c]",
+					"of": "=[[-.54,.41,-.478,.61,'black'],[-.478,.61,-.39,.69,'dark'],[-.39,.69,-.29,.704,'white'],[-.29,.704,.03,.644,0xa89a78],[.03,.644,.314,.509,0xa29c89],[.314,.509,.458,.385,'white'],[.458,.385,.514,.305,'steel']]",
+					"do": [
+						{
+							"run": "=cyl(ms,c,r,b-y,(y+b)*.5,t,0,0,72,true)"
+						}
+					]
+				},
+				{
+					"run": "=cyl(ms,'dark',.31,.036,.517)"
+				},
+				{
+					"run": "=rim(ms,'black',.68,.024,-.422)"
+				},
+				{
+					"run": "=rim(ms,'steel',.68,.013,-.176)"
+				},
+				{
+					"run": "=rim(ms,'dark',.512,.013,.314)"
+				},
+				{
+					"run": "=rim(ms,'white',.243,.026,.529)"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 12,
+					"do": [
+						{
+							"let": {
+								"holder": "=group(ms)"
+							}
+						},
+						{
+							"set": {
+								"holder.rotation.y": "=i*pi/6"
+							}
+						},
+						{
+							"run": "=round(holder,'dark',.092,.067,.043,.009,0,-.343,.693)"
+						},
+						{
+							"run": "=w.tube(holder,'steel',.01,[[0,-.325,.701],[0,.032,.649],[0,.316,.512],[0,.481,.355]])"
+						}
+					]
+				},
+				{
+					"for": "a",
+					"of": "=[0,pi]",
+					"do": [
+						{
+							"let": {
+								"holder": "=group(ms,0,.116,0)"
+							}
+						},
+						{
+							"set": {
+								"holder.rotation.y": "=a",
+								"holder.rotation.x": "=-.39*Math.cos(a)"
+							}
+						},
+						{
+							"run": "=w.bar(holder,'steel',.139,[0,0,.573],[0,0,.646])"
+						},
+						{
+							"run": "=w.bar(holder,'black',.102,[0,0,.641],[0,0,.654])"
+						}
+					]
+				},
+				{
+					"def": "down",
+					"takes": ["h", "u"],
+					"do": [
+						{
+							"set": {
+								"alt.value": "=h"
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 52,
+							"do": [
+								{
+									"let": {
+										"a": "=i*2.4",
+										"dt": "=(u-.764)*6.85-.12*(i%6)/6",
+										"r": "=.38+dt*(2.6+.85*Math.cos(i))"
+									}
+								},
+								{
+									"if": "dt>0",
+									"do": [
+										{
+											"run": "=air.puff(V(r*Math.cos(a),.12+dt*.37,r*Math.sin(a)),.42+.64*dt,0xd2b48b,.53*(1-ease(.26,1.52,dt)),a,.75)"
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=down"
+				}
+			]
+		}
+	]
+}

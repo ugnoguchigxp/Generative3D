@@ -1,0 +1,824 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"three/examples/jsm/environments/RoomEnvironment.js": ["RoomEnvironment"],
+		"./kit": ["during", "forget", "mix3", "sans"]
+	},
+	"gives": ["dolly", "stage"],
+	"do": [
+		{
+			"note": "1枚の絵を作る道具。舞台を撮る、丸い窓で重ねる、時と場所を書く、暗くする。"
+		},
+		{
+			"note": "二つの画角の間を、なめらかに。"
+		},
+		{
+			"let": {
+				"dolly": "=(a, b, k) => [mix3(a[0], b[0], k), mix3(a[1], b[1], k), a[2] + (b[2] - a[2]) * k]"
+			}
+		},
+		{
+			"def": "stage",
+			"takes": ["renderer", "width", "height"],
+			"do": [
+				{
+					"let": {
+						"{ enabled, type }": "=renderer.shadowMap",
+						"{ toneMapping, toneMappingExposure }": "=renderer",
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=width",
+						"canvas.height": "=height"
+					}
+				},
+				{
+					"let": {
+						"c": {
+							"$": [
+								"canvas.getContext",
+								"2d",
+								{
+									"alpha": false
+								}
+							]
+						},
+						"scale": "=width / 1920"
+					}
+				},
+				["c.scale", "=scale", "=height / 1080"],
+				{
+					"note": "一つ前の画を、溶かして重ねるため。"
+				},
+				{
+					"let": {
+						"kept": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"kept.width": "=width",
+						"kept.height": "=height"
+					}
+				},
+				{
+					"let": {
+						"k": {
+							"$": [
+								"kept.getContext",
+								"2d",
+								{
+									"alpha": false
+								}
+							]
+						},
+						"camera": "=new T.PerspectiveCamera(30, 16 / 9, 0.05, 200)",
+						"maker": "=new T.PMREMGenerator(renderer)",
+						"room": "=new RoomEnvironment()",
+						"env": "=maker.fromScene(room, 0.04)"
+					}
+				},
+				["room.dispose"],
+				["maker.dispose"],
+				{
+					"let": {
+						"scenes": [],
+						"aim": {
+							"$fn": ["[eye, to, fov]", "aspect"],
+							"do": [
+								{
+									"set": {
+										"camera.aspect": "=aspect",
+										"camera.fov": "=fov"
+									}
+								},
+								["camera.position.set", "=...eye"],
+								["camera.up.set", 0, 1, 0],
+								["camera.lookAt", "=...to"],
+								["camera.updateProjectionMatrix"],
+								["camera.updateMatrixWorld"]
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"c": "=c",
+						"canvas": "=canvas",
+						"camera": "=camera",
+						"renderer": "=renderer",
+						"env": "=env.texture",
+						"set": {
+							"$fn": ["look"],
+							"do": [
+								{
+									"note": "影のある舞台を一つ。`warm` は 0 が昼、1 がろうそく。"
+								},
+								{
+									"let": {
+										"{ back, warm = 0.2, key: bright = 2.3, fill: soft = 0.75 }": "=look",
+										"{ from = [-3.2, 5, 4.6], reach = 4 }": "=look",
+										"scene": "=new T.Scene()"
+									}
+								},
+								{
+									"set": {
+										"scene.background": "=new T.Color(back)"
+									}
+								},
+								{
+									"if": "look.fog",
+									"do": [
+										{
+											"set": {
+												"scene.fog": "=new T.Fog(back, ...look.fog)"
+											}
+										}
+									]
+								},
+								{
+									"set": {
+										"scene.environment": "=env.texture",
+										"scene.environmentIntensity": "=look.env ?? 0.28"
+									}
+								},
+								{
+									"let": {
+										"key": "=new T.DirectionalLight(new T.Color(0xfff0dc).lerp(new T.Color(0xffc68a), warm), bright)"
+									}
+								},
+								["key.position.set", "=...from"],
+								{
+									"set": {
+										"key.castShadow": true
+									}
+								},
+								["key.shadow.mapSize.set", 2048, 2048],
+								{
+									"set": {
+										"key.shadow.radius": 5,
+										"key.shadow.normalBias": 0.016,
+										"key.shadow.bias": -0.0004
+									}
+								},
+								[
+									"Object.assign",
+									"=key.shadow.camera",
+									{
+										"left": "=-reach",
+										"right": "=reach",
+										"top": "=reach",
+										"bottom": "=-reach",
+										"near": 0.2,
+										"far": 24
+									}
+								],
+								{
+									"let": {
+										"fill": "=new T.HemisphereLight(0xdde3e6, 0x75624f, soft)"
+									}
+								},
+								["scene.add", "=key", "=key.target", "=fill"],
+								["scenes.push", "=scene"],
+								{
+									"give": {
+										"scene": "=scene",
+										"key": "=key",
+										"fill": "=fill"
+									}
+								}
+							],
+							"method": true
+						},
+						"shoot": {
+							"$fn": ["scene", "view"],
+							"do": [
+								["aim", "=view", "=16 / 9"],
+								["renderer.render", "=scene", "=camera"],
+								["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080]
+							],
+							"method": true
+						},
+						"plain": {
+							"$fn": ["scene", "view"],
+							"do": [
+								{
+									"note": "人の色は、もう決まった明るさで塗ってあるので、そのまま写す。"
+								},
+								{
+									"set": {
+										"renderer.toneMapping": "=T.NoToneMapping"
+									}
+								},
+								["aim", "=view", "=16 / 9"],
+								["renderer.render", "=scene", "=camera"],
+								{
+									"set": {
+										"renderer.toneMapping": "=T.ACESFilmicToneMapping"
+									}
+								},
+								["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080]
+							],
+							"method": true
+						},
+						"blurred": {
+							"$fn": ["scene", "view", "blur", "veil"],
+							"do": [
+								{
+									"note": "ガラスごしに見える外。ぼかした絵を、舞台の背景にする。"
+								},
+								{
+									"let": {
+										"small": "=document.createElement(\"canvas\")"
+									}
+								},
+								{
+									"set": {
+										"small.width": 480,
+										"small.height": 270
+									}
+								},
+								{
+									"let": {
+										"pen": "=small.getContext(\"2d\")"
+									}
+								},
+								{
+									"give": {
+										"map": "=new T.CanvasTexture(small)",
+										"again": {
+											"$fn": [],
+											"do": [
+												{
+													"set": {
+														"renderer.toneMapping": "=T.NoToneMapping"
+													}
+												},
+												["aim", "=view", "=16 / 9"],
+												["renderer.render", "=scene", "=camera"],
+												{
+													"set": {
+														"renderer.toneMapping": "=T.ACESFilmicToneMapping",
+														"pen.filter": "=`blur(${blur}px)`"
+													}
+												},
+												[
+													"pen.drawImage",
+													"=renderer.domElement",
+													-12,
+													-7,
+													504,
+													284
+												],
+												{
+													"set": {
+														"pen.filter": "none",
+														"pen.fillStyle": "=veil"
+													}
+												},
+												["pen.fillRect", 0, 0, 480, 270],
+												{
+													"set": {
+														"this.map.colorSpace": "=T.SRGBColorSpace",
+														"this.map.needsUpdate": true
+													}
+												}
+											],
+											"method": true
+										}
+									}
+								}
+							],
+							"method": true
+						},
+						"round": {
+							"$fn": [
+								"scene",
+								"view",
+								"[x, y, r]",
+								"much = 1",
+								"flat = false",
+								"ring = \"#d8c9a4\""
+							],
+							"do": [
+								{
+									"note": "別の舞台を、丸い窓で重ねる。"
+								},
+								{
+									"if": "much <= 0",
+									"do": [
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								["aim", "=view", 1],
+								{
+									"if": "flat",
+									"do": [
+										{
+											"set": {
+												"renderer.toneMapping": "=T.NoToneMapping"
+											}
+										}
+									]
+								},
+								[
+									"renderer.setViewport",
+									0,
+									0,
+									"=renderer.domElement.height / renderer.getPixelRatio()",
+									"=renderer.domElement.height / renderer.getPixelRatio()"
+								],
+								["renderer.render", "=scene", "=camera"],
+								{
+									"set": {
+										"renderer.toneMapping": "=T.ACESFilmicToneMapping"
+									}
+								},
+								[
+									"renderer.setViewport",
+									0,
+									0,
+									"=renderer.domElement.width / renderer.getPixelRatio()",
+									"=renderer.domElement.height / renderer.getPixelRatio()"
+								],
+								{
+									"let": {
+										"size": "=r * (0.86 + 0.14 * much)",
+										"h": "=renderer.domElement.height"
+									}
+								},
+								["c.save"],
+								{
+									"set": {
+										"c.globalAlpha": "=much",
+										"c.shadowColor": "#00000088",
+										"c.shadowBlur": 26,
+										"c.fillStyle": "#2a231d"
+									}
+								},
+								["c.beginPath"],
+								["c.arc", "=x", "=y", "=size", 0, "=Math.PI * 2"],
+								["c.fill"],
+								{
+									"set": {
+										"c.shadowBlur": 0
+									}
+								},
+								["c.save"],
+								["c.clip"],
+								[
+									"c.drawImage",
+									"=renderer.domElement",
+									0,
+									0,
+									"=h",
+									"=h",
+									"=x - size",
+									"=y - size",
+									"=2 * size",
+									"=2 * size"
+								],
+								["c.restore"],
+								{
+									"set": {
+										"c.strokeStyle": "=ring",
+										"c.lineWidth": 7
+									}
+								},
+								["c.stroke"],
+								["c.restore"]
+							],
+							"method": true
+						},
+						"place": {
+							"$fn": ["t", "from", "long", "...rows"],
+							"do": [
+								{
+									"note": "時と場所。画面の左上に、`from` 秒から `long` 秒。"
+								},
+								{
+									"let": {
+										"seen": "=during(t, from, from + long, 0.5)"
+									}
+								},
+								{
+									"if": "seen <= 0",
+									"do": [
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								["c.save"],
+								{
+									"set": {
+										"c.globalAlpha": "=seen",
+										"c.textAlign": "left",
+										"c.textBaseline": "middle"
+									}
+								},
+								{
+									"let": {
+										"face": "=(i) => `600 ${i ? 32 : 42}px ${sans}`",
+										"wide": {
+											"$": [
+												"Math.max",
+												{
+													"$...": {
+														"$": [
+															"rows.map",
+															{
+																"$fn": ["row", "i"],
+																"do": [
+																	{
+																		"set": {
+																			"c.font": "=face(i)"
+																		}
+																	},
+																	{
+																		"give": "=c.measureText(row).width"
+																	}
+																]
+															}
+														]
+													}
+												}
+											]
+										}
+									}
+								},
+								{
+									"set": {
+										"c.fillStyle": "#1c1917a8"
+									}
+								},
+								["c.beginPath"],
+								[
+									"c.roundRect",
+									72,
+									64,
+									"=wide + 52",
+									"=76 + 52 * (rows.length - 1)",
+									8
+								],
+								["c.fill"],
+								{
+									"for": "[i, row]",
+									"of": "=rows.entries()",
+									"do": [
+										{
+											"set": {
+												"c.font": "=face(i)",
+												"c.fillStyle": "=i ? \"#dccfb6\" : \"#f3e8d2\""
+											}
+										},
+										["c.fillText", "=row", 98, "=103 + 53 * i"]
+									]
+								},
+								["c.restore"]
+							],
+							"method": true
+						},
+						"named": {
+							"$fn": ["seen", "at", "text", "size = 34"],
+							"do": [
+								{
+									"note": "直前の画の中の `at` に、名札を置く。"
+								},
+								{
+									"if": "seen <= 0",
+									"do": [
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"let": {
+										"spot": "=new T.Vector3(...at).project(camera)",
+										"[x, y]": ["=960 * (1 + spot.x)", "=540 * (1 - spot.y)"]
+									}
+								},
+								["c.save"],
+								{
+									"set": {
+										"c.globalAlpha": "=seen",
+										"c.font": "=`600 ${size}px ${sans}`",
+										"c.textAlign": "center",
+										"c.textBaseline": "middle"
+									}
+								},
+								{
+									"let": {
+										"wide": "=c.measureText(text).width + size * 1.2",
+										"middle": "=Math.min(1872 - wide / 2, Math.max(48 + wide / 2, x))"
+									}
+								},
+								{
+									"set": {
+										"c.fillStyle": "#1c1917d0"
+									}
+								},
+								["c.beginPath"],
+								[
+									"c.roundRect",
+									"=middle - wide / 2",
+									"=y - size * 0.85",
+									"=wide",
+									"=size * 1.7",
+									8
+								],
+								["c.fill"],
+								{
+									"set": {
+										"c.fillStyle": "#f3e8d2"
+									}
+								},
+								["c.fillText", "=text", "=middle", "=y + 2"],
+								["c.restore"]
+							],
+							"method": true
+						},
+						"words": {
+							"$fn": ["text", "[x, y]", "size", "seen", "ink = \"#f6ecd8\""],
+							"do": [
+								{
+									"note": "画面に置く、短い言葉。"
+								},
+								{
+									"if": "seen <= 0",
+									"do": [
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								["c.save"],
+								{
+									"set": {
+										"c.globalAlpha": "=Math.min(1, seen)"
+									}
+								},
+								["c.translate", "=x", "=y"],
+								["c.scale", "=0.8 + 0.2 * seen", "=0.8 + 0.2 * seen"],
+								{
+									"set": {
+										"c.font": "=`700 ${size}px ${sans}`",
+										"c.textAlign": "center",
+										"c.textBaseline": "middle",
+										"c.lineJoin": "round",
+										"c.strokeStyle": "#2a221bcc",
+										"c.lineWidth": "=size * 0.2"
+									}
+								},
+								["c.strokeText", "=text", 0, 0],
+								{
+									"set": {
+										"c.fillStyle": "=ink"
+									}
+								},
+								["c.fillText", "=text", 0, 0],
+								["c.restore"]
+							],
+							"method": true
+						},
+						"brace": {
+							"$fn": ["[from, to]", "y", "text", "seen"],
+							"do": [
+								{
+									"note": "横に並ぶ物を、上からまとめる、かっこ。"
+								},
+								{
+									"if": "seen <= 0",
+									"do": [
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								["c.save"],
+								{
+									"set": {
+										"c.globalAlpha": "=seen",
+										"c.strokeStyle": "#f3e8d2",
+										"c.lineWidth": 6,
+										"c.lineJoin": "round",
+										"c.lineCap": "round"
+									}
+								},
+								{
+									"let": {
+										"middle": "=(from + to) / 2",
+										"half": "=(to - from) / 2 * seen"
+									}
+								},
+								["c.beginPath"],
+								["c.moveTo", "=middle - half", "=y + 44"],
+								["c.lineTo", "=middle - half", "=y"],
+								["c.lineTo", "=middle + half", "=y"],
+								["c.lineTo", "=middle + half", "=y + 44"],
+								["c.stroke"],
+								["c.restore"],
+								["this.words", "=text", ["=middle", "=y - 60"], 56, "=seen"]
+							],
+							"method": true
+						},
+						"mark": {
+							"$fn": ["[x, y]", "text", "seen"],
+							"do": [
+								{
+									"note": "時計のふちなどに置く、点と言葉。"
+								},
+								{
+									"if": "seen <= 0",
+									"do": [
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								["c.save"],
+								{
+									"set": {
+										"c.globalAlpha": "=Math.min(1, seen)",
+										"c.fillStyle": "#c9824f",
+										"c.strokeStyle": "#f6ecd8",
+										"c.lineWidth": 5
+									}
+								},
+								["c.beginPath"],
+								["c.arc", "=x", "=y", "=21 * seen", 0, 7],
+								["c.fill"],
+								["c.stroke"],
+								["c.restore"],
+								{
+									"let": {
+										"side": "=x > 960 ? 1 : -1"
+									}
+								},
+								[
+									"this.words",
+									"=text",
+									["=x + side * (54 + text.length * 25)", "=y"],
+									50,
+									"=seen"
+								]
+							],
+							"method": true
+						},
+						"spot": {
+							"$fn": ["at"],
+							"do": [
+								{
+									"note": "画面の中の一点。1920×1080 で。"
+								},
+								{
+									"let": {
+										"it": "=new T.Vector3(...at).project(camera)"
+									}
+								},
+								{
+									"give": ["=960 * (1 + it.x)", "=540 * (1 - it.y)"]
+								}
+							],
+							"method": true
+						},
+						"fade": {
+							"$fn": ["much"],
+							"do": [
+								{
+									"note": "画面の色を、ぬいていく。"
+								},
+								{
+									"if": "much <= 0",
+									"do": [
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								["c.save"],
+								{
+									"set": {
+										"c.globalCompositeOperation": "saturation",
+										"c.fillStyle": "=`rgba(128,128,128,${0.78 * much})`"
+									}
+								},
+								["c.fillRect", 0, 0, 1920, 1080],
+								["c.restore"]
+							],
+							"method": true
+						},
+						"veil": {
+							"$fn": ["much", "color = \"12,10,9\""],
+							"do": [
+								{
+									"note": "画面全体を、その色で覆う。"
+								},
+								{
+									"if": "much <= 0",
+									"do": [
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"set": {
+										"c.fillStyle": "=`rgba(${color},${Math.min(1, much)})`"
+									}
+								},
+								["c.fillRect", 0, 0, 1920, 1080]
+							],
+							"method": true
+						},
+						"melt": {
+							"$fn": ["how", "a", "b"],
+							"do": [
+								{
+									"note": "`a` の画から `b` の画へ、溶かしてつなぐ。"
+								},
+								{
+									"if": "how <= 0",
+									"do": [
+										{
+											"give": "=a()"
+										}
+									]
+								},
+								{
+									"if": "how >= 1",
+									"do": [
+										{
+											"give": "=b()"
+										}
+									]
+								},
+								["a"],
+								["k.drawImage", "=canvas", 0, 0],
+								["b"],
+								["c.save"],
+								{
+									"set": {
+										"c.globalAlpha": "=1 - how"
+									}
+								},
+								["c.drawImage", "=kept", 0, 0, 1920, 1080],
+								["c.restore"]
+							],
+							"method": true
+						},
+						"borrow": {
+							"$fn": [],
+							"do": [
+								{
+									"note": "共通の部品が自分の明るさで描くあいだは、返しておく。"
+								},
+								{
+									"set": {
+										"renderer.shadowMap.enabled": true,
+										"renderer.shadowMap.type": "=T.PCFSoftShadowMap",
+										"renderer.toneMapping": "=T.ACESFilmicToneMapping",
+										"renderer.toneMappingExposure": 1.06
+									}
+								}
+							],
+							"method": true
+						},
+						"giveBack": {
+							"$fn": [],
+							"do": [
+								{
+									"set": {
+										"renderer.shadowMap.enabled": "=enabled",
+										"renderer.shadowMap.type": "=type",
+										"renderer.toneMapping": "=toneMapping",
+										"renderer.toneMappingExposure": "=toneMappingExposure"
+									}
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "scene",
+									"of": "=scenes",
+									"do": [["forget", "=scene"]]
+								},
+								["env.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

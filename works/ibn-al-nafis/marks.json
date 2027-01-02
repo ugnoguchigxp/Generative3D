@@ -1,0 +1,744 @@
+{
+	"format": "film",
+	"needs": {
+		"./ink": ["DEEP", "faded", "line", "MINCHO", "shine", "word", "plate"],
+		"./layout": ["partOf"],
+		"./timing": ["BEAT", "clamp", "ease"]
+	},
+	"gives": [
+		"LINE",
+		"gold",
+		"inked",
+		"dot",
+		"flag",
+		"slip",
+		"fog",
+		"paperHand",
+		"note",
+		"arrow",
+		"flying",
+		"shown"
+	],
+	"do": [
+		{
+			"note": "図の上に重ねる印。指でたどる金色の線、点線、札「はず」、霧、見る人の手。どれも 1920×1080 の座標。"
+		},
+		{
+			"let": {
+				"LINE": "#d9a13b"
+			}
+		},
+		{
+			"note": "金色の線。`u` まで。点線は、まだ見えていない所。"
+		},
+		{
+			"def": "gold",
+			"takes": [
+				"c",
+				"points",
+				"to",
+				"u = 1",
+				"{ dash = false, thick = 13, alpha = 1, from = 0 } = {  }"
+			],
+			"do": [
+				{
+					"if": "u <= from || alpha <= 0",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"let": {
+						"own": "=partOf(points, clamp(u), from).map(to)",
+						"how": "=dash ? [thick * 1.15, thick * 1.35] : []"
+					}
+				},
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							["c.save"],
+							{
+								"set": {
+									"c.shadowColor": "#f4cf7a",
+									"c.shadowBlur": "=thick * 1.6"
+								}
+							},
+							[
+								"line",
+								"=c",
+								"=own",
+								"#7d5a20",
+								"=thick + 5",
+								"=how.length ? [how[0] + 4, how[1] - 4] : []"
+							],
+							["c.restore"],
+							["line", "=c", "=own", "=LINE", "=thick", "=how"],
+							["line", "=c", "=own", "#fbe6ae", "=thick * 0.32", "=how"]
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "昔の図の、墨の線。見えた所は実線、その先は点線。"
+		},
+		{
+			"let": {
+				"inked": "=(c, points, to, { dash = false, thick = 7, alpha = 1, u = 1, colour = \"#43301f\" } = {  }) => faded(c, alpha, () => line(c, partOf(points, u).map(to), colour, thick, dash ? [thick * 1.6, thick * 1.8] : []))"
+			}
+		},
+		{
+			"note": "線の先に光る点。`second` は、脈のひと打ち目からの秒。"
+		},
+		{
+			"def": "dot",
+			"takes": ["c", "at", "second", "alpha = 1", "r = 15"],
+			"do": [
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"let": {
+									"beat": "=0.5 + 0.5 * Math.cos(second * 2 * Math.PI / BEAT)"
+								}
+							},
+							{
+								"set": {
+									"c.strokeStyle": "#a97a26",
+									"c.lineWidth": 4,
+									"c.globalAlpha *": "=0.7 * beat"
+								}
+							},
+							["c.beginPath"],
+							["c.arc", "=...at", "=r * (2.3 - 0.9 * beat)", 0, 7],
+							["c.stroke"],
+							{
+								"set": {
+									"c.globalAlpha /": "=0.7 * beat || 1"
+								}
+							}
+						]
+					}
+				],
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							["shine", "=c", "=at", "=r * 4", "#f1bd55", 0.8],
+							{
+								"set": {
+									"c.fillStyle": "#7d5a20"
+								}
+							},
+							["c.beginPath"],
+							["c.arc", "=...at", "=r + 3", 0, 7],
+							["c.fill"],
+							{
+								"set": {
+									"c.fillStyle": "#ffe3a0"
+								}
+							},
+							["c.beginPath"],
+							["c.arc", "=...at", "=r", 0, 7],
+							["c.fill"]
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "たどりつく所の、小さな旗。"
+		},
+		{
+			"def": "flag",
+			"takes": ["c", "[x, y]", "second", "alpha = 1"],
+			"do": [
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							[
+								"line",
+								"=c",
+								[
+									["=x", "=y"],
+									["=x", "=y - 92"]
+								],
+								"#5b4630",
+								7
+							],
+							{
+								"let": {
+									"wave": "=5 * Math.sin(second * 2.6)"
+								}
+							},
+							{
+								"set": {
+									"c.fillStyle": "=LINE",
+									"c.strokeStyle": "#7d5a20",
+									"c.lineWidth": 4
+								}
+							},
+							["c.beginPath"],
+							["c.moveTo", "=x + 3", "=y - 92"],
+							[
+								"c.quadraticCurveTo",
+								"=x + 36",
+								"=y - 98 + wave",
+								"=x + 66",
+								"=y - 74 + wave"
+							],
+							[
+								"c.quadraticCurveTo",
+								"=x + 34",
+								"=y - 66 - wave",
+								"=x + 3",
+								"=y - 48"
+							],
+							["c.closePath"],
+							["c.fill"],
+							["c.stroke"],
+							{
+								"set": {
+									"c.fillStyle": "#5b4630"
+								}
+							},
+							["c.beginPath"],
+							["c.ellipse", "=x", "=y", 15, 6, 0, 0, 7],
+							["c.fill"]
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "まだ確かめていない所に貼る、白い札。`on` で貼られ、`off` ではがれて落ちる。"
+		},
+		{
+			"def": "slip",
+			"takes": [
+				"c",
+				"[x, y]",
+				"on",
+				"off = 0",
+				"{ size = 1, tilt = -0.05, text = \"はず\" } = {  }"
+			],
+			"do": [
+				{
+					"if": "on <= 0 || off >= 1",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"let": {
+						"k": "=clamp(on)",
+						"s": "=size * (1 + 0.55 * (1 - k) ** 2 + 0.07 * Math.sin(k * Math.PI))",
+						"fall": "=off * off"
+					}
+				},
+				["c.save"],
+				{
+					"set": {
+						"c.globalAlpha *": "=Math.min(1, k * 3) * (1 - Math.max(0, off - 0.7) / 0.3)"
+					}
+				},
+				[
+					"c.translate",
+					"=x + size * 90 * Math.sin(off * 7) * off",
+					"=y + size * 460 * fall"
+				],
+				[
+					"c.rotate",
+					"=tilt + 0.9 * Math.sin(off * 5.4) * Math.min(1, off * 2)"
+				],
+				["c.scale", "=s * (1 - 0.45 * Math.abs(Math.sin(off * 6.5)))", "=s"],
+				{
+					"let": {
+						"rows": "=text.split(\"\\n\")"
+					}
+				},
+				{
+					"set": {
+						"c.font": "=`700 60px ${MINCHO}`"
+					}
+				},
+				{
+					"let": {
+						"wide": "=Math.max(...rows.map((it) => c.measureText(it).width)) + 62",
+						"high": "=44 + rows.length * 62"
+					}
+				},
+				{
+					"set": {
+						"c.shadowColor": "#00000066",
+						"c.shadowBlur": "=6 + 26 * (1 - k) + 14 * off",
+						"c.shadowOffsetY": "=4 + 22 * (1 - k) + 10 * off",
+						"c.fillStyle": "#fbfaf5"
+					}
+				},
+				["c.beginPath"],
+				["c.moveTo", "=-wide / 2", "=-high / 2"],
+				["c.lineTo", "=wide / 2", "=-high / 2"],
+				["c.lineTo", "=wide / 2", "=high / 2 - 14"],
+				[
+					"c.quadraticCurveTo",
+					"=wide / 2 - 10",
+					"=high / 2 - 3",
+					"=wide / 2 - 30",
+					"=high / 2"
+				],
+				["c.lineTo", "=-wide / 2", "=high / 2"],
+				["c.closePath"],
+				["c.fill"],
+				{
+					"set": {
+						"c.shadowColor": "transparent",
+						"c.strokeStyle": "#cfcabb",
+						"c.lineWidth": 2
+					}
+				},
+				["c.stroke"],
+				{
+					"note": "貼り紙の、とめ紙。"
+				},
+				{
+					"set": {
+						"c.fillStyle": "#d8c691cc"
+					}
+				},
+				["c.fillRect", -34, "=-high / 2 - 13", 68, 25],
+				{
+					"for": "[i, it]",
+					"of": "=rows.entries()",
+					"do": [
+						[
+							"word",
+							"=c",
+							"=it",
+							[0, "=(i - (rows.length - 1) / 2) * 62 + 5"],
+							60,
+							"#3a332b",
+							{
+								"face": "=MINCHO",
+								"heavy": 700
+							}
+						]
+					]
+				},
+				["c.restore"]
+			]
+		},
+		{
+			"note": "細すぎて見えない所の、白い霧。"
+		},
+		{
+			"def": "fog",
+			"takes": [
+				"c",
+				"[x, y]",
+				"r",
+				"second",
+				"alpha = 1",
+				"colour = \"255,255,253\""
+			],
+			"do": [
+				{
+					"if": "alpha <= 0.003",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				["c.save"],
+				{
+					"set": {
+						"c.globalAlpha *": "=clamp(alpha)"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 11,
+					"do": [
+						{
+							"let": {
+								"a": "=i * 2.4 + second * (i % 2 ? 0.11 : -0.09)",
+								"far": "=r * (i ? 0.2 + 0.05 * i : 0)",
+								"own": "=r * (0.78 - 0.024 * i)",
+								"[px, py]": [
+									"=x + far * Math.cos(a)",
+									"=y + far * 0.8 * Math.sin(a)"
+								],
+								"g": "=c.createRadialGradient(px, py, 0, px, py, own)"
+							}
+						},
+						["g.addColorStop", 0, "=`rgba(${colour},.62)`"],
+						["g.addColorStop", 0.45, "=`rgba(${colour},.36)`"],
+						["g.addColorStop", 1, "=`rgba(${colour},0)`"],
+						{
+							"set": {
+								"c.fillStyle": "=g"
+							}
+						},
+						["c.fillRect", "=px - own", "=py - own", "=2 * own", "=2 * own"]
+					]
+				},
+				["c.restore"]
+			]
+		},
+		{
+			"note": "指先が原点の、人さし指をのばした手。`x y 太さ` の、始めと終わり。"
+		},
+		{
+			"let": {
+				"pointing": [
+					[0, 15, 15, 40, 122, 18],
+					[40, 122, 18, 80, 226, 25],
+					[80, 226, 28, 150, 330, 58],
+					[116, 214, 22, 134, 268, 27],
+					[156, 210, 23, 170, 270, 29],
+					[194, 226, 20, 202, 282, 28],
+					[138, 290, 50, 196, 326, 56],
+					[52, 306, 20, 112, 330, 32],
+					[40, 256, 16, 52, 306, 20],
+					[176, 330, 56, 250, 456, 52],
+					[250, 456, 52, 600, 1100, 84]
+				],
+				"handSheet": "=undefined"
+			}
+		},
+		{
+			"note": "見る人の手。紙を切りぬいたような、ふちのある形。だれの手にも見えるよう、肌の色は付けない。"
+		},
+		{
+			"def": "paperHand",
+			"takes": ["c", "[x, y]", "alpha", "{ size = 1, turn = 0 } = {  }"],
+			"do": [
+				{
+					"if": "alpha <= 0.003",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"note": "重なる指が、すけて濃くならないよう、別の紙に描いてから写す。"
+				},
+				{
+					"set": {
+						"handSheet ??": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"let": {
+						"{ width, height }": "=c.canvas"
+					}
+				},
+				{
+					"if": "handSheet.width !== width",
+					"do": [
+						{
+							"set": {
+								"[handSheet.width, handSheet.height]": ["=width", "=height"]
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"own": "=handSheet.getContext(\"2d\")"
+					}
+				},
+				["own.resetTransform"],
+				["own.clearRect", 0, 0, "=width", "=height"],
+				["own.scale", "=width / 1920", "=height / 1080"],
+				["own.translate", "=x", "=y"],
+				["own.rotate", "=turn"],
+				["own.scale", "=size", "=size"],
+				{
+					"for": "[grow, colour]",
+					"of": [
+						[5, "#4b3b2c"],
+						[0, "#cdbd9f"]
+					],
+					"do": [
+						{
+							"set": {
+								"own.fillStyle": "=colour"
+							}
+						},
+						["own.beginPath"],
+						{
+							"for": "[ax, ay, ar, bx, by, br]",
+							"of": "=pointing",
+							"do": [
+								{
+									"let": {
+										"way": "=Math.atan2(by - ay, bx - ax)",
+										"[from, to]": ["=way + Math.PI / 2", "=way - Math.PI / 2"]
+									}
+								},
+								[
+									"own.moveTo",
+									"=ax + (ar + grow) * Math.cos(from)",
+									"=ay + (ar + grow) * Math.sin(from)"
+								],
+								["own.arc", "=ax", "=ay", "=ar + grow", "=from", "=to"],
+								["own.arc", "=bx", "=by", "=br + grow", "=to", "=from"],
+								["own.closePath"]
+							]
+						},
+						["own.fill", "nonzero"]
+					]
+				},
+				{
+					"note": "つめと、にぎった指のさかい目。"
+				},
+				{
+					"set": {
+						"own.fillStyle": "#e9dec6",
+						"own.strokeStyle": "#4b3b2c",
+						"own.lineWidth": 3
+					}
+				},
+				["own.beginPath"],
+				["own.ellipse", 3, 13, 8, 12, -0.32, 0, 7],
+				["own.fill"],
+				["own.stroke"],
+				{
+					"set": {
+						"own.lineWidth": 4,
+						"own.lineCap": "round"
+					}
+				},
+				{
+					"for": "[ax, ay, bx, by]",
+					"of": [
+						[104, 238, 112, 288],
+						[146, 238, 152, 288],
+						[182, 250, 186, 292]
+					],
+					"do": [
+						["own.beginPath"],
+						["own.moveTo", "=ax", "=ay"],
+						["own.lineTo", "=bx", "=by"],
+						["own.stroke"]
+					]
+				},
+				["c.save"],
+				{
+					"set": {
+						"c.globalAlpha *": "=0.9 * clamp(alpha)",
+						"c.shadowColor": "#2a201866",
+						"c.shadowBlur": 16,
+						"c.shadowOffsetY": 9
+					}
+				},
+				["c.drawImage", "=handSheet", 0, 0, 1920, 1080],
+				["c.restore"]
+			]
+		},
+		{
+			"note": "白い地や紙の上の、短い字。`soft` の地色で、線の上でも読める。"
+		},
+		{
+			"let": {
+				"note": {
+					"$fn": [
+						"c",
+						"text",
+						"at",
+						"alpha = 1",
+						"{ size = 40, colour = DEEP, align = \"center\", soft = \"#f7f5eedd\", paper = false } = {  }"
+					],
+					"give": {
+						"$": [
+							"faded",
+							"=c",
+							"=alpha",
+							{
+								"$fn": [],
+								"do": [
+									{
+										"note": "図の上に置く時は、字の下に、うすい紙を敷く。"
+									},
+									{
+										"if": "paper",
+										"do": [
+											{
+												"let": {
+													"wide": "=(text.length + 1) * size"
+												}
+											},
+											[
+												"plate",
+												"=c",
+												"=at[0] - wide / 2",
+												"=at[1] - size",
+												"=wide",
+												"=size * 2",
+												"#f7f5eeea",
+												8
+											]
+										]
+									},
+									[
+										"word",
+										"=c",
+										"=text",
+										"=at",
+										"=size",
+										"=colour",
+										{
+											"align": "=align",
+											"edge": "=soft",
+											"heavy": 700
+										}
+									]
+								]
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "道にそって進む、矢じり。"
+		},
+		{
+			"def": "arrow",
+			"takes": ["c", "points", "to", "u", "colour", "size = 20", "alpha = 1"],
+			"do": [
+				{
+					"let": {
+						"[a, b]": [
+							"=partOf(points, clamp(u)).at(-2)",
+							"=partOf(points, clamp(u)).at(-1)"
+						]
+					}
+				},
+				{
+					"if": "!a || !b",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"let": {
+						"[p, q]": ["=to(a)", "=to(b)"],
+						"way": "=Math.atan2(q[1] - p[1], q[0] - p[0])"
+					}
+				},
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							["c.save"],
+							["c.translate", "=...q"],
+							["c.rotate", "=way"],
+							{
+								"set": {
+									"c.fillStyle": "=colour"
+								}
+							},
+							["c.beginPath"],
+							["c.moveTo", "=size", 0],
+							["c.lineTo", "=-size * 0.75", "=size * 0.8"],
+							["c.lineTo", "=-size * 0.35", 0],
+							["c.lineTo", "=-size * 0.75", "=-size * 0.8"],
+							["c.closePath"],
+							["c.fill"],
+							["c.restore"]
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "奥から飛んできて、カメラの横を抜けるペン。`k` は 0〜1。"
+		},
+		{
+			"def": "flying",
+			"takes": ["c", "k"],
+			"do": [
+				{
+					"if": "k <= 0 || k >= 1",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"let": {
+						"near": "=1 / (1.06 - k)"
+					}
+				},
+				["c.save"],
+				["c.translate", "=960 + 92 * near", "=470 + 20 * near * (k - 0.2)"],
+				["c.rotate", "=k * 9"],
+				{
+					"set": {
+						"c.globalAlpha": 0.95,
+						"c.fillStyle": "#a8794a"
+					}
+				},
+				["c.beginPath"],
+				[
+					"c.roundRect",
+					"=-13 * near",
+					"=-1.1 * near",
+					"=24 * near",
+					"=2.2 * near",
+					"=near"
+				],
+				["c.fill"],
+				{
+					"set": {
+						"c.fillStyle": "#5d3f25"
+					}
+				},
+				["c.beginPath"],
+				["c.moveTo", "=11 * near", "=-1.1 * near"],
+				["c.lineTo", "=16 * near", 0],
+				["c.lineTo", "=11 * near", "=1.1 * near"],
+				["c.fill"],
+				["c.restore"]
+			]
+		},
+		{
+			"note": "秒 `at` に、ふっと出る。"
+		},
+		{
+			"let": {
+				"shown": "=(t, at, long = 0.45) => ease(t, at, at + long)"
+			}
+		}
+	]
+}

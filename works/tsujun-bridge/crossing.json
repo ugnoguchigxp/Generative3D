@@ -1,0 +1,232 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/strata/set": ["setOf", "airs", "blend"],
+		"../../film/ease": ["mix", "ease"],
+		"../../film/poster": ["aside"],
+		"./masonry": ["bridge"],
+		"./ravine": ["valley"],
+		"./spray": ["waterfall"],
+		"../../film/strata/kit": ["letGo"],
+		"./overlook": ["overlook"]
+	},
+	"gives": ["crossing"],
+	"do": [
+		{
+			"async": "crossing",
+			"takes": ["hire"],
+			"do": [
+				{
+					"let": {
+						"sky": "={...airs.day,high:'#5595a8',low:'#f3e9ce',cloud:.72,from:[-.59,.83,.45],power:3.55,soft:1.68,fog:.0075}",
+						"titleSky": "={...blend(sky,airs.evening,.31),from:[-.54,.62,.74],power:3.8}",
+						"place": "=setOf(sky)",
+						"river": "=valley(place)",
+						"raise": "=bridge(place)",
+						"jet": "=waterfall(place.scene)",
+						"banks": "=await overlook(place.scene,hire)"
+					}
+				},
+				{
+					"let": {
+						"rain": "={...airs.day,sun:'#c9d9e4',high:'#839ba7',low:'#c1caca',power:1.85,soft:1.9,fog:.012}"
+					}
+				},
+				{ "set": { "place.key.shadow.normalBias": "=.023" } },
+				{
+					"def": "shoot",
+					"takes": ["state"],
+					"do": [
+						{
+							"let": {
+								"{k,u,t,s,c,cam}": "=state",
+								"p": "=ease(u,0,1)",
+								"quake": "=k===904||k===905",
+								"shower": "=k===1101",
+								"air": "=quake||shower?rain:k===101?titleSky:sky"
+							}
+						},
+						{ "run": "=place.air(air,t)" },
+						{ "run": "=place.focus([0,10,0],41)" },
+						{ "let": { "build": "=k===603?.016+.72*p:k===604?.78:1" } },
+						{ "run": "=raise(build,shower?1-ease(u,.32,.96):0,quake)" },
+						{ "set": { "banks.group.visible": "=k===801" } },
+						{
+							"let": {
+								"start": "=k===103?.42:k===1102?.17*(state.cut.to-state.cut.from):k===808?0:k===1103||k===104||quake?-4:999",
+								"finish": "=k===1103?.7:500"
+							}
+						},
+						{ "run": "=jet(s,start,finish,quake)" },
+						{ "run": "=river.light(air.from,'#f6e6c6',place.fog)" },
+						{
+							"run": "=river.at(t,s>start+2&&s<finish+4?[{at:[0,23],high:.39,reach:5}]:[])"
+						},
+						{
+							"let": {
+								"view": "={eye:[15-5*p,9+2*p,59-4*p],to:[0,12,1],fov:34}"
+							}
+						},
+						{
+							"if": "k===101",
+							"do": [
+								{
+									"set": {
+										"view": "={eye:[14,11.8,55],to:[0,11.8,0],fov:32,near:.36}"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===102",
+							"do": [
+								{
+									"set": {
+										"view": "={eye:[17-6*p,12-3*p,63-9*p],to:[0,12.7,0],fov:32}"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===103",
+							"do": [
+								{ "let": { "r": "=ease(s,.7,5.6)" } },
+								{
+									"set": {
+										"view": "={eye:[mix(3.9,15,r),mix(19.9,8,r),mix(10,43,r)],to:[0,mix(19.26,12,r),mix(3.3,8,r)],fov:27+10*r}"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===104",
+							"do": [
+								{ "let": { "h": "=ease(u,0,.365)" } },
+								{
+									"set": {
+										"view": "={eye:[6.38+14*h,3.63+30.81*h,34-17*h],to:[35*h,1.65+23.64*h,21-19*h],fov:39}"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===603",
+							"do": [
+								{
+									"set": {
+										"view": "={eye:[-9+22*p,7+6*p,48],to:[0,10,0],fov:34}"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===604",
+							"do": [
+								{
+									"set": {
+										"view": "={eye:[-5+5*p,2.3,21-p*6],to:[1,12,1],fov:46}"
+									}
+								}
+							]
+						},
+						{ "if": "k===801", "do": [{ "set": { "view": "=banks.aim(u)" } }] },
+						{
+							"if": "k===903",
+							"do": [
+								{
+									"set": {
+										"view": "={eye:[-23+43*p,39,39-8*p],to:[0,16,0],fov:43}"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===808||k===1102",
+							"do": [
+								{
+									"set": {
+										"view": "={eye:[14+5*p,7+10*p,45-5*p],to:[0,12,6],fov:37}"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===1103",
+							"do": [
+								{ "set": { "view": "={eye:[19,17,40],to:[0,12,6],fov:37}" } }
+							]
+						},
+						{
+							"if": "k===905",
+							"do": [
+								{
+									"set": {
+										"view": "={eye:[1-9*p,19,15],to:[-5.1*p,18.9-1.4*p,3],fov:33-4*p}"
+									}
+								}
+							]
+						},
+						{
+							"if": "shower",
+							"do": [
+								{
+									"set": {
+										"view": "={eye:[-21+9*p,18.3+2*p,28+12*p],to:[-13,16.2,3],fov:32}"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===101",
+							"do": [
+								{ "run": "=aside(cam.camera,view,u)" },
+								{ "run": "=cam.take(c,place)" }
+							],
+							"else": [{ "run": "=cam.shoot(c,place,view,.36)" }]
+						},
+						{
+							"if": "shower&&u<.546",
+							"do": [
+								{ "run": "=c.save()" },
+								{
+									"set": {
+										"c.strokeStyle": "='#e8fcff'",
+										"c.lineWidth": "=2",
+										"c.globalAlpha": "=.33*(1-ease(u,.19,.546))"
+									}
+								},
+								{ "run": "=c.beginPath()" },
+								{
+									"for": "j",
+									"from": 0,
+									"below": "=540",
+									"do": [
+										{
+											"let": {
+												"x": "=(j*13.99+211*s)%1981-60",
+												"y": "=(j*161.83+s*(1350+j%8*91))%1194-76"
+											}
+										},
+										{ "run": "=c.moveTo(x,y)" },
+										{ "run": "=c.lineTo(x+3.4,y+26+j%31)" }
+									]
+								},
+								{ "run": "=c.stroke()" },
+								{ "run": "=c.restore()" }
+							]
+						}
+					]
+				},
+				{
+					"def": "dispose",
+					"takes": [],
+					"do": [
+						{ "run": "=banks.dispose()" },
+						{ "run": "=letGo(place.scene)" }
+					]
+				},
+				{ "give": "={shoot,dispose}" }
+			]
+		}
+	]
+}

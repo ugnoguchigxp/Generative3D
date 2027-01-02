@@ -1,0 +1,177 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/places/india": ["indiaPlace"],
+		"../../src/places/india/builder": ["Build"],
+		"../../src/places/india/calcutta": ["calcutta"],
+		"../../src/stages/india/goods": ["goods"],
+		"../../src/stages/india/plan": ["ready"],
+		"../../film/strata/kit": ["tag"]
+	},
+	"gives": ["city"],
+	"do": [
+		{
+			"async": "city",
+			"takes": ["renderer", "c", "view", "crew"],
+			"do": [
+				{ "let": { "builder": "=new Build(41)" } },
+				["calcutta", "=builder"],
+				["goods", "=builder"],
+				{
+					"let": {
+						"town": "=await ready('calcutta',indiaPlace('calcutta',builder))",
+						"gate": "=town.marks[0]",
+						"lamp": "=new T.PointLight(0xffbd76,19,12,2)"
+					}
+				},
+				["lamp.position.set", "=gate[0]-.4", "=gate[1]+2.75", "=gate[2]+.5"],
+				["town.scene.add", "=lamp"],
+				{
+					"def": "add",
+					"takes": ["scene", "role"],
+					"do": [["scene.add", "=crew.person(role).actor.object"]]
+				},
+				{
+					"def": "close",
+					"takes": ["role", "act", "u", "time"],
+					"do": [
+						{
+							"give": "=crew.pose(role,act,u,time)"
+						}
+					]
+				},
+				{
+					"give": {
+						"street": {
+							"$fn": ["n", "u", "time", "fov"],
+							"do": [
+								["crew.clear"],
+								{
+									"let": {
+										"night": "=n>=55",
+										"high": "=gate[1]",
+										"base": "=[gate[0],gate[2]+.4]",
+										"other": "=[base[0]+1.36,base[1]+.12]"
+									}
+								},
+								["town.light", "=night?'evening':'day'"],
+								{
+									"set": {
+										"lamp.visible": "=night"
+									}
+								},
+								{
+									"if": "night",
+									"do": [
+										[
+											"close",
+											"raman",
+											{
+												"at": "=base",
+												"ground": "=high",
+												"yaw": 1.23,
+												"look": "=[other[0],high+1.55,other[1]]",
+												"from": "=[other[0],high+2.7,other[1]-.18]",
+												"turn": 0.32,
+												"slow": 1.16,
+												"feel": "glad",
+												"tilt": 0.035,
+												"nod": "=n===59?.64:99"
+											},
+											"=u*4",
+											"=time"
+										],
+										["add", "=town.scene", "raman"],
+										{
+											"if": "[56,58,59,60].includes(n)",
+											"do": [
+												[
+													"close",
+													"krishnan",
+													{
+														"at": "=other",
+														"ground": "=high",
+														"yaw": -1.35,
+														"look": "=[base[0],high+1.5,base[1]]",
+														"feel": "calm",
+														"walk": "=n===58?{line:[[other[0]+1.43,other[1]-.4],other],at:.15,pace:.93,end:-1.35}:undefined"
+													},
+													"=u*4.6",
+													"=time"
+												],
+												["add", "=town.scene", "krishnan"]
+											]
+										}
+									]
+								},
+								{
+									"let": {
+										"est": "=town.views[n===26?1:5]",
+										"cam": "=n===55?[base[0]-2.8,high+2,base[1]+6.8]:n===56?[other[0]-.7,high+1.63,other[1]+1.08]:n===57?[base[0]+1.22,high+2.02,base[1]+.84]:n===59?[other[0]+.23,high+1.67,other[1]+.42]:[base[0]+.5,high+1.8,base[1]+3.7+u*.3]",
+										"aim": "=n===55?[base[0]+1,high+2.4,base[1]]:n===56?[other[0],high+1.57,other[1]]:n===57||n===59?[base[0],high+1.55,base[1]]:[base[0]+.65,high+1.13,base[1]]"
+									}
+								},
+								[
+									"view.aim",
+									"=night?cam:est.eye",
+									"=night?aim:est.to",
+									"=night?fov:est.fov"
+								],
+								["town.draw", "=renderer", "=view.camera"],
+								["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080],
+								{
+									"if": "night",
+									"do": [
+										["c.save"],
+										{
+											"set": {
+												"c.fillStyle": "rgba(15,32,68,.43)"
+											}
+										},
+										["c.fillRect", 0, 0, 1920, 1080],
+										["c.restore"]
+									]
+								},
+								{
+									"if": "n===26",
+									"do": [
+										[
+											"tag",
+											"=c",
+											"カルカッタ　1921年",
+											[105, 103],
+											1,
+											{
+												"size": 42
+											}
+										]
+									]
+								},
+								{
+									"if": "n===55",
+									"do": [
+										[
+											"tag",
+											"=c",
+											"その晩",
+											[105, 103],
+											1,
+											{
+												"size": 41
+											}
+										]
+									]
+								}
+							]
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["town.dispose"], ["lamp.dispose"]]
+						}
+					}
+				}
+			]
+		}
+	]
+}

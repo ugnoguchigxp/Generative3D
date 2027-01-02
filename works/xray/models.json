@@ -1,0 +1,899 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"three/examples/jsm/loaders/GLTFLoader.js": ["GLTFLoader"],
+		"three/examples/jsm/libs/meshopt_decoder.module.js": ["MeshoptDecoder"],
+		"../../film/arm/radiograph": ["radiographicHand"],
+		"./assets": ["assets"],
+		"./timing": ["ease", "releaseCatch", "transmission"]
+	},
+	"gives": ["top", "benchZ", "leadPlace", "onRack", "boxPlace", "models"],
+	"do": [
+		{
+			"let": {
+				"top": 0.91,
+				"benchZ": 0.62
+			}
+		},
+		{
+			"note": "Reuse the plate from the far slot of the rack, turned across the left end of the bench."
+		},
+		{
+			"let": {
+				"rackX": -1.55,
+				"rackZ": 0.696,
+				"rackScale": 0.49,
+				"leadPlace": {
+					"at": ["=rackX", "=rackZ - 0.4 * rackScale"],
+					"yaw": "=Math.PI / 2",
+					"high": "=top + 0.29 * rackScale",
+					"afloat": false
+				}
+			}
+		},
+		{
+			"def": "onRack",
+			"takes": ["clearance = 0", "approach = 0"],
+			"do": [
+				{
+					"give": "=new T.Matrix4().makeRotationY(leadPlace.yaw).setPosition(leadPlace.at[0] - approach, leadPlace.high + clearance, leadPlace.at[1])"
+				}
+			]
+		},
+		{
+			"let": {
+				"boxSize": 0.56,
+				"boxPlace": {
+					"at": [0, 0.47],
+					"yaw": -1.18,
+					"high": "=top",
+					"afloat": false
+				}
+			}
+		},
+		{
+			"def": "lightThrough",
+			"takes": ["{ view, local }", "book"],
+			"do": [
+				{
+					"choose": "view",
+					"cases": [
+						{
+							"is": "glow",
+							"do": [
+								{
+									"give": "=ease((local - 2.85) / 0.69)"
+								}
+							]
+						},
+						{
+							"is": "lab",
+							"do": []
+						},
+						{
+							"is": "sleeveOn",
+							"do": []
+						},
+						{
+							"is": "quizNote",
+							"do": []
+						},
+						{
+							"is": "cardsAsk",
+							"do": []
+						},
+						{
+							"is": "cardsWait",
+							"do": []
+						},
+						{
+							"is": "metalAsk",
+							"do": []
+						},
+						{
+							"is": "metalAsk2",
+							"do": []
+						},
+						{
+							"is": "metalWait",
+							"do": []
+						},
+						{
+							"is": "boxIntro",
+							"do": []
+						},
+						{
+							"is": "densityAsk",
+							"do": []
+						},
+						{
+							"is": "paper3",
+							"do": []
+						},
+						{
+							"is": "modelGrain",
+							"do": []
+						},
+						{
+							"is": "modelCompare",
+							"do": [
+								{
+									"give": 0
+								}
+							]
+						},
+						{
+							"is": "cardsShow",
+							"do": [
+								{
+									"give": "=transmission.cards * ease(local / 0.35)"
+								}
+							]
+						},
+						{
+							"is": "aluShow",
+							"do": [
+								{
+									"give": "=ease(local / 0.26)"
+								}
+							]
+						},
+						{
+							"is": "boxAsk",
+							"do": [
+								{
+									"give": "=ease((local - 4.1) / 0.9)"
+								}
+							]
+						},
+						{
+							"do": [
+								{
+									"give": "=book ? transmission.book1000 : transmission.blackPaper"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"async": "models",
+			"takes": ["scene"],
+			"do": [
+				{
+					"let": {
+						"loader": "=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)",
+						"surface": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"vertexColors": true,
+									"flatShading": true,
+									"roughness": 0.66,
+									"metalness": 0.14,
+									"side": "=T.DoubleSide"
+								}
+							]
+						},
+						"glass": "=surface.clone()"
+					}
+				},
+				{
+					"set": {
+						"glass.roughness": 0.25,
+						"glass.metalness": 0.28
+					}
+				},
+				{
+					"let": {
+						"stock": "=new Map()",
+						"geometry": "=new Set()"
+					}
+				},
+				[
+					"await Promise.all",
+					{
+						"$": [
+							"Object.keys(assets).map",
+							{
+								"$async": ["name"],
+								"do": [
+									{
+										"let": {
+											"loaded": "=await loader.loadAsync(assets[name].href)",
+											"root": "=new T.Group()"
+										}
+									},
+									{
+										"while": "loaded.scene.children.length",
+										"do": [
+											{
+												"let": {
+													"node": "=loaded.scene.children[0]"
+												}
+											},
+											{
+												"if": "!(node instanceof T.Mesh)",
+												"do": [
+													{
+														"fail": "=new Error(name + \" / \" + node.name)"
+													}
+												]
+											},
+											["geometry.add", "=node.geometry"],
+											["node.material.dispose"],
+											{
+												"set": {
+													"node.material": "=node.name === \"glass\" ? glass : surface"
+												}
+											},
+											{
+												"note": "Keep the quantisation transform on the mesh, and animate its parent in model units."
+											},
+											{
+												"let": {
+													"pivot": "=new T.Group()"
+												}
+											},
+											{
+												"set": {
+													"pivot.name": "=node.name"
+												}
+											},
+											["pivot.add", "=node"],
+											["root.add", "=pivot"]
+										]
+									},
+									["stock.set", "=name", "=root"],
+									["scene.add", "=root"]
+								]
+							}
+						]
+					}
+				],
+				{
+					"def": "part",
+					"takes": ["prop", "name"],
+					"do": [
+						{
+							"let": {
+								"item": "=stock.get(prop).children.find((c) => c.name === name)"
+							}
+						},
+						{
+							"if": "!item",
+							"do": [
+								{
+									"fail": "=new Error(prop + \" / \" + name)"
+								}
+							]
+						},
+						{
+							"give": "=item"
+						}
+					]
+				},
+				{
+					"def": "place",
+					"takes": ["name", "x", "y", "z", "scale", "yaw = 0"],
+					"do": [
+						{
+							"let": {
+								"o": "=stock.get(name)"
+							}
+						},
+						{
+							"set": {
+								"o.visible": true
+							}
+						},
+						["o.position.set", "=x", "=y", "=z"],
+						["o.scale.setScalar", "=scale"],
+						["o.rotation.set", 0, "=yaw", 0]
+					]
+				},
+				{
+					"note": "The skin, bones and the two fitted bands make the same silhouette in all three exposures."
+				},
+				{
+					"let": {
+						"handModel": {
+							"$await": {
+								"$": [
+									"radiographicHand",
+									{
+										"seed": 1895,
+										"sex": -1,
+										"age": 56,
+										"costume": "today.everyday"
+									}
+								]
+							}
+						},
+						"maps": [],
+						"planes": []
+					}
+				},
+				["stock.set", "hand", "=handModel.object"],
+				["scene.add", "=handModel.object"],
+				{
+					"def": "panel",
+					"takes": ["parent", "x", "y", "z", "w", "h"],
+					"do": [
+						{
+							"let": {
+								"board": "=document.createElement(\"canvas\")"
+							}
+						},
+						{
+							"set": {
+								"board.width": 640,
+								"board.height": 720
+							}
+						},
+						{
+							"let": {
+								"ctx": "=board.getContext(\"2d\")",
+								"map": "=new T.CanvasTexture(board)"
+							}
+						},
+						{
+							"set": {
+								"map.colorSpace": "=T.SRGBColorSpace"
+							}
+						},
+						["maps.push", "=map"],
+						{
+							"let": {
+								"mesh": {
+									"$": [
+										"new T.Mesh",
+										"=new T.PlaneGeometry(w, h)",
+										{
+											"$": [
+												"new T.MeshBasicMaterial",
+												{
+													"map": "=map"
+												}
+											]
+										}
+									]
+								}
+							}
+						},
+						["mesh.position.set", "=x", "=y", "=z"],
+						["planes.push", "=mesh"],
+						["parent.add", "=mesh"],
+						{
+							"give": {
+								"ctx": "=ctx",
+								"map": "=map",
+								"mesh": "=mesh"
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"screen": "=panel(stock.get(\"screen\"), 0, 0.405, 0.015, 0.449, 0.488)",
+						"plate": "=panel(stock.get(\"cassette\"), 0, 0.38, 0.011, 0.446, 0.475)",
+						"easel": "=part(\"screen\", \"frame\").clone()"
+					}
+				},
+				["easel.scale.setScalar", 0.65],
+				["easel.position.set", 0.48, "=top", "=benchZ"],
+				["scene.add", "=easel"],
+				{
+					"let": {
+						"paper": "=panel(easel, 0, 0.405, 0.015, 0.449, 0.488)",
+						"clinic": "=panel(scene, -0.67, 1.5, -0.62, 0.53, 0.61)",
+						"weightbox": {
+							"object": "=stock.get(\"weightbox\")",
+							"lies": 0,
+							"floats": 0,
+							"grips": {},
+							"works": {
+								"$fn": [],
+								"give": {
+									"palm": [0, "=0.17 * boxSize", "=0.183 * boxSize"],
+									"into": [-0.436, 0, -0.9],
+									"along": [0.9, 0, -0.436],
+									"tips": true
+								}
+							},
+							"bulks": "=() => []",
+							"dispose": {
+								"$fn": [],
+								"do": [],
+								"method": true
+							}
+						}
+					}
+				},
+				{
+					"note": "Push the brass catch on the front of the box with the fingertip."
+				},
+				{
+					"note": "The two enamelled arms are 17 cm apart. The hands support the back face."
+				},
+				{
+					"let": {
+						"magnet": {
+							"object": "=stock.get(\"magnet\")",
+							"lies": 0.017,
+							"floats": 0,
+							"grips": {
+								"left": {
+									"palm": [0.088, -0.017, -0.042],
+									"into": [0, 1, 0]
+								},
+								"right": {
+									"palm": [-0.088, -0.017, -0.042],
+									"into": [0, 1, 0]
+								},
+								"tilt": 0.37
+							},
+							"uses": {
+								"show": {
+									"at": [0, 0, 0]
+								}
+							},
+							"bulks": "=() => []",
+							"dispose": {
+								"$fn": [],
+								"do": [],
+								"method": true
+							}
+						}
+					}
+				},
+				{
+					"note": "Disposed with the other GLBs."
+				},
+				{
+					"note": "Centre the detachable sample on the midpoint between the two grips."
+				},
+				{
+					"note": "Its mesh and material are shared with the original rack."
+				},
+				{
+					"let": {
+						"sample": "=part(\"plates\", \"lead\").clone()"
+					}
+				},
+				["sample.position.set", "=-0.4 * rackScale", "=-0.29 * rackScale", 0],
+				["sample.scale.setScalar", "=rackScale"],
+				{
+					"note": "In the next exhibit the visitor has changed her grip to show the broad face."
+				},
+				{
+					"let": {
+						"centred": "=new T.Group().add(sample)",
+						"lead": {
+							"object": "=new T.Group().add(centred)",
+							"lies": 0.11,
+							"floats": 0,
+							"grips": {
+								"left": {
+									"palm": [0.052, -0.026, -0.017],
+									"into": [0, 1, 0]
+								},
+								"right": {
+									"palm": [-0.052, -0.026, -0.017],
+									"into": [0, 1, 0]
+								},
+								"tilt": 0.1
+							},
+							"bulks": "=() => []",
+							"dispose": {
+								"$fn": [],
+								"do": [],
+								"method": true
+							}
+						},
+						"raised": {
+							"...": "=lead",
+							"lies": 0.003,
+							"grips": {
+								"left": {
+									"palm": [0.064, -0.021, -0.025],
+									"into": [0, 1, 0]
+								},
+								"right": {
+									"palm": [-0.064, -0.021, -0.025],
+									"into": [0, 1, 0]
+								},
+								"tilt": 0.48
+							},
+							"uses": {
+								"show": {
+									"at": [0, 0, 0]
+								}
+							}
+						}
+					}
+				},
+				["scene.add", "=lead.object"],
+				{
+					"def": "arrange",
+					"takes": ["s"],
+					"do": [
+						{
+							"let": {
+								"{ scene: chapter, view: v, local: t, lens }": "=s",
+								"slide": "=(from, how) => ease((t - from) / how)"
+							}
+						},
+						{
+							"for": "obj",
+							"of": "=stock.values()",
+							"do": [
+								{
+									"set": {
+										"obj.visible": false
+									}
+								}
+							]
+						},
+						{
+							"set": {
+								"lead.object.visible": false
+							}
+						},
+						{
+							"let": {
+								"ending": "=lens === \"end\" || lens === \"title\"",
+								"comparing": "=lens === \"compare\"",
+								"hospital": "=chapter === 11"
+							}
+						},
+						{
+							"set": {
+								"centred.rotation.x": "=hospital ? -Math.PI / 2 : 0"
+							}
+						},
+						{
+							"let": {
+								"wide": "=v === \"paper1\"",
+								"shift": "=wide ? 1 : 0.68",
+								"open": "=v === \"boxOpen\" ? slide(releaseCatch, 1.24) : Number(v === \"boxNote\")",
+								"box": "=chapter === 6",
+								"{ hand, book }": "=s",
+								"steel": "=chapter === 4 || v === \"densityAsk\" || v === \"paper3\" || v === \"foilShow\"",
+								"photos": "=chapter === 9",
+								"deck": "=chapter === 3 && v !== \"bookShow\"",
+								"sleeve": "=v === \"sleeveOn\" ? 1 - slide(2.6, 2.1) : v === \"blackReveal\" ? slide(0.2, 2.65) : Number(v === \"publish\" || v === \"lab\")"
+							}
+						},
+						{
+							"set": {
+								"part(\"tube\", \"sleeve\").position.x": "=-0.91 * sleeve",
+								"part(\"tube\", \"sleeve\").visible": "=sleeve < 0.997"
+							}
+						},
+						[
+							"glass.emissive.setHex(0x67aec4).multiplyScalar",
+							"=0.55 * sleeve"
+						],
+						{
+							"let": {
+								"alpha": "=v === \"handDensity\" ? 1 - 0.86 * slide(2.8, 1.85) : v === \"paperHand\" ? 0.14 : 1"
+							}
+						},
+						["handModel.show", "=alpha", "=v === \"wifeHand\""],
+						{
+							"let": {
+								"pass": "=lightThrough(s, book || ending)",
+								"dry": "=photos || hospital",
+								"triple": "=comparing && v === \"printNote\""
+							}
+						},
+						{
+							"set": {
+								"paper.mesh.visible": "=easel.visible = triple",
+								"clinic.mesh.visible": "=hospital && lens !== \"compare\""
+							}
+						},
+						{
+							"if": "ending",
+							"do": [
+								["place", "book", -0.39, "=top", "=benchZ", 0.64, -0.63],
+								["place", "screen", 0.38, "=top", "=benchZ", 0.72, -0.18]
+							],
+							"else": [
+								{
+									"if": "comparing",
+									"do": [
+										[
+											"place",
+											"screen",
+											"=triple ? -0.48 : -0.31",
+											"=top",
+											"=benchZ",
+											0.65
+										],
+										[
+											"place",
+											"cassette",
+											"=triple ? 0 : 0.31",
+											"=top",
+											"=benchZ",
+											0.68
+										]
+									],
+									"else": [
+										{
+											"if": "hospital",
+											"do": [
+												["place", "apron", 0.7, 0.52, -0.57, 1.12],
+												{
+													"let": {
+														"split": "=v === \"leadAgain\" ? slide(0.3, 2) * (1 - slide(4.1, 1.3)) : 0"
+													}
+												},
+												{
+													"set": {
+														"part(\"apron\", \"front\").position.z": "=0.41 * split",
+														"part(\"apron\", \"sheet\").position.z": "=0.205 * split"
+													}
+												},
+												{
+													"if": "lens === \"negative\"",
+													"do": [
+														[
+															"place",
+															"cassette",
+															0.68,
+															"=top",
+															"=benchZ",
+															0.68,
+															-0.94
+														]
+													]
+												}
+											],
+											"else": [
+												["place", "tube", "=-shift", "=top", "=benchZ", 0.56],
+												{
+													"let": {
+														"cameraSide": "=dry && lens !== \"light\""
+													}
+												},
+												[
+													"place",
+													"=cameraSide ? \"cassette\" : \"screen\"",
+													"=shift",
+													"=top",
+													"=benchZ",
+													"=cameraSide ? 0.68 : 0.65",
+													-0.94
+												],
+												{
+													"if": "book",
+													"do": [
+														[
+															"place",
+															"book",
+															0,
+															"=top",
+															"=benchZ + (v === \"bookShadow\" ? 0.27 * (1 - slide(0, 1.55)) : 0)",
+															0.49,
+															-1.32
+														]
+													]
+												},
+												{
+													"if": "deck",
+													"do": [
+														[
+															"place",
+															"cards",
+															0,
+															"=top",
+															"=benchZ",
+															0.48,
+															-0.32
+														]
+													]
+												},
+												{
+													"let": {
+														"collect": "=v === \"publish\""
+													}
+												},
+												{
+													"if": "steel || collect",
+													"do": [
+														{
+															"if": "collect",
+															"do": [
+																[
+																	"place",
+																	"plates",
+																	"=rackX",
+																	"=top",
+																	"=rackZ",
+																	"=rackScale",
+																	"=leadPlace.yaw"
+																],
+																{
+																	"set": {
+																		"lead.object.visible": true
+																	}
+																},
+																[
+																	"onRack().decompose",
+																	"=lead.object.position",
+																	"=lead.object.quaternion",
+																	"=lead.object.scale"
+																]
+															],
+															"else": [
+																[
+																	"place",
+																	"plates",
+																	0,
+																	"=top",
+																	"=benchZ",
+																	"=rackScale",
+																	-0.34
+																]
+															]
+														},
+														{
+															"let": {
+																"foil": "=v === \"foilShow\""
+															}
+														},
+														{
+															"for": "key",
+															"of": ["foil1", "foilStack"],
+															"do": [
+																{
+																	"set": {
+																		"part(\"plates\", key).visible": "=foil"
+																	}
+																}
+															]
+														},
+														{
+															"set": {
+																"part(\"plates\", \"alu\").visible": "=!foil",
+																"part(\"plates\", \"lead\").visible": "=!foil && !collect"
+															}
+														}
+													]
+												},
+												{
+													"if": "box",
+													"do": [
+														[
+															"place",
+															"weightbox",
+															"=boxPlace.at[0]",
+															"=top",
+															"=boxPlace.at[1]",
+															"=boxSize",
+															"=boxPlace.yaw"
+														],
+														{
+															"note": "Rotate round the rear hinge, including its offset from the model origin."
+														},
+														{
+															"let": {
+																"lid": "=part(\"weightbox\", \"lid\")"
+															}
+														},
+														{
+															"set": {
+																"lid.rotation.x": "=-1.48 * open"
+															}
+														},
+														{
+															"let": {
+																"pin": "=new T.Vector3(0, 0.225, -0.17)"
+															}
+														},
+														[
+															"lid.position.copy(pin).sub",
+															"=pin.clone().applyQuaternion(lid.quaternion)"
+														]
+													]
+												},
+												{
+													"if": "hand",
+													"do": [
+														{
+															"let": {
+																"reach": "=v === \"handShadow\" ? 1 - slide(0.1, 2.2) : 0"
+															}
+														},
+														[
+															"place",
+															"hand",
+															0,
+															"=top + 0.002",
+															"=benchZ + 0.21 * reach",
+															1.57,
+															-1.07
+														]
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"let": {
+								"slideUp": "=v === \"plateIntro\" ? slide(4.4, 2) * (1 - slide(7.4, 2)) : v === \"polarityShow\" ? slide(0, 1.23) : Number(v === \"polarityCompare\" || v === \"printNote\" || hospital)",
+								"cover": "=part(\"cassette\", \"slide\")"
+							}
+						},
+						{
+							"set": {
+								"cover.position.y": "=slideUp * 0.69",
+								"cover.visible": "=slideUp < 0.995"
+							}
+						},
+						{
+							"give": {
+								"pass": "=pass",
+								"open": "=open",
+								"hand": "=hand",
+								"ringAt": "=lens === \"rings\" ? handModel.object.localToWorld(handModel.ringCentre.clone()).toArray() : undefined",
+								"book": "=book",
+								"box": "=box",
+								"deck": "=deck",
+								"steel": "=steel",
+								"dry": "=dry",
+								"ending": "=ending",
+								"shift": "=shift",
+								"comparing": "=comparing"
+							}
+						}
+					]
+				},
+				{
+					"give": {
+						"arrange": "=arrange",
+						"lead": "=lead",
+						"raised": "=raised",
+						"magnet": "=magnet",
+						"weightbox": "=weightbox",
+						"screen": "=screen",
+						"plate": "=plate",
+						"paper": "=paper",
+						"palm": "=handModel.palm",
+						"clinic": "=clinic",
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "g",
+									"of": "=geometry",
+									"do": [["g.dispose"]]
+								},
+								{
+									"for": "m",
+									"of": ["=surface", "=glass", "=...maps"],
+									"do": [["m.dispose"]]
+								},
+								{
+									"for": "p",
+									"of": "=planes",
+									"do": [["p.geometry.dispose"], ["p.material.dispose"]]
+								},
+								["handModel.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

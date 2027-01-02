@@ -1,0 +1,288 @@
+/** All that is built on a square and round it, as one shape: houses, steps, walls, a quay, a far town, and the things that stand there. */
+import {
+	type GroundPlan,
+	type Land,
+	type Layout,
+	layouts,
+} from "../../algorithms/grounds";
+import {
+	boardwalk,
+	crossing,
+	pole,
+	ware,
+	wires,
+} from "../../algorithms/frontier";
+import { house } from "../../algorithms/house";
+import {
+	board,
+	type Built,
+	built,
+	frame,
+	type Of,
+	point,
+	type Rgb,
+} from "../../algorithms/house/pieces";
+import type { V } from "../../algorithms/vector";
+import type { Placed } from "../../parts/grounds/shape";
+import { city } from "../open-city";
+import { cactuses, desert } from "../open-desert";
+import { housesAt } from "../open-growing";
+import { furnish } from "./furnished";
+import { canvas, stable } from "./sheltered";
+import { signOn } from "./signs";
+import { bridgeOf, waterside } from "./waterside";
+
+const stone: Rgb = [0.6, 0.58, 0.53];
+/** What a step, a wall's foot or a quay is of: `k` tells it from the next. */
+const cut = (k: number, tint = stone): Of => ({
+	stuff: "plaster",
+	tint: tint.map((c) => c * (0.96 + 0.03 * ((k * 7) % 4))) as unknown as Rgb,
+	seed: (k * 53) % 256,
+});
+/** One block of a step is so long; and it reaches so far under the next one. */
+const [BLOCK, UNDER] = [1.6, 0.06] as const;
+
+function stairs(out: Built, { steps, layout }: GroundPlan) {
+	const { stairs: own }: Layout = layouts[layout];
+	if (!own) return;
+	const f = frame([0, 0, 0]);
+	for (const [k, { z, high }] of steps.entries()) {
+		const low = steps[k - 1]?.high ?? 0;
+		const next = steps[k + 1];
+		// (Before a landing the last step is as deep as any other: behind it the paving goes on.)
+		const deep =
+			next && z - next.z < own.tread * 1.5 ? z - next.z + UNDER : own.tread;
+		const many = Math.ceil((2 * own.half) / BLOCK);
+		for (let i = 0; i < many; i++) {
+			const x = -own.half + i * BLOCK - (k % 2 ? BLOCK / 2 : 0);
+			const [from, to] = [
+				Math.max(-own.half, x),
+				Math.min(own.half, x + BLOCK - 0.006),
+			];
+			if (to - from < 0.05) continue;
+			board(
+				out,
+				f,
+				[from, low - 0.03, z - deep],
+				[to, high, z],
+				cut(k * 3 + i),
+				{
+					but: "bd",
+				},
+			);
+		}
+		// Its ends, closed by a cheek of stone that goes up with it.
+		for (const side of [-1, 1])
+			board(
+				out,
+				f,
+				[side * own.half - 0.16, Math.max(0, low - 0.1), z - own.tread],
+				[side * own.half + 0.16, high + 0.14, z + 0.02],
+				cut(k + 40),
+				{ but: "d" },
+			);
+	}
+}
+
+/** The wall of a quay, down into the water, with a coping along its edge. */
+function quayWall(out: Built, plan: GroundPlan) {
+	const { quay }: Layout = layouts[plan.layout];
+	if (!quay) return;
+	const lines = [
+		{ at: frame([0, 0, quay.z], Math.PI), from: -90, to: -quay.from },
+		{ at: frame([quay.from, 0, quay.z], Math.PI / 2), from: 0, to: 62 },
+	];
+	for (const [n, { at, from, to }] of lines.entries()) {
+		board(
+			out,
+			at,
+			[from, -3.4, -0.5],
+			[to, -0.02, 0],
+			{ stuff: "ashlar", tint: [0.5, 0.49, 0.45], seed: 9 + n },
+			{ but: "b", laid: true },
+		);
+		for (let x = from, k = 0; x < to; x += BLOCK, k++)
+			board(
+				out,
+				at,
+				[x, -0.24, -0.46],
+				[Math.min(to, x + BLOCK - 0.008), 0.035, 0.05],
+				cut(k + n * 5),
+				{ but: "b" },
+			);
+	}
+}
+
+/** Along each edge a wall, a fence, a hedge or a balustrade. */
+function edges(out: Built, { scenery, edges, seed }: GroundPlan, land: Land) {
+	const { border } = scenery;
+	for (const [n, { from, to }] of edges.entries()) {
+		const long = Math.hypot(to[0] - from[0], to[1] - from[1]);
+		const turn = Math.atan2(-(to[1] - from[1]), to[0] - from[0]);
+		const one = border === "wall" || border === "hedge" ? 2.4 : 2;
+		const many = Math.max(1, Math.round(long / one));
+		const wide = long / many;
+		for (let k = 0; k < many; k++) {
+			const t = (k + 0.5) / many;
+			const [x, z] = [
+				from[0] + (to[0] - from[0]) * t,
+				from[1] + (to[1] - from[1]) * t,
+			];
+			const f = frame([x, land.at(x, z), z], turn);
+			const half = wide / 2;
+			if (border === "fence" || border === "balustrade")
+				furnish(
+					out,
+					f,
+					"fence",
+					border === "fence"
+						? {
+								wide,
+								high: 0.95,
+								kind: ["none", "log", "adobe"].includes(scenery.town)
+									? "rails"
+									: "iron",
+							}
+						: { wide, high: 0.95, kind: "stone" },
+					seed + k,
+				);
+			else if (border === "wall") {
+				board(
+					out,
+					f,
+					[-half, -0.1, -0.2],
+					[half, 0.78, 0.2],
+					{ stuff: "rubble", tint: [0.56, 0.54, 0.48], seed: 31 + n },
+					{ but: "bd", laid: true },
+				);
+				board(out, f, [-half, 0.77, -0.25], [half - 0.008, 0.88, 0.25], cut(k));
+			} else
+				board(
+					out,
+					f,
+					[-half, -0.05, -0.32],
+					[half, 0.94 + 0.05 * ((k * 5) % 3), 0.32],
+					{ stuff: "leaves", tint: [0.33, 0.4, 0.26], seed: 40 + 2 * (k % 60) },
+					{ but: "d", laid: true },
+				);
+		}
+	}
+}
+
+/** Where the ground lies lower on one side of a house, as beside a step, stone goes down to it. */
+function plinth(
+	out: Built,
+	land: Land,
+	{ x, z, turn, asked: { wide, deep }, seed }: GroundPlan["houses"][number],
+) {
+	const foot = land.at(x, z);
+	const f = frame([x, foot, z], turn);
+	const lowest = Math.min(
+		...[-0.5, -0.25, 0.25, 0.5].flatMap((side) =>
+			[0, -deep].map((back) => {
+				const [at, , behind] = point(f, [side * wide, 0, back]);
+				return land.at(at, behind);
+			}),
+		),
+	);
+	if (foot - lowest > 0.04)
+		board(
+			out,
+			f,
+			[-wide / 2, lowest - foot - 0.1, -deep],
+			[wide / 2, 0, 0.04],
+			{ stuff: "rubble", tint: [0.52, 0.5, 0.45], seed: seed % 97 },
+			{ but: "", laid: true },
+		);
+}
+
+/** A house, with all that is written on it. */
+function written(asked: GroundPlan["houses"][number]["asked"], seed: number) {
+	const made = house(asked, seed);
+	for (const [k, it] of (made.signs ?? []).entries())
+		signOn(made.shape, frame([0, 0, 0]), it, seed * 5 + k);
+	return made;
+}
+/** What a frontier town has besides its houses: boards before them, and barrels and boxes. */
+function frontier(out: Built, plan: GroundPlan, land: Land) {
+	for (const [k, { from, to, deep }] of plan.walks.entries()) {
+		const [dx, dz] = [to[0] - from[0], to[1] - from[1]];
+		const [x, z] = [from[0] + dx / 2, from[1] + dz / 2];
+		boardwalk(
+			out,
+			frame([x, land.at(x, z), z], Math.atan2(-dz, dx)),
+			Math.hypot(dx, dz),
+			deep,
+			plan.seed + 41 * k,
+		);
+	}
+	for (const [k, { from, to, deep }] of plan.crossings.entries()) {
+		const [x, z] = [(from[0] + to[0]) / 2, from[1]];
+		crossing(
+			out,
+			frame([x, land.at(x, z), z]),
+			to[0] - from[0],
+			deep,
+			plan.seed + k,
+		);
+	}
+	const feet = plan.poles.map(([x, z]): V => [x, land.at(x, z), z]);
+	for (const [k, at] of feet.entries()) {
+		pole(out, frame(at), plan.seed + k);
+		if (k) wires(out, feet[k - 1]!, at);
+	}
+	for (const { kind, x, z, turn, seed, up = 0 } of plan.wares)
+		ware(out, frame([x, land.at(x, z) + up, z], turn), kind, seed);
+}
+
+/** All of it, each piece where it stands; and by themselves the rooms that one sees into, and the panes before them. */
+export function townOf(plan: GroundPlan, land: Land) {
+	const small = built();
+	stairs(small, plan);
+	quayWall(small, plan);
+	edges(small, plan, land);
+	waterside(small, plan, land);
+	const own: Layout = layouts[plan.layout];
+	if (own.stable) stable(small, own.stable, plan.seed);
+	if (own.tent) canvas(small, own.tent, plan.seed);
+	for (const { name, asked, x, z, turn, seed, up } of plan.things)
+		furnish(small, frame([x, up ?? land.at(x, z), z], turn), name, asked, seed);
+	const over = bridgeOf(plan);
+	for (const it of plan.houses) plinth(small, land, it);
+	frontier(small, plan, land);
+	if (plan.scenery.beyond === "city") city(small, land, plan.seed);
+	if (plan.scenery.beyond === "mesa") {
+		const built = housesAt(plan);
+		const taken = (x: number, z: number) =>
+			built(x, z) || land.paved(x, z) > 0 || land.dry(x, z) < 1;
+		desert(small, land, taken, plan.seed);
+		for (const { x, z, high, arms, seed } of cactuses(taken, plan.seed))
+			furnish(
+				small,
+				frame([x, land.at(x, z), z], seed),
+				"cactus",
+				{ high, arms },
+				seed,
+			);
+	}
+	const town: Placed[] = [{ shape: small, x: 0, y: 0, z: 0, turn: 0 }];
+	const inside: Placed[] = [];
+	const clear: Placed[] = [];
+	if (over)
+		town.push({
+			shape: over.shape,
+			x: plan.bridge!.x,
+			y: 0,
+			z: plan.bridge!.z,
+			turn: 0,
+		});
+	for (const { x, z, turn, asked, seed } of plan.houses) {
+		const own = written(asked, seed);
+		// (Its foot is a little in the ground, that no light comes through under it.)
+		const at = { x, y: land.at(x, z) - 0.03, z, turn };
+		town.push({ shape: own.shape, ...at });
+		if (own.inside) inside.push({ shape: own.inside, ...at });
+		if (own.clear) clear.push({ shape: own.clear, ...at });
+	}
+	return { town, inside, clear, moves: over?.moves ?? [] };
+}

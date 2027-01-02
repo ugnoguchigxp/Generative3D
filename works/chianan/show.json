@@ -1,0 +1,206 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/workshop": ["workshop"],
+		"./light": ["canvasOf"],
+		"./basin": ["basin"],
+		"./documents": ["documents"],
+		"./outlet": ["outlet"],
+		"./core": ["core"],
+		"./rail": ["rail"],
+		"./plain": ["plainSet"],
+		"./passage": ["passage"],
+		"./memorial": ["memorial"],
+		"./portraits": ["portraits"],
+		"./finish": ["finish"],
+		"./timing": ["here", "opening", "titleAt"],
+		"./cuts": ["shotAt", "cuts"],
+		"../../film/poster": ["poster"],
+		"./script": ["announced"],
+		"./cast.json": ["default as roles"]
+	},
+	"gives": ["create"],
+	"do": [
+		{
+			"note": "八つの立体舞台と静止肖像をカット表でつなぐ。再生位置から直接そのコマの状態を得る。"
+		},
+		{
+			"async": "create",
+			"takes": ["{renderer,width,height}"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=canvasOf(width,height)",
+						"c": "=canvas.getContext('2d',{alpha:false})",
+						"w": "=workshop()",
+						"shadows": "=renderer.shadowMap.enabled"
+					}
+				},
+				{
+					"set": {
+						"renderer.shadowMap.enabled": true
+					}
+				},
+				{
+					"note": "共通ポスターの八田は一覧と同じ一枚の姿勢を保つ。放水と遠景のカメラだけが進む。"
+				},
+				{
+					"let": {
+						"front": "=await poster(renderer,{...announced,who:roles.hatta,feels:'grave'})"
+					}
+				},
+				{
+					"let": {
+						"[pictures,desk]": "=await Promise.all([portraits(w,renderer,width,height),documents(w)])",
+						"sets": "={b:basin(w),c:core(w),o:outlet(w),r:rail(w),f:plainSet(w),d:desk,s:memorial(w),m:passage(w)}",
+						"current": "={}"
+					}
+				},
+				{
+					"def": "draw",
+					"takes": ["{time,frame}"],
+					"do": [
+						{
+							"let": {
+								"shot": "=shotAt(time)",
+								"{place,mode,at,to}": "=shot",
+								"b": "=here(time)",
+								"u": "=T.MathUtils.clamp((time-at)/(to-at),0,1)"
+							}
+						},
+						{
+							"set": {
+								"current": "={...shot,frame,line:b.id}"
+							}
+						},
+						{
+							"if": "place==='p'",
+							"do": [
+								{
+									"let": {
+										"photo": "=pictures.still(mode)"
+									}
+								},
+								{
+									"run": "=c.drawImage(photo.print,0,0,width,height)"
+								},
+								{
+									"set": {
+										"current.people": "=photo.people"
+									}
+								}
+							],
+							"else": [
+								{
+									"if": "place!=='end'",
+									"do": [
+										{
+											"let": {
+												"set": "=sets[place]"
+											}
+										},
+										{
+											"run": "=set.draw(mode,u,time,b)"
+										},
+										{
+											"run": "=renderer.render(set.scene,set.cam)"
+										},
+										{
+											"run": "=c.drawImage(renderer.domElement,0,0,width,height)"
+										},
+										{
+											"set": {
+												"current.eye": "=set.cam.position.toArray()"
+											}
+										}
+									]
+								}
+							]
+						},
+						{
+							"if": "mode==='title'",
+							"do": [
+								{
+									"run": "=front.over(c,titleAt,titleAt/opening)"
+								}
+							],
+							"else": [
+								{
+									"run": "=finish(c,time,shot)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"async": "prepare",
+					"takes": ["told"],
+					"do": [
+						{
+							"let": {
+								"ids": "=new Set(cuts.filter(shot=>shot.place==='p').map(shot=>shot.mode))",
+								"ready": 0
+							}
+						},
+						{
+							"for": "id",
+							"of": "=ids",
+							"do": [
+								{
+									"run": "=pictures.still(id)"
+								},
+								{
+									"set": {
+										"ready +": 1
+									}
+								},
+								{
+									"run": "=told(ready/ids.size)"
+								},
+								{
+									"run": "=await new Promise(next=>setTimeout(next,0))"
+								}
+							]
+						}
+					]
+				},
+				{
+					"def": "dispose",
+					"takes": [],
+					"do": [
+						["front.dispose"],
+						{
+							"for": "set",
+							"of": "=Object.values(sets)",
+							"do": [
+								{
+									"if": "set.release",
+									"do": [["set.release"]]
+								},
+								["set.key.shadow.dispose"],
+								{
+									"if": "set.scene.background?.isTexture",
+									"do": [["set.scene.background.dispose"]]
+								},
+								{
+									"run": "=set.scene.traverse(o=>o.isInstancedMesh&&o.dispose())"
+								}
+							]
+						},
+						{
+							"set": {
+								"renderer.shadowMap.enabled": "=shadows"
+							}
+						},
+						["pictures.clear"],
+						["w.dispose"]
+					]
+				},
+				{
+					"give": "={canvas,draw,prepare,dispose,inspect:()=>current}"
+				}
+			]
+		}
+	]
+}

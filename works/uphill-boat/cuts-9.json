@@ -1,0 +1,337 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/ease": ["clamp", "during", "ease", "mix"],
+		"../../film/strata/kit": ["tag"],
+		"./cuts-1": ["OPENING", "HIM"],
+		"./marks": ["BLUE", "at", "cite", "era", "glide", "over", "shoot", "again"],
+		"./slope-parts": ["PIPE"],
+		"./timing": ["from", "off", "on"]
+	},
+	"gives": ["along", "ninth"],
+	"do": [
+		{
+			"note": "9場。冒頭と同じ画へ、もどる。まん中の、一続きの画は、場所が変わる所だけ、しぶきと光で重ねる。"
+		},
+		{ "note": "折れ線の、先から `u` の割合の所。" },
+		{
+			"let": {
+				"along": "=(line, u, q = clamp(u) * (line.length - 1) * 0.99999, i = Math.floor(q)) => [0, 1, 2].map((m) => mix(line[i][m], line[i + 1][m], q - i))"
+			}
+		},
+		{ "note": "管にそって落ちる目。管の少し南、少し上。" },
+		{
+			"def": "falling",
+			"takes": ["u"],
+			"do": [
+				{
+					"let": {
+						"[p, q]": "=[along(PIPE, u), along(PIPE, Math.min(1, u + 0.05))]"
+					}
+				},
+				{
+					"give": "=({ eye: [p[0] + 6, p[1] + 2.5 + 1.5 * (1 - u), p[2] + 3.6], to: [q[0] - 2, q[1] + 0.2, q[2] + 0.5], fov: 50 + 12 * Math.sin(Math.PI * u) })"
+				}
+			]
+		},
+		{
+			"let": {
+				"MOUTHED": "=on('9-2') - 0.6",
+				"FALLS": "=off('9-2') + 0.25",
+				"BORN": "=on('9-3') - 0.45",
+				"CLIMBS": "=on('9-4') - 0.95",
+				"WOUND": "=on('9-4') + 3.9",
+				"DOWN": "=on('9-5') - 2.7",
+				"PULLED": "=on('9-5') - 0.35"
+			}
+		},
+		{
+			"let": {
+				"ninth": [
+					{
+						"at": "=from(9)",
+						"name": "れんがの発電所",
+						"fade": 0.6,
+						"draw": {
+							"$fn": ["k", "s", "t"],
+							"do": [
+								[
+									"shoot",
+									"=k",
+									"slope",
+									"=({ clear: 0.4 * ease(s, 6, 8), lamps: 0.7, carts: [-19, 332], boats: [-34], slack: 1, focus: { at: [-12, 3, -14], half: 26 } })",
+									"=glide({ eye: [-44, 6, 5], to: [-18, 4.6, -19], fov: 42 }, { eye: [-36, 9, 11], to: [6, 7.5, -14], fov: 46 }, s, 1, 11)",
+									"=t"
+								],
+								["era", "=k", "1891年　発電所ができる", "=s", 0.5, 7],
+								["again", "=k", "=s", 7]
+							]
+						}
+					},
+					{
+						"at": "=off('9-1') + 0.25",
+						"name": "冒頭と同じ水面。まだ、たるんだロープ",
+						"draw": {
+							"$fn": ["k", "s", "t"],
+							"do": [
+								[
+									"shoot",
+									"=k",
+									"slope",
+									"=({ carts: [-19, 332], boats: [-23 + 1.3 * Math.min(s, 3)], slack: 1, riders: HIM, wakes: [{ at: [-28, 2.2], high: 0.35 * (1 - ease(s, 1, 3)) }], focus: { at: [-14, 1, 0], half: 16 } })",
+									"=OPENING.water",
+									"=t"
+								]
+							]
+						}
+					},
+					{
+						"at": "=MOUTHED",
+						"name": "水が、管の口へ",
+						"draw": {
+							"$fn": ["k", "s", "t"],
+							"do": [
+								[
+									"shoot",
+									"=k",
+									"slope",
+									"=({ carts: [-19, 332], clear: ease(s, 0.6, 2), focus: { at: [392, 36, -8], half: 18 } })",
+									"=glide({ eye: [409, 40.6, 1], to: [393, 35.6, -9.4], fov: 40 }, falling(0.015), s, 0.6, FALLS - MOUTHED)",
+									"=t"
+								]
+							]
+						}
+					},
+					{
+						"at": "=FALLS",
+						"name": "水といっしょに、落ちる",
+						"draw": {
+							"$fn": ["k", "s", "t"],
+							"do": [
+								{
+									"let": {
+										"all": "=BORN - FALLS",
+										"u": "=0.015 + 0.955 * ease(s, -0.5, all + 0.25)"
+									}
+								},
+								[
+									"shoot",
+									"=k",
+									"slope",
+									"=({ carts: [-19, 332], boats: [-19], slack: 1, clear: 1, focus: { at: along(PIPE, u), half: 22 } })",
+									"=falling(u)",
+									"=t"
+								],
+								["splash", "=k.c", "=ease(s, all - 0.3, all)", "=t"]
+							]
+						}
+					},
+					{
+						"at": "=BORN",
+						"name": "車が回る。電気が、生まれる",
+						"draw": {
+							"$fn": ["k", "s", "t"],
+							"do": [
+								{
+									"let": {
+										"turn": "=3.4 * Math.max(0, s - 0.2) ** 1.5",
+										"all": "=CLIMBS - BORN"
+									}
+								},
+								[
+									"shoot",
+									"=k",
+									"plant",
+									"=({ home: 'kyoto', turn, water: 1, clear: 0.5 * (1 - ease(s, 0.4, 1.2)), electric: ease(s, 1.1, 1.9) })",
+									"=s < 1.5 ? glide({ eye: [-2.4, 1.4, 1.5], to: [0.1, 0.9, -0.6], fov: 50 }, { eye: [-2.9, 1.8, 4.6], to: [1.2, 1.1, 2.4], fov: 48 }, s, 0.2, 1.5) : glide({ eye: [-2.9, 1.8, 4.6], to: [1.2, 1.1, 2.4], fov: 48 }, { eye: [-0.9, 3.0, 6.6], to: [3.9, 3.7, -0.8], fov: 46 }, s, 1.5, all)",
+									"=t"
+								],
+								["splash", "=k.c", "=1 - ease(s, 0, 0.5)", "=t"]
+							]
+						}
+					},
+					{
+						"at": "=CLIMBS",
+						"name": "金色が、坂をのぼる",
+						"fade": 0.45,
+						"draw": {
+							"$fn": ["k", "s", "t"],
+							"do": [
+								{
+									"let": {
+										"all": "=WOUND - CLIMBS",
+										"x": "=-16 + 372 * ease(s, -0.3, all + 0.2)"
+									}
+								},
+								{ "let": { "y": "=0.1 * x" } },
+								[
+									"shoot",
+									"=k",
+									"slope",
+									"=({ carts: [-3, 332], slack: 1, riders: HIM, electric: clamp((x + 60) / 380), clear: 0.6, focus: { at: [x + 14, y + 3, -4], half: 30 } })",
+									"=({ eye: [x - 17, y + 14.5, 3.4], to: [x + 16, y + 6.6, -9.6], fov: 48 })",
+									"=t"
+								]
+							]
+						}
+					},
+					{
+						"at": "=WOUND",
+						"name": "モーターが、うなる",
+						"fade": 0.45,
+						"draw": {
+							"$fn": ["k", "s", "t"],
+							"do": [
+								{ "let": { "all": "=DOWN - WOUND" } },
+								[
+									"shoot",
+									"=k",
+									"winch",
+									"=({ electric: ease(s, 0, 0.6), turn: 0.5 * Math.max(0, s - 1.3) ** 1.7, slack: 1 - ease(s, 1.5, 2.2) })",
+									"=s < 1.7 ? glide({ eye: [1.4, 2.4, 4.7], to: [-0.5, 1.9, 2.3], fov: 44 }, { eye: [1.9, 1.9, 4.5], to: [0, 1.15, 2.1], fov: 40 }, s, 0, 1.5) : glide({ eye: [1.9, 1.9, 4.5], to: [0, 1.15, 2.1], fov: 40 }, { eye: [3.4, 2.7, 2.9], to: [0, 1.7, -2.4], fov: 48 }, s, 1.7, all)",
+									"=t"
+								]
+							]
+						}
+					},
+					{
+						"at": "=DOWN",
+						"name": "ロープをつたって、坂を下る",
+						"fade": 0.4,
+						"draw": {
+							"$fn": ["k", "s", "t"],
+							"do": [
+								{
+									"let": {
+										"all": "=PULLED - DOWN",
+										"x": "=mix(356, 16, ease(s, -0.2, all + 0.2))"
+									}
+								},
+								[
+									"shoot",
+									"=k",
+									"slope",
+									"=({ carts: [-15 + 0.6 * s, 330], riders: HIM, electric: 1, clear: 0.6, focus: { at: [x - 16, 0.1 * x, 0], half: 28 } })",
+									"=({ eye: [x + 6, 0.1 * x + 4.4, 5.4], to: [x - 26, 0.1 * x - 1.6, 1.6], fov: 50 })",
+									"=t"
+								]
+							]
+						}
+					},
+					{
+						"at": "=PULLED",
+						"name": "冒頭と同じ画。引いているのは",
+						"draw": {
+							"$fn": ["k", "s", "t"],
+							"do": [
+								{ "let": { "x": "=mix(-15, 3.5, clamp(s / 7.4))" } },
+								[
+									"shoot",
+									"=k",
+									"slope",
+									"=({ carts: [x, 330], riders: HIM, clear: ease(s, 0.8, 2.2), electric: 1, lamps: 0.5, wakes: [{ at: [x - 3, 2.2], high: 0.5 * (1 - ease(s, 2, 6)) }], focus: { at: [x, 1.4, -2], half: 16 } })",
+									"=glide(OPENING.rising, { eye: [-13, 4.8, 13.5], to: [9, 3.4, -4], fov: 42 }, s, 0.9, 5)",
+									"=t"
+								],
+								[
+									"over",
+									"=k",
+									"落ちていく水",
+									[30, 4.2, -8.7],
+									[110, -170],
+									"=ease(s, 3.2, 3.8)",
+									{ "size": 50, "colour": "=BLUE" }
+								]
+							]
+						}
+					},
+					{
+						"at": "=on('9-6') - 0.9",
+						"name": "二そうが、すれちがう",
+						"draw": {
+							"$fn": ["k", "s", "t"],
+							"do": [
+								{ "let": { "x": "=176 + 2.1 * s", "y": "=195 - 2.1 * s" } },
+								[
+									"shoot",
+									"=k",
+									"slope",
+									"=({ carts: [x, y], clear: 0.7, electric: 1, riders: [{ role: 'boatman', look: [y, 0.1 * y + 2.4, -2.2], gesture: { how: 'wave', at: 1.7, long: 2.4 } }, { role: 'other', look: [x, 0.1 * x + 2.4, 2.2], gesture: { how: 'wave', at: 2.2, long: 2.2 } }], focus: { at: [185, 19.5, 0], half: 17 } })",
+									"=glide({ eye: [168, 23.4, 15], to: [186, 19.8, -1.4], fov: 42 }, { eye: [173, 22.8, 13.4], to: [187, 20, -1.4], fov: 42 }, s, 0, 6)",
+									"=t"
+								],
+								["cite", "=k", "田辺朔郎の論文　1894年", "=s", 0.8, 5.4]
+							]
+						}
+					},
+					{
+						"at": "=off('9-6') + 0.85",
+						"name": "てっぺんをこえて、水の上へ",
+						"draw": {
+							"$fn": ["k", "s", "t"],
+							"do": [
+								{ "let": { "x": "=mix(375, 412, clamp(s / 12.6))" } },
+								[
+									"shoot",
+									"=k",
+									"slope",
+									"=({ carts: [x, 20], riders: HIM, clear: 0.4, wakes: [{ at: [x + 3, 2.2], high: 0.55 * during(s, 2.4, 9, 1.4) }], focus: { at: [x, 38, 0], half: 15 } })",
+									"=glide({ eye: [379, 41.2, 15], to: [388, 37.6, 0], fov: 40 }, { eye: [396, 39.6, 13.5], to: [404, 36.7, 0.6], fov: 40 }, s, 1, 11)",
+									"=t"
+								],
+								[
+									"tag",
+									"=k.c",
+									"12分",
+									[960, 250],
+									"=ease(s, on('9-7') - off('9-6') - 0.85, on('9-7') - off('9-6') - 0.3)",
+									{ "size": 90, "align": "center" }
+								]
+							]
+						}
+					}
+				]
+			}
+		},
+		{ "note": "水しぶきで、画をうめる。" },
+		{
+			"def": "splash",
+			"takes": ["c", "u", "t"],
+			"do": [
+				{ "if": "u <= 0.002", "do": [{ "give": null }] },
+				["c.save"],
+				{ "set": { "c.globalAlpha": "=u", "c.fillStyle": "#c4d9e2" } },
+				["c.fillRect", 0, 0, 1920, 1080],
+				{
+					"for": "i",
+					"from": 0,
+					"to": 34,
+					"do": [
+						{
+							"let": {
+								"a": "=i * 2.399 + t * 0.4",
+								"r": "=90 + ((i * 97) % 900) * (0.6 + 0.6 * u)",
+								"w": "=110 + ((i * 53) % 220)"
+							}
+						},
+						{
+							"let": {
+								"[x, y]": "=[960 + Math.cos(a) * r * 1.2, 540 + Math.sin(a) * r * 0.8]"
+							}
+						},
+						{ "let": { "g": "=c.createRadialGradient(x, y, 0, x, y, w)" } },
+						[
+							"g.addColorStop",
+							0,
+							"=i % 3 ? 'rgba(244,250,252,.6)' : 'rgba(150,186,204,.5)'"
+						],
+						["g.addColorStop", 1, "rgba(220,234,240,0)"],
+						{ "set": { "c.fillStyle": "=g" } },
+						["c.fillRect", "=x - w", "=y - w", "=w * 2", "=w * 2"]
+					]
+				},
+				["c.restore"]
+			]
+		}
+	]
+}

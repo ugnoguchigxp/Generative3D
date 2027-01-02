@@ -1,0 +1,159 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./heart": ["heartModel"],
+		"./set": ["setOf"],
+		"./timing": ["mix"]
+	},
+	"gives": ["FAR", "facing", "onto", "blendFacing", "grounds", "plain"],
+	"do": [
+		{
+			"note": "図の場所。白い地か、暗い地の前に、心臓と肺の模型を置く。正面の画では、模型の 1 が 100 画素。"
+		},
+		{
+			"let": {
+				"FOV": 22,
+				"FAR": "=5.4 / Math.tan(FOV * Math.PI / 360)"
+			}
+		},
+		{
+			"note": "正面の画。`at` をまんなかに、`near` 倍の大きさ。`side` は、横へ回りこむ角。"
+		},
+		{
+			"let": {
+				"facing": {
+					"$fn": ["at = [0, 0]", "near = 1", "side = 0", "lift = 0"],
+					"give": {
+						"eye": [
+							"=at[0] + FAR / near * Math.sin(side) * Math.cos(lift)",
+							"=at[1] + FAR / near * Math.sin(lift)",
+							"=FAR / near * Math.cos(side) * Math.cos(lift)"
+						],
+						"to": ["=at[0]", "=at[1]", 0],
+						"fov": "=FOV"
+					}
+				}
+			}
+		},
+		{
+			"note": "その画で、模型の点が来る所。"
+		},
+		{
+			"let": {
+				"onto": "=(at = [0, 0], near = 1) => ([x, y]) => [960 + 100 * near * (x - at[0]), 540 - 100 * near * (y - at[1])]",
+				"blendFacing": {
+					"$fn": ["a", "b", "u"],
+					"do": [
+						{
+							"let": {
+								"near": "=Math.exp(mix(Math.log(a[1]), Math.log(b[1]), u))"
+							}
+						},
+						{
+							"note": "寄りの倍率に合わせて動かすと、画の中の行き先が、まっすぐ近づく。"
+						},
+						{
+							"let": {
+								"k": "=a[1] === b[1] ? u : (1 / near - 1 / a[1]) / (1 / b[1] - 1 / a[1])"
+							}
+						},
+						{
+							"give": [
+								["=mix(a[0][0], b[0][0], k)", "=mix(a[0][1], b[0][1], k)"],
+								"=near"
+							]
+						}
+					]
+				},
+				"grounds": {
+					"white": {
+						"low": "#eceae3",
+						"high": "#eceae3",
+						"from": [-0.3, 0.5, 1],
+						"sun": "#fff3e0",
+						"power": 2.1,
+						"above": "#f1f3f2",
+						"below": "#c9bfae",
+						"soft": 1.7
+					},
+					"thought": {
+						"low": "#dcc9a0",
+						"high": "#dcc9a0",
+						"from": [-0.3, 0.5, 1],
+						"sun": "#fff3e0",
+						"power": 2.1,
+						"above": "#f1ecdf",
+						"below": "#c9b795",
+						"soft": 1.6
+					},
+					"dark": {
+						"low": "#161a22",
+						"high": "#161a22",
+						"from": [-0.5, 0.7, 0.6],
+						"sun": "#ffdcae",
+						"power": 1.5,
+						"above": "#5a6a86",
+						"below": "#4a3a30",
+						"soft": 0.8
+					}
+				}
+			}
+		},
+		{
+			"note": "昔の人の考え。紙の色。"
+		},
+		{
+			"def": "plain",
+			"takes": ["env"],
+			"do": [
+				{
+					"let": {
+						"place": "=setOf(grounds.white)",
+						"model": "=heartModel(env)",
+						"shade": {
+							"$": [
+								"new T.ShadowMaterial",
+								{
+									"color": "#4a4238",
+									"opacity": 0.16
+								}
+							]
+						},
+						"wall": "=new T.Mesh(new T.PlaneGeometry(80, 50), shade)"
+					}
+				},
+				{
+					"set": {
+						"wall.position.z": -1.5,
+						"wall.receiveShadow": true
+					}
+				},
+				["place.scene.add", "=model.root", "=wall"],
+				{
+					"give": {
+						"...": "=place",
+						"model": "=model",
+						"ground": {
+							"$fn": ["name"],
+							"do": [
+								["place.air", "=grounds[name]"],
+								{
+									"set": {
+										"shade.opacity": "=name === \"dark\" ? 0.5 : 0.15"
+									}
+								},
+								[
+									"shade.color.set",
+									"=name === \"dark\" ? \"#04060a\" : \"#4a4238\""
+								],
+								["place.focus", [0, 0.4, 0], 9.5]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,227 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["PMREMGenerator"],
+		"three/examples/jsm/environments/RoomEnvironment.js": ["RoomEnvironment"],
+		"../../film/caption": ["drawCaption", "drawDialogue"],
+		"../../film/poster": ["poster"],
+		"./cast.json": ["default as cast"],
+		"./cover": ["cover"],
+		"./cuts": ["cuts", "rehearsed"],
+		"./ink": ["faded"],
+		"./over": ["plates"],
+		"./people": ["company"],
+		"./script": ["announced", "credit"],
+		"./set": ["lens"],
+		"./timing": ["beatAt", "clamp", "duration", "ease", "fps", "POSTER", "REST"]
+	},
+	"do": [
+		{
+			"let": {
+				"INK": "#15161b",
+				"sources": {
+					"ソクラテス": "ソクラテス",
+					"町の悪口": "町の悪口",
+					"聖書": "聖書"
+				}
+			}
+		}
+	],
+	"film": {
+		"size": [1920, 1080],
+		"fps": "=fps",
+		"duration": "=duration",
+		"seed": 92,
+		"create": {
+			"$async": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"sheet": {
+							"$fn": [],
+							"do": [
+								{
+									"let": {
+										"canvas": "=document.createElement(\"canvas\")"
+									}
+								},
+								{
+									"set": {
+										"canvas.width": "=width",
+										"canvas.height": "=height"
+									}
+								},
+								{
+									"give": {
+										"canvas": "=canvas",
+										"c": "=canvas.getContext(\"2d\")"
+									}
+								}
+							]
+						},
+						"{ canvas, c }": "=sheet()",
+						"before": "=sheet()",
+						"title": {
+							"$await": {
+								"$": [
+									"poster",
+									"=renderer",
+									{
+										"...": "=announced",
+										"who": "=cast.earlier",
+										"feels": "grave"
+									}
+								]
+							}
+						},
+						"gen": "=new PMREMGenerator(renderer)",
+						"env": "=gen.fromScene(new RoomEnvironment(), 0.04).texture"
+					}
+				},
+				["gen.dispose"],
+				{
+					"let": {
+						"kit": {
+							"c": "=c",
+							"eye": "=lens(renderer, 16 / 9)",
+							"crew": "=await company()",
+							"env": "=env",
+							"plates": "=plates()",
+							"renderer": "=renderer"
+						}
+					}
+				},
+				{
+					"for": "{ cut, time }",
+					"of": "=rehearsed",
+					"do": [["await cut.draw", "=kit", "=time"]]
+				},
+				{
+					"give": {
+						"canvas": "=canvas",
+						"draw": {
+							"$async": ["{ time }"],
+							"do": [
+								{
+									"let": {
+										"begin": "=() => c.setTransform(width / 1920, 0, 0, height / 1080, 0, 0)"
+									}
+								},
+								["begin"],
+								{
+									"if": "time < POSTER",
+									"do": [
+										["await cover", "=kit", "=time"],
+										["title.over", "=c", "=time", "=time / POSTER"],
+										[
+											"faded",
+											"=c",
+											"=ease(time, POSTER - 0.4, POSTER)",
+											{
+												"$fn": [],
+												"do": [
+													{
+														"set": {
+															"c.fillStyle": "=INK"
+														}
+													},
+													["c.fillRect", 0, 0, 1920, 1080]
+												]
+											}
+										],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"let": {
+										"i": "=Math.max(0, cuts.findLastIndex(({ at }) => at <= time + 1e-6))",
+										"cut": "=cuts[i]",
+										"u": "=cut.fade ? clamp((time - cut.at) / cut.fade) : 1"
+									}
+								},
+								{
+									"if": "u < 1",
+									"do": [
+										["await cuts[i - 1].draw", "=kit", "=time"],
+										["before.c.drawImage", "=canvas", 0, 0],
+										["begin"]
+									]
+								},
+								["await cut.draw", "=kit", "=time"],
+								{
+									"if": "u < 1",
+									"do": [
+										["c.resetTransform"],
+										[
+											"faded",
+											"=c",
+											"=1 - u * u * (3 - 2 * u)",
+											"=() => c.drawImage(before.canvas, 0, 0)"
+										],
+										["begin"]
+									]
+								},
+								{
+									"let": {
+										"line": "=beatAt(time)"
+									}
+								},
+								{
+									"if": "line",
+									"do": [
+										[
+											"drawDialogue",
+											"=c",
+											"=line.text",
+											{
+												"$if": "line.who",
+												"then": {
+													"speaker": "=sources[line.who]"
+												},
+												"else": {}
+											}
+										]
+									]
+								},
+								{
+									"let": {
+										"end": "=duration - REST"
+									}
+								},
+								[
+									"faded",
+									"=c",
+									"=ease(time, end + 4.2, end + 5.4)",
+									{
+										"$fn": [],
+										"do": [
+											{
+												"set": {
+													"c.fillStyle": "=INK"
+												}
+											},
+											["c.fillRect", 0, 0, 1920, 1080]
+										]
+									}
+								],
+								{
+									"if": "time > end + 5.2 && time < duration - 0.3",
+									"do": [["drawCaption", "=c", "=credit"]]
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["kit.crew.dispose"], ["title.dispose"], ["env.dispose"]],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

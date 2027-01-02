@@ -1,0 +1,393 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/algorithms/random": ["randomOf"],
+		"../../film/open-sea/ocean": ["ocean", "wave"]
+	},
+	"gives": ["period", "progress", "fjord"],
+	"do": [
+		{
+			"let": {
+				"tau": "=2 * Math.PI",
+				"period": 2.08
+			}
+		},
+		{
+			"note": "Acceleration through the power stroke, followed by a glide."
+		},
+		{
+			"let": {
+				"progress": "=(time) => time * 1.63 - 0.082 * Math.sin(tau * time / period) - 13.55"
+			}
+		},
+		{
+			"def": "shore",
+			"takes": ["scene"],
+			"do": [
+				{
+					"let": {
+						"random": "=randomOf(8724)",
+						"ridge": {
+							"$fn": ["x", "height", "z", "width", "far"],
+							"do": [
+								{
+									"let": {
+										"rock": "=new T.PlaneGeometry(width, height, 112, 16)",
+										"position": "=rock.getAttribute(\"position\")",
+										"colors": []
+									}
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": "=position.count",
+									"do": [
+										{
+											"let": {
+												"t": "=position.getX(i) / width + 0.5",
+												"v": "=position.getY(i) / height + 0.5",
+												"u": "=t * 11",
+												"lift": "=0.62 + 0.27 * Math.sin(u + x) + 0.11 * Math.sin(4 * u) + 0.06 * Math.sin(13 * u) + 0.025 * Math.sin(35 * u)",
+												"y": "=height * v * (lift + random() * 0.04) * Math.min(1, t * 8, (1 - t) * 8) - 1.9",
+												"depth": "=(v - 1) * height * (0.51 + 0.08 * Math.cos(u * 4)) + 0.5 + random() * 1.6"
+											}
+										},
+										[
+											"position.setXYZ",
+											"=i",
+											"=x + depth",
+											"=y",
+											"=z + width * (t - 0.5) + Math.sin(v * 4 + u * 2)"
+										],
+										{
+											"let": {
+												"snow": "=y > height * (0.61 + random() * 0.11)",
+												"c": "=new T.Color(snow ? 0xd4e2e5 : far ? 0x657888 : y < 1.7 ? 0x564f49 : y > height * 0.51 ? 0x53644e : 0x424c44)"
+											}
+										},
+										[
+											"colors.push",
+											"=...c.multiplyScalar(0.86 + 0.24 * random()).toArray()"
+										]
+									]
+								},
+								[
+									"rock.setAttribute",
+									"color",
+									"=new T.Float32BufferAttribute(colors, 3)"
+								],
+								["rock.computeVertexNormals"],
+								[
+									"scene.add",
+									{
+										"$": [
+											"new T.Mesh",
+											"=rock",
+											{
+												"$": [
+													"new T.MeshLambertMaterial",
+													{
+														"vertexColors": true,
+														"side": "=T.DoubleSide",
+														"flatShading": true
+													}
+												]
+											}
+										]
+									}
+								]
+							]
+						}
+					}
+				},
+				["ridge", 110, 43, 0, 330, true],
+				["ridge", 57, 14, -12, 180, false],
+				{
+					"let": {
+						"forest": {
+							"$": [
+								"new T.InstancedMesh",
+								"=new T.ConeGeometry(1, 1, 6)",
+								{
+									"$": [
+										"new T.MeshLambertMaterial",
+										{
+											"flatShading": true
+										}
+									]
+								},
+								420
+							]
+						},
+						"m": "=new T.Matrix4()"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=forest.count",
+					"do": [
+						{
+							"let": {
+								"h": "=1.4 + random() * 2.5",
+								"x": "=50.5 + random() * 2.5",
+								"z": "=-74 + random() * 125"
+							}
+						},
+						[
+							"forest.setMatrixAt",
+							"=i",
+							"=m.makeScale(h * 0.18, h, h * 0.18).setPosition(x, h * 0.33 + random(), z)"
+						],
+						[
+							"forest.setColorAt",
+							"=i",
+							"=new T.Color(0x303e34).multiplyScalar(0.78 + random() * 0.8)"
+						]
+					]
+				},
+				["scene.add", "=forest"]
+			]
+		},
+		{
+			"let": {
+				"swell": 0.165,
+				"surface": "=(x, z, t) => swell * wave(x, z, t)"
+			}
+		},
+		{
+			"def": "fjord",
+			"takes": ["scene", "ship"],
+			"do": [
+				{
+					"let": {
+						"sea": "=ocean(scene)"
+					}
+				},
+				["shore", "=scene"],
+				{
+					"note": "Draw foam in the horizontal plane. Its surface follows the same wave"
+				},
+				{
+					"note": "function as the water. Ring centres stay where each blade emerged."
+				},
+				{
+					"let": {
+						"foam": {
+							"$": [
+								"new T.ShaderMaterial",
+								{
+									"uniforms": {
+										"clock": {
+											"value": 0
+										},
+										"travel": {
+											"value": 0
+										}
+									},
+									"vertexShader": "=`\n   uniform float clock;\n   varying vec2 here;\n   void main(){\n    vec4 p=modelMatrix*vec4(position,1.);\n    float z=p.z,x=p.x,t=clock;\n    p.y=.017+.165*(.23*sin(z*1.53+x*.52+t*1.8)+.14*sin(z*.7-x*.78+t*1.31)+.072*sin(3.7*z+x*1.26+2.7*t));\n    here=p.xz;gl_Position=projectionMatrix*viewMatrix*p;\n   }`",
+									"fragmentShader": "=`\n   uniform float clock,travel;\n   varying vec2 here;\n   float hash(vec2 p){vec3 v=fract(vec3(p.xyx)*.1031);v+=dot(v,v.yzx+33.33);return fract((v.x+v.y)*v.z);}\n   float noise(vec2 p){ vec2 a=floor(p),b=fract(p);b=b*b*(3.-2.*b);return mix(mix(hash(a),hash(a+vec2(1,0)),b.x),mix(hash(a+vec2(0,1)),hash(a+vec2(1)),b.x),b.y);}\n   void main(){\n    float z=here.y-travel, d=7.6-z;\n    float salt=noise(here*9.)*.36+noise(here*3.8+clock*.65)*.48+noise(here*1.4-clock*.3)*.16;\n    float x=abs(here.x)+.42*(salt-.5),f=clamp(d/7.6,0.,1.);\n    float beam=1.115*(1.-pow(min(abs(z/7.6),1.),2.4));\n    float line=1.12*(1.-(1.-f)*(1.-f))+.105*d;\n    float outer=1.-smoothstep(.0,.25+.067*max(d,0.),abs(x-line));\n    float hull=(1.-smoothstep(.03,.36,abs(x-beam)))*(1.-smoothstep(7.,7.7,abs(z)));\n    float trail=(1.-smoothstep(0.,.85+.08*d,x))*smoothstep(6.,10.,-z);\n    float white=max(max(outer*1.1,trail*.57),hull)*smoothstep(-.1,.95,d)*(1.-smoothstep(8.,31.,d));\n    float shadow=(1.-smoothstep(beam*.7,beam+1.6,x))*(1.-smoothstep(6.1,8.8,abs(z)));\n    float froth=smoothstep(.37,.84,salt+.145*(noise(here*35.+clock)-.5))*white;\n    gl_FragColor=vec4(mix(vec3(.008,.054,.061),vec3(.74,.96,.95),smoothstep(.01,.37,froth)),max(shadow*.57,froth*.88));\n    #include <colorspace_fragment>\n   }`",
+									"transparent": true,
+									"depthWrite": false
+								}
+							]
+						},
+						"trail": "=new T.Mesh(new T.PlaneGeometry(14, 40, 60, 160).rotateX(-Math.PI / 2), foam)"
+					}
+				},
+				["scene.add", "=trail"],
+				{
+					"let": {
+						"droplets": {
+							"$": [
+								"new T.InstancedMesh",
+								"=new T.IcosahedronGeometry(1, 0)",
+								{
+									"$": [
+										"new T.MeshBasicMaterial",
+										{
+											"color": "=0xe0f3ec",
+											"transparent": true,
+											"opacity": 0.8,
+											"depthWrite": false
+										}
+									]
+								},
+								"=26 * 20"
+							]
+						},
+						"foamRing": {
+							"$": [
+								"new T.InstancedMesh",
+								"=new T.PlaneGeometry(2, 2, 7, 7).rotateX(-Math.PI / 2)",
+								{
+									"$": [
+										"new T.ShaderMaterial",
+										{
+											"transparent": true,
+											"depthWrite": false,
+											"uniforms": "=foam.uniforms",
+											"vertexShader": "=`\n   uniform float clock;\n   varying vec2 local;\n   varying vec3 age;\n   void main(){\n    vec4 p=instanceMatrix*vec4(position,1.);\n    float z=p.z,x=p.x,t=clock;\n    p.y=.024+.165*(.23*sin(z*1.53+x*.52+t*1.8)+.14*sin(z*.7-x*.78+t*1.31)+.072*sin(3.7*z+x*1.26+2.7*t));\n    local=position.xz;age=instanceColor;\n    gl_Position=projectionMatrix*viewMatrix*p;\n   }`",
+											"fragmentShader": "=`\n   varying vec2 local;\n   varying vec3 age;\n   float hash(vec2 p){vec3 v=fract(vec3(p.xyx)*.1031);v+=dot(v,v.yzx+33.33);return fract((v.x+v.y)*v.z);}\n   float noise(vec2 p){ vec2 a=floor(p),b=fract(p);b=b*b*(3.-2.*b);return mix(mix(hash(a),hash(a+vec2(1,0)),b.x),mix(hash(a+vec2(0,1)),hash(a+vec2(1)),b.x),b.y);}\n   void main(){\n    float t=age.x;\n    vec2 uv=local+age.y*14.;\n    float p=noise(uv*4.+t*2.)*.55+noise(uv*9.-t)*.25+noise(uv*18.)*.2;\n    float r=length(local)+.44*(p-.5);\n    float foam=(1.-smoothstep(.03,.21,abs(r-.59)))*smoothstep(.29,.71,p);\n    foam+=smoothstep(.39,.71,p)*(1.-smoothstep(.14,.58,r));\n    gl_FragColor=vec4(.64,.88,.88,foam*pow(1.-t,1.44)*.94);\n    #include <colorspace_fragment>\n   }`"
+										}
+									]
+								},
+								52
+							]
+						}
+					}
+				},
+				{
+					"for": "m",
+					"of": ["=foamRing", "=droplets"],
+					"do": [
+						{
+							"set": {
+								"m.frustumCulled": false
+							}
+						},
+						["scene.add", "=m"]
+					]
+				},
+				{
+					"let": {
+						"m": "=new T.Matrix4()",
+						"up": "=new T.Vector3(0, 1, 0)"
+					}
+				},
+				{
+					"give": {
+						"$fn": ["time"],
+						"do": [
+							{
+								"let": {
+									"z": "=progress(time)"
+								}
+							},
+							["sea.light", "day", "=time", "=swell", 0.0115],
+							{
+								"set": {
+									"sea.water.position.z": "=z",
+									"foam.uniforms.clock.value": "=time",
+									"foam.uniforms.travel.value": "=z",
+									"trail.position.z": "=z - 8"
+								}
+							},
+							{
+								"let": {
+									"rings": 0,
+									"spray": 0,
+									"beat": "=time / period"
+								}
+							},
+							{
+								"for": "[i, place]",
+								"of": "=ship.rig.places.entries()",
+								"do": [
+									{
+										"for": "action",
+										"of": [0, 0.5],
+										"do": [
+											{
+												"let": {
+													"since": "=beat - place.lag - action",
+													"age": "=(since - Math.floor(since)) * period",
+													"exit": "=action === 0.5",
+													"at": "=place.stroke(action).blade",
+													"cx": "=at.x",
+													"cz": "=at.z + progress(time - age)"
+												}
+											},
+											{
+												"if": "age < 1.82",
+												"do": [
+													{
+														"let": {
+															"r": "=0.17 + (0.39 + 0.04 * Math.sin(3 * i)) * age"
+														}
+													},
+													[
+														"m.makeRotationAxis",
+														"=up",
+														"=0.26 * Math.sin(i) * 3 + 0.28 * age"
+													],
+													["m.scale", "=new T.Vector3(r, 1, r * 1.38)"],
+													["m.setPosition", "=cx", 0, "=cz"],
+													["foamRing.setMatrixAt", "=rings", "=m"],
+													[
+														"foamRing.setColorAt",
+														"=rings++",
+														"=new T.Color(age / 1.82, i / 26 + action, 0)"
+													]
+												]
+											},
+											{
+												"for": "j",
+												"from": 0,
+												"below": 20,
+												"do": [
+													{
+														"let": {
+															"a": "=age - 0.008 * j"
+														}
+													},
+													{
+														"if": "a < 0 || a > 0.55",
+														"do": ["continue"]
+													},
+													{
+														"let": {
+															"angle": "=j * 2.39 + i * 0.71",
+															"x": "=cx + Math.sin(angle) * a * 1.05",
+															"spot": "=cz + a * (Math.cos(angle) * 1.25 + (exit ? 1.5 : -0.45))",
+															"y": "=a * (1.05 + (exit ? 0.99 : 0.66) * Math.sin(angle * 28) ** 2 - 4.9 * a)"
+														}
+													},
+													{
+														"if": "y < 0",
+														"do": ["continue"]
+													},
+													{
+														"let": {
+															"d": "=(0.016 + 0.013 * Math.sin(j * 21) ** 2) * (1 - a)"
+														}
+													},
+													[
+														"m.makeScale(d, d * 1.65, d).setPosition",
+														"=x",
+														"=y + surface(x, spot, time)",
+														"=spot"
+													],
+													["droplets.setMatrixAt", "=spray++", "=m"]
+												]
+											}
+										]
+									}
+								]
+							},
+							{
+								"set": {
+									"foamRing.count": "=rings",
+									"droplets.count": "=spray",
+									"droplets.instanceMatrix.needsUpdate": true,
+									"foamRing.instanceMatrix.needsUpdate": true
+								}
+							},
+							{
+								"if": "foamRing.instanceColor",
+								"do": [
+									{
+										"set": {
+											"foamRing.instanceColor.needsUpdate": true
+										}
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		}
+	]
+}

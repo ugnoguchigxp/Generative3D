@@ -1,0 +1,44 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/battle/index": ["battle"],
+		"./timing": ["score"],
+		"./cast.json": ["default as roles"]
+	},
+	"film": "=takes.knees",
+	"gives": ["takes"],
+	"do": [
+		{
+			"def": "take",
+			"takes": ["collapse"],
+			"do": [
+				{
+					"let": {
+						"variant": "=collapse ? { ...score, fields:score.fields.map(f=>({...f,orders:f.orders.map(o=>o.fall===undefined||o.flee?o:{...o,collapse})})) } : score"
+					}
+				},
+				{
+					"give": {
+						"duration": "=score.duration",
+						"fps": 30,
+						"size": [1600, 900],
+						"seed": 96131,
+						"create": {
+							"$async": ["ctx"],
+							"give": "=battle(ctx,variant,roles)"
+						}
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"takes": {
+					"knees": "=take()",
+					"twist": "=take('twist')",
+					"forward": "=take('forward')"
+				}
+			}
+		}
+	]
+}

@@ -1,0 +1,1040 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/strata/kit": ["dolly", "mix3", "tag"],
+		"./halves": ["strip"],
+		"./crag": ["floorAt", "HERO", "MATE", "shelfAt", "SLOPE", "skies"],
+		"./ledge": ["groundAt", "onLedge", "shoot"],
+		"./times": [
+			"AWAY",
+			"CLIMB",
+			"EYES",
+			"FACE",
+			"HALVES",
+			"LEAVE",
+			"MATES",
+			"RIDER",
+			"SPIN",
+			"STEPS",
+			"TODAY",
+			"TOUCH",
+			"YEARS"
+		],
+		"./timing": ["during", "ease", "mix", "off", "on", "ramp"],
+		"./views": ["PAIR", "shifted"]
+	},
+	"gives": ["pointing", "TOUCHING", "third"],
+	"do": [
+		{
+			"note": "第3場。黒い帽子の人が来て、貝と、丸い石を見て、行ってしまう。"
+		},
+		{
+			"note": "同じ崖の、同じ所。季節だけが変わる。"
+		},
+		{
+			"let": {
+				"YARD": {
+					"eye": ["=HERO[0] + 2.1", "=HERO[1] + 0.5", 1.75],
+					"to": ["=HERO[0] + 0.05", "=HERO[1] - 0.06", -0.35],
+					"fov": 38
+				}
+			}
+		},
+		{
+			"def": "season",
+			"takes": ["kit", "t", "s", "kind", "view = YARD"],
+			"do": [
+				{
+					"let": {
+						"it": "=onLedge(kit)"
+					}
+				},
+				{
+					"if": "kind === \"bird\"",
+					"do": [
+						{
+							"note": "貝の下の岩に、鳥がとまる。"
+						},
+						{
+							"let": {
+								"{ bird }": "=it.things"
+							}
+						},
+						{
+							"set": {
+								"bird.root.visible": true
+							}
+						},
+						[
+							"bird.root.position.set",
+							0.58,
+							"=floorAt(0.58, 0.62) + 0.002",
+							0.62
+						],
+						{
+							"set": {
+								"bird.root.rotation.y": "=-0.9 + 0.3 * Math.sin(s * 3)"
+							}
+						},
+						[
+							"bird.head.rotation.set",
+							"=0.2 * Math.sin(s * 7)",
+							"=0.7 * Math.sin(s * 2.6)",
+							0
+						]
+					]
+				},
+				{
+					"if": "kind === \"goat\"",
+					"do": [
+						{
+							"let": {
+								"{ goat }": "=kit.at"
+							}
+						},
+						{
+							"set": {
+								"goat.root.visible": true
+							}
+						},
+						["goat.pose", "=t", [0.95, "=floorAt(0.95, 0.75)", 0.75], 2.5, 0]
+					]
+				},
+				[
+					"shoot",
+					"=kit",
+					"=t",
+					"=view",
+					{
+						"sky": "=skies[kind === \"snow\" ? \"winter\" : kind === \"rain\" ? \"rain\" : \"clear\"]",
+						"snow": "=kind === \"snow\" ? 1 : 0",
+						"flakes": "=kind === \"snow\" ? 0.8 : 0",
+						"drops": "=kind === \"rain\" ? 1 : 0",
+						"wet": "=kind === \"rain\" ? 1 : 0",
+						"bloom": "=kind === \"bloom\"",
+						"plop": 9,
+						"half": 3
+					}
+				]
+			]
+		},
+		{
+			"let": {
+				"[ROAD_X, STOP_Z]": [10.6, 4],
+				"RIDE": 16
+			}
+		},
+		{
+			"note": "馬は、道を北（-z）へ歩いて、崖の下で止まる。"
+		},
+		{
+			"def": "riding",
+			"takes": ["kit", "s", "t", "look", "more = {  }"],
+			"do": [
+				{
+					"let": {
+						"{ mount }": "=kit.at",
+						"gone": "=mount.walk(s, RIDE)",
+						"z": "=STOP_Z + RIDE - gone",
+						"y": "=floorAt(ROAD_X, z)"
+					}
+				},
+				{
+					"set": {
+						"mount.root.visible": true
+					}
+				},
+				["mount.root.position.set", "=ROAD_X", "=y", "=z"],
+				{
+					"set": {
+						"mount.root.rotation.y": "=Math.PI"
+					}
+				},
+				{
+					"let": {
+						"sway": "=0.018 * Math.sin(s * 5.6) * (gone < RIDE ? 1 : 0)",
+						"head": {
+							"$": [
+								"kit.people.pose",
+								"shen",
+								{
+									"at": ["=ROAD_X", "=z"],
+									"yaw": "=Math.PI",
+									"look": "=look",
+									"sits": 0.42,
+									"ground": "=y + mount.saddle - 0.42 + sway",
+									"astride": 0.5,
+									"...": "=more",
+									"reaches": {
+										"$fn": ["bone"],
+										"do": [
+											{
+												"let": {
+													"lap": "=bone(\"hips\")"
+												}
+											},
+											{
+												"give": {
+													"$": [
+														"[\"left\", \"right\"].map",
+														{
+															"$fn": ["side"],
+															"do": [
+																{
+																	"let": {
+																		"k": "=side === \"left\" ? -1 : 1"
+																	}
+																},
+																{
+																	"give": {
+																		"side": "=side",
+																		"to": "=lap.clone().add(new T.Vector3(0.05 * k, 0.13, -0.47))",
+																		"fingers": "=new T.Vector3(0, -0.2, -1)",
+																		"palm": "=new T.Vector3(-k, -0.35, 0)",
+																		"curl": 0.9
+																	}
+																}
+															]
+														}
+													]
+												}
+											}
+										]
+									}
+								},
+								"=s",
+								"=t"
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"head": "=head",
+						"z": "=z",
+						"y": "=y"
+					}
+				}
+			]
+		},
+		{
+			"note": "岩の面の近くに立つ人の、右手の人さし指が `to` に来る。"
+		},
+		{
+			"def": "pointing",
+			"takes": ["to", "power = 1"],
+			"do": [
+				{
+					"give": {
+						"$fn": [],
+						"give": [
+							{
+								"side": "right",
+								"to": "=new T.Vector3(to[0] + 0.082, to[1] - 0.045, to[2] + 0.036)",
+								"fingers": "=new T.Vector3(-1, 0.35, -0.28)",
+								"palm": "=new T.Vector3(-0.35, -0.2, -1)",
+								"curl": 0.32,
+								"power": "=power"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"SHELL_TIP": ["=HERO[0] + 0.085", "=HERO[1] + 0.02", 0.05],
+				"STONE_TIP": ["=MATE[0] + 0.075", "=MATE[1] + 0.02", "=MATE[2] - 0.01"],
+				"NEAR": {
+					"at": ["=HERO[0] + 0.66", 0.66],
+					"yaw": "=-Math.PI / 2 - 0.5",
+					"ground": "=groundAt"
+				}
+			}
+		},
+		{
+			"note": "触れる画の枠。第7場で、今の人が触れる時も、同じ枠を使う。"
+		},
+		{
+			"let": {
+				"TOUCHING": {
+					"eye": ["=HERO[0] + 0.86", "=HERO[1] + 0.17", -0.56],
+					"to": ["=HERO[0] + 0.05", "=HERO[1]", 0.06],
+					"fov": 36
+				}
+			}
+		},
+		{
+			"note": "目が、貝と丸い石のあいだを、行き来する。"
+		},
+		{
+			"let": {
+				"between": "=(t, turns) => mix3(HERO, MATE, turns.reduce((u, at, i) => mix(u, i % 2 ? 0 : 1, ease(t, at, at + 0.35)), 0))",
+				"BAND": {
+					"eye": [5.6, 2.35, 4.7],
+					"to": [-0.1, 1.75, -0.9],
+					"fov": 44
+				},
+				"spans": [
+					["bird", 1.25],
+					["snow", 1.1],
+					["goat", 1.5],
+					["snow", 1.1],
+					["bird", 1.1],
+					["snow", 9]
+				],
+				"flips": ["snow", "bloom", "rain"],
+				"third": [
+					{
+						"at": "=YEARS",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"s": "=t - YEARS",
+										"i": {
+											"$": [
+												"spans.findIndex",
+												{
+													"$fn": ["[, long]"],
+													"do": [
+														{
+															"if": "s < long",
+															"do": [
+																{
+																	"give": true
+																}
+															]
+														},
+														{
+															"set": {
+																"s -": "=long"
+															}
+														},
+														{
+															"give": false
+														}
+													]
+												}
+											]
+										}
+									}
+								},
+								["season", "=kit", "=t", "=s", "=spans[Math.max(0, i)][0]"]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=RIDER",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "崖の下の道に、馬に乗った人。"
+								},
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"s": "=t - RIDER",
+										"{ head, z }": {
+											"$": [
+												"riding",
+												"=kit",
+												"=s + 6.6",
+												"=t",
+												["=HERO[0]", 4, 0],
+												{
+													"from": ["=ROAD_X", -13, -20],
+													"turn": 8.4,
+													"slow": 1
+												}
+											]
+										}
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": ["=ROAD_X + 7.6", "=head[1] + 0.5", "=z + 7.6"],
+												"to": ["=ROAD_X - 2.2", "=head[1] + 0.3", "=z - 1.6"],
+												"fov": 42
+											},
+											{
+												"eye": ["=ROAD_X + 6.2", "=head[1] - 0.2", "=z + 6.4"],
+												"to": ["=ROAD_X - 3", "=head[1] + 1.5", "=z - 1.8"],
+												"fov": 44
+											},
+											"=ease(s, 0.5, 5)"
+										]
+									},
+									{
+										"focus": "=head",
+										"half": 13,
+										"near": 0.1
+									}
+								],
+								{
+									"let": {
+										"{ c }": "=kit"
+									}
+								},
+								[
+									"tag",
+									"=c",
+									"中国　1074年ごろ",
+									[120, 130],
+									"=during(s, 0.4, CLIMB - RIDER - 0.4)",
+									{
+										"size": 54
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"本の記録をもとに、想像した場面",
+									[120, 204],
+									"=during(s, 1, CLIMB - RIDER - 0.4)",
+									{
+										"size": 38
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=CLIMB",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "岩の道をのぼる足。"
+								},
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"s": "=t - CLIMB",
+										"x": 0.95
+									}
+								},
+								[
+									"kit.people.pose",
+									"shen",
+									{
+										"at": ["=x", 20],
+										"yaw": "=Math.PI",
+										"look": ["=HERO[0]", 1.6, 0],
+										"ground": "=groundAt",
+										"walk": {
+											"line": [
+												["=x", 24],
+												["=x", 8]
+											],
+											"at": 0,
+											"pace": 0.8
+										}
+									},
+									"=s + 4",
+									"=t"
+								],
+								{
+									"let": {
+										"foot": "=kit.people.bone(\"shen\", \"left_foot\").lerp(kit.people.bone(\"shen\", \"right_foot\"), 0.5)",
+										"y": "=shelfAt(foot.z)"
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									{
+										"eye": [
+											"=x + 0.75",
+											"=shelfAt(foot.z - 2.1) + 0.42",
+											"=foot.z - 2.1"
+										],
+										"to": ["=x", "=y + 0.42", "=foot.z"],
+										"fov": 32
+									},
+									{
+										"focus": ["=foot.x", "=y", "=foot.z"],
+										"half": 3
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=TOUCH",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "大きな指が、貝に、そっと触れる。"
+								},
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"s": "=t - TOUCH"
+									}
+								},
+								[
+									"kit.people.pose",
+									"shen",
+									{
+										"...": "=NEAR",
+										"look": "=HERO",
+										"feel": "surprised",
+										"reaches": "=pointing(mix3([HERO[0] + 0.5, HERO[1] + 0.12, 0.24], SHELL_TIP, ease(s, 0.1, 1.5)))"
+									},
+									"=s",
+									"=t"
+								],
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									"=dolly(TOUCHING, shifted(TOUCHING, [-0.06, 0, 0.03], [0, 0, 0]), ramp(t, TOUCH, FACE))",
+									{
+										"half": 1.4
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=FACE",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "貝の側から見上げた、帽子の人の顔。"
+								},
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"s": "=t - FACE",
+										"head": {
+											"$": [
+												"kit.people.pose",
+												"shen",
+												{
+													"at": ["=HERO[0] + 0.8", 0.12],
+													"yaw": "=-Math.PI / 2 - 0.1",
+													"look": ["=HERO[0] + 0.1", "=HERO[1] + 0.05", 0],
+													"ground": "=groundAt",
+													"feel": "calm"
+												},
+												"=s",
+												"=t"
+											]
+										}
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": ["=HERO[0] + 0.12", "=HERO[1] - 0.02", -0.16],
+												"to": ["=head[0]", "=head[1] - 0.02", "=head[2]"],
+												"fov": 42
+											},
+											{
+												"eye": ["=HERO[0] + 0.16", "=HERO[1] + 0.01", -0.14],
+												"to": ["=head[0]", "=head[1]", "=head[2]"],
+												"fov": 40
+											},
+											"=ramp(t, FACE, MATES)"
+										]
+									},
+									{
+										"focus": "=head",
+										"half": 1.4,
+										"sky": {
+											"...": "=skies.clear",
+											"soft": 1.9
+										}
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=MATES",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "指が、となりの丸い石へ。"
+								},
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"s": "=t - MATES",
+										"slide": "=ease(s, 0.4, 1.7)",
+										"to": "=mix3(SHELL_TIP, STONE_TIP, slide)"
+									}
+								},
+								[
+									"kit.people.pose",
+									"shen",
+									{
+										"...": "=NEAR",
+										"at": ["=HERO[0] + 0.66", "=0.66 + 0.24 * slide"],
+										"look": "=between(t, [MATES + 0.3])",
+										"feel": "calm",
+										"reaches": "=pointing([to[0], to[1] + 0.03 * Math.sin(Math.PI * slide), to[2]])"
+									},
+									"=s",
+									"=t"
+								],
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									{
+										"$": [
+											"dolly",
+											"=TOUCHING",
+											{
+												"...": "=TOUCHING",
+												"eye": ["=HERO[0] + 0.98", "=HERO[1] + 0.17", -0.4],
+												"to": ["=HERO[0] + 0.03", "=HERO[1] - 0.02", 0.2]
+											},
+											"=ease(s, 0.4, 2.4)"
+										]
+									},
+									{
+										"half": 1.4
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=STEPS",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "一歩、もう一歩。貝と石が、一本の帯になる。"
+								},
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"s": "=t - STEPS",
+										"u": "=0.5 * ease(s, 0.3, 1.2) + 0.5 * ease(s, 1.8, 2.8)"
+									}
+								},
+								[
+									"kit.people.pose",
+									"shen",
+									{
+										"at": ["=mix(0.78, 2.5, u)", 0.5],
+										"yaw": "=-Math.PI / 2",
+										"look": "=mix3([HERO[0], 1.3, 0.2], [-0.1, 2, -2.4], ease(s, 1, 3.6))",
+										"ground": "=groundAt",
+										"feel": "surprised"
+									},
+									"=s",
+									"=t"
+								],
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [1.7, 1.75, 2.1],
+												"to": [0, 1.4, 0.1],
+												"fov": 40
+											},
+											"=BAND",
+											"=0.5 * ease(s, 0.3, 1.6) + 0.5 * ease(s, 1.8, 3.6)"
+										]
+									},
+									{
+										"half": "=mix(3, 7, u)"
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=HALVES",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "山で割れた石と、帯の石。左右に並べて、くらべる。"
+								},
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"{ c }": "=kit",
+										"split": "=on(\"3-5\") + 0.52 * (off(\"3-5\") - on(\"3-5\"))",
+										"joined": "=ease(t, on(\"3-6\") - 0.3, on(\"3-6\") + 0.7)",
+										"wide": "=(1920 - 960 * ease(t, split - 0.2, split + 0.4)) * (1 - joined)"
+									}
+								},
+								[
+									"strip",
+									"=kit",
+									0,
+									"=wide",
+									{
+										"$fn": [],
+										"give": {
+											"$": [
+												"shoot",
+												"=kit",
+												"=t",
+												{
+													"$": [
+														"dolly",
+														{
+															"eye": [2.95, 1.05, 5.1],
+															"to": [1.35, 0.16, 3.75],
+															"fov": 32
+														},
+														{
+															"eye": [2.85, 0.98, 5],
+															"to": [1.35, 0.16, 3.75],
+															"fov": 32
+														},
+														"=ramp(t, HALVES, on(\"3-6\"))"
+													]
+												},
+												{
+													"focus": [1.4, 0.2, 3.8],
+													"half": 2,
+													"dark": 0
+												}
+											]
+										}
+									}
+								],
+								{
+									"let": {
+										"z": "=mix(-1.1, -1.75, ramp(t, split, EYES))",
+										"band": "=HERO[1] - SLOPE * z - 0.08"
+									}
+								},
+								[
+									"strip",
+									"=kit",
+									"=wide",
+									1920,
+									{
+										"$fn": [],
+										"give": {
+											"$": [
+												"shoot",
+												"=kit",
+												"=t",
+												{
+													"eye": [
+														"=HERO[0] + 1.25",
+														"=band + 0.18",
+														"=z + 0.42"
+													],
+													"to": ["=HERO[0] - 0.05", "=band", "=z"],
+													"fov": "=mix(32, 38, joined)"
+												},
+												{
+													"focus": ["=HERO[0]", "=band", "=z"],
+													"half": 1.6,
+													"dark": 0
+												}
+											]
+										}
+									}
+								],
+								{
+									"if": "wide > 0 && wide < 1919",
+									"do": [
+										{
+											"set": {
+												"c.fillStyle": "#f1eadb"
+											}
+										},
+										["c.fillRect", "=wide - 3", 0, 6, 1080]
+									]
+								},
+								{
+									"let": {
+										"named": "=during(t, HALVES + 0.4, on(\"3-6\") - 0.2)"
+									}
+								},
+								[
+									"tag",
+									"=c",
+									"かどだらけ",
+									["=wide / 2", 130],
+									"=named",
+									{
+										"size": 56,
+										"align": "center"
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"つるつる",
+									["=(wide + 1920) / 2", 130],
+									"=named * ease(t, split + 0.2, split + 0.6)",
+									{
+										"size": 56,
+										"align": "center"
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=EYES",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "帽子の人の目が、帯をたどる。貝。丸い石。貝。丸い石。"
+								},
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"s": "=t - EYES",
+										"head": {
+											"$": [
+												"kit.people.pose",
+												"shen",
+												{
+													"at": [1.5, 0.42],
+													"yaw": "=-Math.PI / 2 - 0.12",
+													"look": "=between(t, [EYES + 0.9, EYES + 2, EYES + 3, EYES + 4.4])",
+													"ground": "=groundAt",
+													"feel": "grave"
+												},
+												"=s",
+												"=t"
+											]
+										}
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [
+													"=head[0] - 1.05",
+													"=head[1] - 0.12",
+													"=head[2] - 0.62"
+												],
+												"to": ["=head[0]", "=head[1] - 0.03", "=head[2] + 0.1"],
+												"fov": 33
+											},
+											{
+												"eye": [
+													"=head[0] - 0.86",
+													"=head[1] - 0.09",
+													"=head[2] - 0.5"
+												],
+												"to": [
+													"=head[0]",
+													"=head[1] - 0.02",
+													"=head[2] + 0.07"
+												],
+												"fov": 31
+											},
+											"=ramp(t, EYES, LEAVE)"
+										]
+									},
+									{
+										"focus": "=head",
+										"half": 1.6
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=LEAVE",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "背を向けて、下りていく。手前に、貝。"
+								},
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"s": "=t - LEAVE"
+									}
+								},
+								[
+									"kit.people.pose",
+									"shen",
+									{
+										"at": [1.5, 0.6],
+										"yaw": 0.1,
+										"look": [1.4, 1.2, 14],
+										"from": "=HERO",
+										"turn": 0.2,
+										"ground": "=groundAt",
+										"walk": {
+											"line": [
+												[1.45, 0.9],
+												[1.35, 14]
+											],
+											"at": 0.5,
+											"pace": 0.95
+										}
+									},
+									"=s",
+									"=t"
+								],
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									{
+										"eye": ["=HERO[0] + 0.62", "=HERO[1] + 0.16", -0.72],
+										"to": ["=HERO[0] + 0.5", "=HERO[1] - 0.05", 1.2],
+										"fov": 50
+									},
+									{
+										"half": 4
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=AWAY",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "馬の背中が、道の先で、小さくなる。"
+								},
+								["onLedge", "=kit"],
+								{
+									"let": {
+										"s": "=t - AWAY",
+										"{ mount }": "=kit.at",
+										"gone": "=mount.walk(s + 1.5, 60)",
+										"z": "=-6 - gone",
+										"y": "=floorAt(ROAD_X, z)"
+									}
+								},
+								{
+									"set": {
+										"mount.root.visible": true
+									}
+								},
+								["mount.root.position.set", "=ROAD_X", "=y", "=z"],
+								{
+									"set": {
+										"mount.root.rotation.y": "=Math.PI"
+									}
+								},
+								[
+									"kit.people.pose",
+									"shen",
+									{
+										"at": ["=ROAD_X", "=z"],
+										"yaw": "=Math.PI",
+										"look": ["=ROAD_X", "=y + 1.6", "=z - 30"],
+										"sits": 0.42,
+										"ground": "=y + mount.saddle - 0.42 + 0.018 * Math.sin(s * 5.6)",
+										"astride": 0.5
+									},
+									"=s",
+									"=t"
+								],
+								[
+									"shoot",
+									"=kit",
+									"=t",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [8.6, -9.4, 9],
+												"to": ["=ROAD_X + 0.6", -13.4, -16],
+												"fov": 34
+											},
+											{
+												"eye": [8.6, -8.8, 9.6],
+												"to": ["=ROAD_X + 0.6", -13, -16],
+												"fov": 36
+											},
+											"=ramp(t, AWAY, SPIN)"
+										]
+									},
+									{
+										"focus": ["=ROAD_X", "=y", "=z"],
+										"half": 12,
+										"near": 0.1
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=SPIN",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "雪、花、雨。だんだん速く。"
+								},
+								{
+									"let": {
+										"u": "=ramp(t, SPIN, TODAY)",
+										"turns": "=Math.floor(2.4 * u + 15 * u ** 2.4)"
+									}
+								},
+								[
+									"season",
+									"=kit",
+									"=t",
+									"=t - SPIN",
+									"=flips[turns % 3]",
+									"=dolly(YARD, PAIR, 0.55 * u)"
+								]
+							],
+							"method": true
+						}
+					}
+				]
+			}
+		}
+	]
+}

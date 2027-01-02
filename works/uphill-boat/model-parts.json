@@ -1,0 +1,300 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/ease": ["clamp", "mix"],
+		"../../film/strata/kit": [
+			"box",
+			"joined",
+			"mesh",
+			"plain",
+			"rod",
+			"rough",
+			"soft",
+			"wooden",
+			"bar",
+			"skinned",
+			"woven"
+		],
+		"three": ["* as T"]
+	},
+	"gives": [
+		"TOWN",
+		"TOP",
+		"LAKE",
+		"EDGE",
+		"FOOT",
+		"FACE",
+		"BACK",
+		"LANES",
+		"height",
+		"loom",
+		"mill",
+		"sheave",
+		"millRace"
+	],
+	"do": [
+		{
+			"note": "机の上の、切り口の見える模型。左が京都の町、右が湖。まん中の山を、水の道がくぐる。高さは見やすく大きくしてある（段の36mが0.34）。"
+		},
+		{
+			"let": {
+				"TOWN": 0.12,
+				"TOP": 0.46,
+				"LAKE": 0.505,
+				"EDGE": -0.3,
+				"FOOT": -1.24,
+				"FACE": 0.32,
+				"BACK": -0.36
+			}
+		},
+		{ "let": { "LANES": [0.07, -0.13] } },
+		{
+			"def": "height",
+			"takes": ["x", "z", "ramp"],
+			"do": [
+				{ "let": { "foot": "=mix(EDGE - 0.012, FOOT, ramp)" } },
+				{
+					"if": "x < EDGE",
+					"do": [
+						{ "let": { "u": "=clamp((x - foot) / (EDGE - foot))" } },
+						{
+							"give": "=mix(TOWN, TOP, u) + 0.006 * (rough(x * 9, z * 9) - 0.5)"
+						}
+					]
+				},
+				{ "let": { "h": "=clamp((x - 0.1) / 0.86)" } },
+				{
+					"if": "h > 0 && h < 1",
+					"do": [
+						{
+							"give": "=mix(TOP, LAKE + 0.015, h) + 0.42 * Math.sin(Math.PI * h) ** 0.75 * (0.62 + 0.7 * rough(x * 3.4 + 5, z * 3.1 + 2))"
+						}
+					]
+				},
+				{
+					"give": "=x > 1.02 ? mix(LAKE + 0.012, LAKE - 0.16, soft(1.02, 1.12, x)) : TOP + 0.05 * soft(-0.1, 0.1, x) * h"
+				}
+			]
+		},
+		{ "note": "はた織り機。`run` で、おさが前後に動く。" },
+		{
+			"def": "loom",
+			"takes": ["tone"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"wood": "=wooden(tone, 'x')",
+						"beater": "=new T.Group()",
+						"posts": "=[-0.5, 0.5].flatMap((x) => [-0.55, 0.55].map((z) => box(0.09, z < 0 ? 1.5 : 0.8, 0.09).translate(x, z < 0 ? 0.75 : 0.4, z)))"
+					}
+				},
+				[
+					"root.add",
+					"=mesh(joined([...posts, box(1.1, 0.08, 0.1).translate(0, 1.5, -0.55), box(1.1, 0.1, 0.1).translate(0, 0.8, 0.55), box(1.1, 0.1, 0.1).translate(0, 0.8, -0.55), ...[-0.5, 0.5].map((x) => box(0.08, 0.08, 1.2).translate(x, 0.72, 0))]), wood)"
+				],
+				[
+					"root.add",
+					"=mesh(joined([rod(0.09, 1.02).rotateZ(Math.PI / 2).translate(0, 0.86, 0.55), rod(0.12, 1.02).rotateZ(Math.PI / 2).translate(0, 0.86, -0.55)]), plain('#d8cdb2'))"
+				],
+				[
+					"root.add",
+					"=mesh(box(0.84, 0.012, 0.56).translate(0, 0.93, 0.28), plain('#a5554a'))",
+					"=mesh(joined(Array.from({ length: 21 }, (_, i) => box(0.008, 0.008, 0.56).translate(-0.4 + i * 0.04, 0.93, -0.28))), plain('#e6dcc6'))"
+				],
+				[
+					"beater.add",
+					"=mesh(joined([box(1, 0.09, 0.05).translate(0, -0.5, 0), box(1, 0.05, 0.05).translate(0, -0.3, 0), ...[-0.44, 0.44].map((x) => box(0.05, 0.56, 0.05).translate(x, -0.27, 0))]), wood)"
+				],
+				["beater.position.set", 0, 1.46, -0.06],
+				["root.add", "=beater"],
+				{
+					"give": {
+						"object": "=root",
+						"run": {
+							"$fn": ["phase"],
+							"do": [
+								{
+									"set": {
+										"beater.rotation.x": "=0.24 * Math.sin(phase * Math.PI * 2)"
+									}
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{ "note": "水で回る木の輪。" },
+		{
+			"def": "mill",
+			"takes": ["round", "wide", "tone"],
+			"do": [
+				{
+					"let": {
+						"it": "=new T.Group()",
+						"parts": "=[-0.5, 0.5].flatMap((s) => [new T.TorusGeometry(round * 0.9, round * 0.05, 8, 40).translate(0, 0, s * wide), ...Array.from({ length: 8 }, (_, i) => box(round * 1.8, round * 0.06, round * 0.05).rotateZ((i * Math.PI) / 8).translate(0, 0, s * wide))])"
+					}
+				},
+				[
+					"it.add",
+					"=mesh(joined([...parts, rod(round * 0.09, wide * 1.7).rotateX(Math.PI / 2), ...Array.from({ length: 18 }, (_, i) => box(round * 0.26, round * 0.03, wide).translate(round * 0.94, 0, 0).rotateZ((i * Math.PI) / 9))]), wooden(tone, 'x'))"
+				],
+				{ "give": "=it" }
+			]
+		},
+		{ "note": "坂の上の、ロープをかける大きな輪。" },
+		{
+			"def": "sheave",
+			"takes": ["round", "wide"],
+			"do": [
+				{ "let": { "it": "=new T.Group()" } },
+				[
+					"it.add",
+					"=mesh(joined([...[-0.5, 0.5].map((s) => new T.TorusGeometry(round, round * 0.07, 10, 48).translate(0, 0, s * wide)), rod(round * 0.95, wide, 48).rotateX(Math.PI / 2).scale(1, 1, 0.4), ...Array.from({ length: 6 }, (_, i) => box(round * 1.9, round * 0.1, wide * 1.1).rotateZ((i * Math.PI) / 6)), rod(round * 0.13, wide * 2).rotateX(Math.PI / 2)]), plain('#5c5a57', 0.5, { metalness: 0.4 }))"
+				],
+				{ "give": "=it" }
+			]
+		},
+		{
+			"def": "millRace",
+			"takes": ["[wheelX, wheelY, drumZ]"],
+			"do": [
+				{
+					"note": "水は上の疏水から木樋で分け、横から羽根に落とす。水車の下に受けを置き、線路の脇を下る樋で下の水路に戻す。"
+				},
+				{
+					"let": {
+						"object": "=new T.Group()",
+						"millZ": 0.383,
+						"radius": 0.125,
+						"width": 0.073,
+						"into": [0.102, 0.479, 0.239],
+						"pour": [-0.044, 0.473, 0.383],
+						"sill": [-0.091, 0.453, 0.383]
+					}
+				},
+				{
+					"let": {
+						"wheel": "=mill(radius, width, '#896a4c')",
+						"second": "={ value: 0 }",
+						"intake": "=[into, [0.066, 0.477, 0.309], [0.018, 0.475, millZ], pour]",
+						"outfall": "=[[-0.11, 0.412, millZ], [-0.29, 0.405, millZ], [-0.45, 0.366, millZ + 0.018], [-0.79, 0.262, millZ + 0.005], [FOOT - 0.015, TOWN + 0.017, millZ - 0.022], [FOOT - 0.057, TOWN + 0.012, 0.31], [FOOT - 0.094, TOWN + 0.010, 0.272]]",
+						"wood": "=wooden('#745b46', 'x', 0.76)",
+						"stone": "=plain('#82776a', 0.91, { side: T.DoubleSide })"
+					}
+				},
+				{
+					"set": {
+						"wood.side": "=T.DoubleSide"
+					}
+				},
+				{
+					"let": {
+						"water": "=skinned({ color: '#5193a7', roughness: 0.26, side: T.DoubleSide, uniforms: { second }, paint: `float s=p.x+second*.22;float longWave=n3(vec3(s*27.,p.z*68.,p.y*8.));float fine=n3(vec3(s*93.,p.z*155.,2.));c*=.77+.66*longWave;c+=vec3(.16,.22,.23)*smoothstep(.54,.84,.69*longWave+.31*fine);b=.26*fine;` })"
+					}
+				},
+				["wheel.position.set", "=wheelX", "=wheelY", "=millZ"],
+				["object.add", "=wheel"],
+				{
+					"note": "同じ軸に水車とロープの輪を取り付ける。羽根と受けの底の間にすきまを取る。"
+				},
+				[
+					"object.add",
+					"=mesh(joined([bar([wheelX, wheelY, drumZ + 0.06], [wheelX, wheelY, millZ + width / 2 + 0.058], 0.009), ...[millZ - 0.065, millZ + 0.068].map((z) => bar([wheelX, 0.413, z], [wheelX, wheelY + 0.003, z], 0.014, 0.012, 8))]), wood)",
+					"=mesh(joined([box(0.21, 0.071, 0.12).translate(wheelX - 0.038, 0.372, millZ - 0.021), box(0.18, 0.033, 0.052).translate(wheelX - 0.018, 0.388, millZ - 0.057)]), stone)"
+				],
+				{
+					"def": "channel",
+					"takes": ["line", "half", "wall", "stuff"],
+					"do": [
+						{
+							"let": {
+								"last": "=line.length - 1",
+								"points": "=line.map((p) => new T.Vector3(...p))"
+							}
+						},
+						{
+							"let": {
+								"banks": "=points.map((_, i, all, a = points[Math.max(0, i - 1)], b = points[Math.min(last, i + 1)]) => new T.Vector3(b.z - a.z, 0, a.x - b.x).normalize())"
+							}
+						},
+						{
+							"def": "surface",
+							"takes": ["left", "right", "material"],
+							"do": [
+								[
+									"object.add",
+									"=mesh(woven(1, last, (u, v, i = Math.round(v * last)) => points[i].clone().addScaledVector(banks[i], mix(left[0], right[0], u)).add(new T.Vector3(0, mix(left[1], right[1], u), 0)).toArray()), material)"
+								]
+							]
+						},
+						["surface", ["=-half", 0], ["=half", 0], "=water"],
+						["surface", ["=half", 0], ["=half", "=wall"], "=stuff"],
+						[
+							"surface",
+							["=half", "=wall"],
+							["=half + 0.012", "=wall"],
+							"=stuff"
+						],
+						[
+							"surface",
+							["=half + 0.012", "=wall"],
+							["=half + 0.012", -0.021],
+							"=stuff"
+						],
+						["surface", ["=-half", "=wall"], ["=-half", 0], "=stuff"],
+						[
+							"surface",
+							["=-half - 0.012", "=wall"],
+							["=-half", "=wall"],
+							"=stuff"
+						],
+						[
+							"surface",
+							["=-half - 0.012", -0.021],
+							["=-half - 0.012", "=wall"],
+							"=stuff"
+						],
+						[
+							"surface",
+							["=-half - 0.012", -0.021],
+							["=half + 0.012", -0.021],
+							"=stuff"
+						]
+					]
+				},
+				["channel", "=intake", 0.034, 0.013, "=wood"],
+				["channel", "=outfall", 0.034, 0.013, "=stone"],
+				{
+					"note": "樋口から広がる水の幕は羽根に当たって下の受けへ落ちる。"
+				},
+				[
+					"object.add",
+					"=mesh(woven(4, 9, (u, v) => [mix(pour[0], sill[0], v) - 0.027 * v * v, mix(pour[1], 0.411, v * v), mix(pour[2], sill[2], v) + (u - 0.5) * mix(0.065, 0.051, v)]), water)"
+				],
+				[
+					"object.add",
+					"=mesh(joined([0.24, 0.49, 0.74].map((u, i, all, x = mix(FOOT, EDGE, u), h = mix(TOWN, TOP, u) - 0.044) => box(0.047, 0.041, 0.147).translate(x, h - 0.02, millZ - 0.039))), stone)"
+				],
+				{
+					"give": {
+						"object": "=object",
+						"at": {
+							"$fn": ["t", "turn", "show"],
+							"do": [
+								{
+									"set": {
+										"object.visible": "=show",
+										"wheel.rotation.z": "=-turn",
+										"second.value": "=t"
+									}
+								}
+							]
+						}
+					}
+				}
+			]
+		}
+	]
+}

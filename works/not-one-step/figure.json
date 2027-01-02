@@ -1,0 +1,116 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/strata/kit": ["edge", "faded", "tag"]
+	},
+	"gives": ["WHOLE", "BLUE", "figure"],
+	"do": [
+		{
+			"note": "図の画。青い点線（今の海の高さ）と、白い印（語り手の貝）は、いつも同じ所に、同じ色で出す。"
+		},
+		{
+			"note": "図の全体。どの場面でも、海の高さが画の同じ所に来るよう、この1つだけを使う。"
+		},
+		{
+			"let": {
+				"WHOLE": {
+					"eye": [0, 5.1, 25.6],
+					"to": [0, 1.55, -1],
+					"fov": 33
+				},
+				"BLUE": "#a9d4ea"
+			}
+		},
+		{
+			"def": "figure",
+			"takes": [
+				"kit",
+				"t",
+				"now",
+				"{ view = WHOLE, line = 0, named = line, focus = [0, 0, -2], half = 17, ...more } = {  }"
+			],
+			"do": [
+				{
+					"note": "青い点線の濃さと、その名札の濃さ。"
+				},
+				{
+					"let": {
+						"it": "=kit.at.section"
+					}
+				},
+				["it.focus", "=focus", "=half"],
+				["it.set", "=now", "=t", "=more"],
+				["kit.lens.shoot", "=kit.c", "=it", "=view", 0.1],
+				{
+					"let": {
+						"{ c }": "=kit",
+						"spot": "=(x, y) => kit.lens.spot([x, y, 0.02])"
+					}
+				},
+				[
+					"faded",
+					"=c",
+					"=line",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"let": {
+									"[a, b]": ["=spot(-13.4, 0)", "=spot(13.4, 0)"]
+								}
+							},
+							{
+								"for": "[wide, tone]",
+								"of": [
+									[10, "rgba(18,30,42,.6)"],
+									[5, "=BLUE"]
+								],
+								"do": [
+									{
+										"set": {
+											"c.strokeStyle": "=tone",
+											"c.lineWidth": "=wide"
+										}
+									},
+									["c.setLineDash", [20, 15]],
+									{
+										"set": {
+											"c.lineCap": "butt"
+										}
+									},
+									["c.beginPath"],
+									["c.moveTo", "=...a"],
+									["c.lineTo", "=...b"],
+									["c.stroke"]
+								]
+							},
+							["c.setLineDash", []]
+						]
+					}
+				],
+				["edge", "=c", 0.26],
+				{
+					"let": {
+						"[lx, ly]": "=spot(8.7, 0)"
+					}
+				},
+				[
+					"tag",
+					"=c",
+					"今の海の高さ",
+					["=lx", "=ly + 40"],
+					"=named",
+					{
+						"size": 36,
+						"colour": "=BLUE"
+					}
+				],
+				{
+					"give": {
+						"spot": "=spot"
+					}
+				}
+			]
+		}
+	]
+}

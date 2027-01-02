@@ -1,0 +1,85 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./solids": ["maps"],
+		"../../src/parts/trees/street": ["streetTrees"],
+		"../../src/parts/rocks/standard": ["standardRocks"]
+	},
+	"gives": ["rocks", "trees"],
+	"do": [
+		{
+			"def": "rocks",
+			"takes": ["p", "list", "variant=0"],
+			"do": [
+				{
+					"let": {
+						"stones": "=standardRocks(list.map(([x,y,z,width,tall],i)=>({kind:'granite',shape:(i+variant)%4,at:[x,y,z],width,tall,up:[0,1,0],yaw:i*1.98,shade:.81+.16*Math.cos(i+variant),seed:i+variant})))"
+					}
+				},
+				{
+					"run": "=maps.push(stones)"
+				},
+				{
+					"run": "=p.add(stones.object)"
+				},
+				{
+					"give": "=stones.object"
+				}
+			]
+		},
+		{
+			"def": "trees",
+			"takes": ["parent", "list", "season"],
+			"do": [
+				{
+					"let": {
+						"set": "=streetTrees(list.map(([x,z,height,turn,y])=>({kind:'shade',x,z,height,turn,y:y??-.095})))"
+					}
+				},
+				{
+					"let": {
+						"[wood,crown]": "=set.children"
+					}
+				},
+				{
+					"run": "=maps.push(wood.geometry,crown.geometry,crown.material.map)"
+				},
+				{
+					"let": {
+						"ink": "=season===2?[0x688877,0x60806b]:season===3?[0x9dbb5e,0x779947,0x5b874b,0x82a053]:season===1?[0xff7e2d,0xfb5320,0xeba72c,0xc64b23,0x658749]:[0xe67824,0xf8ac32,0xb7b334,0x97a547,0x748b42,0x75955a,0x50784e]"
+					}
+				},
+				{
+					"run": "=crown.material.color.set(0xffffff)"
+				},
+				{
+					"let": {
+						"matrix": "=new T.Matrix4()"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=list.length",
+					"do": [
+						{
+							"run": "=crown.setColorAt(i,new T.Color(ink[(i*13)%ink.length]).multiplyScalar(1.21+.14*Math.cos(i)))"
+						},
+						{
+							"if": "season===2&&i%4!==1",
+							"do": [
+								{
+									"run": "=crown.setMatrixAt(i,matrix.makeScale(0,0,0))"
+								}
+							]
+						}
+					]
+				},
+				{
+					"run": "=parent.add(set)"
+				}
+			]
+		}
+	]
+}

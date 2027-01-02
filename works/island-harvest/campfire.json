@@ -1,0 +1,131 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./kit": ["G", "C", "B", "R", "ease"],
+		"./solids": ["geometry", "maps"]
+	},
+	"gives": ["burner"],
+	"do": [
+		{
+			"note": "残っていたガスを使い切る。青い炎が短くなって消える。"
+		},
+		{
+			"def": "flame",
+			"takes": ["p", "jobs"],
+			"do": [
+				{
+					"let": {
+						"fire": "=G(p,0,.046,0)",
+						"light": "=new T.PointLight(0x62a5ff,1,.8,1.6)",
+						"hot": "=new T.MeshBasicMaterial({color:0x66bff0,transparent:true,opacity:.88,depthWrite:false})",
+						"tip": "=new T.MeshBasicMaterial({color:0x78deee,transparent:true,opacity:.73,depthWrite:false})"
+					}
+				},
+				["maps.push", "=hot", "=tip"],
+				["fire.add", "=light"],
+				["light.position.set", 0, 0.063, 0.083],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 24,
+					"do": [
+						{
+							"let": {
+								"a": "=2.4*i",
+								"d": "=.058",
+								"tongue": "=new T.Mesh(geometry('tongue',()=>new T.ConeGeometry(1,1,9)),i%3===0?tip:hot)",
+								"width": "=.005",
+								"h": "=.033"
+							}
+						},
+						["fire.add", "=tongue"],
+						[
+							"tongue.position.set",
+							"=d*Math.cos(i*Math.PI/12)",
+							0,
+							"=d*Math.sin(i*Math.PI/12)"
+						],
+						[
+							"jobs.push",
+							{
+								"$fn": ["f"],
+								"do": [
+									{
+										"let": {
+											"time": "=f.t",
+											"v": "=h*(.85+.19*Math.sin(14*time+a)+.13*Math.sin(22*time+2*a))"
+										}
+									},
+									["tongue.scale.set", "=width", "=v", "=width"],
+									{
+										"set": {
+											"tongue.position.y": "=.44*v"
+										}
+									}
+								]
+							}
+						]
+					]
+				},
+				[
+					"jobs.push",
+					{
+						"$fn": ["f"],
+						"do": [
+							{
+								"let": {
+									"remains": "=1-ease(.28,.53,f.u)"
+								}
+							},
+							{
+								"set": {
+									"fire.scale.y": "=remains",
+									"fire.visible": "=remains>.01",
+									"light.intensity": "=remains*.06"
+								}
+							}
+						]
+					}
+				]
+			]
+		},
+		{
+			"def": "burner",
+			"takes": ["p", "jobs"],
+			"do": [
+				["B", "=p", 0, 0.023, 0, 0.296, 0.044, 0.241, "#535750"],
+				["B", "=p", 0.196, 0.038, 0, 0.096, 0.076, 0.241, "#b6b5a4"],
+				["C", "=p", 0.196, 0.038, 0.132, 0.025, 0.025, 0.023, "#333635", 1.571],
+				["B", "=p", 0.196, 0.047, 0.145, 0.003, 0.015, 0.001, "#e9e1c4"],
+				["C", "=p", 0, 0.047, 0, 0.066, 0.066, 0.012, "#343332"],
+				["R", "=p", 0, 0.05, 0, 0.086, 0.004, "#292b2c"],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 4,
+					"do": [
+						{
+							"let": {
+								"g": "=G(p,0,0,0,0,.78+1.571*i)"
+							}
+						},
+						["B", "=g", 0.097, 0.064, 0, 0.091, 0.036, 0.006, "#333336"],
+						[
+							"B",
+							"=p",
+							"=.16+.012*i",
+							0.052,
+							0.121,
+							0.006,
+							0.021,
+							0.002,
+							"#414340"
+						]
+					]
+				},
+				["flame", "=p", "=jobs"]
+			]
+		}
+	]
+}

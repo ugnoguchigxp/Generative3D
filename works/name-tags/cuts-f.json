@@ -1,0 +1,764 @@
+{
+	"format": "film",
+	"needs": {
+		"./cuts-a": [
+			"BLUE",
+			"IDLE",
+			"opened",
+			"PEEK",
+			"poke",
+			"RED",
+			"studioOf",
+			"WATER"
+		],
+		"./ink": ["faded", "place as label", "word"],
+		"./kinds": ["once", "shoot"],
+		"./othello": ["lamps", "mind"],
+		"./set": ["dolly"],
+		"./tags": ["breeze", "slipsAt"],
+		"./timing": ["clamp", "during", "ease", "mix", "off", "on", "ramp"]
+	},
+	"gives": [
+		"RULES",
+		"LIFTS",
+		"PEELS",
+		"PUT3",
+		"OPEN3",
+		"FLIPS",
+		"MOVES",
+		"TURNS",
+		"SLIPS",
+		"cutsF"
+	],
+	"do": [
+		{
+			"note": "第6場。幕が上がる。決まりだけで動く機械と、AIの中の地図、「必死」の灯り。"
+		},
+		{
+			"let": {
+				"RULES": [
+					"部屋の地図を、持つ",
+					"地図の、知らない所を、見つける",
+					"たしかめに行く札を、上げる"
+				],
+				"inside": "=once(() => mind())",
+				"bulbs": "=once(() => lamps())",
+				"F1": "=on(\"6-1\") - 1.5",
+				"LIFTS": "=off(\"6-2\") + 0.35",
+				"F2": "=LIFTS + 2.0",
+				"F3": "=on(\"6-4\") - 0.3",
+				"F5": "=on(\"6-6\") - 0.6"
+			}
+		},
+		{
+			"note": "名札をはがすと、落ちる。そこへ、新しい箱が来る。"
+		},
+		{
+			"let": {
+				"PEELS": "=off(\"6-6\") + 0.5",
+				"PUT3": "=PEELS + 1.1",
+				"RISE3": "=PUT3 + 0.9",
+				"OPEN3": "=PUT3 + 2.6",
+				"F6": "=on(\"6-8\") - 0.15",
+				"F7": "=on(\"6-10\") - 0.4",
+				"F8": "=on(\"6-12\") - 0.4",
+				"FLIPS": "=off(\"6-13\") + 0.7",
+				"MOVES": "=FLIPS + 0.75",
+				"F8B": "=on(\"6-15\") + 3",
+				"F9": "=on(\"6-16\") - 0.7",
+				"TURNS": "=on(\"6-17\") + 4.4"
+			}
+		},
+		{
+			"note": "名札「必死」が、下りてくる。"
+		},
+		{
+			"let": {
+				"NAMED": "=off(\"6-16\") - 1.1"
+			}
+		},
+		{
+			"note": "「ずる」の札が、上へ。"
+		},
+		{
+			"let": {
+				"SLIPS": "=on(\"6-17\") + 8",
+				"F10": "=on(\"6-18\") - 0.25",
+				"WHERE": [-0.75, 0, -0.5],
+				"NEW": [0.35, 0, 0.95],
+				"orders": [
+					{
+						"at": 0,
+						"slips": ["=IDLE", "=WATER", "=PEEK"]
+					},
+					{
+						"at": "=RISE3",
+						"slips": ["=PEEK", "=IDLE", "=WATER"]
+					}
+				]
+			}
+		},
+		{
+			"async": "room",
+			"takes": ["kit", "t", "view", "over = {  }"],
+			"do": [
+				{
+					"let": {
+						"it": "=await studioOf(kit)",
+						"boxes": [
+							{
+								"at": [-2.05, 0, 0.95],
+								"open": 1,
+								"ball": "=BLUE",
+								"yaw": 0.2
+							},
+							{
+								"at": [-1.5, 0, 0.66],
+								"open": 1,
+								"ball": "=RED",
+								"yaw": 0.05
+							},
+							{
+								"at": "=NEW",
+								"open": "=opened(t, OPEN3)",
+								"ball": "#b99a55",
+								"here": "=ramp(t, PUT3 - 0.3, PUT3)",
+								"yaw": -0.2
+							}
+						]
+					}
+				},
+				["it.boxes", "=boxes"],
+				{
+					"set": {
+						"it.slate.object.visible": true
+					}
+				},
+				["it.slate.set", "=slipsAt(orders, t)"],
+				{
+					"let": {
+						"{ robot }": "=it",
+						"face": "=ease(t, PUT3 + 0.3, PUT3 + 1)"
+					}
+				},
+				{
+					"set": {
+						"robot.object.visible": true
+					}
+				},
+				["robot.object.position.set", "=...WHERE"],
+				{
+					"set": {
+						"robot.object.rotation.y": "=0.75 * ease(t, RISE3 + 0.3, RISE3 + 1.2)"
+					}
+				},
+				[
+					"robot.look",
+					"=0.35 * Math.sin(t * 0.5) * (1 - face) + 0.35 * face",
+					"=-0.14 * face",
+					0
+				],
+				{
+					"let": {
+						"reach": "=poke(t, OPEN3, NEW)"
+					}
+				},
+				{
+					"if": "reach",
+					"do": [
+						{
+							"let": {
+								"a": "=-robot.object.rotation.y",
+								"[x, z]": ["=reach[0] - WHERE[0]", "=reach[2] - WHERE[2]"]
+							}
+						},
+						[
+							"robot.hand",
+							[
+								"=x * Math.cos(a) + z * Math.sin(a)",
+								"=reach[1]",
+								"=z * Math.cos(a) - x * Math.sin(a)"
+							]
+						]
+					],
+					"else": [["robot.hand", [0.33, 0.3, 0.3]]]
+				},
+				[
+					"robot.show",
+					"=t > OPEN3 + 0.6 ? [0, 1, 2] : [0, 1]",
+					"=0.5 + 0.5 * Math.sin(t * 3)"
+				],
+				["it.curtain", "=0.95 * ease(t, LIFTS, LIFTS + 1.9)", "=t"],
+				{
+					"set": {
+						"it.tag.object.visible": true
+					}
+				},
+				["it.tag.write", 1],
+				["it.tag.sway", "=breeze(t, LIFTS + 1.9, 0.24)"],
+				["it.peel", "=ramp(t, PEELS, PEELS + 0.75)"],
+				[
+					"shoot",
+					"=kit",
+					"=it",
+					"=view",
+					{},
+					"=t",
+					"=t",
+					{
+						"near": [[0, 0.7, 0], 2.8],
+						"...": "=over"
+					}
+				],
+				{
+					"set": {
+						"robot.object.rotation.y": 0
+					}
+				},
+				["it.peel", 0]
+			]
+		},
+		{
+			"let": {
+				"CURTAIN": {
+					"$fn": ["kit", "t"],
+					"give": {
+						"$": [
+							"room",
+							"=kit",
+							"=t",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [0.5, 1.2, 5.1],
+										"to": [0.05, 0.98, 0],
+										"fov": 32
+									},
+									{
+										"eye": [0.1, 1.15, 3.7],
+										"to": [-0.35, 0.92, 0],
+										"fov": 32
+									},
+									"=ease(t, F1 + 1, LIFTS + 0.4)"
+								]
+							}
+						]
+					}
+				},
+				"REVEALED": {
+					"$fn": ["kit", "t"],
+					"give": {
+						"$": [
+							"room",
+							"=kit",
+							"=t",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [-0.2, 0.92, 2],
+										"to": [-0.72, 0.6, -0.5],
+										"fov": 32
+									},
+									{
+										"eye": [-0.35, 0.86, 1.45],
+										"to": [-0.74, 0.58, -0.5],
+										"fov": 32
+									},
+									"=ease(t, F2, F3)"
+								]
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "決まりは、三つ。胸の図と、金の板。"
+		},
+		{
+			"let": {
+				"LAWS": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"s": "=t - F3",
+								"seen": "=ramp(t, on(\"6-4\") + 2.3, on(\"6-4\") + 2.8) + ramp(t, on(\"6-4\") + 4.4, on(\"6-4\") + 4.9) + ramp(t, on(\"6-4\") + 7.4, on(\"6-4\") + 7.9)"
+							}
+						},
+						{
+							"give": {
+								"$": [
+									"room",
+									"=kit",
+									"=t",
+									{
+										"eye": [-0.12, 0.62, 1.1],
+										"to": [-0.36, 0.5, -0.5],
+										"fov": 32
+									},
+									{
+										"near": [[-0.75, 0.5, -0.4], 1.2],
+										"over": [
+											{
+												"$": [
+													"kit.plates.laws",
+													"=RULES",
+													"=seen",
+													{
+														"x": "=mix(3.8, 1.22, ease(s, 0, 0.8))",
+														"y": 0.5,
+														"size": 1.08,
+														"turn": -0.14
+													}
+												]
+											},
+											{
+												"$...": {
+													"$if": "t > on(\"6-5\") - 0.5",
+													"then": [
+														{
+															"$": [
+																"kit.plates.tag",
+																"好奇心",
+																{
+																	"x": 1.2,
+																	"y": "=mix(-2.2, -0.02, ease(t, on(\"6-5\") - 0.5, on(\"6-5\") + 0.2))",
+																	"size": 0.82,
+																	"sway": "=breeze(t, on(\"6-5\") + 0.2, 0.3)"
+																}
+															]
+														}
+													],
+													"else": []
+												}
+											}
+										]
+									}
+								]
+							}
+						}
+					]
+				},
+				"KEEPS": {
+					"$fn": ["kit", "t"],
+					"give": {
+						"$": [
+							"room",
+							"=kit",
+							"=t",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [0.25, 1.22, 4.1],
+										"to": [0.08, 0.86, 0],
+										"fov": 32
+									},
+									{
+										"eye": [0.3, 1.2, 3.9],
+										"to": [0.12, 0.84, 0],
+										"fov": 32
+									},
+									"=ease(t, F5, F6)"
+								]
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "胸の地図へ、寄る。`from` の画で、箱が一つ、まだ分かっていないなら `lacks`。"
+		},
+		{
+			"let": {
+				"CHART": {
+					"$fn": ["from", "to", "lacks"],
+					"give": {
+						"$async": ["kit", "t"],
+						"do": [
+							{
+								"let": {
+									"it": "=await studioOf(kit)"
+								}
+							},
+							["it.curtain", 0.95, "=t"],
+							["it.boxes", []],
+							{
+								"set": {
+									"it.robot.object.visible": true
+								}
+							},
+							["it.robot.object.position.set", "=...WHERE"],
+							{
+								"set": {
+									"it.robot.object.rotation.y": 0
+								}
+							},
+							["it.robot.look", 0, 0, 0],
+							["it.robot.hand", [0.33, 0.3, 0.3]],
+							[
+								"it.robot.show",
+								"=lacks ? [0, 1] : [0, 1, 2]",
+								"=lacks ? 0.5 + 0.5 * Math.sin(t * 3) : 0"
+							],
+							{
+								"set": {
+									"it.tag.object.visible": false
+								}
+							},
+							[
+								"shoot",
+								"=kit",
+								"=it",
+								{
+									"$": [
+										"dolly",
+										{
+											"eye": [-0.5, 0.62, 0.95],
+											"to": [-0.75, 0.46, -0.4],
+											"fov": 30
+										},
+										{
+											"eye": [-0.72, 0.44, 0.3],
+											"to": [-0.75, 0.39, -0.4],
+											"fov": 28
+										},
+										"=ease(t, from, to)"
+									]
+								},
+								{},
+								"=t",
+								"=t",
+								{
+									"near": [[-0.75, 0.5, -0.4], 1]
+								}
+							]
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "打った場所の記録が、一行の文字になって流れる。"
+		},
+		{
+			"def": "strip",
+			"takes": ["kit", "t", "alpha", "high"],
+			"do": [
+				{
+					"let": {
+						"{ c }": "=kit",
+						"{ record }": "=inside(kit)"
+					}
+				},
+				["c.save"],
+				{
+					"set": {
+						"c.globalAlpha": "=alpha * 0.55",
+						"c.fillStyle": "#0c1119"
+					}
+				},
+				["c.fillRect", 0, "=high - 74", 1920, 148],
+				["c.restore"],
+				{
+					"let": {
+						"count": "=clamp((t - F7 - 1) / 9) * record.length"
+					}
+				},
+				[
+					"record.forEach",
+					{
+						"$fn": ["name", "i"],
+						"do": [
+							{
+								"let": {
+									"x": "=1500 + (i - count) * 172"
+								}
+							},
+							{
+								"if": "x < -90 || x > 2010",
+								"do": [
+									{
+										"give": "=undefined"
+									}
+								]
+							},
+							{
+								"let": {
+									"fresh": "=i <= count ? 1 : 0"
+								}
+							},
+							[
+								"faded",
+								"=c",
+								"=alpha * fresh * clamp(count - i + 0.2) * (x < 260 ? clamp(x / 260) : 1)",
+								"=() => word(c, name, [x, high], 66, \"#e9e2d0\")"
+							]
+						]
+					}
+				]
+			]
+		},
+		{
+			"let": {
+				"RECORD": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=inside(kit)"
+							}
+						},
+						["it.set", 0, 0, 0, 0, "=t"],
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"eye": [0, 2.6, 2.2],
+								"to": [0, 0, 0.1],
+								"fov": 40
+							},
+							{},
+							"=t",
+							"=t",
+							{
+								"near": [[0, 0, 0], 1.6]
+							}
+						],
+						["strip", "=kit", "=t", "=ease(t, F7 + 0.5, F7 + 1.2)", 470],
+						[
+							"label",
+							"=kit.c",
+							"2022年に発表された研究",
+							"=during(t, F7 + 0.4, F8 - 0.3)"
+						],
+						[
+							"faded",
+							"=kit.c",
+							"=ease(t, on(\"6-11\") - 0.2, on(\"6-11\") + 0.4)",
+							"=() => word(kit.c, \"オセロの、打った場所の記録\", [960, 330], 44, \"#b9c6d4\")"
+						]
+					]
+				},
+				"BOARD": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=inside(kit)",
+								"seen": "=ease(t, on(\"6-12\") + 1.9, on(\"6-12\") + 4.6)",
+								"lit": "=ease(t, on(\"6-13\") + 0.2, on(\"6-13\") + 1)"
+							}
+						},
+						[
+							"it.set",
+							"=0.001 + 0.999 * seen",
+							"=ease(t, FLIPS, FLIPS + 0.55)",
+							"=lit",
+							"=ease(t, MOVES, MOVES + 0.8)",
+							"=t"
+						],
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [0, 2.75, 2.1],
+										"to": [0, 0, 0.22],
+										"fov": 42
+									},
+									{
+										"eye": [0.25, 1.95, 1.55],
+										"to": [0.02, 0, 0.16],
+										"fov": 42
+									},
+									"=ease(t, on(\"6-13\") - 0.6, on(\"6-13\") + 2.6)"
+								]
+							},
+							{},
+							"=t",
+							"=t",
+							{
+								"near": [[0, 0, 0], 1.6]
+							}
+						],
+						[
+							"strip",
+							"=kit",
+							"=t",
+							"=1 - ease(t, on(\"6-12\") + 0.9, on(\"6-12\") + 2.3)",
+							"=mix(470, 150, ease(t, on(\"6-12\") + 1, on(\"6-12\") + 3))"
+						],
+						[
+							"label",
+							"=kit.c",
+							"AIの中を調べて、読みとれた盤",
+							"=during(t, on(\"6-12\") + 3, F8B - 0.2)",
+							"図は、説明のために作った物"
+						]
+					]
+				},
+				"[FAIR, CHEAT]": ["正しく、解こうとする", "テストだけ、すりぬける"],
+				"cheats": [
+					{
+						"at": 0,
+						"slips": ["=FAIR", "=CHEAT"]
+					},
+					{
+						"at": "=SLIPS",
+						"slips": ["=CHEAT", "=FAIR"],
+						"takes": 0.8
+					}
+				],
+				"URGENT": {
+					"$fn": ["from"],
+					"give": {
+						"$fn": ["kit", "t"],
+						"do": [
+							{
+								"let": {
+									"it": "=bulbs(kit)",
+									"s": "=t - F9",
+									"power": "=ease(t, TURNS, TURNS + 1.3)"
+								}
+							},
+							["it.set", "=power", "=t"],
+							{
+								"let": {
+									"end": "=from === F10",
+									"near": "=end ? ease(t, F10, F10 + 4) : 0"
+								}
+							},
+							[
+								"shoot",
+								"=kit",
+								"=it",
+								{
+									"$": [
+										"dolly",
+										{
+											"eye": [
+												"=mix(-0.4, 0.05, ease(s, 0, 5))",
+												1.3,
+												"=mix(4.4, 3.5, ease(s, 0, 5))"
+											],
+											"to": ["=mix(-0.4, 0.05, ease(s, 0, 5))", 1.3, 0],
+											"fov": 36
+										},
+										{
+											"eye": [-0.55, 1.42, 2.5],
+											"to": [-0.5, 1.36, 0],
+											"fov": 36
+										},
+										"=near"
+									]
+								},
+								{},
+								"=t",
+								"=t",
+								{
+									"near": [[-0.5, 1, 0], 2],
+									"over": [
+										{
+											"$": [
+												"kit.plates.tag",
+												"必死",
+												{
+													"x": "=end ? mix(-0.02, 0.35, near) : mix(0.3, -0.02, ease(s, 0, 5))",
+													"y": "=mix(2.4, 1.02, ease(t, NAMED - 0.7, NAMED + 0.1))",
+													"size": 0.85,
+													"sway": "=breeze(t, NAMED, 0.3)"
+												}
+											]
+										},
+										{
+											"$...": {
+												"$if": "end",
+												"then": [],
+												"else": [
+													{
+														"$": [
+															"kit.plates.board",
+															"=slipsAt(cheats, t)",
+															{
+																"x": "=mix(3.6, 1.5, ease(t, on(\"6-17\") - 0.8, on(\"6-17\")))",
+																"y": 0.45,
+																"size": 1.35,
+																"rows": 2
+															}
+														]
+													}
+												]
+											}
+										}
+									]
+								}
+							],
+							[
+								"label",
+								"=kit.c",
+								"2026年に発表された研究",
+								"=during(t, F9 + 0.4, off(\"6-17\") + 0.2)",
+								"図は、説明のために作った物"
+							]
+						]
+					}
+				},
+				"cutsF": [
+					{
+						"at": "=F1",
+						"draw": "=CURTAIN",
+						"fade": 0.9
+					},
+					{
+						"at": "=F2",
+						"draw": "=REVEALED"
+					},
+					{
+						"at": "=F3",
+						"draw": "=LAWS"
+					},
+					{
+						"at": "=F5",
+						"draw": "=KEEPS"
+					},
+					{
+						"at": "=F6",
+						"draw": "=CHART(F6, F7, false)"
+					},
+					{
+						"at": "=F7",
+						"draw": "=RECORD",
+						"fade": 0.7
+					},
+					{
+						"at": "=F8",
+						"draw": "=BOARD"
+					},
+					{
+						"at": "=F8B",
+						"draw": "=CHART(F8B - 1, F9 + 2, true)",
+						"fade": 0.4
+					},
+					{
+						"at": "=F9",
+						"draw": "=URGENT(F9)",
+						"fade": 0.7
+					},
+					{
+						"at": "=F10",
+						"draw": "=URGENT(F10)"
+					}
+				]
+			}
+		}
+	]
+}

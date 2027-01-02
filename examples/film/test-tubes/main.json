@@ -1,0 +1,387 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../../film/glassware": ["glassware"],
+		"../../../film/counting/kit": ["built", "released"],
+		"../../../film/workbench/kit": ["lit", "mirrored"],
+		"../../../film/strata/kit": ["wooden"],
+		"../../../src/algorithms/vector": ["smooth"],
+		"../../../src/things/testtuberack": ["testtuberack"]
+	},
+	"do": [
+		{
+			"note": "試験管と試験管立て。Six round-bottom test tubes in a wooden rack, a second rack of smaller tubes and the empty stand."
+		},
+		{
+			"def": "stand",
+			"takes": ["small"],
+			"do": [
+				{
+					"let": {
+						"diameter": "=small ? 0.012 : 0.016",
+						"high": "=small ? 0.09 : 0.15",
+						"model": {
+							"$": [
+								"testtuberack",
+								{
+									"diameter": "=diameter",
+									"tubeHeight": "=high",
+									"columns": 6,
+									"rows": "=small ? 2 : 1",
+									"stuff": "=small ? \"blue-plastic\" : \"beech\""
+								}
+							]
+						},
+						"root": "=built(model)"
+					}
+				},
+				{
+					"if": "!small",
+					"do": [
+						{
+							"for": "name",
+							"of": ["boards", "handles"],
+							"do": [
+								{
+									"let": {
+										"part": "=root.getObjectByName(name)"
+									}
+								},
+								["part.material.dispose"],
+								{
+									"set": {
+										"part.material": "=wooden(\"#c99a69\", name === \"boards\" ? \"x\" : \"y\")"
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"tubes": {
+							"$": [
+								"Object.values(model.spots).map",
+								{
+									"$fn": ["{ at }", "i"],
+									"do": [
+										{
+											"let": {
+												"tube": {
+													"$": [
+														"glassware",
+														"testTube",
+														{
+															"diameter": "=diameter",
+															"high": "=high",
+															"rim": "=small ? \"plain\" : \"rolled\"",
+															"glass": "=i === 5 ? \"amber\" : \"clear\"",
+															"graduations": "=!small && i !== 0"
+														}
+													]
+												}
+											}
+										},
+										["tube.root.position.set", "=...at"],
+										["root.add", "=tube.root"],
+										{
+											"let": {
+												"color": {
+													"$then": [
+														[
+															"=0x4692a4",
+															"=0x499c92",
+															"=0xd98b47",
+															"=0x83699a",
+															"=0x6393b7",
+															"=0xc78752"
+														],
+														"[i % 6]"
+													]
+												},
+												"ml": {
+													"$*": [
+														"=tube.capacityMl",
+														{
+															"$then": [
+																[0, 0.44, 0.72, 0.28, 0.88, 0.32],
+																"[i % 6]"
+															]
+														}
+													]
+												}
+											}
+										},
+										[
+											"tube.set",
+											"=ml",
+											{
+												"color": "=color",
+												"opacity": 0.8,
+												"cloudiness": "=i === 3 ? 0.52 : 0.1"
+											}
+										],
+										{
+											"give": "=tube"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"tubes": "=tubes"
+					}
+				}
+			]
+		}
+	],
+	"film": {
+		"duration": 16,
+		"fps": 24,
+		"size": [1920, 1080],
+		"seed": 1,
+		"create": {
+			"$fn": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"camera": "=new T.PerspectiveCamera(26, width / height, 0.002, 4)",
+						"scene": "=new T.Scene()"
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=new T.Color(0x192d36)",
+						"scene.fog": "=new T.Fog(scene.background, 0.62, 1.5)"
+					}
+				},
+				{
+					"let": {
+						"env": "=mirrored(renderer)",
+						"{ key }": "=lit(scene, env.texture, 0, 0.28)"
+					}
+				},
+				["key.position.set", -2, 4, 2],
+				{
+					"set": {
+						"key.shadow.bias": -0.000035,
+						"key.shadow.normalBias": 0.00024,
+						"key.shadow.radius": 3
+					}
+				},
+				{
+					"let": {
+						"rim": "=new T.DirectionalLight(0xd0e8fc, 1.2)"
+					}
+				},
+				["rim.position.set", 1, 1, -2],
+				{
+					"let": {
+						"ground": {
+							"$": [
+								"new T.Mesh",
+								"=new T.PlaneGeometry(6, 6).rotateX(-Math.PI / 2)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": "=0x243b43",
+											"roughness": 0.92
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"ground.receiveShadow": true
+					}
+				},
+				{
+					"let": {
+						"large": "=stand(false)",
+						"small": "=stand(true)"
+					}
+				},
+				["scene.add", "=large.root", "=small.root", "=ground", "=rim"],
+				{
+					"let": {
+						"tube": "=large.tubes[2]",
+						"home": "=tube.root.position.clone()"
+					}
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["{ time: t }"],
+							"do": [
+								{
+									"set": {
+										"small.root.visible": "=t >= 11 && t < 14",
+										"large.root.visible": "=!small.root.visible"
+									}
+								},
+								{
+									"for": "it",
+									"of": "=large.tubes",
+									"do": [
+										{
+											"set": {
+												"it.root.visible": "=t < 14"
+											}
+										}
+									]
+								},
+								{
+									"let": {
+										"up": "=smooth(7, 9, t)"
+									}
+								},
+								["tube.root.position.copy", "=home"],
+								{
+									"set": {
+										"tube.root.position.y +": "=0.119 * up",
+										"tube.root.rotation.z": "=0.43 * smooth(9, 10.6, t)"
+									}
+								},
+								{
+									"let": {
+										"view": {
+											"$fn": ["eye", "to"],
+											"do": [
+												["camera.position.set", "=...eye"],
+												["camera.lookAt", "=...to"]
+											]
+										}
+									}
+								},
+								{
+									"if": "t < 3",
+									"do": [
+										["view", ["=0.16 - 0.064 * t", 0.2, 0.44], [0, 0.081, 0]]
+									],
+									"else": [
+										{
+											"if": "t < 5",
+											"do": [
+												[
+													"view",
+													["=0.047 - 0.015 * (t - 3)", 0.195, 0.104],
+													[0.012, 0.146, 0]
+												]
+											],
+											"else": [
+												{
+													"if": "t < 7",
+													"do": [
+														[
+															"view",
+															["=-0.05 + 0.018 * (t - 5)", 0.027, 0.124],
+															[-0.028, 0.028, 0]
+														]
+													],
+													"else": [
+														{
+															"if": "t < 11",
+															"do": [
+																[
+																	"view",
+																	[0.089, "=0.162 + 0.103 * up", 0.45],
+																	[
+																		"=-0.012 - 0.028 * smooth(9, 10.6, t)",
+																		"=0.082 + 0.104 * up",
+																		0
+																	]
+																]
+															],
+															"else": [
+																{
+																	"if": "t < 14",
+																	"do": [
+																		[
+																			"view",
+																			[
+																				"=-0.146 + 0.05 * (t - 11)",
+																				0.196,
+																				0.248
+																			],
+																			[0, 0.049, 0]
+																		]
+																	],
+																	"else": [
+																		[
+																			"view",
+																			[0.148, 0.264, 0.296],
+																			[0, 0.059, 0]
+																		]
+																	]
+																}
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								},
+								{
+									"let": {
+										"{ enabled, type }": "=renderer.shadowMap"
+									}
+								},
+								{
+									"set": {
+										"renderer.shadowMap.enabled": true,
+										"renderer.shadowMap.type": "=T.PCFShadowMap"
+									}
+								},
+								{
+									"try": [["renderer.render", "=scene", "=camera"]],
+									"finally": [
+										[
+											"Object.assign",
+											"=renderer.shadowMap",
+											{
+												"enabled": "=enabled",
+												"type": "=type"
+											}
+										]
+									]
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "rack",
+									"of": ["=large", "=small"],
+									"do": [
+										{
+											"for": "it",
+											"of": "=rack.tubes",
+											"do": [["it.dispose"]]
+										}
+									]
+								},
+								["key.shadow.dispose"],
+								["released", "=scene"],
+								["env.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

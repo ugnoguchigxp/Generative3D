@@ -1,0 +1,2593 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./flight.json": ["default as flight"],
+		"../../film/mars": ["marsAirs"],
+		"./drive": ["keyed", "meets", "rolledOver"],
+		"./kinds": ["once"],
+		"./kit": [
+			"dolly",
+			"edge",
+			"faded",
+			"nameplate",
+			"painted",
+			"photo",
+			"ring",
+			"tag"
+		],
+		"./road": [
+			"board",
+			"exposed",
+			"label",
+			"onScreen",
+			"road",
+			"SIDE",
+			"snapshot"
+		],
+		"./places": ["ROW"],
+		"./timing": ["beat", "clamp", "ease", "mix", "off", "on", "POSTER", "ramp"],
+		"./wheels": ["june2014"]
+	},
+	"gives": [
+		"START",
+		"LAUNCH",
+		"TOUCH",
+		"landingAt",
+		"FOUND",
+		"BIG",
+		"papers",
+		"routeAt",
+		"RIDE",
+		"HELD",
+		"cuts",
+		"plains"
+	],
+	"do": [
+		{
+			"note": "第1場から第3場。六つの車輪、463日目、あやしい石。"
+		},
+		{
+			"let": {
+				"ALL": {
+					"eye": [0, 2.05, -2.5],
+					"to": [0, 0.06, -0.03],
+					"fov": 31
+				},
+				"LEFT_FRONT": {
+					"eye": [0.56, 1.06, -0.36],
+					"to": [0.45, 0.27, "=ROW"],
+					"fov": 28
+				},
+				"REARS": {
+					"eye": [0, 0.98, -2.5],
+					"to": [0, 0.24, "=-ROW"],
+					"fov": 25
+				}
+			}
+		},
+		{
+			"note": "六つの回り。四角い穴の列が見えてから、破れた所がこちらを向いて止まる。"
+		},
+		{
+			"let": {
+				"turning": {
+					"$fn": ["t"],
+					"give": {
+						"$": [
+							"keyed",
+							"=t",
+							[
+								["=POSTER", -10.4],
+								["=on(\"1-2\")", -9.4],
+								["=on(\"1-3\")", -3.35],
+								["=off(\"1-3\") + 0.15", -3],
+								["=on(\"1-4\") + 0.15", 0]
+							]
+						]
+					}
+				}
+			}
+		},
+		{
+			"def": "six",
+			"takes": ["{ at }", "t", "rears = 0"],
+			"do": [
+				{
+					"for": "[name, it]",
+					"of": "=Object.entries(at.table.six)",
+					"do": [
+						["it.turn", "=turning(t) + (name.endsWith(\"rear\") ? rears : 0)"],
+						["it.wheel.glow", 0.62]
+					]
+				}
+			]
+		},
+		{
+			"let": {
+				"RINGS": [
+					["left-front", 1, 0],
+					["left-middle", 0, 0.03],
+					["right-middle", 0, 0.36],
+					["right-front", 0, 0.76]
+				]
+			}
+		},
+		{
+			"note": "破れた車輪に付く、白い輪。`t` までに言われた物だけ。"
+		},
+		{
+			"def": "rings",
+			"takes": ["kit", "t", "alpha = 1"],
+			"do": [
+				{
+					"let": {
+						"{ from, to }": "=beat(\"1-5\")"
+					}
+				},
+				{
+					"for": "[name, k, u]",
+					"of": "=RINGS",
+					"do": [
+						{
+							"let": {
+								"tear": "=june2014[name].tears[k]",
+								"p": "=onScreen(kit, kit.at.table.six[name].wheel.object, tear.x, tear.angle)",
+								"start": "=name === \"left-front\" ? on(\"1-4\") : mix(from, to, u)"
+							}
+						},
+						[
+							"faded",
+							"=kit.c",
+							"=alpha",
+							"=() => ring(kit.c, p, 58, ease(t, start, start + 0.45))"
+						]
+					]
+				}
+			]
+		},
+		{
+			"let": {
+				"table": {
+					"$fn": ["view", "more", "rears"],
+					"give": {
+						"$fn": ["kit", "t"],
+						"do": [
+							["kit.at.table.show"],
+							["six", "=kit", "=t", "=rears?.(t)"],
+							["kit.lens.shoot", "=kit.c", "=kit.at.table", "=view(t)"],
+							["more?.", "=kit", "=t"],
+							["edge", "=kit.c", 0.28]
+						]
+					}
+				},
+				"LOOK": "=off(\"1-5\") + 1.25",
+				"one": [
+					{
+						"at": "=POSTER",
+						"draw": {
+							"$": [
+								"table",
+								{
+									"$fn": ["t"],
+									"give": {
+										"$": [
+											"dolly",
+											{
+												"...": "=ALL",
+												"eye": [0.4, 2.1, -2.75]
+											},
+											"=ALL",
+											"=ease(t, POSTER, on(\"1-2\"))"
+										]
+									}
+								},
+								{
+									"$fn": ["{ c, lens }", "t"],
+									"do": [
+										{
+											"let": {
+												"alpha": "=ease(t, POSTER + 0.6, POSTER + 1.2) * (1 - ease(t, on(\"1-3\") - 0.5, on(\"1-3\")))"
+											}
+										},
+										{
+											"for": "[words, z]",
+											"of": [
+												["前", "=ROW"],
+												["まんなか", 0],
+												["後ろ", "=-ROW"]
+											],
+											"do": [
+												[
+													"tag",
+													"=c",
+													"=words",
+													"=lens.spot([0, 0.02, z])",
+													"=alpha",
+													{
+														"size": 36,
+														"align": "center"
+													}
+												]
+											]
+										},
+										[
+											"tag",
+											"=c",
+											"左",
+											"=lens.spot([0.9, 0.02, ROW])",
+											"=alpha",
+											{
+												"size": 36,
+												"align": "center"
+											}
+										],
+										[
+											"tag",
+											"=c",
+											"右",
+											"=lens.spot([-0.9, 0.02, ROW])",
+											"=alpha",
+											{
+												"size": 36,
+												"align": "center"
+											}
+										]
+									]
+								}
+							]
+						},
+						"fade": 0.5
+					},
+					{
+						"at": "=on(\"1-3\") - 0.1",
+						"draw": {
+							"$": [
+								"table",
+								{
+									"$fn": ["t"],
+									"give": {
+										"$": [
+											"dolly",
+											{
+												"eye": [0.62, 0.66, -1.95],
+												"to": [0.46, 0.25, "=-ROW"],
+												"fov": 26
+											},
+											{
+												"eye": [0.56, 0.62, -1.8],
+												"to": [0.46, 0.24, "=-ROW"],
+												"fov": 25
+											},
+											"=ease(t, on(\"1-3\"), off(\"1-3\"))"
+										]
+									}
+								},
+								{
+									"$fn": ["{ c }", "t"],
+									"give": {
+										"$": [
+											"tag",
+											"=c",
+											"はじめからの、しるし",
+											[960, 150],
+											"=ease(t, on(\"1-3\") + 1.6, on(\"1-3\") + 2.1)",
+											{
+												"size": 46,
+												"align": "center"
+											}
+										]
+									}
+								}
+							]
+						}
+					},
+					{
+						"at": "=on(\"1-4\") - 0.12",
+						"draw": {
+							"$": [
+								"table",
+								{
+									"$fn": ["t"],
+									"give": {
+										"$": [
+											"dolly",
+											"=LEFT_FRONT",
+											{
+												"...": "=LEFT_FRONT",
+												"fov": 21
+											},
+											"=ease(t, on(\"1-4\"), on(\"1-5\"))"
+										]
+									}
+								},
+								{
+									"$fn": ["kit", "t"],
+									"do": [
+										{
+											"let": {
+												"tear": "=june2014[\"left-front\"].tears[1]"
+											}
+										},
+										[
+											"ring",
+											"=kit.c",
+											"=onScreen(kit, kit.at.table.six[\"left-front\"].wheel.object, tear.x, tear.angle)",
+											150,
+											"=ease(t, on(\"1-4\") + 0.15, on(\"1-4\") + 0.75)",
+											11
+										]
+									]
+								}
+							]
+						}
+					},
+					{
+						"at": "=on(\"1-5\") - 0.12",
+						"draw": "=table(() => ALL, rings)"
+					},
+					{
+						"at": "=LOOK",
+						"draw": {
+							"$": [
+								"table",
+								{
+									"$fn": ["t"],
+									"give": {
+										"$": [
+											"dolly",
+											"=REARS",
+											{
+												"...": "=REARS",
+												"fov": 23
+											},
+											"=ease(t, LOOK, off(\"1-6\"))"
+										]
+									}
+								},
+								"=undefined",
+								"=(t) => 2 * Math.PI * ease(t, LOOK + 0.1, off(\"1-6\") + 1.1)"
+							]
+						}
+					},
+					{
+						"at": "=off(\"1-6\") + 1.35",
+						"draw": {
+							"$": [
+								"table",
+								{
+									"$fn": ["t"],
+									"give": {
+										"$": [
+											"dolly",
+											"=ALL",
+											{
+												"...": "=ALL",
+												"eye": [0, 1.94, -2.4],
+												"fov": 30
+											},
+											"=ease(t, off(\"1-6\"), LAUNCH + 2)"
+										]
+									}
+								},
+								{
+									"$fn": ["kit", "t"],
+									"do": [
+										["rings", "=kit", "=t", 0.9],
+										[
+											"tag",
+											"=kit.c",
+											"2014年6月の傷",
+											[112, 116],
+											"=ease(t, off(\"1-6\") + 1.5, off(\"1-6\") + 2)",
+											{
+												"size": 42
+											}
+										]
+									]
+								}
+							]
+						}
+					}
+				]
+			}
+		},
+		{
+			"note": "平原の車。"
+		},
+		{
+			"let": {
+				"plains": {
+					"$fn": ["kit", "view", "how", "half = 3.4", "air = marsAirs.day"],
+					"do": [
+						{
+							"let": {
+								"{ plains }": "=kit.at"
+							}
+						},
+						["plains.light", "=air"],
+						{
+							"let": {
+								"now": "=plains.stand(how)",
+								"[x, z]": "=how.at ?? [0, 0]"
+							}
+						},
+						["plains.focus", ["=x", 0.2, "=z"], "=half"],
+						["kit.lens.shoot", "=kit.c", "=plains", "=view"],
+						{
+							"give": "=now"
+						}
+					]
+				},
+				"START": "=on(\"2-1\") - 2",
+				"LAUNCH": "=START - flight.seconds",
+				"TOUCH": "=LAUNCH + flight.touch"
+			}
+		},
+		{
+			"note": "3本とも繰り出したあとは、降下機と同じ秒速0.75 mで降りる。"
+		},
+		{
+			"def": "landingAt",
+			"takes": ["t"],
+			"do": [
+				{
+					"let": {
+						"down": "=ease(t, flight.lower, flight.close)",
+						"gap": "=mix(0.86, flight.drop, down)",
+						"height": "=flight.speed * Math.max(0, flight.touch - t) + flight.drop - gap",
+						"fly": "=Math.max(0, t - flight.release)"
+					}
+				},
+				{
+					"give": {
+						"gap": "=gap",
+						"height": "=height",
+						"fly": "=fly"
+					}
+				}
+			]
+		},
+		{
+			"def": "skyCrane",
+			"takes": ["{ at, lens, c }", "t", "view"],
+			"do": [
+				{
+					"let": {
+						"{ landing, plains }": "=at",
+						"{ root, rover, stage, cables, jets }": "=landing",
+						"{ gap, height, fly }": "=landingAt(t)"
+					}
+				},
+				{
+					"set": {
+						"root.visible": true
+					}
+				},
+				{
+					"let": {
+						"power": "=ease(t, flight.lower, flight.close) * (1 - ease(fly, 0, 1.7))"
+					}
+				},
+				{
+					"for": "dust",
+					"of": "=landing.dust",
+					"do": [["dust.place", "=t", "=power"]]
+				},
+				{
+					"set": {
+						"rover.object.position.y": "=height"
+					}
+				},
+				[
+					"stage.position.set",
+					"=-fly * fly",
+					"=height + gap + 1.5 + fly * fly * 1.8",
+					"=fly * fly * 4.5"
+				],
+				{
+					"set": {
+						"stage.rotation.x": "=0.61 * ease(fly, 0, 0.72)"
+					}
+				},
+				{
+					"note": "分離後は8基で減速し、ロープを繰り出す直前に4基に絞る。"
+				},
+				{
+					"for": "{ fire, outer }",
+					"of": "=jets",
+					"do": [
+						{
+							"set": {
+								"fire.visible": "=t > flight.split + 0.38 && (outer || t < flight.lower)",
+								"fire.scale.y": "=0.76 + 0.08 * Math.sin(t * 51) + 0.5 * ease(fly, 0, 0.7)"
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"top": "=stage.position.clone()"
+					}
+				},
+				{
+					"set": {
+						"top.y -": 0.25
+					}
+				},
+				{
+					"for": "{ line, deck }",
+					"of": "=cables",
+					"do": [
+						{
+							"let": {
+								"bottom": "=deck.clone()"
+							}
+						},
+						{
+							"set": {
+								"bottom.y +": "=height"
+							}
+						},
+						["bottom.lerp", "=top", "=ease(fly, 0, 0.38)"],
+						{
+							"set": {
+								"line.visible": "=fly < 0.38"
+							}
+						},
+						["line.position.lerpVectors", "=top", "=bottom", 0.5],
+						{
+							"set": {
+								"line.scale.y": "=top.distanceTo(bottom)"
+							}
+						},
+						[
+							"line.quaternion.setFromUnitVectors",
+							"=new T.Vector3(0, 1, 0)",
+							"=top.clone().sub(bottom).normalize()"
+						]
+					]
+				},
+				["plains.focus", [0, "=height", 0], 4.3],
+				["lens.shoot", "=c", "=plains", "=view"],
+				["edge", "=c", 0.25]
+			]
+		},
+		{
+			"note": "大気に入った時、盾の前から後ろに流れる光。"
+		},
+		{
+			"def": "wake",
+			"takes": ["{ c, lens, at }", "t"],
+			"do": [
+				{
+					"let": {
+						"{ craft }": "=at.space",
+						"projected": {
+							"$fn": ["x", "y"],
+							"do": [
+								{
+									"let": {
+										"p": "=craft.localToWorld(new T.Vector3(x, y, 0))"
+									}
+								},
+								{
+									"give": "=lens.spot([p.x, p.y, p.z])"
+								}
+							]
+						},
+						"[x, y]": "=projected(0, -0.4)",
+						"tip": "=projected(0, -1)",
+						"rim": "=projected(2.25, 0)",
+						"r": "=Math.hypot(x - rim[0], y - rim[1])"
+					}
+				},
+				["c.save"],
+				["c.translate", "=x", "=y"],
+				["c.rotate", "=Math.atan2(tip[1] - y, tip[0] - x)"],
+				["c.scale", "=r", "=r"],
+				{
+					"set": {
+						"c.globalCompositeOperation": "lighter"
+					}
+				},
+				{
+					"let": {
+						"glow": "=c.createRadialGradient(0.1, 0, 0.1, 0.1, 0, 1.85)"
+					}
+				},
+				["glow.addColorStop", 0, "#ff952753"],
+				["glow.addColorStop", 0.52, "#ed5c1944"],
+				["glow.addColorStop", 1, "#f85e0b00"],
+				{
+					"set": {
+						"c.fillStyle": "=glow"
+					}
+				},
+				["c.fillRect", -2, -2, 4, 4],
+				{
+					"let": {
+						"hot": "=c.createLinearGradient(-5, 0, 0.2, 0)"
+					}
+				},
+				["hot.addColorStop", 0, "#f1732a00"],
+				["hot.addColorStop", 0.78, "#ff742465"],
+				["hot.addColorStop", 1, "#ffe8a7ee"],
+				{
+					"set": {
+						"c.strokeStyle": "=hot"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 12,
+					"do": [
+						{
+							"let": {
+								"f": "=0.05 * i",
+								"flicker": "=Math.sin(t * 37 + i * 5) * 0.12"
+							}
+						},
+						{
+							"set": {
+								"c.lineWidth": "=0.09 + 0.08 * Math.sin(t * 21 + i)",
+								"c.globalAlpha": "=0.86 - i * 0.065"
+							}
+						},
+						["c.beginPath"],
+						["c.moveTo", "=-5 + flicker", "=1.3 + f + flicker"],
+						[
+							"c.bezierCurveTo",
+							-0.26,
+							"=1.16 + f",
+							0.2,
+							"=1.24 + f",
+							"=0.27 + 0.46 * f",
+							0
+						],
+						[
+							"c.bezierCurveTo",
+							0.2,
+							"=-1.24 - f",
+							-0.26,
+							"=-1.16 - f",
+							-5,
+							"=-1.3 - f + flicker"
+						],
+						["c.stroke"]
+					]
+				},
+				["c.restore"]
+			]
+		},
+		{
+			"let": {
+				"voyage": [
+					{
+						"at": "=LAUNCH",
+						"fade": 0.38,
+						"draw": {
+							"$fn": ["{ at, lens, c }", "time"],
+							"do": [
+								{
+									"let": {
+										"t": "=time - LAUNCH",
+										"y": "=at.cape.rise(t)"
+									}
+								},
+								[
+									"lens.shoot",
+									"=c",
+									"=at.cape",
+									{
+										"eye": [28, 6, 102],
+										"to": [-6, "=26 + y", 0],
+										"fov": 39
+									}
+								],
+								["edge", "=c", 0.32],
+								[
+									"tag",
+									"=c",
+									"2011年11月26日　アメリカ・フロリダ州",
+									[105, 104],
+									1,
+									{
+										"size": 38
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"NASA　キュリオシティを打ち上げ",
+									[105, 176],
+									1,
+									{
+										"size": 48
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"アトラスV ロケット",
+									[105, 939],
+									1,
+									{
+										"size": 43
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=LAUNCH + flight.approach",
+						"fade": 0.35,
+						"draw": {
+							"$fn": ["{ at, lens, c }", "time"],
+							"do": [
+								{
+									"let": {
+										"t": "=time - LAUNCH",
+										"u": "=ramp(t, flight.approach, flight.entry)",
+										"{ earth, mars, craft, cruise, shield, scene }": "=at.space"
+									}
+								},
+								{
+									"set": {
+										"earth.object.visible": false,
+										"mars.object.visible": "=craft.visible = cruise.visible = true"
+									}
+								},
+								["mars.object.position.set", 0.64, -0.03, 0],
+								["mars.object.rotation.set", 0.18, "=0.65 + 0.2 * u", 0],
+								["mars.sun.set", -0.85, 0.3, 0.56],
+								["craft.scale.setScalar", 0.094],
+								[
+									"craft.rotation.set",
+									0.86,
+									"=0.21 * (t - flight.approach)",
+									0.57,
+									"ZXY"
+								],
+								[
+									"craft.position.set",
+									"=mix(-0.54, -0.21, u)",
+									"=mix(0.12, -0.04, u)",
+									"=mix(3.8, 1.65, u)"
+								],
+								{
+									"set": {
+										"shield.position.y": 0
+									}
+								},
+								[
+									"lens.shoot",
+									"=c",
+									{
+										"scene": "=scene"
+									},
+									{
+										"eye": [0, 0, "=mix(5.3, 3.43, u)"],
+										"to": [0, 0, 0],
+										"fov": 38
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"火星へ　およそ8か月半の旅",
+									[112, 952],
+									1,
+									{
+										"size": 52
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=LAUNCH + flight.entry",
+						"draw": {
+							"$fn": ["kit", "time"],
+							"do": [
+								{
+									"let": {
+										"{ at, lens, c }": "=kit",
+										"{ earth, mars, craft, cruise, scene }": "=at.space",
+										"t": "=time - LAUNCH",
+										"u": "=ramp(t, flight.entry, flight.chute)"
+									}
+								},
+								{
+									"set": {
+										"cruise.visible": false,
+										"earth.object.visible": false,
+										"craft.visible": true,
+										"mars.object.visible": true
+									}
+								},
+								["mars.object.position.set", 0.08, -1.052, 0],
+								["mars.object.rotation.set", 1.38, "=0.7 - 0.17 * u", 0.2],
+								["mars.sun.set", -0.85, 0.42, 0.15],
+								[
+									"craft.position.set",
+									"=mix(-0.03, 0.044, u)",
+									"=mix(0.019, -0.008, u)",
+									0.22
+								],
+								["craft.scale.setScalar", 0.011],
+								["craft.rotation.set", -0.15, 0.08, 1.26, "ZXY"],
+								[
+									"lens.shoot",
+									"=c",
+									{
+										"scene": "=scene"
+									},
+									{
+										"eye": [0, 0, 0.45],
+										"to": [0, 0, 0],
+										"fov": 38
+									}
+								],
+								["wake", "=kit", "=t"],
+								[
+									"tag",
+									"=c",
+									"2012年8月6日",
+									[112, 108],
+									1,
+									{
+										"size": 39
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"火星の大気に突入",
+									[112, 178],
+									1,
+									{
+										"size": 50
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=LAUNCH + flight.chute",
+						"draw": {
+							"$fn": ["{ at, c, lens }", "time"],
+							"do": [
+								{
+									"let": {
+										"t": "=time - LAUNCH - flight.chute",
+										"{ fall, silk, rig, shield }": "=at.chute",
+										"spread": "=0.06 + 0.94 * ease(t, 0.08, 0.83)"
+									}
+								},
+								{
+									"set": {
+										"shield.visible": true,
+										"fall.visible": true
+									}
+								},
+								["fall.position.set", 0, "=55 - 5 * t", 0],
+								{
+									"set": {
+										"fall.rotation.z": "=0.33 - 0.32 * ease(t, 0.12, 1.78) + 0.07 * Math.sin(3 * t)"
+									}
+								},
+								{
+									"let": {
+										"length": "=Math.sqrt(40 * 40 + 64 * (1 - spread * spread))"
+									}
+								},
+								["rig.scale.set", "=spread", "=length / 40", "=spread"],
+								{
+									"set": {
+										"silk.position.y": "=1.94 + length + 0.62"
+									}
+								},
+								[
+									"silk.scale.set",
+									"=spread",
+									"=1.45 - spread * 0.71",
+									"=spread"
+								],
+								{
+									"let": {
+										"loose": "=Math.max(0, t - 1.36)"
+									}
+								},
+								[
+									"shield.position.set",
+									"=0.8 * loose",
+									"=-10 * loose * loose",
+									0
+								],
+								{
+									"set": {
+										"shield.rotation.z": "=loose * 0.9"
+									}
+								},
+								{
+									"let": {
+										"mid": "=fall.position.y + 22"
+									}
+								},
+								["at.plains.focus", [0, "=mid", 0], 34],
+								[
+									"lens.shoot",
+									"=c",
+									"=at.plains",
+									{
+										"eye": [-20, "=mid + 19", 88],
+										"to": [-4, "=mid", 0],
+										"fov": 40
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"パラシュートを開いて",
+									[110, 775],
+									1,
+									{
+										"size": 49
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"スピードを落とす",
+									[110, 849],
+									1,
+									{
+										"size": 49
+									}
+								],
+								["edge", "=c", 0.28]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=LAUNCH + flight.split",
+						"draw": {
+							"$fn": ["kit", "time"],
+							"do": [
+								{
+									"let": {
+										"t": "=time - LAUNCH",
+										"{ height }": "=landingAt(t)",
+										"{ fall, silk, rig, shield }": "=kit.at.chute",
+										"dt": "=t - flight.split"
+									}
+								},
+								{
+									"note": "先に落ちた熱よけはもう映らない。パラシュートにつながる殻を残して離れる。"
+								},
+								{
+									"set": {
+										"fall.visible": true,
+										"shield.visible": false
+									}
+								},
+								[
+									"fall.position.set",
+									0,
+									"=height + 2.48 + dt * dt * 4",
+									"=-dt * dt * 2.2"
+								],
+								{
+									"set": {
+										"fall.rotation.z": "=-0.17 * dt",
+										"silk.position.y": 42.56
+									}
+								},
+								["silk.scale.set", 1, 0.74, 1],
+								["rig.scale.setScalar", 1],
+								[
+									"skyCrane",
+									"=kit",
+									"=t",
+									{
+										"eye": [-10.8, "=height - 1.45", 6],
+										"to": [0, "=height + 2.25", -1.1],
+										"fov": 35
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"パラシュートを切り離す",
+									[112, 112],
+									1,
+									{
+										"size": 48
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=LAUNCH + flight.lower",
+						"draw": {
+							"$fn": ["kit", "time"],
+							"do": [
+								{
+									"let": {
+										"t": "=time - LAUNCH",
+										"{ height, gap }": "=landingAt(t)",
+										"y": "=height + 0.5 * gap + 1",
+										"distance": "=10 + gap * 1.1"
+									}
+								},
+								[
+									"skyCrane",
+									"=kit",
+									"=t",
+									{
+										"eye": [
+											"=-distance * 0.87",
+											"=y - 1.55",
+											"=distance * 0.55"
+										],
+										"to": [0, "=y", 0.95],
+										"fov": 36
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"スカイクレーン",
+									[112, 116],
+									1,
+									{
+										"size": 54
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"ロケットで減速し、",
+									[112, 213],
+									1,
+									{
+										"size": 42
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"3本のロープで下ろす",
+									[112, 274],
+									1,
+									{
+										"size": 42
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=LAUNCH + flight.close",
+						"draw": {
+							"$fn": ["kit", "time"],
+							"do": [
+								{
+									"let": {
+										"t": "=time - LAUNCH",
+										"y": "=0.67 + 0.46 * landingAt(t).height"
+									}
+								},
+								[
+									"skyCrane",
+									"=kit",
+									"=t",
+									{
+										"eye": [-4.6, 0.47, 2.5],
+										"to": [0, "=y", 0],
+										"fov": 30
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"六つの車輪が着陸脚に",
+									[112, 112],
+									"=ease(t, flight.close + 0.05, flight.close + 0.3)",
+									{
+										"size": 53
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=LAUNCH + flight.away",
+						"draw": {
+							"$fn": ["kit", "time"],
+							"do": [
+								{
+									"let": {
+										"t": "=time - LAUNCH"
+									}
+								},
+								[
+									"skyCrane",
+									"=kit",
+									"=t",
+									{
+										"eye": [-17, 3.4, 3],
+										"to": [0, 5.05, 1.2],
+										"fov": 41
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"ゲール・クレーターに着陸",
+									[112, 112],
+									1,
+									{
+										"size": 46
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"降下機は飛び去る",
+									[112, 184],
+									"=ease(t, flight.release, flight.release + 0.35)",
+									{
+										"size": 40
+									}
+								]
+							],
+							"method": true
+						}
+					}
+				],
+				"told": "=beat(\"2-1\")",
+				"CAR": "=mix(told.from, told.to, 0.3)",
+				"GLOBE": "=mix(told.from, told.to, 0.57)",
+				"CARD": "=beat(\"2-2\")",
+				"RIBS": "=mix(CARD.from, CARD.to, 0.5)",
+				"FOUND": "=mix(beat(\"2-4\").from, beat(\"2-4\").to, 0.36)",
+				"BIG": "=on(\"2-5\") + 0.7",
+				"two": [
+					{
+						"at": "=START",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"u": "=ease(t, START, CAR)",
+										"z": "=mix(-0.7, 0.1, ramp(t, START, CAR))"
+									}
+								},
+								[
+									"plains",
+									"=kit",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [2.7, 0.5, -2.7],
+												"to": [1.1, 0.3, -1.5],
+												"fov": 28
+											},
+											{
+												"eye": [4.6, 1.75, 5],
+												"to": [0.05, 0.86, 0],
+												"fov": 33
+											},
+											"=u"
+										]
+									},
+									{
+										"at": [0, "=z"],
+										"rolled": "=z",
+										"look": ["=0.5 * Math.sin(t * 0.5)", 0.12]
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"探査車　キュリオシティ",
+									[1808, 116],
+									"=ease(t, told.from + 0.2, told.from + 0.8)",
+									{
+										"size": 50,
+										"align": "right"
+									}
+								],
+								["edge", "=kit.c"]
+							],
+							"method": true
+						},
+						"fade": 0.7
+					},
+					{
+						"at": "=CAR",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"{ c, lens }": "=kit"
+									}
+								},
+								[
+									"plains",
+									"=kit",
+									{
+										"...": "=SIDE",
+										"eye": [-9.8, 0.95, 0],
+										"to": [0, 0.86, 0],
+										"fov": 27
+									},
+									{
+										"at": [0, 0.1],
+										"rolled": 0.1,
+										"look": [-0.7, 0.1]
+									}
+								],
+								{
+									"note": "ふつうの自動車の輪郭。長さは4メートル。"
+								},
+								[
+									"faded",
+									"=c",
+									"=ease(t, CAR + 0.3, CAR + 0.8) * (1 - ease(t, GLOBE - 0.8, GLOBE - 0.3))",
+									{
+										"$fn": [],
+										"do": [
+											{
+												"let": {
+													"p": "=(z, y) => lens.spot([-1.5, y, z])"
+												}
+											},
+											["c.beginPath"],
+											["c.moveTo", "=...p(-2, 0.42)"],
+											["c.lineTo", "=...p(-1.98, 0.86)"],
+											[
+												"c.quadraticCurveTo",
+												"=...p(-1.8, 1.48)",
+												"=...p(-0.95, 1.5)"
+											],
+											[
+												"c.quadraticCurveTo",
+												"=...p(0.35, 1.52)",
+												"=...p(0.9, 0.98)"
+											],
+											[
+												"c.quadraticCurveTo",
+												"=...p(1.86, 0.92)",
+												"=...p(1.98, 0.62)"
+											],
+											["c.lineTo", "=...p(1.98, 0.36)"],
+											["c.closePath"],
+											["c.moveTo", "=...p(-0.96, 0.32)"],
+											{
+												"let": {
+													"[x0, y0]": "=p(-1.25, 0.32)",
+													"r": "=Math.abs(p(-0.93, 0.32)[0] - x0)"
+												}
+											},
+											["c.moveTo", "=x0 + r", "=y0"],
+											["c.arc", "=x0", "=y0", "=r", 0, 7],
+											{
+												"let": {
+													"[x1, y1]": "=p(1.25, 0.32)"
+												}
+											},
+											["c.moveTo", "=x1 + r", "=y1"],
+											["c.arc", "=x1", "=y1", "=r", 0, 7],
+											{
+												"set": {
+													"c.lineJoin": "round"
+												}
+											},
+											{
+												"for": "[wide, tone]",
+												"of": [
+													[15, "rgba(30,24,22,.45)"],
+													[6, "#f4eedf"]
+												],
+												"do": [
+													{
+														"set": {
+															"c.strokeStyle": "=tone",
+															"c.lineWidth": "=wide"
+														}
+													},
+													["c.stroke"]
+												]
+											},
+											[
+												"tag",
+												"=c",
+												"ふつうの自動車",
+												"=p(-1.9, 1.72)",
+												1,
+												{
+													"size": 38
+												}
+											]
+										]
+									}
+								],
+								["edge", "=c"]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=GLOBE",
+						"draw": {
+							"$fn": ["{ c, lens, at }", "t"],
+							"do": [
+								{
+									"let": {
+										"{ mars, earth, scene }": "=at.space"
+									}
+								},
+								{
+									"set": {
+										"earth.object.visible": false,
+										"mars.object.visible": true
+									}
+								},
+								["mars.object.position.set", 0, 0, 0],
+								[
+									"mars.object.rotation.set",
+									0.2,
+									"=1.1 + 0.05 * (t - GLOBE)",
+									0
+								],
+								["mars.sun.set", -0.7, 0.35, 0.8],
+								{
+									"let": {
+										"near": "=ease(t, GLOBE, told.to + 0.8)"
+									}
+								},
+								[
+									"lens.shoot",
+									"=c",
+									{
+										"scene": "=scene"
+									},
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [0, 0.1, 4.5],
+												"to": [0.35, 0, 0],
+												"fov": 36
+											},
+											{
+												"eye": [0, 0.08, 3.9],
+												"to": [0.22, 0, 0],
+												"fov": 34
+											},
+											"=near"
+										]
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"火星",
+									[1280, 420],
+									"=ease(t, GLOBE + 0.3, GLOBE + 0.8)",
+									{
+										"size": 74
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"2012年から、調べている",
+									[1280, 506],
+									"=ease(t, GLOBE + 1.2, GLOBE + 1.7)",
+									{
+										"size": 40,
+										"colour": "#dccfb8"
+									}
+								]
+							],
+							"method": true
+						},
+						"fade": 0.6
+					},
+					{
+						"at": "=CARD.from - 0.55",
+						"draw": {
+							"$fn": ["{ c, lens, at }", "t"],
+							"do": [
+								{
+									"let": {
+										"{ table }": "=at"
+									}
+								},
+								["table.show", "ribs"],
+								{
+									"let": {
+										"it": "=table.ones.ribs"
+									}
+								},
+								["it.turn", "=0.35 * (t - CARD.from)"],
+								{
+									"let": {
+										"[x]": "=table.ONE",
+										"late": "=t > RIBS"
+									}
+								},
+								{
+									"for": "[i, rib]",
+									"of": "=it.wheel.ribs.entries()",
+									"do": [
+										{
+											"let": {
+												"lit": "=late ? ease(t, RIBS + i * 0.09, RIBS + i * 0.09 + 0.12) : 0"
+											}
+										},
+										["rib.material.emissive.set", "#e2a86a"],
+										{
+											"set": {
+												"rib.material.emissiveIntensity": "=0.75 * lit"
+											}
+										}
+									]
+								},
+								[
+									"lens.shoot",
+									"=c",
+									"=table",
+									{
+										"$if": "late",
+										"then": {
+											"$": [
+												"dolly",
+												{
+													"eye": ["=x + 0.62", 0.74, -1.12],
+													"to": ["=x", 0.27, 0],
+													"fov": 30
+												},
+												{
+													"eye": ["=x + 0.3", 0.86, -1.2],
+													"to": ["=x", 0.27, 0],
+													"fov": 29
+												},
+												"=ease(t, RIBS, CARD.to)"
+											]
+										},
+										"else": {
+											"eye": ["=x + 0.95", 0.56, -0.86],
+											"to": ["=x + 0.28", 0.3, 0],
+											"fov": 32
+										}
+									}
+								],
+								{
+									"for": "rib",
+									"of": "=it.wheel.ribs",
+									"do": [
+										{
+											"set": {
+												"rib.material.emissiveIntensity": 0
+											}
+										}
+									]
+								},
+								{
+									"if": "!late",
+									"do": [
+										{
+											"note": "同じ厚さの二枚を、まるい窓の中で、大きくして並べる。"
+										},
+										{
+											"let": {
+												"alpha": "=ease(t, CARD.from + 0.7, CARD.from + 1.2)"
+											}
+										},
+										[
+											"faded",
+											"=c",
+											"=alpha",
+											{
+												"$fn": [],
+												"do": [
+													{
+														"let": {
+															"[cx, cy, r]": [1350, 450, 300]
+														}
+													},
+													{
+														"set": {
+															"c.fillStyle": "#23262b"
+														}
+													},
+													["c.beginPath"],
+													["c.arc", "=cx", "=cy", "=r", 0, 7],
+													["c.fill"],
+													{
+														"set": {
+															"c.strokeStyle": "#e9e2d2",
+															"c.lineWidth": 9
+														}
+													},
+													["c.stroke"],
+													["c.save"],
+													["c.clip"],
+													{
+														"let": {
+															"card": "=mix(-260, 0, ease(t, CARD.from + 1.1, CARD.from + 2))"
+														}
+													},
+													{
+														"set": {
+															"c.fillStyle": "#b9bdbf"
+														}
+													},
+													["c.fillRect", "=cx - r", "=cy - 38", "=2 * r", 52],
+													{
+														"set": {
+															"c.fillStyle": "#7f9d94"
+														}
+													},
+													["c.beginPath"],
+													[
+														"c.roundRect",
+														"=cx - 210 + card",
+														"=cy + 40",
+														420,
+														52,
+														6
+													],
+													["c.fill"],
+													["c.restore"],
+													[
+														"tag",
+														"=c",
+														"車輪の皮",
+														["=cx", "=cy - 92"],
+														1,
+														{
+															"size": 42,
+															"align": "center"
+														}
+													],
+													[
+														"tag",
+														"=c",
+														"電車のカード",
+														["=cx", "=cy + 146"],
+														1,
+														{
+															"size": 42,
+															"align": "center"
+														}
+													]
+												]
+											}
+										]
+									],
+									"else": [
+										{
+											"let": {
+												"many": "=clamp(Math.floor((t - RIBS) / 0.09) + 1, 0, 19)"
+											}
+										},
+										[
+											"tag",
+											"=c",
+											"=`${many}本の骨`",
+											[1400, 470],
+											"=ease(t, RIBS, RIBS + 0.3)",
+											{
+												"size": 78
+											}
+										]
+									]
+								},
+								["edge", "=c", 0.25]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=on(\"2-3\") - 0.5",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"{ c, lens, at }": "=kit",
+										"{ desk }": "=at",
+										"[map]": "=papers(kit)",
+										"u": "=ease(t, on(\"2-3\") - 0.2, off(\"2-3\") + 0.6)"
+									}
+								},
+								["desk.clear", "=map", "=desk.pointing.root"],
+								["map.position.set", 0, 0.012, 0],
+								{
+									"set": {
+										"map.rotation.y": 0.05
+									}
+								},
+								{
+									"let": {
+										"way": "=routeAt(0.12 + 0.6 * u)",
+										"x": "=(way[0] - 0.5) * 17",
+										"z": "=(way[1] - 0.5) * 9.6"
+									}
+								},
+								["desk.pointing.root.rotation.set", -1.32, 0.05, -0.32, "YXZ"],
+								["desk.at", "=desk.pointing", ["=x + 0.05", 0.12, "=z + 0.1"]],
+								[
+									"lens.shoot",
+									"=c",
+									"=desk",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [0.4, 12.5, 9.4],
+												"to": [0.2, 0, 0.7],
+												"fov": 35
+											},
+											{
+												"eye": [0.4, 11.6, 8.8],
+												"to": [0.3, 0, 0.5],
+												"fov": 34
+											},
+											"=u"
+										]
+									}
+								],
+								[
+									"nameplate",
+									"=c",
+									"運転する人",
+									"マット・ヘバリー",
+									"=ease(t, on(\"2-3\") + 1.3, on(\"2-3\") + 1.8)"
+								],
+								["edge", "=c", 0.3]
+							],
+							"method": true
+						},
+						"fade": 0.4
+					},
+					{
+						"at": "=on(\"2-4\") - 0.5",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"a": "=on(\"2-4\") - 0.5",
+										"out": "=ease(t, a, a + 2.4)"
+									}
+								},
+								[
+									"plains",
+									"=kit",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [4.9, 0.75, 3.9],
+												"to": [0.5, 0.55, 0.75],
+												"fov": 31
+											},
+											{
+												"eye": [4.3, 0.55, 3.4],
+												"to": [0.6, 0.45, 0.85],
+												"fov": 29
+											},
+											"=ease(t, a, FOUND)"
+										]
+									},
+									{
+										"at": [0, 0.4],
+										"rolled": 0.4,
+										"look": [0.3, "=0.75 * out"],
+										"arm": {
+											"out": "=0.34 * out",
+											"down": "=out",
+											"bent": "=0.55 * out"
+										}
+									}
+								],
+								["edge", "=kit.c"]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=FOUND",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								["board", "=kit"],
+								{
+									"let": {
+										"frame": {
+											"x": 400,
+											"y": 70,
+											"w": 1120,
+											"h": 800,
+											"roll": 0
+										}
+									}
+								},
+								[
+									"snapshot",
+									"=kit",
+									"first",
+									"=frame",
+									{
+										"turn": 0.02,
+										"close": "=mix(1, 1.08, ramp(t, FOUND, on(\"2-5\")))"
+									}
+								],
+								[
+									"label",
+									"=kit",
+									"2013年10月　411日目",
+									"=frame",
+									"=ease(t, FOUND + 0.3, FOUND + 0.8)"
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=BIG",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								["board", "=kit"],
+								{
+									"let": {
+										"shown": "=Math.floor(ramp(t, BIG + 0.1, BIG + 2.0) * 14) / 14",
+										"u": "=ramp(t, on(\"2-6\") - 0.4, off(\"2-6\") + 0.6)",
+										"frame": {
+											"x": "=mix(400, 360, u)",
+											"y": "=mix(70, 42, u)",
+											"w": "=mix(1120, 1200, u)",
+											"h": "=mix(800, 857, u)",
+											"roll": 0
+										}
+									}
+								},
+								[
+									"snapshot",
+									"=kit",
+									"big",
+									"=frame",
+									{
+										"turn": 0.02,
+										"shown": "=shown",
+										"close": "=mix(1, 1.1, u)"
+									}
+								],
+								[
+									"label",
+									"=kit",
+									"2013年11月　463日目",
+									"=frame",
+									"=ease(t, BIG + 2.1, BIG + 2.6)"
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=on(\"2-7\") - 0.3",
+						"draw": {
+							"$fn": ["{ c, lens, at }", "t"],
+							"do": [
+								{
+									"let": {
+										"{ table }": "=at",
+										"u": "=ease(t, on(\"2-7\") - 0.3, off(\"2-7\") + 0.8)"
+									}
+								},
+								["table.show", "big"],
+								["table.dim", "=mix(0.45, 0.68, u)"],
+								{
+									"let": {
+										"it": "=table.ones.big"
+									}
+								},
+								["it.turn", "=mix(-0.16, 0.1, u)"],
+								["it.wheel.glow", "=mix(1.1, 1.7, u)"],
+								{
+									"let": {
+										"[x]": "=table.ONE"
+									}
+								},
+								[
+									"lens.shoot",
+									"=c",
+									"=table",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": ["=x + 0.12", 0.72, -1.15],
+												"to": ["=x + 0.1", 0.33, 0],
+												"fov": 29
+											},
+											{
+												"eye": ["=x + 0.02", 0.6, -0.95],
+												"to": ["=x + 0.05", 0.36, 0],
+												"fov": 25
+											},
+											"=u"
+										]
+									}
+								],
+								[
+									"nameplate",
+									"=c",
+									"運転する人",
+									"マット・ヘバリー",
+									"=ease(t, on(\"2-7\"), on(\"2-7\") + 0.6)"
+								],
+								["edge", "=c", 0.4]
+							],
+							"method": true
+						},
+						"fade": 0.5
+					},
+					{
+						"at": "=on(\"2-8\") - 0.35",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								[
+									"road",
+									"=kit",
+									"=4.42 * ease(t, on(\"2-8\") + 0.9, off(\"2-8\") - 0.2)",
+									1,
+									{
+										"words": "=t > off(\"2-8\") - 0.5 ? \"4キロ半の手前\" : \"\"",
+										"traced": 1
+									}
+								],
+								["edge", "=kit.c"]
+							],
+							"method": true
+						},
+						"fade": 0.4
+					},
+					{
+						"at": "=on(\"2-9\") - 0.5",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"u": "=ease(t, on(\"2-9\") - 0.5, on(\"3-1\") - 0.7)",
+										"{ c, lens }": "=kit"
+									}
+								},
+								[
+									"plains",
+									"=kit",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [-9.5, 1.15, -13.5],
+												"to": [0.6, 3.5, 5],
+												"fov": 33
+											},
+											{
+												"eye": [-10.6, 1.3, -15],
+												"to": [0.6, 3.9, 5],
+												"fov": 34
+											},
+											"=u"
+										]
+									},
+									{
+										"at": [0, 1],
+										"rolled": 1,
+										"look": [0.2, -0.3]
+									},
+									5,
+									"=marsAirs.evening"
+								],
+								{
+									"let": {
+										"[x, y]": "=lens.spot([lens.camera.position.x + 296, 1.2 + 246, lens.camera.position.z + 813])"
+									}
+								},
+								[
+									"faded",
+									"=c",
+									"=0.75 + 0.25 * Math.sin(t * 5)",
+									{
+										"$fn": [],
+										"do": [
+											{
+												"let": {
+													"g": "=c.createRadialGradient(x, y, 0, x, y, 30)"
+												}
+											},
+											["g.addColorStop", 0, "rgba(255,255,255,1)"],
+											["g.addColorStop", 0.16, "rgba(226,238,250,.9)"],
+											["g.addColorStop", 1, "rgba(200,220,240,0)"],
+											{
+												"set": {
+													"c.fillStyle": "=g"
+												}
+											},
+											["c.fillRect", "=x - 32", "=y - 32", 64, 64]
+										]
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"地球",
+									["=x + 38", "=y - 6"],
+									"=ease(t, on(\"2-9\") + 0.2, on(\"2-9\") + 0.8)",
+									{
+										"size": 36
+									}
+								],
+								["edge", "=c", 0.35]
+							],
+							"method": true
+						},
+						"fade": 0.6
+					}
+				]
+			}
+		},
+		{
+			"note": "机に広げる地図と写真。"
+		},
+		{
+			"let": {
+				"papers": "=once((kit) => spread(kit))",
+				"routeAt": "=(u) => [0.16 + 0.66 * u, 0.72 - 0.44 * u + 0.07 * Math.sin(u * 9) + 0.03 * Math.sin(u * 21)]"
+			}
+		},
+		{
+			"def": "spread",
+			"takes": ["kit"],
+			"do": [
+				{
+					"let": {
+						"{ desk }": "=kit.at",
+						"map": {
+							"$": [
+								"desk.paper",
+								{
+									"$": [
+										"painted",
+										1700,
+										960,
+										{
+											"$fn": ["c", "w", "h"],
+											"do": [
+												{
+													"set": {
+														"c.fillStyle": "#c3a48c"
+													}
+												},
+												["c.fillRect", 0, 0, "=w", "=h"],
+												{
+													"note": "等高線と、くぼみと、走った道。"
+												},
+												{
+													"set": {
+														"c.lineWidth": 3
+													}
+												},
+												{
+													"for": "k",
+													"from": 0,
+													"below": 9,
+													"do": [
+														{
+															"set": {
+																"c.strokeStyle": "=`rgba(112,82,66,${0.2 + 0.03 * k})`"
+															}
+														},
+														["c.beginPath"],
+														{
+															"for": "i",
+															"from": 0,
+															"to": 90,
+															"do": [
+																{
+																	"let": {
+																		"a": "=i / 90 * 2 * Math.PI",
+																		"r": "=70 + 62 * k + 22 * Math.sin(a * 3 + k * 0.6) + 14 * Math.sin(a * 5 + k)"
+																	}
+																},
+																[
+																	"c.lineTo",
+																	"=w * 0.74 + r * 1.35 * Math.cos(a)",
+																	"=h * 0.3 + r * Math.sin(a)"
+																]
+															]
+														},
+														["c.stroke"]
+													]
+												},
+												{
+													"for": "[x, y, r]",
+													"of": [
+														[0.2, 0.25, 60],
+														[0.36, 0.83, 44],
+														[0.9, 0.84, 74],
+														[0.52, 0.2, 28]
+													],
+													"do": [
+														{
+															"set": {
+																"c.strokeStyle": "rgba(92,66,54,.5)",
+																"c.lineWidth": 7
+															}
+														},
+														["c.beginPath"],
+														["c.arc", "=x * w", "=y * h", "=r", 0, 7],
+														["c.stroke"],
+														{
+															"set": {
+																"c.fillStyle": "rgba(92,66,54,.16)"
+															}
+														},
+														["c.fill"]
+													]
+												},
+												{
+													"set": {
+														"c.strokeStyle": "#fbf5e8",
+														"c.lineWidth": 11,
+														"c.lineCap": "round",
+														"c.lineJoin": "round"
+													}
+												},
+												["c.beginPath"],
+												{
+													"for": "i",
+													"from": 0,
+													"to": 80,
+													"do": [
+														{
+															"let": {
+																"[x, y]": "=routeAt(i / 80)"
+															}
+														},
+														["c.lineTo", "=x * w", "=y * h"]
+													]
+												},
+												["c.stroke"]
+											]
+										}
+									]
+								},
+								17,
+								9.6
+							]
+						},
+						"prints": {
+							"$": [
+								"[\"big\", \"first\", \"big\", \"whole\"].map",
+								{
+									"$fn": ["name", "i"],
+									"give": {
+										"$": [
+											"desk.paper",
+											{
+												"$": [
+													"painted",
+													840,
+													600,
+													{
+														"$fn": ["c"],
+														"give": {
+															"$": [
+																"exposed",
+																{
+																	"...": "=kit",
+																	"c": "=c"
+																},
+																"=name",
+																{
+																	"x": 0,
+																	"y": 0,
+																	"w": 840,
+																	"h": 600
+																},
+																{
+																	"turn": "=[0.02, 0.3, -0.5, 0.9][i]"
+																}
+															]
+														}
+													}
+												]
+											},
+											5.6,
+											4
+										]
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": ["=map", "=...prints"]
+				}
+			]
+		},
+		{
+			"note": "高さを、あやしい石の根もとから数える。"
+		},
+		{
+			"def": "raised",
+			"takes": ["{ plains }", "{ eye, to, fov }"],
+			"do": [
+				{
+					"let": {
+						"foot": "=plains.sandAt(11, -5)"
+					}
+				},
+				{
+					"give": {
+						"eye": ["=eye[0]", "=eye[1] + foot", "=eye[2]"],
+						"to": ["=to[0]", "=to[1] + foot", "=to[2]"],
+						"fov": "=fov"
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"REACH": "=on(\"3-1\") - 0.6",
+				"TIP": "=on(\"3-2\") - 0.55",
+				"RIDE": "=on(\"3-3\") - 0.4",
+				"HELD": "=on(\"3-5\") + 1.5",
+				"three": [
+					{
+						"at": "=REACH",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"{ c, lens, at }": "=kit",
+										"{ desk }": "=at",
+										"[, ...prints]": "=papers(kit)"
+									}
+								},
+								[
+									"desk.clear",
+									"=...prints",
+									"=...desk.taking.map(({ root }) => root)"
+								],
+								{
+									"for": "[i, [x, z, turn]]",
+									"of": "=[[-3.7, -1.1, 0.14], [2.9, -2.0, -0.12], [0.2, 1.5, -0.05], [6.6, 1.3, 0.2]].entries()",
+									"do": [
+										[
+											"prints[i].position.set",
+											"=x",
+											"=0.012 + 0.012 * i",
+											"=z"
+										],
+										{
+											"set": {
+												"prints[i].rotation.y": "=turn"
+											}
+										}
+									]
+								},
+								{
+									"for": "[i, [x, z, way, late]]",
+									"of": "=[[-5.6, 1.5, 0.5, 0], [-2.2, 0.2, 0.32, 0.5], [6.3, 2.9, -0.45, 0.28], [2.6, 1.7, -0.16, 0.8]].entries()",
+									"do": [
+										{
+											"let": {
+												"u": "=ease(t, REACH + late, REACH + late + 1.1)",
+												"it": "=desk.taking[i]"
+											}
+										},
+										["it.root.rotation.set", -1.36, "=way", 0, "YXZ"],
+										[
+											"desk.at",
+											"=it",
+											[
+												"=x + 5 * (1 - u) * Math.sign(-way) * -0.2",
+												"=0.16 + 1.4 * (1 - u)",
+												"=z + 7 * (1 - u)"
+											]
+										]
+									]
+								},
+								[
+									"lens.shoot",
+									"=c",
+									"=desk",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [0.4, 13.5, 11],
+												"to": [0.4, 0, 0.8],
+												"fov": 37
+											},
+											{
+												"eye": [0.4, 12.4, 10],
+												"to": [0.4, 0, 0.6],
+												"fov": 36
+											},
+											"=ease(t, REACH, TIP)"
+										]
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"アメリカ　車を作った研究所",
+									[112, 116],
+									"=ease(t, on(\"3-1\") + 0.2, on(\"3-1\") + 0.7)",
+									{
+										"size": 42
+									}
+								],
+								["edge", "=c", 0.3]
+							],
+							"method": true
+						},
+						"fade": 0.5
+					},
+					{
+						"at": "=TIP",
+						"draw": {
+							"$fn": ["{ c, lens, at }", "t"],
+							"do": [
+								["at.plains.light", "=marsAirs.morning"],
+								["at.plains.focus", [11.3, 0, -4.7], 2.2],
+								[
+									"lens.shoot",
+									"=c",
+									"=at.plains",
+									{
+										"$": [
+											"raised",
+											"=at",
+											{
+												"$": [
+													"dolly",
+													{
+														"eye": [9.7, 0.5, -7.1],
+														"to": [11.15, 0.1, -4.9],
+														"fov": 27
+													},
+													{
+														"eye": [10, 0.36, -6.5],
+														"to": [11.06, 0.1, -4.95],
+														"fov": 25
+													},
+													"=ease(t, TIP, RIDE)"
+												]
+											}
+										]
+									}
+								],
+								["edge", "=c"]
+							],
+							"method": true
+						},
+						"fade": 0.4
+					},
+					{
+						"at": "=RIDE",
+						"draw": {
+							"$fn": ["{ c, lens, at }", "t"],
+							"do": [
+								{
+									"note": "ふつうの石は、ころんと逃げる。とがった石は、動かない。"
+								},
+								{
+									"let": {
+										"{ spiky }": "=at",
+										"z": "=keyed(t, [[RIDE, -2.85], [beat(\"3-3\").from + 0.42 * (beat(\"3-3\").to - beat(\"3-3\").from), -1.6], [off(\"3-3\") + 0.3, -1.05]])"
+									}
+								},
+								[
+									"spiky.stand",
+									{
+										"at": [0, "=z"],
+										"rolled": "=rolledOver(at, z)"
+									}
+								],
+								{
+									"let": {
+										"hub": "=z + 1.065",
+										"hit": -1.18,
+										"away": "=clamp((hub + 0.3 - hit) / 0.55)",
+										"{ pebble }": "=at"
+									}
+								},
+								[
+									"pebble.position.set",
+									"=-1.15 - 0.34 * ease(away, 0.25, 1)",
+									"=spiky.sandAt(-1.4, -1) + 0.02",
+									"=hit + 0.42 * Math.sin(away * Math.PI / 2)"
+								],
+								["pebble.rotation.set", "=2.6 * away", 0.7, "=0.9 * away"],
+								{
+									"set": {
+										"pebble.visible": true
+									}
+								},
+								["spiky.focus", [-1.1, 0.2, -0.6], 1.9],
+								[
+									"lens.shoot",
+									"=c",
+									"=spiky",
+									{
+										"eye": [-3.5, 0.5, 0.95],
+										"to": [-1.1, 0.2, -0.52],
+										"fov": 30
+									}
+								],
+								{
+									"set": {
+										"pebble.visible": false
+									}
+								},
+								[
+									"tag",
+									"=c",
+									"動く石",
+									[470, 860],
+									"=ease(t, RIDE + 0.5, RIDE + 0.9) * (1 - ease(t, on(\"3-3\") + 2.6, on(\"3-3\") + 3))",
+									{
+										"size": 40,
+										"align": "center"
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"動かない石",
+									[1310, 800],
+									"=ease(t, on(\"3-3\") + 2.7, on(\"3-3\") + 3.2)",
+									{
+										"size": 40,
+										"align": "center"
+									}
+								],
+								["edge", "=c"]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=on(\"3-4\") - 0.35",
+						"draw": {
+							"$fn": ["{ c, lens, at }", "t"],
+							"do": [
+								["at.plains.light", "=marsAirs.evening"],
+								["at.plains.focus", [11, 0, -5], 1.6],
+								{
+									"let": {
+										"u": "=ease(t, on(\"3-4\") - 0.35, HELD)"
+									}
+								},
+								[
+									"lens.shoot",
+									"=c",
+									"=at.plains",
+									{
+										"$": [
+											"raised",
+											"=at",
+											{
+												"$": [
+													"dolly",
+													{
+														"eye": [9.95, 0.32, -6.6],
+														"to": [11.02, 0.1, -5],
+														"fov": 24
+													},
+													{
+														"eye": [10.1, 0.28, -6.4],
+														"to": [11.02, 0.1, -5],
+														"fov": 21
+													},
+													"=u"
+												]
+											}
+										]
+									}
+								],
+								["edge", "=c", 0.62]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=HELD",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								["board", "=kit"],
+								{
+									"let": {
+										"second": "=ease(t, on(\"3-6\") - 0.2, on(\"3-6\") + 0.5)",
+										"w": "=mix(1120, 800, second)",
+										"h": "=mix(740, 560, second)",
+										"x": "=mix(400, 120, second)",
+										"y": "=mix(90, 190, second)"
+									}
+								},
+								[
+									"ridden",
+									"=kit",
+									{
+										"x": "=x",
+										"y": "=y",
+										"w": "=w",
+										"h": "=h",
+										"roll": 0
+									}
+								],
+								[
+									"label",
+									"=kit",
+									"2014年5月の写真から",
+									{
+										"x": "=x",
+										"y": "=y",
+										"w": "=w",
+										"h": "=h"
+									},
+									"=ease(t, HELD + 0.4, HELD + 0.9)"
+								],
+								{
+									"if": "second > 0",
+									"do": [
+										[
+											"snapshot",
+											"=kit",
+											"big",
+											{
+												"x": 1000,
+												"y": 190,
+												"w": 800,
+												"h": 560,
+												"roll": 0
+											},
+											{
+												"alpha": "=second",
+												"turn": 0.02
+											}
+										],
+										[
+											"label",
+											"=kit",
+											"2013年11月",
+											{
+												"x": 1000,
+												"y": 190,
+												"w": 800,
+												"h": 560
+											},
+											"=second"
+										]
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				]
+			}
+		},
+		{
+			"note": "とがった石のてっぺんに、まともに乗った車輪。破れていない。"
+		},
+		{
+			"def": "ridden",
+			"takes": ["{ c, lens, at }", "rect"],
+			"do": [
+				{
+					"let": {
+						"{ spiky, rover }": "=at",
+						"holder": "=rover.node(\"wheel-right-middle\")",
+						"torn": "=rover.wheels[\"right-middle\"].object",
+						"whole": "=at.lone.whole.object"
+					}
+				},
+				{
+					"set": {
+						"torn.visible": false
+					}
+				},
+				["holder.add", "=whole"],
+				{
+					"set": {
+						"whole.visible": true
+					}
+				},
+				["whole.position.set", 0, 0, 0],
+				["whole.rotation.set", 0, 0, 0],
+				{
+					"let": {
+						"z": "=meets.middle.top"
+					}
+				},
+				[
+					"spiky.stand",
+					{
+						"at": [0, "=z"],
+						"rolled": "=rolledOver(at, z)"
+					}
+				],
+				["spiky.focus", [-1.15, 0.2, 0], 1.3],
+				[
+					"photo",
+					"=c",
+					"=rect",
+					{
+						"$fn": ["w", "h"],
+						"give": {
+							"$": [
+								"lens.shoot",
+								"=c",
+								"=spiky",
+								{
+									"eye": [-2.9, 0.62, 1.5],
+									"to": [-1.12, 0.31, 0],
+									"fov": 27
+								},
+								{
+									"x": 0,
+									"y": 0,
+									"w": "=w",
+									"h": "=h"
+								}
+							]
+						}
+					}
+				],
+				{
+					"set": {
+						"whole.visible": false,
+						"torn.visible": true
+					}
+				},
+				["at.plains.scene.add", "=whole"]
+			]
+		},
+		{
+			"let": {
+				"cuts": ["=...one", "=...voyage", "=...two", "=...three"]
+			}
+		}
+	]
+}

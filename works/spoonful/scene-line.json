@@ -1,0 +1,918 @@
+{
+	"format": "film",
+	"needs": {
+		"./cues": ["lineLeaves", "plenty as plentyAt"],
+		"three": ["* as T"],
+		"./grain": ["cellOf", "fog"],
+		"./kit": [
+			"add",
+			"box",
+			"chance",
+			"clamp",
+			"matte",
+			"mix",
+			"over",
+			"pop",
+			"smooth"
+		],
+		"./lab": ["TOP"],
+		"./path": ["path"],
+		"./props": ["dish", "ear", "machine", "shelf", "tank"],
+		"./stage": ["dolly"],
+		"./timing": ["close", "line", "share"],
+		"./vessel": ["flask", "vial", "vialRows"],
+		"./ward": ["CHART"]
+	},
+	"gives": ["onward"],
+	"do": [
+		{
+			"note": "12 線のつづき。"
+		},
+		{
+			"def": "onward",
+			"takes": ["w"],
+			"do": [
+				{
+					"let": {
+						"{ s, people, bed, london, oxford, peoria }": "=w"
+					}
+				},
+				{
+					"note": "びんが一本から、見わたすかぎりへ。"
+				},
+				{
+					"let": {
+						"{ scene: plenty }": {
+							"$": [
+								"s.set",
+								{
+									"back": "=0x4a3e30",
+									"warm": 0.5,
+									"reach": 1.7,
+									"from": [-1.5, 3, 2.1],
+									"key": 2.6,
+									"fill": 0.95,
+									"fog": [1.6, 7.5]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"add(plenty, new T.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), matte(0x64513d, 0.75)).castShadow": false
+					}
+				},
+				{
+					"let": {
+						"many": 2400,
+						"first": "=2 * 40 + 19",
+						"closeUp": "=vial(0)",
+						"fraction": 0.94
+					}
+				},
+				["closeUp.set", "=fraction", 0],
+				["plenty.add", "=closeUp.root"],
+				{
+					"let": {
+						"rows": "=vialRows(many - 1, fraction)",
+						"next": "=chance(1945)",
+						"places": {
+							"$": [
+								"Array.from",
+								{
+									"length": "=many"
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"row": "=Math.floor(i / 40)",
+												"x": "=(i % 40 - 19.5) * 0.072 * 1.7"
+											}
+										},
+										{
+											"give": {
+												"x": "=x + row % 2 * 0.04 + 0.012 * (next() - 0.5)",
+												"z": "=0.25 - row * 0.092",
+												"late": "=next()"
+											}
+										}
+									]
+								}
+							]
+						},
+						"focus": "=places[first]"
+					}
+				},
+				["closeUp.root.position.set", "=focus.x", 0, "=focus.z"],
+				{
+					"let": {
+						"it": "=new T.Object3D()"
+					}
+				},
+				{
+					"set": {
+						"it.rotation.y": "=closeUp.root.rotation.y"
+					}
+				},
+				{
+					"for": "mesh",
+					"of": "=rows",
+					"do": [
+						{
+							"set": {
+								"mesh.frustumCulled": false
+							}
+						},
+						["plenty.add", "=mesh"]
+					]
+				},
+				{
+					"note": "見上げるタンク。"
+				},
+				{
+					"let": {
+						"{ scene: hall }": {
+							"$": [
+								"s.set",
+								{
+									"back": "=0x8e989b",
+									"warm": 0.15,
+									"reach": 12,
+									"from": [-7, 15, 12],
+									"key": 2.3,
+									"fill": 0.95,
+									"fog": [18, 60]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"add(hall, new T.PlaneGeometry(90, 90).rotateX(-Math.PI / 2), matte(0x74787a, 0.8)).castShadow": false
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 10,
+					"do": [
+						{
+							"let": {
+								"vat": "=tank()"
+							}
+						},
+						[
+							"vat.position.set",
+							"=i % 2 ? 3.5 : -3.5",
+							0,
+							"=1.5 - Math.floor(i / 2) * 4.6"
+						],
+						{
+							"set": {
+								"vat.rotation.y": "=i % 2 ? -0.9 : 0.9"
+							}
+						},
+						["hall.add", "=vat"]
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 9,
+					"do": [
+						[
+							"add",
+							"=hall",
+							"=box(14, 0.16, 0.22, 0.02)",
+							"=matte(0x5e686c, 0.7)",
+							[0, 10.6, "=3 - i * 3"]
+						]
+					]
+				},
+				{
+					"note": "かかわった人たちの、台の上。"
+				},
+				{
+					"let": {
+						"found": "=london.dress()",
+						"plate": "=dish()"
+					}
+				},
+				["plate.root.scale.setScalar", 0.06],
+				["plate.root.position.set", 0.08, "=TOP + 0.0", 0.16],
+				["found.add", "=plate.root"],
+				{
+					"let": {
+						"bench": "=oxford.dress()"
+					}
+				},
+				{
+					"for": "[i, x]",
+					"of": "=[-0.72, -0.42, 0.95, 1.2].entries()",
+					"do": [
+						{
+							"let": {
+								"it": "=flask(i % 2 ? \"cone\" : \"jar\", 0.27, [0xa98244, 0xc3b179][i % 2], 0.45)"
+							}
+						},
+						["it.root.position.set", "=x", "=TOP", 0.05],
+						["bench.add", "=it.root"]
+					]
+				},
+				{
+					"let": {
+						"works": "=oxford.dress()",
+						"rig": "=machine()"
+					}
+				},
+				["rig.root.position.set", 0.55, 0, -1.1],
+				["works.add", "=rig.root"],
+				{
+					"let": {
+						"stacks": "=oxford.dress()",
+						"rack": "=shelf(3.3, 2.0, 0.42, 4, 0x64584a)"
+					}
+				},
+				["rack.root.position.set", 0, 0, -1.45],
+				["stacks.add", "=rack.root"],
+				{
+					"for": "high",
+					"of": "=rack.levels",
+					"do": [
+						{
+							"for": "i",
+							"from": 0,
+							"below": 9,
+							"do": [
+								{
+									"for": "j",
+									"from": 0,
+									"below": 4,
+									"do": [
+										[
+											"add",
+											"=stacks",
+											"=box(0.29, 0.052, 0.24, 0.018)",
+											"=matte([0xc4c0b2, 0xb9b5a6][(i + j) % 2], 0.4)",
+											["=-1.42 + i * 0.355", "=high + 0.028 + j * 0.056", -1.42]
+										]
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"corn": "=peoria.dress()"
+					}
+				},
+				{
+					"for": "i",
+					"of": [0, 1, 2],
+					"do": [
+						{
+							"let": {
+								"cob": "=ear()"
+							}
+						},
+						[
+							"cob.position.set",
+							"=0.32 + 0.04 * i",
+							"=TOP + (i === 2 ? 0.045 : 0)",
+							"=0.22 - 0.06 * i"
+						],
+						{
+							"set": {
+								"cob.rotation.y": "=0.3 - 0.4 * i"
+							}
+						},
+						["corn.add", "=cob"]
+					]
+				},
+				{
+					"let": {
+						"brew": "=flask(\"jar\", 0.3, 0x9a6c38, 0.5, 14)"
+					}
+				},
+				["brew.root.position.set", -0.3, "=TOP", 0.14],
+				["corn.add", "=brew.root"],
+				{
+					"let": {
+						"trail": "=path(s)",
+						"girls": ["girl1", "girl2", "girl3", "girl4", "girl5", "girl6"],
+						"second": "=line(\"12-2\").start",
+						"cards": [
+							{
+								"to": "=second + 2.3",
+								"draw": {
+									"$fn": ["k"],
+									"do": [
+										["london.use", "=found"],
+										[
+											"people.act",
+											"=london.scene",
+											"fleming",
+											{
+												"at": [0.1, -0.62],
+												"looks": [0.08, "=TOP", 0.16],
+												"mood": "calm"
+											},
+											"=k"
+										],
+										[
+											"london.plain",
+											"=dolly([[-0.6, 1.62, 2.2], [0.08, 1.38, -0.3], 32], [[-0.4, 1.58, 1.9], [0.08, 1.38, -0.3], 32], over(k, -0.5, 4))"
+										],
+										[
+											"s.named",
+											"=over(k, 0.15, 0.3)",
+											[0.1, 1.98, -0.6],
+											"アレクサンダー・フレミング",
+											40
+										]
+									],
+									"method": true
+								}
+							},
+							{
+								"to": "=second + 4.6",
+								"draw": {
+									"$fn": ["k"],
+									"do": [
+										["oxford.use", "=bench"],
+										[
+											"people.act",
+											"=oxford.scene",
+											"florey",
+											{
+												"at": [-0.36, -0.66],
+												"yaw": 0.2,
+												"looks": [0.5, 1.55, -0.5]
+											},
+											"=k"
+										],
+										[
+											"people.act",
+											"=oxford.scene",
+											"chain",
+											{
+												"at": [0.44, -0.7],
+												"yaw": -0.2,
+												"looks": [-0.3, 1.6, -0.5],
+												"does": "think",
+												"since": -1
+											},
+											"=k"
+										],
+										[
+											"oxford.plain",
+											"=dolly([[0.7, 1.62, 2.5], [0.05, 1.4, -0.5], 33], [[0.45, 1.6, 2.2], [0.05, 1.4, -0.5], 33], over(k, -0.5, 4))"
+										],
+										[
+											"s.named",
+											"=over(k, 0.15, 0.3)",
+											[-0.42, 1.98, -0.6],
+											"ハワード・フローリー",
+											36
+										],
+										[
+											"s.named",
+											"=over(k, 0.3, 0.3)",
+											[0.52, 1.98, -0.6],
+											"エルンスト・チェーン",
+											36
+										]
+									],
+									"method": true
+								}
+							},
+							{
+								"to": "=share(\"12-2\", 0.3)",
+								"draw": {
+									"$fn": ["k", "t"],
+									"do": [
+										["oxford.use", "=works"],
+										{
+											"set": {
+												"oxford.bench.visible": false
+											}
+										},
+										["rig.run", "=t", 0],
+										[
+											"people.act",
+											"=oxford.scene",
+											"heatley",
+											{
+												"at": [-0.55, -0.55],
+												"yaw": 0.7,
+												"looks": [0.4, 1.3, -1],
+												"does": "handle",
+												"points": [-0.15, 1.2, -0.85],
+												"since": -0.5
+											},
+											"=k"
+										],
+										[
+											"oxford.plain",
+											"=dolly([[-0.9, 1.6, 2.6], [0.05, 1.22, -0.8], 34], [[-0.7, 1.58, 2.2], [0.05, 1.24, -0.8], 34], over(k, -0.5, 4))"
+										],
+										{
+											"set": {
+												"oxford.bench.visible": true
+											}
+										},
+										[
+											"s.named",
+											"=over(k, 0.15, 0.3)",
+											[-0.55, 1.98, -0.55],
+											"ノーマン・ヒートリー",
+											40
+										]
+									],
+									"method": true
+								}
+							},
+							{
+								"to": "=share(\"12-2\", 0.48)",
+								"draw": {
+									"$fn": ["k"],
+									"do": [
+										["oxford.use", "=stacks"],
+										{
+											"set": {
+												"oxford.bench.visible": false,
+												"oxford.shelved.visible": false
+											}
+										},
+										{
+											"for": "[i, role]",
+											"of": "=girls.entries()",
+											"do": [
+												[
+													"people.act",
+													"=oxford.scene",
+													"=role",
+													{
+														"at": [
+															"=-1.35 + 0.54 * i",
+															"=i % 2 ? -0.35 : -0.75"
+														],
+														"yaw": "=0.12 * (2.5 - i)",
+														"looks": ["=0.2 * (i - 2.5)", 1.5, 3],
+														"mood": "=i % 3 ? \"calm\" : \"glad\""
+													},
+													"=k + i"
+												]
+											]
+										},
+										[
+											"oxford.plain",
+											"=dolly([[0, 1.55, 3.9], [0, 1.3, -0.5], 33], [[0, 1.52, 3.5], [0, 1.3, -0.5], 33], over(k, -0.5, 4))"
+										],
+										{
+											"set": {
+												"oxford.shelved.visible": true,
+												"oxford.bench.visible": true
+											}
+										},
+										[
+											"s.words",
+											"カビを　育てた　六人",
+											[960, 130],
+											50,
+											"=over(k, 0.15, 0.3)",
+											"#f3e8d2"
+										]
+									],
+									"method": true
+								}
+							},
+							{
+								"to": "=share(\"12-2\", 0.68)",
+								"draw": {
+									"$fn": ["k", "t"],
+									"do": [
+										["peoria.use", "=corn"],
+										["brew.set", "=brew.size * brew.share", "=t", 1],
+										[
+											"people.act",
+											"=peoria.scene",
+											"moyer",
+											{
+												"at": [0.02, -0.66],
+												"looks": [-0.3, 1.1, 0.14],
+												"does": "handle",
+												"points": [-0.14, "=TOP + 0.24", 0.12],
+												"since": -0.5
+											},
+											"=k"
+										],
+										[
+											"peoria.plain",
+											"=dolly([[0.65, 1.62, 2.2], [0.0, 1.34, -0.3], 32], [[0.45, 1.58, 1.9], [0.0, 1.34, -0.3], 32], over(k, -0.5, 4))"
+										],
+										[
+											"s.named",
+											"=over(k, 0.15, 0.3)",
+											[0.02, 1.98, -0.6],
+											"アンドリュー・モイヤー",
+											40
+										]
+									],
+									"method": true
+								}
+							}
+						],
+						"leaves": "=lineLeaves",
+						"arrives": "=line(\"12-3\").stop + 2.4"
+					}
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["now"],
+							"do": [
+								{
+									"let": {
+										"{ row, time: t, since }": "=now"
+									}
+								},
+								{
+									"if": "row === 1 && since < 4.2",
+									"do": [
+										{
+											"let": {
+												"wide": "=smooth((t - plentyAt) / 3.1)",
+												"count": 0
+											}
+										},
+										{
+											"loop": "let i = places.length - 1",
+											"while": "i >= 0",
+											"then": "i--",
+											"do": [
+												{
+													"let": {
+														"{ x, z, late }": "=places[i]"
+													}
+												},
+												{
+													"if": "i === first",
+													"do": ["continue"]
+												},
+												{
+													"let": {
+														"far": "=Math.hypot(x, z * 0.6)",
+														"k": "=pop(t, plentyAt + far * 0.62 + late * 0.18, 0.25)"
+													}
+												},
+												{
+													"if": "k <= 0",
+													"do": ["continue"]
+												},
+												["it.position.set", "=x", 0, "=z"],
+												["it.scale.setScalar", "=k"],
+												["it.updateMatrix"],
+												{
+													"for": "mesh",
+													"of": "=rows",
+													"do": [["mesh.setMatrixAt", "=count", "=it.matrix"]]
+												},
+												{
+													"set": {
+														"count +": 1
+													}
+												}
+											]
+										},
+										{
+											"for": "mesh",
+											"of": "=rows",
+											"do": [
+												{
+													"set": {
+														"mesh.count": "=count",
+														"mesh.instanceMatrix.needsUpdate": true
+													}
+												}
+											]
+										},
+										{
+											"let": {
+												"{ x, z }": "=focus"
+											}
+										},
+										[
+											"s.shoot",
+											"=plenty",
+											"=dolly([[x + 0.02, 0.1, z + 0.36], [x, 0.036, z], 28], [[0.1, 1.05, 2.05], [0, -0.05, -1.3], 38], wide)"
+										],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"if": "row === 1",
+									"do": [
+										{
+											"let": {
+												"k": "=since - 4.2"
+											}
+										},
+										[
+											"people.act",
+											"=hall",
+											"doctor",
+											{
+												"at": [-0.5, 0.6],
+												"yaw": 2.9,
+												"looks": [2.6, 6.5, -3]
+											},
+											"=t"
+										],
+										[
+											"s.plain",
+											"=hall",
+											"=dolly([[0.3, 0.9, 8.6], [0.1, 1.9, 0], 40], [[0.7, 0.55, 7.0], [0.2, 4.7, -2], 46], smooth(k / 6))"
+										],
+										["s.place", "=k", 0.2, 5, "1945年"],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"if": "row === 2",
+									"do": [
+										{
+											"let": {
+												"i": "=cards.findIndex(({ to }) => t < to)"
+											}
+										},
+										{
+											"if": "i >= 0",
+											"do": [
+												{
+													"give": "=cards[i].draw(t - (i ? cards[i - 1].to : second), t)"
+												}
+											]
+										},
+										{
+											"note": "みんなの勝ち。"
+										},
+										{
+											"let": {
+												"k": "=t - cards.at(-1).to"
+											}
+										},
+										[
+											"w.inside",
+											{
+												"time": "=t",
+												"share": 1,
+												"night": 0,
+												"dawn": 0.5,
+												"glow": 1.2,
+												"each": {
+													"$fn": ["n", "one"],
+													"do": [
+														{
+															"let": {
+																"up": "=Math.sin(t * 6 + n * 1.9)"
+															}
+														},
+														{
+															"give": {
+																"...": "=one",
+																"at": [
+																	"=one.at[0]",
+																	"=one.at[1] + 0.4 * Math.abs(up)",
+																	"=one.at[2]"
+																],
+																"cell": "=cellOf(\"joy\", up > 0)",
+																"hands": 1
+															}
+														}
+													]
+												}
+											},
+											"=dolly([[0, 3.6, 8.6], [0, 3.3, 0], 34], [[0, 4.6, 16], [0, 4.5, 0], 34], over(k, 0.3, 3.4))",
+											[
+												{
+													"$": [
+														"w.play",
+														"=now",
+														"tsubu",
+														{
+															"at": [-0.8, 3.1, 2.5],
+															"feels": "joy",
+															"hands": "up",
+															"hops": 0.3
+														}
+													]
+												},
+												{
+													"$": [
+														"w.play",
+														"=now",
+														"rin",
+														{
+															"at": [0.8, 3.1, 2.5],
+															"feels": "joy",
+															"hands": "up",
+															"hops": 0.3
+														}
+													]
+												}
+											]
+										],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"note": "線が、紙のはしをこえていく。"
+								},
+								{
+									"let": {
+										"ride": "=smooth(clamp((t - leaves) / (arrives - leaves)))",
+										"END": 150,
+										"tip": "=END * ride",
+										"ends": "=smooth((ride - 0.72) / 0.28)",
+										"reach": "=tip + (trail.long - END) * over(t, arrives - 1.6, 3.2)",
+										"seat": {
+											"$fn": ["off", "side"],
+											"do": [
+												{
+													"let": {
+														"here": "=trail.at(Math.max(0, tip - off))",
+														"dir": "=trail.along(Math.max(0, tip - off))"
+													}
+												},
+												{
+													"give": [
+														"=here.x + dir.z * side",
+														"=here.y + 0.6",
+														"=here.z - dir.x * side"
+													]
+												}
+											]
+										},
+										"scenery": {
+											"$fn": [],
+											"do": [
+												{
+													"set": {
+														"fog.uFogNear.value": 90,
+														"fog.uFogFar.value": 99
+													}
+												},
+												{
+													"let": {
+														"dir": "=trail.along(tip)"
+													}
+												},
+												{
+													"note": "終わりは、遠くへ行く線を背に、二人が顔を見合わせる。"
+												},
+												{
+													"let": {
+														"facing": "=Math.atan2(dir.x, dir.z) - Math.PI",
+														"settle": "=over(t, arrives, 1.2)",
+														"riders": [
+															{
+																"$": [
+																	"w.play",
+																	"=now",
+																	"tsubu",
+																	{
+																		"at": "=seat(mix(0.4, 0.3, ends), mix(0, 0.62, ends))",
+																		"size": 0.92,
+																		"turn": "=mix(0.9, facing + 0.62, ends)",
+																		"feels": "=ends > 0.5 ? \"moved\" : \"joy\"",
+																		"hands": "=ends > 0.6 ? \"rest\" : \"up\"",
+																		"held": "up",
+																		"hops": "=0.12 * (1 - settle)",
+																		"stretch": -0.04
+																	}
+																]
+															},
+															{
+																"$": [
+																	"w.play",
+																	"=now",
+																	"rin",
+																	{
+																		"at": "=seat(mix(1.75, 0.3, ends), mix(0, -0.62, ends))",
+																		"size": 0.92,
+																		"turn": "=mix(0.9, facing - 0.62, ends)",
+																		"feels": "=ends > 0.5 ? \"moved\" : \"joy\"",
+																		"hands": "=ends > 0.6 ? \"rest\" : \"up\"",
+																		"held": "up",
+																		"hops": "=0.12 * (1 - settle)",
+																		"stretch": -0.04
+																	}
+																]
+															}
+														]
+													}
+												},
+												{
+													"for": "[one, pose]",
+													"of": "=riders",
+													"do": [
+														["trail.scene.add", "=one.root"],
+														[
+															"one.pose",
+															{
+																"$if": "t > leaves - 0.6",
+																"then": "=pose",
+																"else": {
+																	"...": "=pose",
+																	"size": 0.01
+																}
+															}
+														]
+													]
+												},
+												["trail.shoot", "=tip", "=reach", "=ends"],
+												{
+													"for": "[one]",
+													"of": "=riders",
+													"do": [["one.root.removeFromParent"]]
+												}
+											]
+										}
+									}
+								},
+								[
+									"s.melt",
+									"=over(since, 0.5, 0.8)",
+									{
+										"$fn": [],
+										"do": [
+											[
+												"bed.hour",
+												{
+													"night": 0,
+													"dawn": 0.4
+												},
+												9
+											],
+											["bed.lies", "=t"],
+											[
+												"bed.sheet.draw",
+												66,
+												{
+													"usual": 0.5
+												}
+											],
+											[
+												"bed.shoot",
+												[
+													[
+														"=CHART[0] + trail.lead[0]",
+														"=CHART[1] + trail.lead[1]",
+														"=CHART[2] + trail.lead[2]"
+													],
+													[
+														"=CHART[0] + trail.lead[0]",
+														"=CHART[1] + trail.lead[1] - 0.02",
+														"=CHART[2]"
+													],
+													28
+												]
+											]
+										]
+									},
+									"=scenery"
+								],
+								{
+									"let": {
+										"year": "=Math.round(mix(1942, 1999, smooth(clamp((t - leaves) / (line(\"12-3\").stop - leaves)))))"
+									}
+								},
+								[
+									"s.words",
+									"=`${year}年`",
+									[960, 150],
+									92,
+									"=over(t, leaves - 0.2, 0.5) * (1 - over(t, close - 2.5, 1))",
+									"#fbf2dc"
+								]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,1208 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/tabletop": [
+			"spread",
+			"printOn",
+			"openBook",
+			"closedBook",
+			"surface",
+			"sealed",
+			"nib"
+		],
+		"three": [
+			"Scene",
+			"Color",
+			"DirectionalLight",
+			"HemisphereLight",
+			"PointLight",
+			"MeshStandardMaterial",
+			"MeshBasicMaterial",
+			"CylinderGeometry",
+			"TorusGeometry",
+			"CanvasTexture",
+			"SRGBColorSpace",
+			"DoubleSide"
+		],
+		"three/examples/jsm/loaders/GLTFLoader.js": ["GLTFLoader"],
+		"three/examples/jsm/libs/meshopt_decoder.module.js": ["MeshoptDecoder"],
+		"./build": ["kit", "group", "v", "ease"],
+		"./timing": ["cue", "marks", "ticks"],
+		"./models/wardrobe": ["dressingTable", "costumeRail"]
+	},
+	"gives": ["cabinet"],
+	"do": [
+		{
+			"let": {
+				"beadX": {
+					"$fn": ["i"],
+					"give": {
+						"$+": [
+							"=-1.188 + Math.floor(i / 5) * 0.819",
+							{
+								"$then": [[0, 0.2, 0.36, 0.489, 0.618], "[i % 5]"]
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"let": {
+				"tau": "=2 * Math.PI",
+				"brass": "#c18a45",
+				"leather": "#742f37",
+				"ink": "#183a40",
+				"cream": "#f6ddae",
+				"wood": "#915432",
+				"bronze": "#634125"
+			}
+		},
+		{
+			"async": "cabinet",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"{ scene: microphone }": {
+							"$await": {
+								"$": [
+									"new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync",
+									{
+										"$then": [
+											{
+												"$asset": "./carbon-microphone.glb"
+											},
+											".href"
+										]
+									}
+								]
+							}
+						}
+					}
+				},
+				{
+					"note": "The model stores welded positions and indices. Recover smooth normals at load time."
+				},
+				[
+					"microphone.traverse",
+					{
+						"$fn": ["o"],
+						"do": [
+							{
+								"let": {
+									"m": "=o"
+								}
+							},
+							{
+								"if": "!m.isMesh || m.geometry.hasAttribute(\"normal\")",
+								"do": [
+									{
+										"give": "=undefined"
+									}
+								]
+							},
+							["m.geometry.computeVertexNormals"],
+							{
+								"if": "m.material instanceof MeshStandardMaterial",
+								"do": [
+									{
+										"set": {
+											"m.material.flatShading": false
+										}
+									}
+								]
+							}
+						]
+					}
+				],
+				{
+					"let": {
+						"scene": "=new Scene()",
+						"shapes": "=kit()",
+						"{ post, box, orb, form, rod, band, smudge }": "=shapes"
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=new Color(\"#2c2529\")"
+					}
+				},
+				["scene.add", "=new HemisphereLight(\"#fff6df\", \"#b88f7d\", 1.7)"],
+				{
+					"let": {
+						"light": "=new DirectionalLight(\"#ffefd2\", 2.18)"
+					}
+				},
+				["light.position.set", -1.5, 3.7, 2],
+				{
+					"set": {
+						"light.castShadow": true
+					}
+				},
+				["light.shadow.mapSize.set", 1024, 1024],
+				{
+					"let": {
+						"cam": "=light.shadow.camera"
+					}
+				},
+				[
+					"Object.assign",
+					"=cam",
+					{
+						"top": 1.3,
+						"bottom": -0.65,
+						"left": -1.7,
+						"right": 1.7,
+						"near": 0.5,
+						"far": 7
+					}
+				],
+				["cam.updateProjectionMatrix"],
+				{
+					"set": {
+						"light.shadow.bias": -0.00024,
+						"light.shadow.normalBias": 0.002
+					}
+				},
+				{
+					"let": {
+						"rim": "=new PointLight(\"#ffe6ad\", 5, 4)"
+					}
+				},
+				["rim.position.set", 0.9, 1.5, -0.74],
+				["scene.add", "=light", "=rim"],
+				{
+					"note": "Tabletop seen both from the audience and directly above."
+				},
+				{
+					"let": {
+						"desk": "=group(scene)"
+					}
+				},
+				{
+					"for": "j",
+					"from": -6,
+					"to": 6,
+					"do": [
+						[
+							"box",
+							"=desk",
+							"=[\"#6b4031\", \"#744636\", \"#794b39\"][Math.abs(j) % 3]",
+							0,
+							-0.031,
+							"=j * 0.27",
+							5,
+							0.06,
+							0.269
+						]
+					]
+				},
+				["box", "=desk", "=ink", 0, 0, 0, 3.05, 0.006, 1.61],
+				{
+					"for": "s",
+					"of": [-1, 1],
+					"do": [
+						{
+							"for": "x",
+							"of": [0.735, 0.749],
+							"do": [
+								[
+									"box",
+									"=desk",
+									"=brass",
+									0,
+									0.004,
+									"=x * s",
+									2.89,
+									0.001,
+									0.003
+								],
+								[
+									"box",
+									"=desk",
+									"=brass",
+									"=s * (x + 0.694)",
+									0.004,
+									0,
+									0.003,
+									0.001,
+									1.5
+								]
+							]
+						}
+					]
+				},
+				["box", "=desk", "=ink", 0, 1.2, -1.5, 6, 2.8, 0.05],
+				{
+					"for": "i",
+					"from": -10,
+					"to": 10,
+					"do": [
+						["box", "=desk", "#365054", "=i * 0.27", 1, -1.45, 0.24, 2, 0.05],
+						[
+							"box",
+							"=desk",
+							"=brass",
+							"=i * 0.27 + 0.13",
+							1,
+							-1.407,
+							0.006,
+							2,
+							0.007
+						]
+					]
+				},
+				{
+					"let": {
+						"books": "=group(desk)",
+						"[volume, closed, pen, envelope]": "=await Promise.all([openBook(), closedBook(), nib(), sealed()])"
+					}
+				},
+				{
+					"for": "side",
+					"of": [-1, 1],
+					"do": [
+						{
+							"for": "k",
+							"from": 0,
+							"below": 3,
+							"do": [
+								{
+									"let": {
+										"cover": "=group(books, side * (1.205 + k * 0.011), 0.06 + k * 0.11, -0.55)"
+									}
+								},
+								{
+									"set": {
+										"cover.rotation.y": "=0.18 * Math.sin(k * 5 + side)"
+									}
+								},
+								{
+									"let": {
+										"binding": "=closed.clone()"
+									}
+								},
+								[
+									"binding.traverse",
+									{
+										"$fn": ["o"],
+										"do": [
+											{
+												"if": "!(\"isMesh\" in o)",
+												"do": [
+													{
+														"give": "=undefined"
+													}
+												]
+											},
+											{
+												"let": {
+													"mesh": "=o"
+												}
+											},
+											{
+												"if": "mesh.material.name === \"cover\" || mesh.material.name === \"ribbon\"",
+												"do": [
+													{
+														"set": {
+															"mesh.visible": false
+														}
+													}
+												]
+											},
+											{
+												"if": "mesh.material.name === \"binding\"",
+												"do": [
+													{
+														"set": {
+															"mesh.material": "=mesh.material.clone()"
+														}
+													},
+													[
+														"mesh.material.color.set",
+														"=[leather, \"#3e6064\", \"#714431\"][k]"
+													]
+												]
+											}
+										]
+									}
+								],
+								{
+									"set": {
+										"binding.rotation.y": "=Math.PI / 2"
+									}
+								},
+								[
+									"binding.scale.set",
+									"=0.402 / 0.144",
+									"=0.108 / 0.026",
+									"=0.47 / 0.204"
+								],
+								{
+									"set": {
+										"binding.position.y": -0.054
+									}
+								},
+								["cover.add", "=binding"]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"metal": {
+							"$": [
+								"new MeshStandardMaterial",
+								{
+									"color": "=brass",
+									"metalness": 0.32,
+									"roughness": 0.31
+								}
+							]
+						},
+						"hoop": {
+							"$fn": ["g", "y", "r", "w", "color = metal"],
+							"do": [
+								{
+									"let": {
+										"o": "=band(g, color, 0, y, 0, r, w)"
+									}
+								},
+								{
+									"set": {
+										"o.rotation.x": "=Math.PI / 2"
+									}
+								},
+								{
+									"give": "=o"
+								}
+							]
+						},
+						"onTable": {
+							"$fn": ["r"],
+							"do": [
+								{
+									"let": {
+										"g": "=group(scene, 0, 0.006, 0)"
+									}
+								},
+								{
+									"if": "r",
+									"do": [
+										[
+											"smudge",
+											"=g",
+											0.02,
+											0.0005,
+											-0.02,
+											"=r * 3",
+											"=r * 2.6",
+											"#0b0a12",
+											0.9
+										]
+									]
+								},
+								{
+									"give": "=g"
+								}
+							]
+						},
+						"churn": "=onTable(0.42)",
+						"axle": "=group(churn, 0, 0.93, 0)"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 24,
+					"do": [
+						{
+							"let": {
+								"stave": "=group(churn)"
+							}
+						},
+						{
+							"set": {
+								"stave.rotation.y": "=tau * i / 24"
+							}
+						},
+						[
+							"box",
+							"=stave",
+							"=[wood, \"#804c31\", \"#ac6f47\", \"#925739\"][i % 4]",
+							0,
+							0.34,
+							0.377,
+							0.097,
+							0.68,
+							0.038
+						],
+						{
+							"for": "k",
+							"from": 0,
+							"below": 3,
+							"do": [
+								[
+									"box",
+									"=stave",
+									"#76422b",
+									"=0.029 * Math.sin(i + k * 4.2)",
+									0.34,
+									0.397,
+									0.002,
+									0.65,
+									0.001
+								]
+							]
+						}
+					]
+				},
+				{
+					"for": "y",
+					"of": [0.054, 0.113, 0.54, 0.63],
+					"do": [
+						["post", "=churn", "=metal", 0, "=y", 0, 0.403, 0.028, 0.403],
+						{
+							"for": "k",
+							"from": 0,
+							"below": 10,
+							"do": [
+								[
+									"orb",
+									"=churn",
+									"=bronze",
+									"=0.405 * Math.sin(k * tau / 10)",
+									"=y",
+									"=0.405 * Math.cos(k * tau / 10)",
+									0.007,
+									0.007,
+									0.007
+								]
+							]
+						}
+					]
+				},
+				["post", "=churn", "#523525", 0, 0.61, 0, 0.37, 0.047, 0.37],
+				{
+					"for": "k",
+					"from": 0,
+					"below": 26,
+					"do": [
+						{
+							"let": {
+								"a": "=k * 2.4",
+								"r": "=0.312 + 0.021 * Math.sin(k)",
+								"ice": "=box(churn, k % 3 ? \"#c6deda\" : \"#91b5b2\", r * Math.sin(a), 0.665, r * Math.cos(a), 0.063, 0.05, 0.062)"
+							}
+						},
+						["ice.rotation.set", "=Math.sin(k)", "=a", "=Math.cos(k * 2)"]
+					]
+				},
+				["post", "=churn", "#607676", 0, 0.69, 0, 0.251, 0.156, 0.251],
+				["hoop", "=churn", 0.757, 0.25, 0.012],
+				["hoop", "=churn", 0.77, 0.203, 0.005],
+				{
+					"for": "s",
+					"of": [-1, 1],
+					"do": [
+						[
+							"box",
+							"=churn",
+							"=ink",
+							"=0.382 * s",
+							0.74,
+							0,
+							0.055,
+							0.294,
+							0.098
+						],
+						[
+							"post",
+							"=churn",
+							"=brass",
+							"=0.382 * s",
+							0.895,
+							0,
+							0.025,
+							0.065,
+							0.025
+						]
+					]
+				},
+				["box", "=churn", "=ink", 0, 0.864, 0, 0.84, 0.051, 0.093],
+				["post", "=churn", "=metal", 0, 0.852, 0, 0.046, 0.18, 0.046],
+				["box", "=axle", "=metal", 0.22, 0, 0, 0.491, 0.041, 0.052],
+				["post", "=axle", "=bronze", 0.44, 0.085, 0, 0.021, 0.21, 0.021],
+				["orb", "=axle", "=leather", 0.44, 0.148, 0, 0.049, 0.106, 0.049],
+				{
+					"for": "y",
+					"of": [0.06, 0.23],
+					"do": [
+						["post", "=axle", "=metal", 0.44, "=y", 0, 0.032, 0.018, 0.032]
+					]
+				},
+				{
+					"note": "A cutaway example. The rim moves, the free surface remains horizontal."
+				},
+				{
+					"let": {
+						"tea": "=onTable(0.34)",
+						"cup": "=group(tea)"
+					}
+				},
+				["post", "=tea", "=cream", 0, 0.016, 0, 0.462, 0.029, 0.462],
+				["hoop", "=tea", 0.032, 0.43, 0.009, "=brass"],
+				{
+					"let": {
+						"glass": {
+							"$": [
+								"new MeshStandardMaterial",
+								{
+									"color": "#c0ece9",
+									"transparent": true,
+									"opacity": 0.36,
+									"roughness": 0.18,
+									"side": "=DoubleSide",
+									"depthWrite": false
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"form(cup, new CylinderGeometry(0.303, 0.303, 0.59, 64, 1, true), glass, 0, 0.3, 0).renderOrder": 3
+					}
+				},
+				["post", "=cup", "#a6cccb", 0, 0.017, 0, 0.304, 0.032, 0.304],
+				["hoop", "=cup", 0.592, 0.303, 0.013],
+				{
+					"for": "s",
+					"of": [-1, 1],
+					"do": [
+						{
+							"let": {
+								"x": "=0.295 * s"
+							}
+						},
+						[
+							"rod",
+							"=cup",
+							"#d3f3eb",
+							"=v(x, 0.05, -0.067)",
+							"=v(x, 0.58, -0.067)",
+							0.0035
+						]
+					]
+				},
+				{
+					"for": "a",
+					"of": [-0.43, 0.73],
+					"do": [
+						[
+							"rod",
+							"=cup",
+							"=glass",
+							"=v(0.303 * Math.sin(a), 0.05, 0.303 * Math.cos(a))",
+							"=v(0.303 * Math.sin(a), 0.58, 0.303 * Math.cos(a))",
+							0.008
+						]
+					]
+				},
+				["hoop", "=cup", 0.045, 0.306, 0.009],
+				{
+					"set": {
+						"form(cup, new TorusGeometry(0.169, 0.025, 16, 40, Math.PI), metal, 0.303, 0.332, 0).rotation.z": "=-Math.PI / 2"
+					}
+				},
+				{
+					"let": {
+						"liquid": "=new CylinderGeometry(0.295, 0.295, 0.36, 64)",
+						"top": "=liquid.getAttribute(\"position\")",
+						"flat": "=top.clone()",
+						"water": {
+							"$": [
+								"new MeshStandardMaterial",
+								{
+									"color": "#4faabb",
+									"transparent": true,
+									"opacity": 0.91,
+									"roughness": 0.15
+								}
+							]
+						}
+					}
+				},
+				["form", "=cup", "=liquid", "=water", 0, 0.213, 0],
+				{
+					"let": {
+						"glint": "=hoop(cup, 0.393, 0.289, 0.006, \"#c1e5df\")"
+					}
+				},
+				{
+					"note": "Physical beads on thread. The missing bead is revealed only after the pause."
+				},
+				{
+					"let": {
+						"beads": "=onTable(0)",
+						"cord": "#d6b67b"
+					}
+				},
+				[
+					"rod",
+					"=beads",
+					"=cord",
+					"=v(-1.41, 0.089, 0)",
+					"=v(1.41, 0.089, 0)",
+					0.008
+				],
+				{
+					"let": {
+						"row": {
+							"$": [
+								"Array.from",
+								{
+									"length": 15
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"big": "=i % 5 < 2 || i === 14",
+												"r": "=big ? 0.094 : 0.061",
+												"g": "=group(beads)",
+												"pearl": "=group(g)",
+												"lacquer": {
+													"$": [
+														"new MeshStandardMaterial",
+														{
+															"color": "=big ? \"#aa4950\" : \"#ecc777\"",
+															"roughness": 0.31
+														}
+													]
+												}
+											}
+										},
+										[
+											"orb",
+											"=pearl",
+											"=lacquer",
+											0,
+											0,
+											0,
+											"=r * 0.91",
+											"=r",
+											"=r"
+										],
+										{
+											"for": "s",
+											"of": [-1, 1],
+											"do": [
+												{
+													"set": {
+														"band(pearl, metal, s * r * 0.44, 0, 0, r * 0.87, 0.003).rotation.y": "=Math.PI / 2",
+														"post(pearl, bronze, s * r * 0.88, 0, 0, r * 0.19, 0.012, r * 0.19).rotation.z": "=Math.PI / 2"
+													}
+												}
+											]
+										},
+										{
+											"let": {
+												"shadow": "=smudge(g, 0, 0.001, 0, r * 2.9, r * 2.5, \"#080d11\", 0.9)"
+											}
+										},
+										{
+											"give": {
+												"g": "=g",
+												"pearl": "=pearl",
+												"shadow": "=shadow"
+											}
+										}
+									]
+								}
+							]
+						},
+						"vacancy": "=band(beads, cream, 0, 0.007, 0, 0.063, 0.003)"
+					}
+				},
+				{
+					"set": {
+						"vacancy.rotation.x": "=Math.PI / 2"
+					}
+				},
+				{
+					"let": {
+						"radio": "=onTable(0.36)"
+					}
+				},
+				["radio.add", "=microphone"],
+				{
+					"let": {
+						"{ table: wardrobe, dispose: releaseMirror }": "=dressingTable(scene)"
+					}
+				},
+				["costumeRail", "=wardrobe"],
+				{
+					"let": {
+						"book": "=onTable(0.71)"
+					}
+				},
+				[
+					"book.add",
+					"=spread(volume, 1.79, 0.133, 1.21, leather)",
+					"=pen",
+					"=envelope"
+				],
+				{
+					"let": {
+						"page": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"page.width": 1760,
+						"page.height": 1160
+					}
+				},
+				{
+					"let": {
+						"textures": {
+							"$": [
+								"[\"left-page\", \"right-page\"].map",
+								{
+									"$fn": ["name", "i"],
+									"do": [
+										{
+											"let": {
+												"texture": "=new CanvasTexture(page)"
+											}
+										},
+										{
+											"set": {
+												"texture.colorSpace": "=SRGBColorSpace",
+												"texture.flipY": false,
+												"texture.repeat.x": 0.5,
+												"texture.offset.x": "=i * 0.5"
+											}
+										},
+										["printOn", "=volume", "=name", "=texture"],
+										{
+											"let": {
+												"m": "=surface(volume, name)"
+											}
+										},
+										["m.emissive.set", "=0xffffff"],
+										{
+											"set": {
+												"m.emissiveMap": "=texture",
+												"m.emissiveIntensity": 0.23
+											}
+										},
+										{
+											"give": "=texture"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"pen.getObjectByName(\"cap\").visible": false
+					}
+				},
+				["pen.position.set", 0.786, 0.093, 0.13],
+				{
+					"set": {
+						"pen.rotation.y": "=-Math.PI / 2 - 0.16"
+					}
+				},
+				["pen.scale.setScalar", 5.42],
+				{
+					"set": {
+						"envelope.rotation.y": 0.19
+					}
+				},
+				["envelope.scale.setScalar", 4.14],
+				["envelope.position.set", -0.431, 0.141, 0.091],
+				{
+					"let": {
+						"leaf": ""
+					}
+				},
+				{
+					"def": "pages",
+					"takes": ["b"],
+					"do": [
+						{
+							"let": {
+								"view": "=b.view === \"book\" && b.t >= cue(\"book\", 1) ? \"chase\" : b.view"
+							}
+						},
+						{
+							"if": "leaf === view",
+							"do": [
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"set": {
+								"leaf": "=view"
+							}
+						},
+						{
+							"let": {
+								"[left, right]": {
+									"$??": [
+										{
+											"$then": [
+												{
+													"list": [
+														"QUESTIONS",
+														"先生に教わる前、|何を考えて|いましたか。"
+													],
+													"clue": [
+														"THE WORLD|I LIVE IN",
+														"私の生きる世界|ヘレン・ケラー"
+													],
+													"letter": ["LETTERS", "友人たちからの|抗議の手紙"],
+													"living": ["MIDSTREAM", "二人の暮らし"],
+													"prepare": ["QUESTIONS", "舞台のための|問答集"],
+													"book": ["QUESTIONS", "夢を見ますか。"],
+													"chase": ["THE WORLD|I LIVE IN", "夢の世界"],
+													"source": [
+														"THE WORLD|I LIVE IN",
+														"舌にあの味が|しました。"
+													],
+													"return": [
+														"THE WORLD|I LIVE IN",
+														"私の生きる世界|ヘレン・ケラー"
+													]
+												},
+												"[view]"
+											]
+										},
+										["", ""]
+									]
+								},
+								"c": "=page.getContext(\"2d\")"
+							}
+						},
+						{
+							"set": {
+								"c.fillStyle": "#f7e3be"
+							}
+						},
+						["c.fillRect", 0, 0, 1760, 1160],
+						{
+							"for": "i",
+							"from": 0,
+							"below": 8000,
+							"do": [
+								{
+									"set": {
+										"c.fillStyle": "#815e3318"
+									}
+								},
+								[
+									"c.fillRect",
+									"=i * 248.51 % 1760",
+									"=i * i * 0.39 % 1160",
+									2,
+									2
+								]
+							]
+						},
+						{
+							"for": "x",
+							"of": [440, 1320],
+							"do": [
+								{
+									"set": {
+										"c.strokeStyle": "#966536",
+										"c.lineWidth": 3
+									}
+								},
+								["c.strokeRect", "=x - 383", 59, 766, 1042],
+								["c.strokeRect", "=x - 374", 68, 748, 1024],
+								{
+									"set": {
+										"c.textAlign": "center",
+										"c.fillStyle": "#843844",
+										"c.font": "44px Georgia"
+									}
+								},
+								["c.fillText", "◆", "=x", 248],
+								{
+									"set": {
+										"c.fillStyle": "=x === 440 ? \"#7a3239\" : \"#263e42\""
+									}
+								},
+								{
+									"let": {
+										"words": "=(x === 440 ? left : right).split(\"|\")"
+									}
+								},
+								{
+									"set": {
+										"c.font": "bold 76px Georgia,\"Hiragino Mincho ProN\",serif"
+									}
+								},
+								[
+									"words.forEach",
+									"=(l, i) => c.fillText(l, x, 572 + (i - (words.length - 1) * 0.5) * 125, 666)"
+								],
+								{
+									"set": {
+										"c.fillStyle": "#a77b43"
+									}
+								},
+								["c.fillRect", "=x - 116", 829, 232, 3]
+							]
+						},
+						{
+							"let": {
+								"gutter": "=c.createLinearGradient(800, 0, 960, 0)"
+							}
+						},
+						["gutter.addColorStop", 0, "#68472200"],
+						["gutter.addColorStop", 0.5, "#68472285"],
+						["gutter.addColorStop", 1, "#68472200"],
+						{
+							"set": {
+								"c.fillStyle": "=gutter"
+							}
+						},
+						["c.fillRect", 800, 0, 160, 1160],
+						{
+							"for": "texture",
+							"of": "=textures",
+							"do": [
+								{
+									"set": {
+										"texture.needsUpdate": true
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"all": {
+							"churn": "=churn",
+							"tea": "=tea",
+							"beads": "=beads",
+							"radio": "=radio",
+							"book": "=book",
+							"wardrobe": "=wardrobe"
+						}
+					}
+				},
+				[
+					"scene.traverse",
+					{
+						"$fn": ["o"],
+						"do": [
+							{
+								"let": {
+									"m": "=o"
+								}
+							},
+							{
+								"if": "!m.isMesh",
+								"do": [
+									{
+										"give": "=undefined"
+									}
+								]
+							},
+							{
+								"set": {
+									"m.receiveShadow": true,
+									"m.castShadow": "=!m.isReflector && !(m.material instanceof MeshBasicMaterial) && !(m.material instanceof MeshStandardMaterial && m.material.transparent)"
+								}
+							}
+						]
+					}
+				],
+				{
+					"give": {
+						"scene": "=scene",
+						"dispose": {
+							"$fn": [],
+							"do": [["releaseMirror"], ["light.dispose"]]
+						},
+						"show": {
+							"$fn": ["which", "b"],
+							"do": [
+								{ "set": { "books.visible": "=which !== 'wardrobe'" } },
+								{
+									"for": "[k, g]",
+									"of": "=Object.entries(all)",
+									"do": [
+										{
+											"set": {
+												"g.visible": "=which === k"
+											}
+										}
+									]
+								},
+								{
+									"let": {
+										"t": "=b.t"
+									}
+								},
+								{
+									"if": "which === \"book\"",
+									"do": [
+										["pages", "=b"],
+										{
+											"set": {
+												"envelope.visible": "=b.view === \"letter\"",
+												"envelope.position.x": "=-0.43 - 1.41 * (1 - ease(marks.letter.start - 0.89, marks.letter.start + 0.25, t))"
+											}
+										}
+									]
+								},
+								{
+									"if": "which === \"churn\"",
+									"do": [
+										{
+											"let": {
+												"replay": "=b.view === \"source\" || b.view === \"mother\" || b.view === \"flavour\"",
+												"stop": "=replay ? b.view === \"source\" ? cue(\"source\", 1) : cue(\"mother\", 2) : marks.sign.stop",
+												"brake": "=ease(stop - 1.25, stop, t)",
+												"elapsed": "=Math.min(t, stop) - (replay ? marks.mother.start : marks.taste.start)"
+											}
+										},
+										{
+											"set": {
+												"axle.rotation.y": "=0.6 + (b.view === \"yourTurn\" ? 0 : b.view === \"return\" ? tau * ease(0, 2.2, b.local) : elapsed * 3.2 + 0.12 * Math.sin(elapsed * 4.3) - brake * 1.18)"
+											}
+										}
+									]
+								},
+								{
+									"if": "which === \"tea\"",
+									"do": [
+										{
+											"let": {
+												"upright": "=ease(marks.choose.start - 0.12, cue(\"choose\", 1), t)",
+												"replay": "=ease(cue(\"choose\", 1), cue(\"choose\", 2) + 0.6, t)",
+												"tilt": "=0.43 * (ease(marks.receive.start, marks.receive.stop, t) - upright + replay) * (1 - ease(marks.confused.start, cue(\"confused\", 1), t))"
+											}
+										},
+										{
+											"set": {
+												"cup.position.y": "=0.033 + Math.sin(tilt) * 0.31",
+												"cup.rotation.z": "=tilt"
+											}
+										},
+										{
+											"for": "i",
+											"from": 0,
+											"below": "=top.count",
+											"do": [
+												{
+													"if": "flat.getY(i) > 0",
+													"do": [
+														[
+															"top.setY",
+															"=i",
+															"=flat.getY(i) - flat.getX(i) * Math.tan(tilt)"
+														]
+													]
+												}
+											]
+										},
+										{
+											"set": {
+												"top.needsUpdate": true
+											}
+										},
+										["liquid.computeVertexNormals"],
+										["glint.rotation.set", "=Math.PI / 2", 0, "=-tilt", "ZXY"],
+										{
+											"set": {
+												"glint.scale.x": "=1 / Math.cos(tilt)"
+											}
+										}
+									]
+								},
+								{
+									"if": "which === \"beads\"",
+									"do": [
+										{
+											"let": {
+												"reveal": "=ease(marks.pause.start + 0.58, marks.pause.start + 2.1, t)"
+											}
+										},
+										{
+											"set": {
+												"vacancy.visible": "=reveal > 0.5",
+												"vacancy.position.x": 1.068
+											}
+										},
+										[
+											"row.forEach",
+											{
+												"$fn": ["{ g, pearl, shadow }", "i"],
+												"do": [
+													{
+														"let": {
+															"on": "=ticks[i]",
+															"arrive": "=ease(on - 0.28, on, t)"
+														}
+													},
+													{
+														"set": {
+															"g.visible": "=t > on - 0.28"
+														}
+													},
+													[
+														"g.scale.setScalar",
+														"=ease(on - 0.28, on - 0.16, t)"
+													],
+													{
+														"let": {
+															"x": "=beadX(i)"
+														}
+													},
+													{
+														"set": {
+															"g.position.x": "=x + 0.46 * (1 - arrive) + (i === 14 ? 0.167 * reveal : 0)",
+															"pearl.position.y": "=0.099 + 0.035 * (1 - arrive)",
+															"pearl.rotation.x": "=arrive * 3"
+														}
+													},
+													{
+														"let": {
+															"size": "=1 + 0.14 * Math.exp(-Math.abs(t - on) * 7)"
+														}
+													},
+													["pearl.scale.setScalar", "=size"],
+													{
+														"set": {
+															"shadow.position.z": 0.015
+														}
+													}
+												]
+											}
+										]
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

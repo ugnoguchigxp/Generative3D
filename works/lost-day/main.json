@@ -1,0 +1,201 @@
+{
+	"format": "film",
+	"needs": {
+		"./journal": ["logbook"],
+		"three": ["* as T"],
+		"../../film/poster": ["poster"],
+		"./timing": ["at", "location", "fps", "duration", "say", "line"],
+		"./acting": ["crew"],
+		"./cuts": ["cutAt"],
+		"./deck": ["lighthouse"],
+		"./camera": ["lens"],
+		"./models": ["workshop"],
+		"./port": ["port"],
+		"./ocean": ["water"],
+		"./plates": ["overlay"],
+		"./track": ["track"],
+		"./cast.json": ["default as roles"]
+	},
+	"do": [],
+	"film": {
+		"fps": "=fps",
+		"size": [1920, 1080],
+		"seed": 7219,
+		"duration": "=duration",
+		"create": {
+			"$async": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=width",
+						"canvas.height": "=height"
+					}
+				},
+				{
+					"let": {
+						"c": {
+							"$": [
+								"canvas.getContext",
+								"2d",
+								{
+									"alpha": false
+								}
+							]
+						}
+					}
+				},
+				["c.scale", "=width / 1920", "=height / 1080"],
+				{
+					"let": {
+						"camera": "=new T.PerspectiveCamera(32, 16 / 9, 0.029, 475)",
+						"scene": "=new T.Scene()",
+						"k": "=workshop()",
+						"sky": "=await water(scene, renderer)",
+						"portside": "=port(scene, k)",
+						"tower": "=lighthouse(scene, k, await logbook(k))",
+						"company": "=await crew(scene, tower, k)",
+						"sweep": "=new T.PointLight(0xffdf9b, 0, 6, 1.25)"
+					}
+				},
+				["scene.add", "=sweep"],
+				{
+					"let": {
+						"front": {
+							"$await": {
+								"$": [
+									"poster",
+									"=renderer",
+									{
+										"lead": "水曜日の船、",
+										"main": "木曜日の島",
+										"under": "灯台の姉弟の物語",
+										"who": "=roles.nico",
+										"feels": "surprised"
+									}
+								]
+							}
+						},
+						"details": {}
+					}
+				},
+				{
+					"give": {
+						"canvas": "=canvas",
+						"audio": "=track()",
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								{
+									"let": {
+										"f": "=at(time)",
+										"shot": "=cutAt(f)",
+										"toKeeper": "=f.view === \"together\" && shot.lens === \"port\"",
+										"toDeck": "=shot.lens === \"sea\" && f.view === \"search\"",
+										"world": "=toKeeper ? \"tower\" : toDeck ? \"ship\" : location(f)",
+										"night": "=sky.set(time)"
+									}
+								},
+								["portside.set", "=f", "=night"],
+								{
+									"let": {
+										"light": "=tower.set(f, night)",
+										"origin": "=world === \"ship\" ? portside.ship.position : world === \"pier\" ? portside.pier.position : new T.Vector3()"
+									}
+								},
+								{
+									"note": "Hold on the sister as her brother finishes his promise off screen."
+								},
+								{
+									"let": {
+										"present": {
+											"$if": "toKeeper",
+											"then": {
+												"...": "=at(line(\"empty\").start)",
+												"time": "=time"
+											},
+											"else": {
+												"$if": "toDeck",
+												"then": {
+													"...": "=at(line(\"lit\").start)",
+													"time": "=time",
+													"voice": "=undefined"
+												},
+												"else": "=f"
+											}
+										},
+										"actors": "=company.stand(present, origin, portside.ship.position)"
+									}
+								},
+								[
+									"sweep.position.copy(portside.ship.position).add",
+									"=new T.Vector3(-0.45, 2.38, 1.71)"
+								],
+								{
+									"set": {
+										"sweep.intensity": "=11 * Math.exp(-(((time - say(\"lit\") - 0.62) / 0.51) ** 2))"
+									}
+								},
+								[
+									"lens",
+									"=camera",
+									"=f",
+									"=shot",
+									"=actors",
+									"=origin",
+									"=portside.ship.position"
+								],
+								["renderer.render", "=scene", "=camera"],
+								["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080],
+								{
+									"if": "f.view === \"title\"",
+									"do": [["front.over", "=c", "=time", "=f.u"]],
+									"else": [["overlay", "=c", "=f"]]
+								},
+								{
+									"set": {
+										"details": {
+											"view": "=f.view",
+											"lens": "=shot.lens",
+											"world": "=world",
+											"light": "=light",
+											"at": "=actors.pose.map((x) => x.at)",
+											"held": ["=actors.left?.holds", "=actors.right?.holds"],
+											"visible": "=actors.visible",
+											"book": "=actors.book.position.toArray()"
+										}
+									}
+								}
+							],
+							"method": true
+						},
+						"inspect": {
+							"$fn": [],
+							"do": [
+								{
+									"give": "=details"
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["sky.dispose"],
+								["company.dispose"],
+								["front.dispose"],
+								["k.dispose", "=scene"]
+							],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

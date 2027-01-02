@@ -1,0 +1,475 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../../film/arm/limb": ["limbs"],
+		"../../../film/arm/moves": [
+			"beckons",
+			"counts",
+			"lifts",
+			"moved",
+			"pulse",
+			"strokes",
+			"taps",
+			"turnsOver"
+		],
+		"../../../film/arm/place": ["place"],
+		"../../../film/arm/shapes": ["mixed", "shaped"],
+		"../../../film/cast": ["cast"]
+	},
+	"do": [
+		{
+			"note": "腕と手の見本。前半は手の動きを3秒ずつ、最後の6秒は、つまみで変えた四人の手。"
+		},
+		{
+			"let": {
+				"v": "=(x, y, z) => new T.Vector3(x, y, z)",
+				"TABLE": 0.92,
+				"LONG": 3
+			}
+		},
+		{
+			"note": "机の上で触る手と、空中で見せる手。"
+		},
+		{
+			"let": {
+				"on": {
+					"$fn": ["by", "y = TABLE"],
+					"give": {
+						"side": "right",
+						"at": "=v(-0.12, y, 0.36)",
+						"...": {
+							"$&&": [
+								"=by",
+								{
+									"by": "=by"
+								}
+							]
+						},
+						"fingers": "=v(0.35, -0.35, 1)",
+						"palm": "=v(0, -1, 0)",
+						"elbow": "=v(-0.7, -0.6, -0.4)"
+					}
+				},
+				"shown": {
+					"side": "right",
+					"at": "=v(-0.2, 1.28, 0.34)",
+					"by": "palm",
+					"fingers": "=v(0.1, 1, 0.1)",
+					"palm": "=v(0.1, 0, 1)"
+				},
+				"moves": [
+					["=on(\"two\", TABLE + 0.062)", "=(t) => pulse(t)"],
+					[
+						"=on(\"index\")",
+						{
+							"$fn": ["t"],
+							"give": {
+								"$": [
+									"taps",
+									"=t",
+									{
+										"from": 0.4
+									}
+								]
+							}
+						}
+					],
+					[
+						"=on(\"palm\", TABLE + 0.012)",
+						{
+							"$fn": ["t"],
+							"give": {
+								"$": [
+									"strokes",
+									"=t",
+									{
+										"every": 1.5
+									}
+								]
+							}
+						}
+					],
+					[
+						"=on(\"pinch\", TABLE + 0.012)",
+						{
+							"$fn": ["t"],
+							"give": {
+								"$": [
+									"lifts",
+									"=t",
+									{
+										"from": 0.9
+									}
+								]
+							}
+						}
+					],
+					[
+						"=on(\"palm\", TABLE + 0.16)",
+						{
+							"$fn": ["t"],
+							"give": {
+								"$": [
+									"turnsOver",
+									"=t",
+									{
+										"from": 0.6
+									}
+								]
+							}
+						}
+					],
+					[
+						"=shown",
+						{
+							"$fn": ["t"],
+							"give": {
+								"$": [
+									"counts",
+									"=t",
+									{
+										"every": 0.55
+									}
+								]
+							}
+						}
+					],
+					[
+						{
+							"...": "=shown",
+							"palm": "=v(-0.2, 0.3, -1)",
+							"fingers": "=v(0, 1, 0.5)"
+						},
+						{
+							"$fn": ["t"],
+							"give": {
+								"$": [
+									"beckons",
+									"=t",
+									{
+										"from": 0.4,
+										"every": 0.8
+									}
+								]
+							}
+						}
+					]
+				]
+			}
+		},
+		{
+			"note": "同じ人の、つまみだけを変えた手。左から、そのまま、細長い、厚くて短い、節の張った手。"
+		},
+		{
+			"let": {
+				"own": {
+					"seed": 5,
+					"sex": 1,
+					"age": 35,
+					"wear": {
+						"top": "shirt",
+						"over": "none",
+						"watch": "none"
+					}
+				},
+				"hands": {
+					"$then": [
+						[
+							{},
+							{
+								"fingerLong": 2,
+								"fingerThick": -1.6,
+								"fingerTaper": 1.6,
+								"palmWide": -1.4
+							},
+							{
+								"fingerLong": -1.4,
+								"fingerThick": 2,
+								"palmWide": 2,
+								"palmThick": 1.6,
+								"wristWide": 1.6
+							},
+							{
+								"knuckles": 2,
+								"fingerThick": -1.6,
+								"wristThick": -1.4
+							}
+						],
+						[
+							".map",
+							{
+								"$fn": ["body"],
+								"give": {
+									"...": "=own",
+									"body": "=body"
+								}
+							}
+						]
+					]
+				},
+				"look": ["open", "rest", "point", "pinch", "fist"]
+			}
+		}
+	],
+	"film": {
+		"duration": "=moves.length * LONG + 6",
+		"fps": 24,
+		"size": [1920, 1080],
+		"seed": 1,
+		"create": {
+			"$async": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"scene": "=new T.Scene()"
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=new T.Color(\"#6d7674\")"
+					}
+				},
+				{
+					"let": {
+						"sun": "=new T.DirectionalLight(0xfff0dc, 2.4)"
+					}
+				},
+				["sun.position.set", -1.4, 3, 1.8],
+				[
+					"scene.add",
+					"=sun",
+					"=new T.HemisphereLight(0xf4f7ff, 0x8d7b6c, 1.1)"
+				],
+				{
+					"let": {
+						"desk": {
+							"$": [
+								"new T.Mesh",
+								"=new T.BoxGeometry(1.5, 0.05, 0.6).translate(0, TABLE - 0.025, 0.5)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": "#8a6a50",
+											"roughness": 0.85
+										}
+									]
+								}
+							]
+						},
+						"coin": {
+							"$": [
+								"new T.Mesh",
+								"=new T.CylinderGeometry(0.012, 0.012, 0.024, 24)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": "#b99a55",
+											"roughness": 0.6
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["scene.add", "=desk", "=coin"],
+				{
+					"let": {
+						"hire": "=await cast()",
+						"it": {
+							"$": [
+								"hire",
+								{
+									"seed": 21,
+									"sex": -1,
+									"age": 34,
+									"wear": {
+										"top": "shirt",
+										"watch": "none"
+									}
+								}
+							]
+						}
+					}
+				},
+				["scene.add", "=it.actor.object"],
+				{
+					"let": {
+						"make": "=await limbs(hire.actors)",
+						"row": {
+							"$": [
+								"hands.map",
+								{
+									"$fn": ["who", "i"],
+									"do": [
+										{
+											"let": {
+												"limb": "=make(who, \"right\")"
+											}
+										},
+										["limb.root.position.set", "=(i - 1.5) * 0.17", 1.2, 0],
+										{
+											"set": {
+												"limb.root.rotation.y": "=Math.PI"
+											}
+										},
+										["scene.add", "=limb.root"],
+										{
+											"give": "=limb"
+										}
+									]
+								}
+							]
+						},
+						"camera": "=new T.PerspectiveCamera(24, width / height, 0.05, 30)"
+					}
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								{
+									"let": {
+										"n": "=Math.floor(time / LONG + 1e-6)",
+										"move": "=moves[n]",
+										"t": "=time - n * LONG"
+									}
+								},
+								{
+									"set": {
+										"it.actor.object.visible": "=desk.visible = ! !move",
+										"coin.visible": "=n === 3"
+									}
+								},
+								{
+									"for": "{ root }",
+									"of": "=row",
+									"do": [
+										{
+											"set": {
+												"root.visible": "=!move"
+											}
+										}
+									]
+								},
+								{
+									"if": "move",
+									"do": [
+										[
+											"it.pose",
+											{
+												"at": [0, 0],
+												"yaw": 0
+											},
+											"=time",
+											{}
+										],
+										{
+											"let": {
+												"[how, does]": "=move"
+											}
+										},
+										{
+											"if": "n === 0",
+											"do": [
+												[
+													"place",
+													"=it.actor.object",
+													{
+														"side": "left",
+														"at": "=v(0.05, TABLE + 0.12, 0.42)",
+														"by": "palm",
+														"shape": "rest",
+														"fingers": "=v(-0.35, 0.05, 1)",
+														"palm": "=v(0, 1, 0)",
+														"elbow": "=v(0.6, -1, 0)"
+													}
+												]
+											]
+										},
+										{
+											"let": {
+												"step": "=moved(how, does(t))"
+											}
+										},
+										{
+											"if": "n === 0",
+											"do": [
+												{
+													"let": {
+														"wrist": "=it.actor.object.getObjectByName(\"left_hand\").getWorldPosition(v(0, 0, 0))"
+													}
+												},
+												[
+													"step.at.add(v(0.025, 0.02, 0)).add(wrist).sub",
+													"=how.at"
+												]
+											]
+										},
+										["place", "=it.actor.object", "=step"],
+										["coin.position.copy", "=t > 0.9 ? step.at : how.at"],
+										[
+											"camera.position.copy(how.at).add",
+											"=v(-0.62, 0.34, 1.05)"
+										],
+										[
+											"camera.lookAt",
+											"=how.at.x + 0.02",
+											"=how.at.y + 0.05",
+											"=how.at.z - 0.04"
+										]
+									],
+									"else": [
+										{
+											"let": {
+												"at": "=Math.min(look.length - 1.001, (time - moves.length * LONG) / 6 * look.length)",
+												"k": "=Math.floor(at)",
+												"much": "=T.MathUtils.smoothstep(at - k, 0.5, 1)"
+											}
+										},
+										{
+											"for": "limb",
+											"of": "=row",
+											"do": [
+												[
+													"limb.pose",
+													"=mixed(shaped(look[k], limb.hand, \"right\"), shaped(look[k + 1], limb.hand, \"right\"), much)"
+												]
+											]
+										},
+										["camera.position.set", -0.12, 1.3, 1.15],
+										["camera.lookAt", 0, 1.25, 0]
+									]
+								},
+								["renderer.render", "=scene", "=camera"]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["it.actor.dispose"],
+								{
+									"for": "limb",
+									"of": "=row",
+									"do": [["limb.dispose"]]
+								},
+								{
+									"for": "mesh",
+									"of": ["=desk", "=coin"],
+									"do": [["mesh.geometry.dispose"], ["mesh.material.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

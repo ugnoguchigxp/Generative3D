@@ -1,0 +1,144 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"]
+	},
+	"gives": ["leaf"],
+	"do": [
+		{
+			"note": "大きな葉。原点は、柄のにぎる所。葉は +y の先で、前（+z）へ広がる。"
+		},
+		{
+			"def": "leaf",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"[nu, nv]": [10, 18],
+						"at": [],
+						"tint": [],
+						"index": [],
+						"[a, b]": ["=new T.Color(\"#5f8a4a\")", "=new T.Color(\"#8fae62\")"]
+					}
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"to": "=nv",
+					"do": [
+						{
+							"for": "i",
+							"from": 0,
+							"to": "=nu",
+							"do": [
+								{
+									"let": {
+										"[u, v]": ["=i / nu * 2 - 1", "=j / nv"],
+										"wide": "=0.27 * Math.sin(Math.PI * Math.min(1, v * 0.94 + 0.06)) ** 0.7"
+									}
+								},
+								[
+									"at.push",
+									"=u * wide",
+									"=0.42 + 0.16 * Math.sin(v * 2.2) - 0.07 * u * u - 0.12 * v * v",
+									"=-0.22 + v * 0.92"
+								],
+								{
+									"let": {
+										"rib": "=Math.abs(u) < 0.12 || Math.abs((v * 9 + Math.abs(u) * 1.4) % 1 - 0.5) < 0.09"
+									}
+								},
+								["(rib ? b : a).toArray", "=tint", "=tint.length"],
+								{
+									"if": "i < nu && j < nv",
+									"do": [
+										{
+											"let": {
+												"n": "=j * (nu + 1) + i"
+											}
+										},
+										[
+											"index.push",
+											"=n",
+											"=n + nu + 1",
+											"=n + 1",
+											"=n + 1",
+											"=n + nu + 1",
+											"=n + nu + 2"
+										]
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"geo": "=new T.BufferGeometry()"
+					}
+				},
+				[
+					"geo.setAttribute",
+					"position",
+					"=new T.Float32BufferAttribute(at, 3)"
+				],
+				["geo.setAttribute", "color", "=new T.Float32BufferAttribute(tint, 3)"],
+				["geo.setIndex", "=index"],
+				["geo.computeVertexNormals"],
+				{
+					"let": {
+						"object": "=new T.Group()",
+						"face": {
+							"$": [
+								"new T.Mesh",
+								"=geo",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"vertexColors": true,
+											"roughness": 0.6,
+											"side": "=T.DoubleSide"
+										}
+									]
+								}
+							]
+						},
+						"curve": "=new T.CatmullRomCurve3([new T.Vector3(0, -0.08, 0.02), new T.Vector3(0, 0.16, 0), new T.Vector3(0, 0.4, -0.16), new T.Vector3(0, 0.46, -0.1)])",
+						"stem": {
+							"$": [
+								"new T.Mesh",
+								"=new T.TubeGeometry(curve, 24, 0.011, 8)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": "#7f9a58",
+											"roughness": 0.8
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"for": "it",
+					"of": ["=face", "=stem"],
+					"do": [
+						{
+							"set": {
+								"it.receiveShadow": true,
+								"it.castShadow": true
+							}
+						},
+						["object.add", "=it"]
+					]
+				},
+				{
+					"give": "=object"
+				}
+			]
+		}
+	]
+}

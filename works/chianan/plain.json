@@ -1,0 +1,296 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/workshop": ["group"],
+		"./light": ["stage", "batch", "soft"],
+		"../../src/algorithms/random": ["randomOf"],
+		"./landscape": ["plantShadeTrees", "terraces", "haze", "water", "grasses"],
+		"./earth": ["furrows"],
+		"./shower": ["shower"],
+		"./farming": ["farming"]
+	},
+	"gives": ["plainSet"],
+	"do": [
+		{
+			"note": "烏山頭の給水路と六分寮の洪水は別の景として切り替える。三年の比較はカメラを固定し、画面左の木を動かさない。"
+		},
+		{
+			"def": "plainSet",
+			"takes": ["w"],
+			"do": [
+				{
+					"let": {
+						"frame": "=stage(16)",
+						"{scene,view}": "=frame",
+						"still": "=group(scene)",
+						"p": "=group(scene)",
+						"dig": "=group(scene)",
+						"rnd": "=randomOf(926,1)",
+						"trees": "=[]"
+					}
+				},
+				{
+					"run": "=haze(scene,0xcdc8ac,81)"
+				},
+				{
+					"run": "=terraces(w,still,0x708058)"
+				},
+				{
+					"loop": "let j=0",
+					"while": "j<16",
+					"then": "j++",
+					"do": [
+						{
+							"let": {
+								"x": "=(rnd()-.5)*44"
+							}
+						},
+						{
+							"run": "=trees.push([x,0,-(9+rnd()*7),1.65+rnd()*2.22,41+j])"
+						}
+					]
+				},
+				{
+					"let": {
+						"west": "=group(still,-19,0,0)"
+					}
+				},
+				{
+					"set": {
+						"west.rotation.y": "=Math.PI/2"
+					}
+				},
+				{
+					"run": "=terraces(w,west,0x687650)"
+				},
+				{
+					"loop": "let j=-6",
+					"while": "j<=6",
+					"then": "j++",
+					"do": [
+						{
+							"let": {
+								"x": "=j*5.93"
+							}
+						},
+						{
+							"run": "=trees.push([x+.26,0,15.63,2.15+rnd()*1.47,323+j])"
+						}
+					]
+				},
+				{
+					"loop": "let j=0",
+					"while": "j<9",
+					"then": "j++",
+					"do": [
+						{
+							"run": "=trees.push([-19+rnd()*2,0,-9.3+j*2.57,1.67+rnd()*3.9,432+j])"
+						}
+					]
+				},
+				{
+					"run": "=grasses(still,2510,(i,r)=>[r()*34-17,.174,6.03+r()*.37,.16+r()*.43],160,0x777535,[0x889037,0xb8b656,0xddc462])"
+				},
+				[
+					"plantShadeTrees",
+					"=still",
+					"=trees.concat([[-8.25,.11,-3.46,4.34,221]])"
+				],
+				{
+					"let": {
+						"margin": "=(i,r)=>[-6.15+(i%2?-1:1)*(.775+r()*17),.16,4.11+r()*.31,.17+r()*.32]"
+					}
+				},
+				{
+					"run": "=grasses(still,1060,margin,204,0x756630,[0xb2a145,0xb5b855,0xe2bd69])"
+				},
+				{
+					"let": {
+						"farm": "=farming(w,still,p)"
+					}
+				},
+				{
+					"let": {
+						"surge": "=water(w,scene,0,.05,0,27,15,0x95774e,.036)"
+					}
+				},
+				{
+					"let": {
+						"earth": "=furrows(w,dig)"
+					}
+				},
+				{
+					"run": "=w.box(dig,0x704627,0,-.34,0,15,.68,8.6)"
+				},
+				{
+					"let": {
+						"showerAt": "=shower(w,scene,surge)"
+					}
+				},
+				{
+					"run": "=batch(still)"
+				},
+				{
+					"def": "draw",
+					"takes": ["mode", "pct", "t", "b"],
+					"do": [
+						{
+							"let": {
+								"flood": "=mode==='flood'||mode==='deluge'",
+								"work": "=['before','furrow','after'].includes(mode)",
+								"year": "=mode==='cane'?1:['roots','due','dry','gate','march'].includes(mode)?2:0",
+								"rainOn": "=flood||mode==='roots'"
+							}
+						},
+						{
+							"set": {
+								"frame.fill.intensity": "=rainOn?1.1:1.67",
+								"frame.key.intensity": "=rainOn?.84:2.5",
+								"frame.rim.intensity": "=rainOn?.48:1.15",
+								"p.visible": "=!work",
+								"dig.visible": "=work"
+							}
+						},
+						{
+							"set": {
+								"surge.layer.visible": "=flood"
+							}
+						},
+						{
+							"if": "work",
+							"do": [
+								{
+									"run": "=earth(mode==='before'?-1:t-b.from)"
+								}
+							]
+						},
+						["farm.draw", "=t", "=year", "=mode==='harvest'", "=flood"],
+						{
+							"if": "flood",
+							"do": [
+								{
+									"run": "=surge.wave(t)"
+								},
+								{
+									"set": {
+										"surge.layer.position.y": "=mode==='flood'?.03+soft(pct,.09,.9)*.386:.43+.051*Math.sin(t*2)"
+									}
+								}
+							]
+						},
+						{
+							"run": "=showerAt(t,rainOn,flood)"
+						},
+						{
+							"let": {
+								"u": "=soft(pct)"
+							}
+						},
+						{
+							"if": "['rice','cane','dry','roots','due'].includes(mode)",
+							"do": [
+								{
+									"run": "=view([.1,13.8,16.4],[-.24,.28,-.24],37)"
+								}
+							],
+							"else": [
+								{
+									"if": "mode==='furrow'",
+									"do": [
+										{
+											"let": {
+												"dt": "=t-b.from",
+												"z": "=-3.45+2.67*(soft(dt,.5,1.03)+soft(dt,1.81,2.34))"
+											}
+										},
+										{
+											"run": "=view([-1.07,.688,z+1.336],[0,.193,z],37)"
+										}
+									],
+									"else": [
+										{
+											"if": "work",
+											"do": [
+												{
+													"run": "=view([-.693,1.612,5.618],[.185,.092,-.61],38)"
+												}
+											],
+											"else": [
+												{
+													"if": "mode==='gate'||mode==='river'||mode==='march'",
+													"do": [
+														{
+															"run": "=view([-4.77-u*.75,1.488-.395*u,6.64],[-6.13,.597,4.304],34)"
+														}
+													],
+													"else": [
+														{
+															"if": "mode==='flood'",
+															"do": [
+																{
+																	"run": "=view([-4.1,1.41+u*.24,6.1],[-6,.52,-1.62],43-u*4)"
+																}
+															],
+															"else": [
+																{
+																	"if": "mode==='deluge'",
+																	"do": [
+																		{
+																			"run": "=view([4+u*2,4.8-u,10],[-2,.15,0],40)"
+																		}
+																	],
+																	"else": [
+																		{
+																			"if": "mode==='harvest'",
+																			"do": [
+																				{
+																					"run": "=view([9+u*3,2.4+u*10,12.2+u*6],[-2,.1,-2],38)"
+																				}
+																			],
+																			"else": [
+																				{
+																					"if": "mode==='ditch'",
+																					"do": [
+																						{
+																							"run": "=view([2.58-7.53*u,1.071+1.203*u,5.334+1.437*u],[-6.14,.487,4.14],39)"
+																						}
+																					],
+																					"else": [
+																						{
+																							"if": "mode==='tree'",
+																							"do": [
+																								{
+																									"run": "=view([-10.96+u,2.15,8.4],[-6,1.21,-1],37)"
+																								}
+																							],
+																							"else": [
+																								{
+																									"run": "=view([16-8*u,10+u*4,19.8],[-2,.5,-2],36)"
+																								}
+																							]
+																						}
+																					]
+																				}
+																			]
+																		}
+																	]
+																}
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "={...frame,draw,release:farm.dispose}"
+				}
+			]
+		}
+	]
+}

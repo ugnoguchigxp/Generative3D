@@ -1,0 +1,278 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/audio": ["sound"],
+		"./timing": ["beats", "chapters", "departWalk"]
+	},
+	"gives": ["soundtrack", "track"],
+	"do": [
+		{
+			"let": {
+				"score": [
+					{
+						"$asset": "./music/2.mp3"
+					},
+					{
+						"$asset": "./music/3.mp3"
+					},
+					{
+						"$asset": "./music/4.mp3"
+					},
+					{
+						"$asset": "./music/5.mp3"
+					},
+					{
+						"$asset": "./music/7.mp3"
+					},
+					{
+						"$asset": "./music/8.mp3"
+					},
+					{
+						"$asset": "./music/9.mp3"
+					}
+				],
+				"fx": {
+					"garden": {
+						"$asset": "./fx/garden.mp3"
+					},
+					"quill": {
+						"$asset": "./fx/quill.mp3"
+					},
+					"page": {
+						"$asset": "./fx/page.mp3"
+					},
+					"glass": {
+						"$asset": "./fx/glass.mp3"
+					},
+					"chalk": {
+						"$asset": "./fx/chalk.mp3"
+					},
+					"room": {
+						"$asset": "./fx/room.mp3"
+					},
+					"wind": {
+						"$asset": "./fx/wind.mp3"
+					},
+					"rain": {
+						"$asset": "./fx/rain.mp3"
+					}
+				},
+				"steps": [
+					{
+						"$asset": "./fx/step-1.mp3"
+					},
+					{
+						"$asset": "./fx/step-2.mp3"
+					},
+					{
+						"$asset": "./fx/step-3.mp3"
+					}
+				]
+			}
+		},
+		{
+			"def": "soundtrack",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"voices": {
+							"$": [
+								"beats.flatMap",
+								{
+									"$fn": ["{ speech }"],
+									"give": {
+										"$if": "speech",
+										"then": [
+											{
+												"start": "=speech.start",
+												"url": "=speech.take.url",
+												"offset": "=speech.take.offset",
+												"duration": "=speech.take.seconds",
+												"gain": "=speech.take.gain",
+												"fades": [0.004, 0.012]
+											}
+										],
+										"else": []
+									}
+								}
+							]
+						},
+						"bed": []
+					}
+				},
+				{
+					"def": "play",
+					"takes": ["url", "start", "to", "gain", "fades"],
+					"do": [
+						{
+							"if": "to > start",
+							"do": [
+								[
+									"bed.push",
+									{
+										"url": "=url",
+										"start": "=start",
+										"duration": "=to - start",
+										"gain": "=gain",
+										"fades": "=fades"
+									}
+								]
+							]
+						}
+					]
+				},
+				{
+					"def": "ambience",
+					"takes": ["url", "from", "to", "gain"],
+					"do": [
+						{
+							"loop": "let start = from",
+							"while": "start < to - 1",
+							"then": "start += 24",
+							"do": [
+								[
+									"play",
+									"=url",
+									"=start",
+									"=Math.min(start + 25, to)",
+									"=gain",
+									[0.55, 1]
+								]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"cut": "=(view) => beats.find((beat) => beat.view === view)"
+					}
+				},
+				{
+					"for": "{ start, end, scene }",
+					"of": "=chapters",
+					"do": [
+						{
+							"let": {
+								"limit": "=scene === 5 ? cut(\"summitAsk\").start : end"
+							}
+						},
+						[
+							"play",
+							"=score[scene - 1]",
+							"=start",
+							"=Math.min(start + 28, limit)",
+							0.62,
+							[0.55, 1.55]
+						]
+					]
+				},
+				{
+					"for": "[from, to, url, gain]",
+					"of": [
+						["pascal", "arrival", "=fx.room", 0.18],
+						["arrival", "climb", "=fx.garden", 0.28],
+						["climb", "rainWatch", "=fx.wind", 0.34],
+						["slopeAsk", "footsteps", "=fx.wind", 0.24],
+						["footsteps", "credit", "=fx.garden", 0.28]
+					],
+					"do": [
+						["ambience", "=url", "=cut(from).start", "=cut(to).start", "=gain"]
+					]
+				},
+				{
+					"for": "view",
+					"of": ["rainWatch", "rainAnswer"],
+					"do": [
+						{
+							"let": {
+								"{ start, end }": "=cut(view)"
+							}
+						},
+						["ambience", "=fx.rain", "=start", "=end", 0.55]
+					]
+				},
+				{
+					"for": "[view, url, lead, seconds, gain]",
+					"of": [
+						["pascal", "=fx.quill", 0.12, 2.5, 0.28],
+						["letter", "=fx.page", 0.2, 1.44, 0.2],
+						["firstTube", "=fx.glass", 0.55, 0.8, 0.3],
+						["mark", "=fx.chalk", 0.8, 1.1, 0.22],
+						["retest", "=fx.glass", 1.35, 0.8, 0.2]
+					],
+					"do": [
+						{
+							"let": {
+								"start": "=cut(view).start + lead"
+							}
+						},
+						[
+							"play",
+							"=url",
+							"=start",
+							"=start + seconds",
+							"=gain",
+							[0.02, 0.09]
+						]
+					]
+				},
+				{
+					"for": "view",
+					"of": ["arrival", "depart", "climb", "footsteps", "return"],
+					"do": [
+						{
+							"let": {
+								"{ start }": "=cut(view)",
+								"wait": "=view === \"depart\" ? departWalk + 0.05 : 0.2"
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=view === \"footsteps\" ? 2 : 5",
+							"do": [
+								{
+									"let": {
+										"from": "=start + wait + i * 0.49"
+									}
+								},
+								[
+									"play",
+									"=steps[i % steps.length]",
+									"=from",
+									"=from + 0.36",
+									0.25,
+									[0.01, 0.04]
+								]
+							]
+						}
+					]
+				},
+				{
+					"give": {
+						"voices": "=voices",
+						"bed": "=bed"
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"track": {
+					"$fn": [],
+					"do": [
+						{
+							"let": {
+								"{ voices, bed }": "=soundtrack()"
+							}
+						},
+						{
+							"give": "=sound([...bed, ...voices])"
+						}
+					]
+				}
+			}
+		}
+	]
+}

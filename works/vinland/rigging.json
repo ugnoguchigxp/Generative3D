@@ -1,0 +1,530 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./craft": ["random"],
+		"../../film/open-sea/ocean": ["ease", "noise", "V"]
+	},
+	"gives": ["drip", "wetRope"],
+	"do": [
+		{
+			"note": "The insert lasts four seconds. The last bead stays on the fibre until"
+		},
+		{
+			"note": "the sun is clear of the mist, then breaks free before Bjarni looks up."
+		},
+		{
+			"def": "drip",
+			"takes": ["u"],
+			"do": [
+				{
+					"let": {
+						"night": "=ease((u - 0.48) / 0.92)",
+						"dawn": "=ease((u - 1.95) / 1.36)",
+						"age": "=u - (u < 1.12 ? 0.86 : 3.78)",
+						"held": "=age <= 0",
+						"stretch": "=held ? ease((age + 0.28) / 0.28) : 1 - ease(age / 0.052)",
+						"size": "=0.0057 * (0.22 + 0.78 * ease((age + 2.6) / 2.18))",
+						"fall": "=Math.max(0, age)"
+					}
+				},
+				{
+					"give": {
+						"night": "=night",
+						"dawn": "=dawn",
+						"stretch": "=stretch",
+						"size": "=size",
+						"fall": "=0.039 * fall + 4.905 * fall * fall",
+						"held": "=held"
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"vertex": "=`\nvarying vec3 N, P;\nvarying vec2 st;\nvoid main(){\n st=uv;\n vec4 local=vec4(position,1.);\n #ifdef USE_INSTANCING\n local=instanceMatrix*local;\n #endif\n P=(modelMatrix*local).xyz;\n N=normalize(normalMatrix*normal);\n gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);\n}`",
+				"common": "=`\nvarying vec3 N, P;\nvarying vec2 st;\nuniform vec3 sun;\nuniform float dawn, night;\nvec3 sky=vec3(.65,.78,.89);\nvec3 gold=vec3(1.,.59,.23);\n`",
+				"hemp": "=`\n${common}\n${noise}\nvoid main(){\n vec3 norm=normalize(N);\n float y=st.y*11.;\n float twist=y+.055*n(vec2(st.x*48.,y*1.6));\n float ridge=.5-.5*cos(6.283185*twist);\n float yarn=n(vec2(st.x*61.,twist*6.));\n float hair=n(vec2(st.x*272.,twist*24.+.46*yarn));\n float grain=n(vec2(st.x*957.,twist*64.));\n float fleck=.22+.68*yarn+.63*hair+.37*grain;\n float crevice=smoothstep(.0,.52,ridge);\n float exposed=smoothstep(-.53,.64,cos(6.283185*(st.y-24.*st.x)));\n vec3 dye=mix(vec3(.105,.047,.019),vec3(.46,.263,.104),yarn);\n float diffuse=max(0.,dot(norm,normalize(vec3(-.47,.77,.5))));\n float rim=max(0.,dot(norm,sun));\n float side=pow(1.-abs(norm.z),2.);\n vec3 fill=mix(sky,vec3(.16,.24,.43),night);\n fill=mix(fill,vec3(.83,.66,.50),dawn);\n vec3 c=dye*fleck*(.44+.65*crevice)*(.24+.76*exposed)*\n  (fill*(.34+.9*diffuse)+gold*(2.2*rim+side)*dawn);\n c+=vec3(.65,.76,.83)*pow(diffuse,14.)*.074*hair*(1.-.66*night);\n c+=gold*dawn*pow(rim,3.)*fleck*.47;\n gl_FragColor=vec4(c,1.);\n #include <colorspace_fragment>\n}`"
+			}
+		},
+		{
+			"note": "In metres. Each strand winds around the stay. The yarn in each strand"
+		},
+		{
+			"note": "winds the other way. At distance zero the near strand supports the drop."
+		},
+		{
+			"let": {
+				"tau": "=Math.PI * 2",
+				"along": "=V(0.83, 0.558, 0).normalize()",
+				"across": "=V(along.y, -along.x, 0)"
+			}
+		},
+		{
+			"def": "fibre",
+			"takes": ["i", "d", "turn", "fuzz = 0"],
+			"do": [
+				{
+					"let": {
+						"a": "=tau * (i / 3 + d / 0.106)",
+						"b": "=tau * (turn - 24 * d)",
+						"radius": "=0.0081 - 0.00036 * Math.cos(tau * 11 * turn) + fuzz",
+						"x": "=0.0079 + radius * Math.cos(b)",
+						"y": "=radius * Math.sin(b)",
+						"p": "=along.clone().multiplyScalar(d).addScaledVector(across, x * Math.cos(a) - y * Math.sin(a) - 0.0079)"
+					}
+				},
+				{
+					"set": {
+						"p.z": "=x * Math.sin(a) + y * Math.cos(a)",
+						"p.y +": 0.012
+					}
+				},
+				{
+					"give": "=p"
+				}
+			]
+		},
+		{
+			"def": "strands",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"positions": [],
+						"uv": [],
+						"indices": [],
+						"steps": 240,
+						"sides": 55
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 3,
+					"do": [
+						{
+							"for": "j",
+							"from": 0,
+							"to": "=steps",
+							"do": [
+								{
+									"let": {
+										"d": "=(j / steps - 0.5) * 0.22"
+									}
+								},
+								{
+									"for": "k",
+									"from": 0,
+									"to": "=sides",
+									"do": [
+										{
+											"let": {
+												"at": "=positions.length / 3"
+											}
+										},
+										["positions.push", "=...fibre(i, d, k / sides).toArray()"],
+										["uv.push", "=d", "=k / sides"],
+										{
+											"if": "j < steps && k < sides",
+											"do": [
+												{
+													"let": {
+														"next": "=at + sides + 1"
+													}
+												},
+												[
+													"indices.push",
+													"=at",
+													"=next",
+													"=at + 1",
+													"=next",
+													"=next + 1",
+													"=at + 1"
+												]
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"g": "=new T.BufferGeometry()"
+					}
+				},
+				[
+					"g.setAttribute",
+					"position",
+					"=new T.Float32BufferAttribute(positions, 3)"
+				],
+				["g.setAttribute", "uv", "=new T.Float32BufferAttribute(uv, 2)"],
+				["g.setIndex", "=indices"],
+				["g.computeVertexNormals"],
+				{
+					"give": "=g"
+				}
+			]
+		},
+		{
+			"def": "wisps",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"r": "=random(74)",
+						"points": []
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 1350,
+					"do": [
+						{
+							"let": {
+								"d": "=r() * 0.21 - 0.105",
+								"turn": "=r()",
+								"len": "=0.002 + 0.008 * r()",
+								"height": "=0.00018 + 0.0018 * r() ** 4",
+								"prev": "=fibre(i % 3, d, turn)"
+							}
+						},
+						{
+							"for": "j",
+							"from": 1,
+							"to": 5,
+							"do": [
+								{
+									"let": {
+										"end": "=fibre(i % 3, d + j / 5 * len, turn + 0.002 * j, height * Math.sin(j * 0.59))"
+									}
+								},
+								["points.push", "=prev", "=end"],
+								{
+									"set": {
+										"prev": "=end"
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=new T.BufferGeometry().setFromPoints(points)"
+				}
+			]
+		},
+		{
+			"note": "Read the current sea through both surfaces of the bead. Light from"
+		},
+		{
+			"note": "above the horizon crosses the axis and appears in the lower half."
+		},
+		{
+			"let": {
+				"water": "=`\n${common}\nuniform sampler2D view;\nvoid main(){\n vec3 n=normalize(N);\n vec3 eye=normalize(mat3(viewMatrix)*(cameraPosition-P));\n float mu=clamp(dot(n,eye),0.,1.);\n vec3 ray=refract(-eye,n,1./1.333);\n vec3 back=-normalize(n-2.*dot(n,ray)*ray);\n vec3 through=refract(ray,back,1.333);\n vec2 at=clamp(.5+through.xy*vec2(.51,.76),.002,.998);\n vec3 c=texture2D(view,at).rgb;\n vec3 r=reflect(-eye,n);\n float fresnel=.02+.98*pow(1.-mu,4.4);\n float upper=smoothstep(-.23,.21,r.y);\n vec3 env=mix(vec3(.015,.022,.032),mix(sky,vec3(1.,.85,.63),dawn),upper);\n env*=1.-.72*night*(1.-dawn);\n c=mix(c,env,fresnel);\n float sheen=pow(max(0.,dot(r,normalize(vec3(-.52,.77,.25)))),37.);\n float sunspot=max(0.,dot(through,sun));\n float glint=max(0.,dot(r,sun));\n c+=vec3(1.,.98,.94)*(.81*sheen+.23*pow(1.-mu,8.))* (1.-.58*night*(1.-dawn));\n c+=gold*dawn*(1.86*pow(sunspot,140.)+6.*pow(glint,87.)+.52*pow(glint,13.));\n gl_FragColor=vec4(c,.87+.13*fresnel);\n #include <colorspace_fragment>\n}`",
+				"backdrop": "=`\nuniform sampler2D view;\nvarying vec2 st;\nvoid main(){\n vec3 c=vec3(0.);\n for(int j=0;j<16;j++){\n  float a=float(j)*2.39996;\n  c+=texture2D(view,st+vec2(cos(a),sin(a))*sqrt(float(j))*vec2(.0032,.0057),2.).rgb;\n }\n gl_FragColor=vec4(c/16.,1.);\n #include <colorspace_fragment>\n}`"
+			}
+		},
+		{
+			"def": "wetRope",
+			"takes": ["renderer", "seaScene", "camera"],
+			"do": [
+				{
+					"let": {
+						"distant": {
+							"$": [
+								"new T.WebGLRenderTarget",
+								384,
+								216,
+								{
+									"generateMipmaps": true,
+									"minFilter": "=T.LinearMipmapLinearFilter"
+								}
+							]
+						},
+						"scene": "=new T.Scene()",
+						"uniforms": {
+							"view": {
+								"value": "=distant.texture"
+							},
+							"sun": {
+								"value": "=V(0, 0, -1)"
+							},
+							"night": {
+								"value": 0
+							},
+							"dawn": {
+								"value": 0
+							}
+						},
+						"background": {
+							"$": [
+								"new T.Mesh",
+								"=new T.PlaneGeometry(2, 2)",
+								{
+									"$": [
+										"new T.ShaderMaterial",
+										{
+											"uniforms": "=uniforms",
+											"vertexShader": "varying vec2 st; void main(){st=uv; gl_Position=vec4(position.xy,1.,1.);}",
+											"fragmentShader": "=backdrop",
+											"depthWrite": false
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"background.frustumCulled": false,
+						"background.renderOrder": -2
+					}
+				},
+				{
+					"let": {
+						"line": {
+							"$": [
+								"new T.Mesh",
+								"=strands()",
+								{
+									"$": [
+										"new T.ShaderMaterial",
+										{
+											"uniforms": "=uniforms",
+											"vertexShader": "=vertex",
+											"fragmentShader": "=hemp"
+										}
+									]
+								}
+							]
+						},
+						"fly": {
+							"$": [
+								"new T.LineSegments",
+								"=wisps()",
+								{
+									"$": [
+										"new T.LineBasicMaterial",
+										{
+											"transparent": true,
+											"opacity": 0.46,
+											"depthWrite": false
+										}
+									]
+								}
+							]
+						},
+						"clear": {
+							"$": [
+								"new T.ShaderMaterial",
+								{
+									"uniforms": "=uniforms",
+									"vertexShader": "=vertex",
+									"fragmentShader": "=water",
+									"transparent": true,
+									"depthWrite": false
+								}
+							]
+						},
+						"pendant": "=new T.Mesh(new T.SphereGeometry(1, 48, 32), clear)",
+						"p": "=pendant.geometry.getAttribute(\"position\")",
+						"rest": "=p.clone()",
+						"bundle": "=new T.Group()"
+					}
+				},
+				{
+					"set": {
+						"bundle.position.y": 1.45
+					}
+				},
+				["bundle.add", "=line", "=fly", "=pendant"],
+				["scene.add", "=background", "=bundle"],
+				{
+					"let": {
+						"rng": "=random(325)",
+						"beads": "=new T.InstancedMesh(new T.SphereGeometry(1, 16, 12), clear, 94)",
+						"drop": "=new T.Object3D()"
+					}
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": "=beads.count",
+					"do": [
+						{
+							"let": {
+								"r": "=0.00028 + 0.00104 * rng() ** 2"
+							}
+						},
+						[
+							"drop.position.copy",
+							"=fibre(j % 3, 0.17 * rng() - 0.085, rng(), 0.00012)"
+						],
+						["drop.scale.setScalar", "=r"],
+						["drop.updateMatrix"],
+						["beads.setMatrixAt", "=j", "=drop.matrix"]
+					]
+				},
+				{
+					"note": "Short bloom around the solar reflection, following the half-vector."
+				},
+				{
+					"let": {
+						"flash": {
+							"value": 0
+						},
+						"gleam": {
+							"$": [
+								"new T.Mesh",
+								"=new T.PlaneGeometry(0.021, 0.021)",
+								{
+									"$": [
+										"new T.ShaderMaterial",
+										{
+											"transparent": true,
+											"blending": "=T.AdditiveBlending",
+											"depthWrite": false,
+											"uniforms": {
+												"flash": "=flash"
+											},
+											"vertexShader": "=vertex",
+											"fragmentShader": "=`\n\t\tvarying vec2 st;\n\t\tuniform float flash;\n\t\tvoid main(){\n\t\t\tvec2 q=st*2.-1.;\n\t\t\tfloat d=length(q);\n\t\t\tfloat ray=exp(-47.*abs(q.y+.069*q.x)-4.2*d);\n\t\t\tfloat glow=exp(-6.*d)+.75*exp(-135.*d*d);\n\t\t\tgl_FragColor=vec4(1.,.76,.39,flash*(glow+.47*ray));\n\t\t}`"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"gleam.renderOrder": 1
+					}
+				},
+				["bundle.add", "=beads", "=gleam"],
+				{
+					"give": {
+						"draw": {
+							"$fn": ["u", "sea"],
+							"do": [
+								{
+									"let": {
+										"{ night, dawn, size, held, stretch, fall }": "=drip(u)"
+									}
+								},
+								["sea.passage", "=night", "=dawn"],
+								["camera.updateMatrixWorld"],
+								[
+									"uniforms.sun.value.copy(sea.sun).transformDirection",
+									"=camera.matrixWorldInverse"
+								],
+								{
+									"set": {
+										"uniforms.night.value": "=night",
+										"uniforms.dawn.value": "=dawn"
+									}
+								},
+								[
+									"fly.material.color.set(0xc2a16e).multiplyScalar(1 - 0.75 * night).lerp",
+									"=new T.Color(0xf6c47b)",
+									"=dawn"
+								],
+								{
+									"let": {
+										"neck": "=held ? 0.58 + 0.82 * stretch : 1.4 * stretch"
+									}
+								},
+								{
+									"for": "j",
+									"from": 0,
+									"below": "=p.count",
+									"do": [
+										{
+											"let": {
+												"y": "=rest.getY(j)",
+												"upper": "=Math.max(0, y)",
+												"w": "=1 - neck * 0.69 * upper ** 1.65"
+											}
+										},
+										[
+											"p.setXYZ",
+											"=j",
+											"=rest.getX(j) * w",
+											"=y + neck * upper ** 3",
+											"=rest.getZ(j) * w"
+										]
+									]
+								},
+								{
+									"set": {
+										"p.needsUpdate": true
+									}
+								},
+								["pendant.geometry.computeVertexNormals"],
+								["pendant.scale.setScalar", "=size"],
+								[
+									"pendant.position.set",
+									0.003,
+									"=0.0045 - size * (held ? 1.29 + 0.75 * stretch : 2.04) - fall",
+									0.002
+								],
+								{
+									"set": {
+										"pendant.visible": "=fall < 0.07",
+										"flash.value": "=dawn * Math.exp(-(((u - 3.43) / 0.243) ** 2))",
+										"gleam.visible": "=held && flash.value > 0.001"
+									}
+								},
+								{
+									"let": {
+										"half": "=pendant.getWorldPosition(new T.Vector3()).sub(camera.position).normalize().negate().add(sea.sun).normalize()"
+									}
+								},
+								[
+									"gleam.position.copy(pendant.position).addScaledVector",
+									"=half",
+									"=size * 0.92"
+								],
+								{
+									"set": {
+										"gleam.position.z +": "=size"
+									}
+								},
+								{
+									"let": {
+										"previous": "=renderer.getRenderTarget()"
+									}
+								},
+								["renderer.setRenderTarget", "=distant"],
+								["renderer.render", "=seaScene", "=camera"],
+								["renderer.setRenderTarget", "=previous"],
+								["renderer.render", "=scene", "=camera"]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["distant.dispose"],
+								{
+									"for": "mesh",
+									"of": ["=line", "=fly", "=pendant", "=background", "=gleam"],
+									"do": [["mesh.geometry.dispose"], ["mesh.material.dispose"]]
+								},
+								["beads.geometry.dispose"],
+								["beads.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

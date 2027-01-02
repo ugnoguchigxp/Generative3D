@@ -1,0 +1,897 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/tabletop": ["printOn", "shelf", "release"],
+		"../../film/pages": ["lines"],
+		"three": ["* as T"],
+		"three/examples/jsm/utils/BufferGeometryUtils.js": ["mergeGeometries"]
+	},
+	"gives": ["bench", "chart", "clinic"],
+	"do": [
+		{
+			"let": {
+				"bench": [0, 0.96, 0.56],
+				"chart": [0.17, 1.51, 3.9]
+			}
+		},
+		{
+			"def": "lettering",
+			"takes": ["w", "h", "draw"],
+			"do": [
+				{
+					"let": {
+						"cv": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"cv.width": "=w",
+						"cv.height": "=h"
+					}
+				},
+				{
+					"let": {
+						"c": "=cv.getContext(\"2d\")"
+					}
+				},
+				{
+					"set": {
+						"c.textAlign": "center",
+						"c.textBaseline": "middle"
+					}
+				},
+				["draw", "=c"],
+				{
+					"let": {
+						"map": "=new T.CanvasTexture(cv)"
+					}
+				},
+				{
+					"set": {
+						"map.colorSpace": "=T.SRGBColorSpace"
+					}
+				},
+				{
+					"give": "=map"
+				}
+			]
+		},
+		{
+			"def": "clinic",
+			"takes": ["scene", "m"],
+			"do": [
+				{
+					"let": {
+						"room": "=new T.Group()",
+						"table": "=new T.Group()",
+						"spare": [],
+						"key": "=new T.DirectionalLight(0xffe5c1, 2.3)"
+					}
+				},
+				["key.target.position.set", 0, 1, 0.25],
+				{
+					"set": {
+						"key.castShadow": true
+					}
+				},
+				[
+					"Object.assign",
+					"=key.shadow.camera",
+					{
+						"left": -2,
+						"right": 2,
+						"bottom": -2,
+						"top": 2,
+						"near": 0.3,
+						"far": 10
+					}
+				],
+				["key.shadow.mapSize.set", 2048, 2048],
+				{
+					"set": {
+						"key.shadow.normalBias": 0.002,
+						"key.shadow.bias": -0.0002
+					}
+				},
+				{
+					"let": {
+						"fill": "=new T.HemisphereLight(0xf6f5eb, 0xb9a79b, 1.27)",
+						"edge": "=new T.DirectionalLight(0xbcdff2, 2.15)"
+					}
+				},
+				["edge.position.set", 2.1, 2.9, -3],
+				{
+					"let": {
+						"lamp": "=new T.PointLight(0xffca89, 0.38, 1.6)"
+					}
+				},
+				["lamp.position.set", -0.43, 1.26, 0.51],
+				[
+					"scene.add",
+					"=key",
+					"=key.target",
+					"=fill",
+					"=edge",
+					"=room",
+					"=lamp"
+				],
+				["room.add", "=table"],
+				{
+					"def": "furniture",
+					"takes": ["parent", "build"],
+					"do": [
+						{
+							"let": {
+								"parts": []
+							}
+						},
+						[
+							"build",
+							{
+								"$fn": ["x", "y", "z", "w", "h", "d", "tint"],
+								"do": [
+									{
+										"let": {
+											"g": "=new T.BoxGeometry(w, h, d).translate(x, y, z)",
+											"color": "=new T.Color(tint)",
+											"a": "=new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3)"
+										}
+									},
+									{
+										"for": "i",
+										"from": 0,
+										"below": "=a.count",
+										"do": [
+											["a.setXYZ", "=i", "=color.r", "=color.g", "=color.b"]
+										]
+									},
+									["g.setAttribute", "color", "=a"],
+									["parts.push", "=g"]
+								]
+							}
+						],
+						{
+							"let": {
+								"g": "=mergeGeometries(parts)",
+								"mat": {
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"vertexColors": true
+										}
+									]
+								}
+							}
+						},
+						{
+							"for": "part",
+							"of": "=parts",
+							"do": [["part.dispose"]]
+						},
+						{
+							"let": {
+								"obj": "=new T.Mesh(g, mat)"
+							}
+						},
+						{
+							"set": {
+								"obj.receiveShadow": true,
+								"obj.castShadow": true
+							}
+						},
+						["parent.add", "=obj"],
+						["spare.push", "=mat", "=g"]
+					]
+				},
+				{
+					"let": {
+						"wood": "=0x614438",
+						"brass": "=0xbb9063",
+						"teal": "=0x2d5056"
+					}
+				},
+				[
+					"furniture",
+					"=table",
+					{
+						"$fn": ["box"],
+						"do": [
+							["box", 0, 0.91, 0.57, 2.82, 0.09, 0.82, "=wood"],
+							["box", 0, 0.895, 0.57, 2.83, 0.009, 0.83, "=brass"],
+							["box", 0, 0.957, 0.57, 2.73, 0.006, 0.76, "=0x2b4849"],
+							{
+								"for": "x",
+								"of": [-1.25, 1.25],
+								"do": [
+									{
+										"for": "z",
+										"of": [0.25, 0.89],
+										"do": [["box", "=x", 0.44, "=z", 0.09, 0.88, 0.09, "=wood"]]
+									}
+								]
+							}
+						]
+					}
+				],
+				{
+					"let": {
+						"volumes": []
+					}
+				},
+				[
+					"furniture",
+					"=room",
+					{
+						"$fn": ["box"],
+						"do": [
+							["box", 0, -0.05, 0.5, 11, 0.1, 10, "=wood"],
+							["box", 0, 1.88, -2.5, 10, 3.8, 0.1, "=0x78918e"],
+							["box", 0, 1.88, 5.4, 10, 3.8, 0.1, "=teal"],
+							{
+								"for": "side",
+								"of": [-1, 1],
+								"do": [["box", "=side * 4.6", 1.9, 1.3, 0.1, 4, 8, "=0x71898b"]]
+							},
+							{
+								"for": "z",
+								"of": [-2.41, 5.31],
+								"do": [
+									["box", 0, 0.49, "=z", 9, 0.98, 0.14, "=teal"],
+									["box", 0, 1, "=z", 9, 0.055, 0.2, "=wood"],
+									{
+										"for": "i",
+										"from": -10,
+										"to": 10,
+										"do": [
+											[
+												"box",
+												"=i * 0.44",
+												0.49,
+												"=z",
+												0.035,
+												0.95,
+												0.18,
+												"=0x223f45"
+											]
+										]
+									}
+								]
+							},
+							{
+								"for": "x",
+								"of": [-2.05, 2.05],
+								"do": [
+									["box", "=x", 1.38, -2.25, 1.87, 2.76, 0.36, "=wood"],
+									["box", "=x", 1.66, -2.05, 1.73, 2, 0.06, "=0x243738"],
+									{
+										"for": "n",
+										"from": 0,
+										"below": 4,
+										"do": [
+											{
+												"let": {
+													"y": "=0.75 + 0.47 * n"
+												}
+											},
+											[
+												"box",
+												"=x",
+												"=y",
+												-1.98,
+												1.79,
+												0.046,
+												0.29,
+												"=0x785546"
+											],
+											{
+												"for": "i",
+												"from": 0,
+												"below": 18,
+												"do": [
+													{
+														"let": {
+															"h": "=0.18 + 0.15 * Math.abs(Math.sin(i * 4.6 + n * 12))",
+															"pos": "=x - 0.77 + i * 0.09",
+															"col": {
+																"$then": [
+																	[
+																		"=0x8e5743",
+																		"=0x51605e",
+																		"=0xc8b799",
+																		"=0x73604a",
+																		"=0x29404b"
+																	],
+																	"[(i * 7 + n) % 5]"
+																]
+															}
+														}
+													},
+													{
+														"if": "(i + n) % 8 < 5",
+														"do": [
+															[
+																"volumes.push",
+																{
+																	"x": "=pos",
+																	"y": "=y + 0.023",
+																	"z": -1.92,
+																	"w": 0.078,
+																	"h": "=h",
+																	"d": 0.19,
+																	"colour": "=col"
+																}
+															]
+														],
+														"else": [
+															[
+																"box",
+																"=pos",
+																"=y + 0.023 + h * 0.34",
+																-1.96,
+																0.067,
+																"=h * 0.68",
+																0.08,
+																"=0x507574"
+															],
+															[
+																"box",
+																"=pos",
+																"=y + 0.038 + h * 0.68",
+																-1.96,
+																0.046,
+																0.03,
+																0.046,
+																"=brass"
+															]
+														]
+													}
+												]
+											}
+										]
+									}
+								]
+							},
+							{
+								"for": "[x, z]",
+								"of": [
+									[0, -2.23],
+									[-1.98, 5.12],
+									[1.98, 5.12]
+								],
+								"do": [
+									{
+										"let": {
+											"dir": "=z < 0 ? 1 : -1"
+										}
+									},
+									{
+										"for": "i",
+										"from": -2,
+										"to": 2,
+										"do": [
+											[
+												"box",
+												"=x + i * 0.48",
+												2.04,
+												"=z",
+												0.035,
+												2.28,
+												0.09,
+												"=0x424a47"
+											]
+										]
+									},
+									{
+										"for": "i",
+										"from": -2,
+										"to": 2,
+										"do": [
+											[
+												"box",
+												"=x",
+												"=2.04 + i * 0.56",
+												"=z",
+												1.97,
+												0.035,
+												0.1,
+												"=0x424a47"
+											]
+										]
+									},
+									["box", "=x", 0.92, "=z", 2.12, 0.085, 0.42, "=wood"],
+									{
+										"for": "k",
+										"from": 0,
+										"below": 9,
+										"do": [
+											[
+												"box",
+												"=x",
+												"=3.23 - k * 0.062",
+												"=z + dir * 0.07",
+												2.06,
+												0.043,
+												0.08,
+												"=0xb6a47f"
+											]
+										]
+									},
+									{
+										"for": "side",
+										"of": [-1, 1],
+										"do": [
+											{
+												"for": "k",
+												"from": 0,
+												"below": 6,
+												"do": [
+													[
+														"box",
+														"=x + side * (0.87 + 0.042 * k)",
+														2.08,
+														"=z + dir * (0.11 + 0.039 * (k % 2))",
+														0.058,
+														2.47,
+														0.083,
+														"=k % 2 ? 0x395e61 : 0x628283"
+													]
+												]
+											}
+										]
+									}
+								]
+							},
+							["box", "=chart[0]", 0.5, 3.92, 1.09, 1, 0.48, "=wood"],
+							["box", "=chart[0]", 1.018, 3.92, 1.16, 0.036, 0.57, "=brass"]
+						]
+					}
+				],
+				{
+					"let": {
+						"view": {
+							"$": [
+								"lettering",
+								768,
+								864,
+								{
+									"$fn": ["c"],
+									"do": [
+										{
+											"let": {
+												"g": "=c.createLinearGradient(0, 0, 0, 864)"
+											}
+										},
+										["g.addColorStop", 0, "#8cc6db"],
+										["g.addColorStop", 0.55, "#ffe6bc"],
+										["g.addColorStop", 1, "#75969a"],
+										{
+											"set": {
+												"c.fillStyle": "=g"
+											}
+										},
+										["c.fillRect", 0, 0, 768, 864],
+										{
+											"for": "i",
+											"from": 0,
+											"below": 120,
+											"do": [
+												{
+													"let": {
+														"far": "=i % 2 === 0"
+													}
+												},
+												{
+													"set": {
+														"c.fillStyle": "=far ? \"#73989a66\" : \"#486f7566\""
+													}
+												},
+												["c.beginPath"],
+												[
+													"c.arc",
+													"=i * 37 % 801",
+													"=693 + Math.sin(i * 72) * 101",
+													"=34 + i % 56",
+													0,
+													7
+												],
+												["c.fill"]
+											]
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"def": "panel",
+					"takes": ["parent", "map", "at", "w", "h", "tilt = 0"],
+					"do": [
+						{
+							"let": {
+								"geo": "=new T.PlaneGeometry(w, h)",
+								"mat": {
+									"$": [
+										"new T.MeshBasicMaterial",
+										{
+											"map": "=map",
+											"side": "=T.DoubleSide"
+										}
+									]
+								},
+								"plane": "=new T.Mesh(geo, mat)"
+							}
+						},
+						["plane.position.set", "=...at"],
+						{
+							"set": {
+								"plane.rotation.x": "=tilt"
+							}
+						},
+						["parent.add", "=plane"],
+						["spare.push", "=geo", "=mat", "=map"],
+						{
+							"give": "=plane"
+						}
+					]
+				},
+				{
+					"for": "[x, z]",
+					"of": [
+						[0, -2.3],
+						[-1.98, 5.2],
+						[1.98, 5.2]
+					],
+					"do": [["panel", "=room", "=view", ["=x", 2.04, "=z"], 1.94, 2.24]]
+				},
+				{
+					"let": {
+						"board": "=m.place(\"chart\", [chart[0], 1.036, 3.92], 0.6, Math.PI)",
+						"letters": {
+							"$fn": ["old"],
+							"give": {
+								"$": [
+									"lettering",
+									1200,
+									880,
+									{
+										"$fn": ["c"],
+										"do": [
+											{
+												"set": {
+													"c.fillStyle": "#f2e7cd"
+												}
+											},
+											["c.fillRect", 0, 0, 1200, 880],
+											{
+												"set": {
+													"c.fillStyle": "#273841"
+												}
+											},
+											{
+												"for": "[i, row]",
+												"of": "=(old ? [\"E   F   P\", \"T   O   Z   L\", \"L  P  E  D  C\"] : [\"ひ か り\", \"ひ こ う き\", \"そ ら の い ろ\"]).entries()",
+												"do": [
+													{
+														"set": {
+															"c.font": "=\"600 \" + [232, 144, 96][i] + \"px serif\""
+														}
+													},
+													["c.fillText", "=row", 600, "=211 + 257 * i"]
+												]
+											},
+											{
+												"set": {
+													"c.fillStyle": "#b0744e"
+												}
+											},
+											["c.fillRect", 98, 359, 1004, 4]
+										]
+									}
+								]
+							}
+						},
+						"today": "=panel(board, letters(false), [0, 0.8, 0.03], 0.93, 0.69)",
+						"past": "=panel(board, letters(true), [0, 0.8, 0.03], 0.93, 0.69)",
+						"desk": "=m.place(\"clinic\", [0, 0, 0.6], 1.45)"
+					}
+				},
+				{
+					"for": "sign",
+					"of": [-1, 1],
+					"do": [
+						[
+							"panel",
+							"=desk",
+							{
+								"$": [
+									"lettering",
+									480,
+									680,
+									{
+										"$fn": ["c"],
+										"do": [
+											{
+												"set": {
+													"c.fillStyle": "#e4d3b1"
+												}
+											},
+											["c.fillRect", 0, 0, 480, 680],
+											{
+												"set": {
+													"c.strokeStyle": "#885a43",
+													"c.lineWidth": 5,
+													"c.fillStyle": "#4b493f",
+													"c.font": "bold 37px serif"
+												}
+											},
+											[
+												"c.fillText",
+												"=sign < 0 ? \"St Thomas’ Hospital\" : \"Lens\"",
+												240,
+												59
+											],
+											{
+												"for": "i",
+												"from": 0,
+												"below": 15,
+												"do": [
+													{
+														"let": {
+															"y": "=110 + i * 36"
+														}
+													},
+													{
+														"if": "sign > 0 && i < 8",
+														"do": ["continue"]
+													},
+													{
+														"set": {
+															"c.fillStyle": "#806f60"
+														}
+													},
+													["c.fillRect", 36, "=y", "=386 - 67 * (i % 3)", 4]
+												]
+											},
+											{
+												"if": "sign > 0",
+												"do": [
+													["c.beginPath"],
+													["c.arc", 240, 226, 122, 0, 7],
+													["c.stroke"],
+													["c.beginPath"],
+													["c.ellipse", 177, 226, 23, 64, 0, 0, 7],
+													["c.stroke"],
+													{
+														"for": "y",
+														"of": [-45, 45],
+														"do": [
+															["c.beginPath"],
+															["c.moveTo", 50, "=226 + y"],
+															["c.lineTo", 177, "=226 + y"],
+															["c.lineTo", 362, 226],
+															["c.stroke"]
+														]
+													}
+												]
+											}
+										]
+									}
+								]
+							},
+							["=0.28 + 0.12 * sign", 0.649, -0.06],
+							0.206,
+							0.298,
+							"=-Math.PI / 2"
+						]
+					]
+				},
+				{
+					"let": {
+						"dates": {
+							"$": [
+								"[\"29 NOV 1949\", \"08 FEB 1950\"].map",
+								{
+									"$fn": ["text"],
+									"give": {
+										"$": [
+											"panel",
+											"=desk",
+											{
+												"$": [
+													"lettering",
+													540,
+													250,
+													{
+														"$fn": ["c"],
+														"do": [
+															{
+																"set": {
+																	"c.fillStyle": "#f0e1c1"
+																}
+															},
+															["c.fillRect", 0, 0, 540, 250],
+															{
+																"set": {
+																	"c.fillStyle": "#823e37",
+																	"c.font": "bold 100px serif"
+																}
+															},
+															["c.fillText", "=text.slice(0, 6)", 270, 68],
+															{
+																"set": {
+																	"c.fillStyle": "#243740",
+																	"c.font": "bold 96px serif"
+																}
+															},
+															["c.fillText", "=text.slice(7)", 270, 180]
+														]
+													}
+												]
+											},
+											[-0.44, 0.652, 0.207],
+											0.211,
+											0.094
+										]
+									}
+								}
+							]
+						},
+						"books": "=shelf(m.bindings, volumes)"
+					}
+				},
+				["room.add", "=books"],
+				[
+					"spare.push",
+					{
+						"dispose": "=() => release(books)"
+					}
+				],
+				{
+					"let": {
+						"book": "=m.part(\"journal\", \"book_open\")"
+					}
+				},
+				{
+					"for": "sign",
+					"of": [-1, 1],
+					"do": [
+						{
+							"let": {
+								"page": {
+									"$": [
+										"lettering",
+										720,
+										840,
+										{
+											"$fn": ["c"],
+											"do": [
+												{
+													"set": {
+														"c.fillStyle": "#ebddc1"
+													}
+												},
+												["c.fillRect", 0, 0, 720, 840],
+												{
+													"set": {
+														"c.strokeStyle": "#303435",
+														"c.fillStyle": "#303435",
+														"c.font": "bold 58px serif"
+													}
+												},
+												[
+													"c.fillText",
+													"=sign < 0 ? \"Intra-ocular\" : \"acrylic lenses\"",
+													360,
+													98
+												],
+												{
+													"set": {
+														"c.font": "italic 42px serif"
+													}
+												},
+												[
+													"c.fillText",
+													"=sign < 0 ? \"H. Ridley\" : \"London\"",
+													360,
+													185
+												],
+												["c.fillRect", 58, 233, 604, 2],
+												{
+													"for": "column",
+													"from": 0,
+													"below": 2,
+													"do": [
+														[
+															"lines",
+															"=c",
+															"=62 + 312 * column",
+															265,
+															282,
+															510,
+															20,
+															"=43 + column + sign",
+															false
+														]
+													]
+												}
+											]
+										}
+									]
+								}
+							}
+						},
+						{
+							"set": {
+								"page.flipY": false
+							}
+						},
+						[
+							"printOn",
+							"=book",
+							"=sign < 0 ? \"left-page\" : \"right-page\"",
+							"=page"
+						]
+					]
+				},
+				{
+					"give": {
+						"room": "=room",
+						"table": "=table",
+						"light": {
+							"$fn": ["old", "flight", "feb", "dated", "frontLight"],
+							"do": [
+								[
+									"key.position.set",
+									"=frontLight ? 0.54 : -2.6",
+									"=frontLight ? 3.4 : 4",
+									2.7
+								],
+								{
+									"set": {
+										"table.visible": "=!old",
+										"room.visible": "=!flight",
+										"lamp.visible": "=old",
+										"key.intensity": "=flight ? 2.5 : old ? 1.56 : 1.94",
+										"fill.intensity": "=old ? 0.95 : 1.3",
+										"edge.intensity": "=flight ? 1.15 : 1.8",
+										"key.castShadow": "=!flight",
+										"today.visible": "=!old",
+										"past.visible": "=old",
+										"dates[0].visible": "=dated && !feb",
+										"dates[1].visible": "=dated && feb",
+										"m.place(\"chart\", [chart[0], 1.036, 3.92], 0.6, Math.PI).visible": "=!flight"
+									}
+								},
+								{
+									"if": "old",
+									"do": [
+										["m.place", "clinic", [0, 0, 0.6], 1.45],
+										{
+											"set": {
+												"m.part(\"clinic\", \"calendar\").visible": "=dated"
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["key.shadow.dispose"],
+								{
+									"for": "it",
+									"of": "=new Set(spare)",
+									"do": [["it.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

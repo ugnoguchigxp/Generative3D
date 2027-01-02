@@ -1,0 +1,251 @@
+{
+	"format": "film",
+	"needs": {
+		"./lengths.json": ["default as lengths"],
+		"./script": ["scenes"]
+	},
+	"gives": [
+		"fps",
+		"POSTER",
+		"REST",
+		"beats",
+		"spoken",
+		"duration",
+		"chapters",
+		"beat",
+		"on",
+		"off",
+		"beatAt",
+		"clamp",
+		"mix",
+		"ramp",
+		"ease",
+		"during"
+	],
+	"do": [
+		{
+			"let": {
+				"fps": 24
+			}
+		},
+		{
+			"note": "題のポスターと、最後の声のあとの、光だけの画。"
+		},
+		{
+			"let": {
+				"POSTER": 5,
+				"REST": 17,
+				"takes": "=lengths",
+				"frame": "=(seconds) => Math.ceil(seconds * fps - 1e-6) / fps"
+			}
+		},
+		{
+			"note": "行の間の、ひと息。場の境では、前の声から次の声まで1秒以上あける。"
+		},
+		{
+			"let": {
+				"BREATH": 0.4,
+				"beats": [],
+				"cursor": "=POSTER",
+				"said": 0,
+				"starts": {
+					"$": [
+						"scenes.map",
+						{
+							"$fn": ["{ name, lines }", "s"],
+							"do": [
+								{
+									"let": {
+										"from": "=s ? frame(cursor) : 0"
+									}
+								},
+								{
+									"if": "s",
+									"do": [
+										{
+											"set": {
+												"cursor": "=from"
+											}
+										}
+									]
+								},
+								{
+									"for": "[i, { text, who, before = 0, after = 0 }]",
+									"of": "=lines.entries()",
+									"do": [
+										{
+											"let": {
+												"id": "=`${s + 1}-${i + 1}`",
+												"{ seconds, levels, shapes }": {
+													"$??": [
+														"=takes[id]",
+														{
+															"seconds": "=0.35 + text.length * 0.155"
+														}
+													]
+												},
+												"start": "=frame(Math.max(cursor + before, i === 0 && s ? said + 1.1 : 0))"
+											}
+										},
+										{
+											"set": {
+												"said": "=start + seconds"
+											}
+										},
+										[
+											"beats.push",
+											{
+												"id": "=id",
+												"scene": "=s + 1",
+												"text": "=text",
+												"...": {
+													"$&&": [
+														"=who",
+														{
+															"who": "=who"
+														}
+													]
+												},
+												"from": "=start",
+												"to": "=said",
+												"...1": {
+													"$&&": [
+														"=levels",
+														{
+															"levels": "=levels",
+															"shapes": "=shapes"
+														}
+													]
+												}
+											}
+										],
+										{
+											"set": {
+												"cursor": "=said + after + BREATH"
+											}
+										}
+									]
+								},
+								{
+									"give": {
+										"scene": "=s + 1",
+										"name": "=name",
+										"from": "=from"
+									}
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "最後の声が終わる秒と、映像の終わり。"
+		},
+		{
+			"let": {
+				"spoken": "=said",
+				"duration": "=frame(spoken + REST)",
+				"chapters": {
+					"$": [
+						"starts.map",
+						{
+							"$fn": ["{ scene, name, from }", "i"],
+							"give": {
+								"name": "=name",
+								"from": "=from",
+								"to": "=starts[i + 1]?.from ?? duration",
+								"lines": {
+									"$": [
+										"beats.filter((it) => it.scene === scene).map",
+										{
+											"$fn": ["{ text, who, from, to }"],
+											"give": {
+												"text": "=text",
+												"from": "=from",
+												"to": "=to",
+												"...": {
+													"$&&": [
+														"=who",
+														{
+															"who": "=who"
+														}
+													]
+												}
+											}
+										}
+									]
+								}
+							}
+						}
+					]
+				},
+				"byId": "=new Map(beats.map((it) => [it.id, it]))"
+			}
+		},
+		{
+			"def": "beat",
+			"takes": ["id"],
+			"do": [
+				{
+					"let": {
+						"it": "=byId.get(id)"
+					}
+				},
+				{
+					"if": "!it",
+					"do": [
+						{
+							"fail": "=new Error(`台本に行がありません ${id}`)"
+						}
+					]
+				},
+				{
+					"give": "=it"
+				}
+			]
+		},
+		{
+			"note": "行の声が始まる秒と、終わる秒。"
+		},
+		{
+			"let": {
+				"on": "=(id) => beat(id).from",
+				"off": "=(id) => beat(id).to",
+				"beatAt": "=(time) => beats.findLast(({ from, to }) => from <= time && time < to + 0.12)",
+				"clamp": "=(v, a = 0, b = 1) => Math.min(b, Math.max(a, v))",
+				"mix": "=(a, b, u) => a + (b - a) * u"
+			}
+		},
+		{
+			"note": "a から b までに、0から1へ。"
+		},
+		{
+			"let": {
+				"ramp": "=(t, a, b) => b > a ? clamp((t - a) / (b - a)) : t >= a ? 1 : 0"
+			}
+		},
+		{
+			"def": "ease",
+			"takes": ["t", "a", "b"],
+			"do": [
+				{
+					"let": {
+						"u": "=ramp(t, a, b)"
+					}
+				},
+				{
+					"give": "=u * u * (3 - 2 * u)"
+				}
+			]
+		},
+		{
+			"note": "a で現れ、b で消える。"
+		},
+		{
+			"let": {
+				"during": "=(t, a, b, edge = 0.4) => Math.min(ease(t, a, a + edge), 1 - ease(t, b - edge, b))"
+			}
+		}
+	]
+}

@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="ja">
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width" />
+	<title><!--title--></title>
+	<style>
+		* {
+			box-sizing: border-box;
+		}
+		[hidden] {
+			display: none !important;
+		}
+		body {
+			margin: 0;
+			height: 100dvh;
+			display: grid;
+			grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 19em;
+			background: #23262b;
+			color: #e6e4df;
+			font: 14px/1.6 system-ui;
+		}
+		main:has(.library) {
+			grid-column: 1 / -1;
+			overflow: auto;
+			display: block;
+		}
+		.library {
+			margin: 2em auto;
+			max-width: 48em;
+			padding: 0 20px;
+		}
+		.library > div {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			gap: 8px;
+			padding: 8px 0;
+		}
+		#watch-header {
+			grid-row: 1;
+			grid-column: 1 / -1;
+			z-index: 3;
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto;
+			align-items: start;
+			gap: 6px 12px;
+			padding: 8px 14px;
+			background: inherit;
+			border-bottom: 1px solid #3a3f47;
+		}
+		.watch-title {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 6px 12px;
+		}
+		#watch-header .watch-video {
+			white-space: nowrap;
+			text-decoration: none;
+			background: #4a4436;
+		}
+		#watch-header h1 {
+			margin: 0;
+			font-size: 16px;
+			overflow-wrap: anywhere;
+		}
+		main {
+			grid-row: 2;
+			display: grid;
+			place-content: center;
+			overflow: hidden;
+			background: #14161a;
+		}
+		#picture {
+			position: relative;
+			container-type: inline-size;
+		}
+		canvas {
+			display: block;
+			width: 100%;
+			height: 100%;
+		}
+		.gloss {
+			padding: 0.8em 1em;
+			border: 1px solid #d9c08f80;
+			border-radius: 0.5em;
+			background: #14161aeb;
+			color: #f4f0e9;
+			overflow-wrap: anywhere;
+		}
+		.gloss strong {
+			display: block;
+			margin-bottom: 0.4em;
+			padding-bottom: 0.35em;
+			border-bottom: 1px solid #d9c08f55;
+			color: #e6cb98;
+			font-size: 1.1em;
+		}
+		#picture .gloss {
+			position: absolute;
+			top: 9%;
+			right: max(-15em, calc(2.5% - var(--gutter)));
+			width: 14.3em;
+			font-size: clamp(13px, 1.68cqw, 24px);
+			pointer-events: none;
+		}
+		#wait {
+			text-align: center;
+			overflow-wrap: anywhere;
+		}
+		#wait:not([role="alert"]) {
+			position: fixed;
+			inset: 0;
+			z-index: 2;
+			display: grid;
+			grid-template-rows: minmax(1.6em, auto) auto minmax(1.6em, auto);
+			place-content: center;
+			place-items: center;
+			gap: 16px;
+			padding-inline: 1rem;
+			background: #14161a;
+			font-size: 16px;
+		}
+		#wait p {
+			margin: 0;
+		}
+		#wait progress {
+			width: min(22rem, 80vw);
+			height: 0.85rem;
+			accent-color: #d9c08f;
+			color-scheme: dark;
+		}
+		#wait-detail {
+			color: #c7c4bd;
+			font-size: 14px;
+			font-variant-numeric: tabular-nums;
+		}
+		/* Keep the space used to size the picture, but take the controls out of the tab order. */
+		body:has(#wait:not([hidden], [role="alert"])) #watch-header .watch-video,
+		body:has(#wait:not([hidden])) :is(#bar, #side) {
+			visibility: hidden;
+		}
+		body:has(#faults:not([hidden])) :is(main, #bar, #side) {
+			display: none;
+		}
+		#bar {
+			grid-row: 3;
+			grid-column: 1 / -1;
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 8px 12px;
+			padding: 10px 14px;
+			border-top: 1px solid #3a3f47;
+		}
+		#second {
+			flex: 1 1 14em;
+			accent-color: #d9c08f;
+		}
+		#clock {
+			font-variant-numeric: tabular-nums;
+			white-space: nowrap;
+		}
+		#heard {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 6px;
+		}
+		#side {
+			grid-row: 2;
+			display: flex;
+			flex-direction: column;
+			border-left: 1px solid #3a3f47;
+		}
+		#side .gloss {
+			margin: 6px 10px;
+			padding: 0.5em 0.85em;
+			overflow: auto;
+			flex-shrink: 0;
+			max-height: calc(100% - 12px);
+		}
+		#side .gloss span {
+			display: block;
+			max-width: 12em;
+		}
+		#side .show-future {
+			display: flex;
+			align-items: center;
+			gap: 0.45em;
+			padding: 9px 14px;
+			border-bottom: 1px solid #3a3f47;
+			cursor: pointer;
+		}
+		.show-future input {
+			margin: 0;
+			accent-color: #d9c08f;
+		}
+		#replay {
+			overflow: auto;
+			padding: 10px 14px;
+		}
+		h3 {
+			margin: 10px 0 4px;
+			color: #a9adb5;
+			font-size: 13px;
+		}
+		h2 {
+			margin: 0 0 6px;
+			font-size: 14px;
+		}
+		ol {
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+		#watch-header a,
+		button,
+		select {
+			font: inherit;
+			color: inherit;
+			padding: 4px 12px;
+			border: 1px solid #535a65;
+			border-radius: 6px;
+			background: #31363e;
+			cursor: pointer;
+		}
+		#watch-header a:hover,
+		button:hover {
+			background: #3d434d;
+		}
+		button:disabled {
+			opacity: 0.5;
+			cursor: default;
+		}
+		button[aria-pressed="true"],
+		button[aria-current="true"] {
+			border-color: #d9c08f;
+			background: #4a4436;
+		}
+		#start {
+			min-width: 7em;
+		}
+		h3 button {
+			font-weight: inherit;
+		}
+		#events [data-event] {
+			display: flex;
+			gap: 10px;
+			width: 100%;
+			margin-bottom: 4px;
+			text-align: left;
+		}
+		[data-event] span:last-child {
+			min-width: 0;
+			overflow-wrap: anywhere;
+		}
+		[data-event] span:first-child {
+			color: #a9adb5;
+			font-variant-numeric: tabular-nums;
+		}
+		#notes {
+			color: #d9c08f;
+		}
+		#faults {
+			grid-area: 2 / 1 / -1 / -1;
+			z-index: 1;
+			overflow: auto;
+			padding: 24px;
+			background: #23262b;
+		}
+		#faults li {
+			margin-bottom: 10px;
+		}
+		@media (max-width: 760px), (max-height: 540px) {
+			#bar {
+				max-height: 26dvh;
+				overflow: auto;
+			}
+		}
+		@media (max-width: 760px) and (orientation: portrait), (max-width: 560px) {
+			body {
+				grid-template: auto minmax(0, 1fr) auto 11em / minmax(0, 1fr);
+			}
+			#side {
+				grid-row: 4;
+				border: 0;
+				border-top: 1px solid #3a3f47;
+			}
+			#side .gloss span {
+				max-width: none;
+				text-wrap: balance;
+			}
+		}
+	</style>
+	<!--header-->
+	<main>
+		<div id="picture"></div>
+		<div id="wait">
+			<p id="wait-phase" role="status">台本と人物を準備中…</p>
+			<progress
+				id="wait-progress"
+				aria-label="再生の準備"
+				aria-describedby="wait-phase wait-detail"
+				value="0"
+			></progress>
+			<p id="wait-detail" hidden></p>
+		</div>
+	</main>
+	<aside id="side">
+		<div id="replay">
+			<h2>もう一度見る所</h2>
+			<ol id="events"></ol>
+			<div id="notes"></div>
+		</div>
+	</aside>
+	<div id="bar">
+		<button id="before" disabled>前の場面へ</button>
+		<button id="start" disabled>再生</button>
+		<button id="after" disabled>次の場面へ</button>
+		<input
+			id="second"
+			type="range"
+			min="0"
+			step="0.01"
+			value="0"
+			aria-label="時刻"
+			disabled
+		/>
+		<span id="clock"></span>
+		<select id="speed" aria-label="再生の速さ"></select>
+		<div id="heard" role="group" aria-label="音" hidden></div>
+	</div>
+	<section id="faults" role="alert" hidden>
+		<h2>この作品は上演できません</h2>
+		<ol></ol>
+	</section>
+	<!--data-->
+	<script>
+		(() => {
+			const wait = document.getElementById("wait");
+			window.playbackFailed = (message) => {
+				document.getElementById("picture").hidden = true;
+				wait.setAttribute("role", "alert");
+				wait.textContent = message;
+				wait.hidden = false;
+			};
+			// The module can fail before its own code starts running.
+			addEventListener("error", ({ error }) => {
+				if (error && !wait.hidden && wait.getAttribute("role") !== "alert")
+					window.playbackFailed(`描けませんでした：${error}`);
+			});
+		})();
+		/*worker*/
+	</script>
+	<script type="module">
+		/*code*/
+	</script>
+</html>

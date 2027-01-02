@@ -1,0 +1,1056 @@
+{
+	"format": "film",
+	"needs": {
+		"./ink": ["cool", "cream", "gold"],
+		"./timing": ["ease", "marks"],
+		"./paper": ["trace"]
+	},
+	"gives": ["position", "spectrum", "spread", "measureByHand", "chart"],
+	"do": [
+		{
+			"note": "空気中の波長 (nm)。NIST の代表線を採用。細かく分かれる線は一つにまとめる。"
+		},
+		{
+			"let": {
+				"hydrogen": [410.17, 434.05, 486.13, 656.28]
+			}
+		},
+		{
+			"note": "NIST Ar I の可視域から抜粋。強さは比べない。"
+		},
+		{
+			"let": {
+				"argon": [
+					415.859, 420.0674, 425.9362, 451.0733, 603.2127, 667.7282, 675.2834,
+					687.1289, 696.5431
+				],
+				"sodium": [588.995, 589.5924],
+				"yellow": 587.56148,
+				"helium": [447.15, 501.57, "=yellow"]
+			}
+		},
+		{
+			"note": "ラムゼーの試料に含まれたアルゴンの線も残し、上下を同じ目盛りに置く。"
+		},
+		{
+			"let": {
+				"sample": "=[...argon, ...helium].sort((a, b) => a - b)",
+				"sun": [486.13, "=yellow", 656.28],
+				"bands": [
+					"#aa90ee",
+					"#98a7ff",
+					"#76dbed",
+					"#84d999",
+					"#ffda65",
+					"#ffa561",
+					"#ff776a"
+				]
+			}
+		},
+		{
+			"def": "color",
+			"takes": ["nm"],
+			"do": [
+				{
+					"give": "=bands[nm < 425 ? 0 : nm < 470 ? 1 : nm < 500 ? 2 : nm < 560 ? 3 : nm < 595 ? 4 : nm < 625 ? 5 : 6]"
+				}
+			]
+		},
+		{
+			"let": {
+				"left": 474,
+				"right": 1784
+			}
+		},
+		{
+			"note": "共通の物差し。拡大中に目盛りも一緒に開く。"
+		},
+		{
+			"def": "position",
+			"takes": ["nm", "zoom"],
+			"do": [
+				{
+					"note": "Move the centre of the yellow region in screen coordinates so it stays in view as the scale changes."
+				},
+				{
+					"let": {
+						"span": "=300 ** (1 - zoom) * 3.6 ** zoom",
+						"focus": 588.55,
+						"shift": "=(focus - 550) / 300 * (1 - zoom)"
+					}
+				},
+				{
+					"give": "=(left + right) / 2 + (right - left) * ((nm - focus) / span + shift)"
+				}
+			]
+		},
+		{
+			"def": "spectrum",
+			"takes": ["view", "u"],
+			"do": [
+				{
+					"let": {
+						"zoom": {
+							"$if": "view === \"zoom\"",
+							"then": "=ease(u * 1.8)",
+							"else": {
+								"$if": "view === \"single\"",
+								"then": "=ease((u - 0.28) * 2.65)",
+								"else": {
+									"$if": {
+										"$then": [
+											[
+												"interval",
+												"miss",
+												"space",
+												"confirm",
+												"base",
+												"bet",
+												"show",
+												"three",
+												"gap",
+												"return",
+												"join",
+												"hit",
+												"measure"
+											],
+											[".includes", "=view"]
+										]
+									},
+									"then": 1,
+									"else": 0
+								}
+							}
+						}
+					}
+				},
+				{
+					"note": "比較に使う最初の視野は青紫だけ。二段を同じ倍率で開き、次のカットで黄線を見せる。"
+				},
+				{
+					"let": {
+						"cropped": "=view === \"newYellow\" || view === \"shared\"",
+						"add": "=cropped ? 0 : view === \"third\" ? ease((u - marks.again) * 6 + 0.5) : 1",
+						"joining": "=view === \"join\" ? ease(u / marks.match) : 1",
+						"cover": "=view === \"pattern\" ? ease((u - 0.37) * 5) : view === \"blue\" ? 1 - ease((u - 0.68) * 4.7) : 0",
+						"row": {
+							"$fn": ["label", "lines", "alpha = 1"],
+							"give": {
+								"label": "=label",
+								"lines": "=lines",
+								"alpha": "=alpha"
+							}
+						},
+						"rim": "=row(\"太陽のふち\", sun)",
+						"stone": "=row(\"石のガス\", sample)",
+						"salt": "=row(\"ナトリウム\", sodium)",
+						"three": "=row(\"二つの光\", [yellow, ...sodium])",
+						"empty": "=row(\"\", [])",
+						"h": "=row(\"水素\", hydrogen)",
+						"top": "=empty",
+						"bottom": "=empty",
+						"heading": "明るい線の模型"
+					}
+				},
+				{
+					"choose": "view",
+					"cases": [
+						{
+							"is": "bright",
+							"do": [
+								{
+									"set": {
+										"top": "=rim"
+									}
+								},
+								"break"
+							]
+						},
+						{
+							"is": "stripes",
+							"do": []
+						},
+						{
+							"is": "few",
+							"do": []
+						},
+						{
+							"is": "element",
+							"do": [
+								{
+									"set": {
+										"top": "=row(\"白い光\", [])",
+										"bottom": "=h"
+									}
+								},
+								"break"
+							]
+						},
+						{
+							"is": "compare",
+							"do": []
+						},
+						{
+							"is": "extra",
+							"do": []
+						},
+						{
+							"is": "hidden",
+							"do": []
+						},
+						{
+							"is": "change",
+							"do": [
+								{
+									"set": {
+										"top": "=rim",
+										"bottom": "=h"
+									}
+								},
+								"break"
+							]
+						},
+						{
+							"is": "linked",
+							"do": [
+								{
+									"set": {
+										"top": "=row(\"太陽のふち\", helium)",
+										"heading": "線が一緒に変化する様子　　説明用の模型"
+									}
+								},
+								"break"
+							]
+						},
+						{
+							"is": "guess",
+							"do": []
+						},
+						{
+							"is": "zoom",
+							"do": []
+						},
+						{
+							"is": "interval",
+							"do": []
+						},
+						{
+							"is": "miss",
+							"do": []
+						},
+						{
+							"is": "space",
+							"do": [
+								{
+									"set": {
+										"top": "=rim",
+										"bottom": "=salt"
+									}
+								},
+								"break"
+							]
+						},
+						{
+							"is": "newYellow",
+							"do": []
+						},
+						{
+							"is": "shared",
+							"do": []
+						},
+						{
+							"is": "third",
+							"do": [
+								{
+									"set": {
+										"heading": "=cropped ? \"比較のための模型　　青紫の部分\" : \"比較のための模型\"",
+										"top": "=stone",
+										"bottom": "=row(\"アルゴン\", argon)"
+									}
+								},
+								"break"
+							]
+						},
+						{
+							"is": "others",
+							"do": []
+						},
+						{
+							"is": "single",
+							"do": [
+								{
+									"set": {
+										"top": "=stone"
+									}
+								},
+								"break"
+							]
+						},
+						{
+							"is": "pattern",
+							"do": []
+						},
+						{
+							"is": "blue",
+							"do": [
+								{
+									"set": {
+										"heading": "今の観測をもとにした模型",
+										"top": "=row(\"太陽のふち\", [...sun, 447.15, 501.57])",
+										"bottom": "=stone"
+									}
+								},
+								"break"
+							]
+						},
+						{
+							"is": "crookes",
+							"do": [
+								{
+									"set": {
+										"top": "=stone",
+										"bottom": "=salt"
+									}
+								},
+								"break"
+							]
+						},
+						{
+							"is": "base",
+							"do": []
+						},
+						{
+							"is": "bet",
+							"do": [
+								{
+									"set": {
+										"bottom": "=salt"
+									}
+								},
+								"break"
+							]
+						},
+						{
+							"is": "show",
+							"do": []
+						},
+						{
+							"is": "three",
+							"do": []
+						},
+						{
+							"is": "gap",
+							"do": []
+						},
+						{
+							"is": "return",
+							"do": []
+						},
+						{
+							"is": "confirm",
+							"do": [
+								{
+									"set": {
+										"bottom": "=three"
+									}
+								},
+								"break"
+							]
+						},
+						{
+							"is": "join",
+							"do": []
+						},
+						{
+							"is": "hit",
+							"do": []
+						},
+						{
+							"is": "measure",
+							"do": [
+								{
+									"set": {
+										"top": "=row(\"太陽のふち\", sun, joining)",
+										"bottom": "=three"
+									}
+								},
+								"break"
+							]
+						}
+					]
+				},
+				{
+					"if": "zoom === 1",
+					"do": [
+						{
+							"set": {
+								"heading": "黄色のあたりを拡大した模型"
+							}
+						}
+					]
+				},
+				{
+					"if": "view === \"stripes\"",
+					"do": [
+						{
+							"set": {
+								"heading": "水素の主な線"
+							}
+						}
+					]
+				},
+				{
+					"if": "view === \"bright\"",
+					"do": [
+						{
+							"set": {
+								"heading": "1868年 10月　イギリス"
+							}
+						}
+					]
+				},
+				{
+					"if": "view === \"hidden\" || view === \"change\"",
+					"do": [
+						{
+							"set": {
+								"heading": "ロッキャーとフランクランドの仮説　　水素？"
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"rule": "=[\"space\", \"gap\", \"confirm\"].includes(view)",
+						"join": "=[\"join\", \"hit\", \"measure\"].includes(view) ? joining : 0"
+					}
+				},
+				{
+					"give": {
+						"top": "=top",
+						"bottom": "=bottom",
+						"zoom": "=zoom",
+						"heading": "=heading",
+						"rule": "=rule",
+						"join": "=join",
+						"add": "=add",
+						"cropped": "=cropped",
+						"cover": "=cover"
+					}
+				}
+			]
+		},
+		{
+			"def": "rainbow",
+			"takes": ["p", "x", "y", "w", "h"],
+			"do": [
+				{
+					"let": {
+						"g": "=p.c.createLinearGradient(x, 0, x + w, 0)"
+					}
+				},
+				{
+					"note": "同じ色を示す線の中心が、白い光を開いた帯でもその色に来るようにする。"
+				},
+				{
+					"let": {
+						"stops": [410, 447, 486, 520, 588, 611, 656]
+					}
+				},
+				[
+					"bands.forEach",
+					"=(v, i) => g.addColorStop((stops[i] - 400) / 300, v)"
+				],
+				{
+					"set": {
+						"p.c.fillStyle": "=g"
+					}
+				},
+				["p.c.fillRect", "=x", "=y", "=w", "=h"]
+			]
+		},
+		{
+			"note": "Projected prism corners (757,169), (505,605.5), (1009,605.5). Dispersion is exaggerated."
+		},
+		{
+			"def": "spread",
+			"takes": ["p", "open"],
+			"do": [
+				{
+					"let": {
+						"{ c, text, stroke }": "=p",
+						"half": "=(411 - 169) / Math.sqrt(3)",
+						"entry": "=757 - half",
+						"exit": "=757 + half"
+					}
+				},
+				["stroke", 120, 586, "=entry", 411, "=cream", 14],
+				["stroke", "=entry", 411, "=exit", 411, "#fffee5cc", 14],
+				{
+					"let": {
+						"x": "=exit + 810 * open"
+					}
+				},
+				{
+					"if": "open > 0",
+					"do": [
+						{
+							"let": {
+								"fan": "=c.createConicGradient(0, exit, 411)"
+							}
+						},
+						{
+							"for": "[i, color]",
+							"of": "=bands.entries()",
+							"do": [
+								{
+									"let": {
+										"dy": "=392 - 240 * i / (bands.length - 1)"
+									}
+								},
+								[
+									"fan.addColorStop",
+									"=Math.atan2(dy, 810) / (2 * Math.PI)",
+									"=color"
+								]
+							]
+						},
+						["c.beginPath"],
+						["c.moveTo", "=exit", 404],
+						["c.lineTo", "=x", "=411 + 152 * open"],
+						["c.lineTo", "=x", "=411 + 392 * open"],
+						["c.lineTo", "=exit", 418],
+						["c.closePath"],
+						{
+							"set": {
+								"c.fillStyle": "=fan"
+							}
+						},
+						["c.fill"],
+						{
+							"let": {
+								"light": "=c.createLinearGradient(exit, 0, exit + 520, 0)"
+							}
+						},
+						["light.addColorStop", 0, "#fff9e8"],
+						["light.addColorStop", 1, "#fff9e800"],
+						{
+							"set": {
+								"c.fillStyle": "=light"
+							}
+						},
+						["c.fill"]
+					]
+				},
+				["text", "白い光", 297, 391, 44, "=cream"]
+			]
+		},
+		{
+			"note": "親指と人差し指を開いたまま二回移す。測定値の表示はクルックスまで待つ。"
+		},
+		{
+			"def": "measureByHand",
+			"takes": ["view", "u"],
+			"do": [
+				{
+					"let": {
+						"[b, d]": ["=position(sodium[0], 1)", "=position(sodium[1], 1)"],
+						"v": "=view === \"space\" ? ease((u - 0.51) * 2.15) : ease(u * 1.77)",
+						"step": "=d - b",
+						"shift": "=ease((v - 0.06) * 3.1) + ease((v - 0.56) * 3.1)",
+						"left": "=b - shift * step",
+						"rise": "=view === \"space\" ? ease((u - 0.32) * 7) : ease(u * 11)"
+					}
+				},
+				{
+					"give": {
+						"left": "=left",
+						"right": "=left + step",
+						"y": "=765 + 382 * (1 - rise) - 22 * Math.sin(shift * Math.PI) ** 2"
+					}
+				}
+			]
+		},
+		{
+			"def": "chart",
+			"takes": ["p", "view", "u", "models"],
+			"do": [
+				{
+					"let": {
+						"{ c, text, stroke }": "=p",
+						"{ top, bottom, zoom, heading, rule, join, add, cropped, cover }": "=spectrum(view, u)",
+						"x": "=(n) => cropped ? left + (n - 410) / 48 * (right - left) : position(n, zoom)",
+						"[a, b, d]": ["=x(yellow)", "=x(sodium[0])", "=x(sodium[1])"]
+					}
+				},
+				["p.heading", "=heading"],
+				{
+					"let": {
+						"upper": "=bottom.label ? 328 : 454",
+						"lower": 640
+					}
+				},
+				{
+					"def": "beam",
+					"takes": ["at", "y", "h", "tint", "alpha = 1"],
+					"do": [
+						["c.save"],
+						{
+							"set": {
+								"c.globalAlpha *": "=alpha",
+								"c.fillStyle": "=tint",
+								"c.shadowBlur": 21,
+								"c.shadowColor": "=tint"
+							}
+						},
+						{
+							"let": {
+								"w": "=6 + 7 * zoom"
+							}
+						},
+						["c.fillRect", "=at - w / 2", "=y", "=w", "=h"],
+						{
+							"set": {
+								"c.shadowBlur": 0,
+								"c.fillStyle": "#fffde9c0"
+							}
+						},
+						["c.fillRect", "=at - 1.4", "=y", 2.8, "=h"],
+						["c.restore"]
+					]
+				},
+				{
+					"def": "lane",
+					"takes": ["row", "y"],
+					"do": [
+						{
+							"if": "!row.label",
+							"do": [
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						["c.save"],
+						{
+							"set": {
+								"c.globalAlpha": "=row.alpha * (view === \"hidden\" && row === top ? ease((u - 0.28) * 3) : 1)"
+							}
+						},
+						["text", "=row.label", 260, "=y", 44, "=cream"],
+						{
+							"set": {
+								"c.fillStyle": "#06101b"
+							}
+						},
+						["c.fillRect", "=left", "=y - 93", "=right - left", 186],
+						{
+							"for": "j",
+							"of": [-1, 1],
+							"do": [
+								[
+									"stroke",
+									"=left",
+									"=y + j * 94",
+									"=right",
+									"=y + j * 94",
+									"#739898"
+								]
+							]
+						},
+						["c.beginPath"],
+						["c.rect", "=left", "=y - 93", "=right - left", 186],
+						["c.clip"],
+						{
+							"if": "row.label === \"白い光\"",
+							"do": [
+								["rainbow", "=p", "=left", "=y - 92", "=right - left", 184]
+							]
+						},
+						{
+							"for": "n",
+							"of": "=row.lines",
+							"do": [
+								{
+									"note": "声にある発見の順を守る。アルゴンと重なる線は最初から両段に置く。"
+								},
+								{
+									"let": {
+										"strength": "=view === \"linked\" ? 0.25 + 0.75 * Math.sin(2 * Math.PI * u) ** 2 : n === yellow ? add : cropped && row === top && !argon.includes(n) ? 0.42 : 1"
+									}
+								},
+								["beam", "=x(n)", "=y - 92", 184, "=color(n)", "=strength"]
+							]
+						},
+						["c.restore"]
+					]
+				},
+				["lane", "=top", "=upper"],
+				["lane", "=bottom", "=lower"],
+				{
+					"if": "view === \"few\" || view === \"element\"",
+					"do": [
+						{
+							"note": "白い光の帯にある色を、水素が出す四つの線と同じ目盛りで追う。"
+						},
+						{
+							"let": {
+								"k": "=view === \"few\" ? ease((u - 0.4) * 2.6) : 1 - ease((u - 0.41) * 2.4)"
+							}
+						},
+						{
+							"if": "k > 0",
+							"do": [
+								["c.save"],
+								{
+									"set": {
+										"c.globalAlpha": "=0.77 * k",
+										"c.fillStyle": "#06101b"
+									}
+								},
+								{
+									"let": {
+										"from": "=left"
+									}
+								},
+								{
+									"for": "nm",
+									"of": "=hydrogen",
+									"do": [
+										[
+											"c.fillRect",
+											"=from",
+											"=upper - 92",
+											"=x(nm) - 6 - from",
+											184
+										],
+										{
+											"set": {
+												"from": "=x(nm) + 6"
+											}
+										},
+										["c.setLineDash", [6, 10]],
+										[
+											"stroke",
+											"=x(nm)",
+											"=lower - 93",
+											"=x(nm)",
+											"=lower - 93 - (lower - upper - 186) * k",
+											"=color(nm)",
+											4
+										]
+									]
+								},
+								["c.fillRect", "=from", "=upper - 92", "=right - from", 184],
+								["c.restore"]
+							]
+						},
+						{
+							"if": "view === \"element\"",
+							"do": [["text", "元素の例　水素", 960, 169, 43, "=cream", true]]
+						}
+					]
+				},
+				{
+					"let": {
+						"y": "=bottom.label ? 484 : 615"
+					}
+				},
+				{
+					"note": "At a full view the subdivisions are 5 nm. The finest view uses 0.1 nm."
+				},
+				{
+					"let": {
+						"step": "=cropped ? 1 : zoom < 0.36 ? 5 : zoom < 0.77 ? 1 : 0.1"
+					}
+				},
+				["stroke", "=left", "=y", "=right", "=y", "#b99869", 3],
+				{
+					"for": "i",
+					"from": "=Math.ceil(400 / step)",
+					"to": "=700 / step",
+					"do": [
+						{
+							"let": {
+								"t": "=x(i * step)"
+							}
+						},
+						{
+							"if": "t < left || t > right",
+							"do": ["continue"]
+						},
+						{
+							"let": {
+								"h": "=i % 10 === 0 ? 22 : i % 5 === 0 ? 15 : 8"
+							}
+						},
+						[
+							"stroke",
+							"=t",
+							"=y - h",
+							"=t",
+							"=y + h",
+							"=i % 10 === 0 ? gold : \"#ab916d\"",
+							2
+						]
+					]
+				},
+				{
+					"if": "view === \"shared\"",
+					"do": [
+						{
+							"for": "nm",
+							"of": "=argon.slice(0, 4)",
+							"do": [
+								[
+									"beam",
+									"=x(nm)",
+									"=upper + 92",
+									"=128 * ease(u * 3)",
+									"=color(nm)"
+								]
+							]
+						}
+					]
+				},
+				{
+					"if": "view === \"space\" || view === \"interval\"",
+					"do": [
+						["c.save"],
+						["c.setLineDash", [7, 9]],
+						["stroke", "=a", "=upper + 92", "=a", 733, "=gold"],
+						["c.restore"]
+					]
+				},
+				{
+					"if": "rule",
+					"do": [
+						{
+							"let": {
+								"bracket": {
+									"$fn": ["l", "r", "label"],
+									"do": [
+										["stroke", "=l", 764, "=r", 764, "=gold", 3],
+										{
+											"for": "t",
+											"of": ["=l", "=r"],
+											"do": [["stroke", "=t", 750, "=t", 778, "=gold", 3]]
+										},
+										{
+											"if": "label",
+											"do": [
+												["text", "=label", "=(l + r) / 2", 808, 36, "=gold"]
+											]
+										}
+									]
+								}
+							}
+						},
+						{
+							"if": "view === \"confirm\"",
+							"do": [
+								["bracket", "=b", "=d", "１"],
+								["c.save"],
+								{
+									"set": {
+										"c.globalAlpha": "=ease((u - 0.69) * 6)"
+									}
+								},
+								["bracket", "=a", "=b", "２倍と少し"],
+								["c.restore"]
+							],
+							"else": [
+								{
+									"if": "view === \"space\" || view === \"gap\"",
+									"do": [
+										{
+											"let": {
+												"{ left, right }": "=measureByHand(view, u)"
+											}
+										},
+										[
+											"bracket",
+											"=b",
+											"=d",
+											"=view === \"space\" ? \"１\" : \"\""
+										],
+										["c.save"],
+										{
+											"set": {
+												"c.globalAlpha": 0.86
+											}
+										},
+										["bracket", "=left", "=right", ""],
+										{
+											"for": "x",
+											"of": ["=left", "=right"],
+											"do": [["p.disk", "=x", 764, 8, "=cream"]]
+										},
+										["c.restore"]
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"if": "view === \"interval\" || view === \"return\"",
+					"do": [
+						[
+							"trace",
+							"=p",
+							"=models",
+							"=view",
+							"=u",
+							["=a", "=b", "=d"],
+							1,
+							"=a"
+						]
+					]
+				},
+				{
+					"if": "join > 0",
+					"do": [
+						[
+							"beam",
+							"=a",
+							"=upper + 92",
+							"=(lower - upper - 184) * join",
+							"=gold",
+							"=join"
+						]
+					]
+				},
+				{
+					"if": "view === \"extra\" || view === \"miss\" || view === \"hidden\" || view === \"change\"",
+					"do": [
+						["c.save"],
+						["c.setLineDash", [8, 10]],
+						{
+							"let": {
+								"down": "=view === \"hidden\" ? ease((u - 0.62) * 4) : 1"
+							}
+						},
+						{
+							"set": {
+								"c.globalAlpha": "=down"
+							}
+						},
+						[
+							"stroke",
+							"=a",
+							"=upper + 92",
+							"=a",
+							"=upper + 92 + (lower - upper - 137) * down",
+							"=cool",
+							3
+						],
+						["c.restore"],
+						{
+							"if": "down === 1",
+							"do": [["text", "？", "=a", "=lower", 62, "=cool"]]
+						}
+					]
+				},
+				{
+					"if": "view === \"single\" && zoom === 1",
+					"do": [
+						["c.save"],
+						{
+							"set": {
+								"c.globalAlpha": "=ease((u - 0.66) * 6)"
+							}
+						},
+						["text", "一本", "=a", "=upper - 201", 52, "=gold", true],
+						["c.restore"]
+					]
+				},
+				{
+					"if": "view === \"compare\" || view === \"change\"",
+					"do": [
+						{
+							"for": "[i, nm]",
+							"of": "=[656.28, 486.13].entries()",
+							"do": [
+								[
+									"beam",
+									"=x(nm)",
+									"=upper + 92",
+									"=(lower - upper - 184) * ease((u - (view === \"compare\" ? 0.56 + i * 0.236 : 0.44 + i * 0.13)) * 8)",
+									"=color(nm)"
+								]
+							]
+						}
+					]
+				},
+				{
+					"if": "view === \"pattern\" || view === \"blue\"",
+					"do": [
+						{
+							"for": "[i, nm]",
+							"of": "=helium.entries()",
+							"do": [
+								{
+									"let": {
+										"k": "=nm === yellow ? 1 - cover : view === \"blue\" ? ease((u - (i ? marks.secondBlue : marks.firstBlue)) * 8 + 0.5) : 0"
+									}
+								},
+								[
+									"beam",
+									"=x(nm)",
+									"=upper + 92",
+									"=(lower - upper - 184) * k",
+									"=color(nm)"
+								]
+							]
+						},
+						[
+							"trace",
+							"=p",
+							"=models",
+							"=view",
+							"=u",
+							[
+								"=position(yellow, 1)",
+								"=position(sodium[0], 1)",
+								"=position(sodium[1], 1)"
+							],
+							"=cover",
+							"=a"
+						]
+					]
+				},
+				{
+					"if": "view === \"measure\" && u > 0.62",
+					"do": [["text", "ヘリウム", "=a", 170, 51, "=gold", true]]
+				},
+				{
+					"if": "view === \"third\"",
+					"do": [
+						{
+							"let": {
+								"emphasis": "=ease((u - marks.again + 0.06) * 10)"
+							}
+						},
+						["c.save"],
+						{
+							"set": {
+								"c.globalAlpha": "=emphasis * add"
+							}
+						},
+						["text", "↓", "=a", "=upper - 218 + 32 * emphasis", 62, "=gold"],
+						["c.restore"]
+					]
+				},
+				[
+					"text",
+					"=zoom === 1 ? \"黄色の中での位置\" : \"主な色だけを表示\"",
+					260,
+					"=y",
+					29,
+					"=cool"
+				]
+			]
+		}
+	]
+}

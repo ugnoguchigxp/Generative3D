@@ -1,0 +1,756 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/writing": ["writer"],
+		"../../film/ancient-greece/look": ["stone"],
+		"../../film/ancient-greece/masonry": ["wall"],
+		"./forms": ["ball", "box", "joined", "mesh", "plainStuff", "rod", "sheet"],
+		"./ink": ["painted", "rolls"],
+		"./set": ["halo", "setOf"],
+		"./sheets": ["letter", "puzzle", "tally"],
+		"./timing": ["mix"]
+	},
+	"gives": ["TOP", "roomAirs", "blend", "tiling", "tiles", "room"],
+	"do": [
+		{
+			"note": "カーシーの、机だけの部屋。左の窓から日が入る。夜は、灯りが一つ。"
+		},
+		{
+			"let": {
+				"TOP": 0.36,
+				"roomAirs": {
+					"noon": {
+						"low": "#dfe3e2",
+						"high": "#a9c0d2",
+						"from": [-0.8, 0.62, 0.18],
+						"sun": "#fff1da",
+						"power": 3.4,
+						"above": "#dfe4e6",
+						"below": "#b39d7e",
+						"soft": 1.75
+					},
+					"dusk": {
+						"low": "#e6b084",
+						"high": "#8b86a2",
+						"from": [-0.93, 0.3, 0.16],
+						"sun": "#ffa765",
+						"power": 2.9,
+						"above": "#c9b6b6",
+						"below": "#a07a5a",
+						"soft": 1.45
+					},
+					"night": {
+						"low": "#1c2740",
+						"high": "#0d1526",
+						"stars": 1,
+						"from": [-0.7, 0.7, 0.3],
+						"sun": "#8ba6d6",
+						"power": 0.35,
+						"above": "#6d7a96",
+						"below": "#5c4a3a",
+						"soft": 0.95
+					},
+					"dawn": {
+						"low": "#e5d6c4",
+						"high": "#9fb4c8",
+						"from": [-0.9, 0.36, 0.1],
+						"sun": "#ffe0b8",
+						"power": 3,
+						"above": "#c6d0da",
+						"below": "#9b8468",
+						"soft": 1
+					}
+				}
+			}
+		},
+		{
+			"def": "blend",
+			"takes": ["a", "b", "u"],
+			"do": [
+				{
+					"let": {
+						"c": "=(p, q) => `#${new T.Color(p).lerp(new T.Color(q), u).getHexString()}`"
+					}
+				},
+				{
+					"give": {
+						"low": "=c(a.low, b.low)",
+						"high": "=c(a.high, b.high)",
+						"glow": "=c(a.glow ?? \"#000000\", b.glow ?? \"#000000\")",
+						"stars": "=mix(a.stars ?? 0, b.stars ?? 0, u)",
+						"from": "=a.from.map((v, i) => mix(v, b.from[i], u))",
+						"sun": "=c(a.sun, b.sun)",
+						"power": "=mix(a.power, b.power, u)",
+						"above": "=c(a.above, b.above)",
+						"below": "=c(a.below, b.below)",
+						"soft": "=mix(a.soft, b.soft, u)",
+						"fog": "=mix(a.fog ?? 0, b.fog ?? 0, u)"
+					}
+				}
+			]
+		},
+		{
+			"note": "八つの角の星のタイルを、すきまなくならべた絵。"
+		},
+		{
+			"let": {
+				"tiling": {
+					"$fn": ["wide", "high", "cell = 96"],
+					"give": {
+						"$": [
+							"painted",
+							"=wide",
+							"=high",
+							{
+								"$fn": ["c", "w", "h"],
+								"do": [
+									{
+										"set": {
+											"c.fillStyle": "#3f6a86"
+										}
+									},
+									["c.fillRect", 0, 0, "=w", "=h"],
+									{
+										"let": {
+											"next": "=rolls(8)"
+										}
+									},
+									{
+										"loop": "let j = 0",
+										"while": "j * cell <= h",
+										"then": "j++",
+										"do": [
+											{
+												"loop": "let i = 0",
+												"while": "i * cell <= w",
+												"then": "i++",
+												"do": [
+													["c.save"],
+													[
+														"c.translate",
+														"=(i + 0.5) * cell",
+														"=(j + 0.5) * cell"
+													],
+													{
+														"set": {
+															"c.fillStyle": "=[\"#d9d3c0\", \"#cfcab8\", \"#dcd2b6\"][Math.floor(next() * 3)]"
+														}
+													},
+													{
+														"for": "a",
+														"of": [0, "=Math.PI / 4"],
+														"do": [
+															["c.save"],
+															["c.rotate", "=a"],
+															[
+																"c.fillRect",
+																"=-cell * 0.29",
+																"=-cell * 0.29",
+																"=cell * 0.58",
+																"=cell * 0.58"
+															],
+															["c.restore"]
+														]
+													},
+													{
+														"set": {
+															"c.fillStyle": "#33507a"
+														}
+													},
+													{
+														"for": "a",
+														"of": [0, "=Math.PI / 4"],
+														"do": [
+															["c.save"],
+															["c.rotate", "=a"],
+															[
+																"c.fillRect",
+																"=-cell * 0.2",
+																"=-cell * 0.2",
+																"=cell * 0.4",
+																"=cell * 0.4"
+															],
+															["c.restore"]
+														]
+													},
+													{
+														"set": {
+															"c.fillStyle": "#b99a55"
+														}
+													},
+													["c.beginPath"],
+													["c.arc", 0, 0, "=cell * 0.085", 0, 7],
+													["c.fill"],
+													["c.restore"]
+												]
+											}
+										]
+									}
+								]
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"def": "tiles",
+			"takes": ["wide", "high", "size = 0.24"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=tiling(384, 384)",
+						"map": "=new T.CanvasTexture(canvas)"
+					}
+				},
+				{
+					"set": {
+						"map.colorSpace": "=T.SRGBColorSpace",
+						"map.wrapS": "=map.wrapT = T.RepeatWrapping"
+					}
+				},
+				["map.repeat.set", "=wide / (size * 4)", "=high / (size * 4)"],
+				{
+					"set": {
+						"map.anisotropy": 8
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"new T.MeshStandardMaterial",
+							{
+								"map": "=map",
+								"roughness": 0.42
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"def": "room",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"place": "=setOf(roomAirs.noon)",
+						"{ scene }": "=place",
+						"plaster": "=stone(\"#cbbd9f\", 0.1)",
+						"walls": "=new T.Group()",
+						"side": {
+							"$": [
+								"mesh",
+								{
+									"$": [
+										"wall",
+										{
+											"wide": 7,
+											"high": 3.5,
+											"deep": 0.4,
+											"course": 3.5,
+											"seed": 2,
+											"holes": [
+												{
+													"x": -0.35,
+													"low": 0.85,
+													"wide": 1.15,
+													"high": 1.75
+												}
+											]
+										}
+									]
+								},
+								"=plaster"
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"side.rotation.y": "=Math.PI / 2"
+					}
+				},
+				["side.position.set", -2.7, 0, -0.4],
+				{
+					"let": {
+						"back": "=mesh(box(7.4, 3.5, 0.3, 0.7).translate(0.6, 1.75, -2.5), plaster)",
+						"right": "=mesh(box(0.3, 3.5, 7, 0.2).translate(4, 1.75, 0), plaster)",
+						"roof": "=mesh(box(7.6, 0.2, 7.4, 0.5).translate(0.6, 3.6, -0.2), stone(\"#8f7552\"))",
+						"dado": "=new T.Mesh(new T.PlaneGeometry(6.6, 1.05), tiles(6.6, 1.05))"
+					}
+				},
+				["dado.position.set", 0.7, 0.525, -2.335],
+				{
+					"set": {
+						"dado.receiveShadow": true
+					}
+				},
+				{
+					"let": {
+						"dadoSide": "=new T.Mesh(new T.PlaneGeometry(1.9, 1.05), tiles(1.9, 1.05))"
+					}
+				},
+				{
+					"set": {
+						"dadoSide.rotation.y": "=Math.PI / 2"
+					}
+				},
+				["dadoSide.position.set", -2.475, 0.525, -1.4],
+				{
+					"set": {
+						"dadoSide.receiveShadow": true
+					}
+				},
+				{
+					"let": {
+						"strip": "=mesh(joined([box(6.6, 0.05, 0.06).translate(0.7, 1.08, -2.33), box(0.06, 0.05, 1.9).translate(-2.47, 1.08, -1.4)]), plainStuff(\"#b59657\", 0.6))"
+					}
+				},
+				{
+					"note": "窓の格子。"
+				},
+				{
+					"let": {
+						"bars": []
+					}
+				},
+				{
+					"for": "i",
+					"from": -1,
+					"to": 1,
+					"do": [
+						[
+							"bars.push",
+							"=box(0.03, 1.75, 0.03).translate(-2.7, 1.72, -0.05 + i * 0.29)"
+						]
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 5,
+					"do": [
+						[
+							"bars.push",
+							"=box(0.03, 0.03, 1.15).translate(-2.7, 1.0 + i * 0.34, -0.05)"
+						]
+					]
+				},
+				{
+					"let": {
+						"wood": "=plainStuff(\"#6b4c33\", 0.75)"
+					}
+				},
+				[
+					"walls.add",
+					"=side",
+					"=back",
+					"=right",
+					"=roof",
+					"=dado",
+					"=dadoSide",
+					"=strip",
+					"=mesh(joined(bars), wood)"
+				],
+				{
+					"let": {
+						"floor": "=mesh(box(8, 0.1, 8, 0.8).translate(0.6, -0.05, 0), stone(\"#a08a68\", 0.2))",
+						"rug": {
+							"$": [
+								"sheet",
+								{
+									"$": [
+										"painted",
+										1024,
+										768,
+										{
+											"$fn": ["c", "w", "h"],
+											"do": [
+												{
+													"set": {
+														"c.fillStyle": "#35506e"
+													}
+												},
+												["c.fillRect", 0, 0, "=w", "=h"],
+												{
+													"set": {
+														"c.lineWidth": 16
+													}
+												},
+												{
+													"for": "[k, colour]",
+													"of": [
+														[34, "#b98f58"],
+														[62, "#8a4d40"],
+														[96, "#cdbb90"]
+													],
+													"do": [
+														{
+															"set": {
+																"c.strokeStyle": "=colour"
+															}
+														},
+														[
+															"c.strokeRect",
+															"=k",
+															"=k",
+															"=w - 2 * k",
+															"=h - 2 * k"
+														]
+													]
+												},
+												{
+													"for": "j",
+													"from": 0,
+													"below": 4,
+													"do": [
+														{
+															"for": "i",
+															"from": 0,
+															"below": 6,
+															"do": [
+																["c.save"],
+																[
+																	"c.translate",
+																	"=190 + i * 129",
+																	"=190 + j * 129"
+																],
+																["c.rotate", "=Math.PI / 4"],
+																{
+																	"set": {
+																		"c.fillStyle": "=(i + j) % 2 ? \"#a96a50\" : \"#c9ab72\""
+																	}
+																},
+																["c.fillRect", -28, -28, 56, 56],
+																{
+																	"set": {
+																		"c.fillStyle": "#35506e"
+																	}
+																},
+																["c.fillRect", -13, -13, 26, 26],
+																["c.restore"]
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								},
+								3.6,
+								2.7
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"rug.rotation.x": "=-Math.PI / 2"
+					}
+				},
+				["rug.position.set", 0, 0.008, 0],
+				{
+					"note": "低い机。"
+				},
+				{
+					"let": {
+						"desk": "=mesh(joined([box(1.3, 0.04, 0.68, 0.3).translate(0, TOP - 0.02, 0), ...[-0.58, 0.58].flatMap((x) => [-0.27, 0.27].map((z) => box(0.07, TOP - 0.04, 0.07).translate(x, (TOP - 0.04) / 2, z))), box(1.16, 0.06, 0.03).translate(0, TOP - 0.08, 0.3)]), plainStuff(\"#7c6249\", 0.75))"
+					}
+				},
+				["scene.add", "=walls", "=floor", "=rug", "=desk"],
+				{
+					"note": "灯り。"
+				},
+				{
+					"let": {
+						"lamp": "=new T.Group()",
+						"glow": "=halo(\"#ffb765\", 0.34)",
+						"flame": {
+							"$": [
+								"new T.Mesh",
+								"=ball(0.014, 12).scale(1, 2.1, 1)",
+								{
+									"$": [
+										"new T.MeshBasicMaterial",
+										{
+											"color": "#ffe0a0"
+										}
+									]
+								}
+							]
+						},
+						"light": "=new T.PointLight(\"#ffc08a\", 2.1, 9, 1.5)"
+					}
+				},
+				{
+					"set": {
+						"light.castShadow": true
+					}
+				},
+				["light.shadow.mapSize.set", 1024, 1024],
+				{
+					"set": {
+						"light.shadow.normalBias": 0.02
+					}
+				},
+				[
+					"lamp.add",
+					"=mesh(joined([rod(0.055, 0.02, 20).translate(0, 0.01, 0), rod(0.014, 0.12, 12).translate(0, 0.07, 0), rod(0.03, 0.035, 20, 0.055).translate(0, 0.145, 0)]), plainStuff(\"#a8834b\", 0.45, 0.5))",
+					"=flame.translateY(0.19)",
+					"=glow.translateY(0.19)",
+					"=light.translateY(0.26)"
+				],
+				["lamp.position.set", 0.48, "=TOP", -0.14],
+				["scene.add", "=lamp"],
+				{
+					"note": "紙と、ペンと、インク。"
+				},
+				{
+					"let": {
+						"flat": {
+							"$fn": ["it", "[x, y, z]", "turn = 0"],
+							"do": [
+								["it.rotation.set", "=-Math.PI / 2", 0, "=Math.PI + turn"],
+								["it.position.set", "=x", "=y", "=z"]
+							]
+						}
+					}
+				},
+				{
+					"note": "書いている最中の紙。`write(行)` まで書けた絵に、描きなおす。"
+				},
+				{
+					"let": {
+						"growing": {
+							"$fn": ["wide", "high", "picture"],
+							"do": [
+								{
+									"let": {
+										"own": "=sheet(picture(0), wide, high)",
+										"at": 0,
+										"write": {
+											"$fn": ["rows"],
+											"do": [
+												{
+													"let": {
+														"now": "=Math.round(rows * 60) / 60"
+													}
+												},
+												{
+													"if": "now === at",
+													"do": [
+														{
+															"give": "=undefined"
+														}
+													]
+												},
+												{
+													"set": {
+														"at": "=now"
+													}
+												},
+												{
+													"let": {
+														"map": "=own.material.map"
+													}
+												},
+												{
+													"set": {
+														"map.image": "=picture(now)",
+														"map.needsUpdate": true
+													}
+												}
+											]
+										}
+									}
+								},
+								{
+									"give": {
+										"own": "=own",
+										"write": "=write"
+									}
+								}
+							]
+						},
+						"mine": "=growing(0.21, 0.29, letter)",
+						"solving": "=growing(0.27, 0.2, (rows) => puzzle(5, rows))",
+						"noting": "=growing(0.21, 0.29, (rows) => tally(rows, 7))",
+						"reed": "=joined([rod(0.0036, 0.186, 10, 0.004).translate(0, 0.107, 0), rod(0.0008, 0.016, 8, 0.0036).translate(0, 0.008, 0)])",
+						"pen": "=mesh(reed, plainStuff(\"#7b5a36\", 0.6))"
+					}
+				},
+				{
+					"note": "書く人が持つ軸。先が z = 0.1。"
+				},
+				{
+					"let": {
+						"held": "=new T.Group()"
+					}
+				},
+				[
+					"held.add",
+					"=mesh(reed.clone().rotateX(-Math.PI / 2).translate(0, 0, 0.1), plainStuff(\"#7b5a36\", 0.6))"
+				],
+				{
+					"let": {
+						"pens": "=writer(held)",
+						"pot": "=mesh(joined([rod(0.026, 0.045, 18, 0.03).translate(0, 0.0225, 0), rod(0.021, 0.012, 18).translate(0, 0.048, 0)]), plainStuff(\"#4c6b7c\", 0.35))",
+						"old": "=new T.Group()",
+						"folded": "=sheet(letter(11), 0.13, 0.1)",
+						"upper": {
+							"$": [
+								"sheet",
+								{
+									"$": [
+										"painted",
+										300,
+										220,
+										{
+											"$fn": ["c", "w", "h"],
+											"do": [
+												{
+													"set": {
+														"c.fillStyle": "#e0cfa9"
+													}
+												},
+												["c.fillRect", 0, 0, "=w", "=h"],
+												{
+													"set": {
+														"c.fillStyle": "#8c3b30"
+													}
+												},
+												["c.beginPath"],
+												["c.arc", "=w / 2", "=h * 0.62", 24, 0, 7],
+												["c.fill"]
+											]
+										}
+									]
+								},
+								0.13,
+								0.08
+							]
+						}
+					}
+				},
+				["upper.position.set", 0, 0.012, 0.004],
+				{
+					"set": {
+						"upper.rotation.x": -0.12
+					}
+				},
+				["old.add", "=folded", "=upper"],
+				{
+					"let": {
+						"problems": {
+							"$": [
+								"Array.from",
+								{
+									"length": 5
+								},
+								"=(_, i) => sheet(puzzle(i + 3), 0.27, 0.2)"
+							]
+						},
+						"answers": {
+							"$": [
+								"Array.from",
+								{
+									"length": 5
+								},
+								"=(_, i) => sheet(puzzle(i + 3, 8), 0.27, 0.2)"
+							]
+						},
+						"all": ["=lamp"]
+					}
+				},
+				{
+					"note": "机に置く物。`clear` で、どれも片づく。"
+				},
+				{
+					"let": {
+						"lay": {
+							"$fn": ["...its"],
+							"do": [
+								["scene.add", "=...its"],
+								["all.push", "=...its"]
+							]
+						}
+					}
+				},
+				[
+					"lay",
+					"=mine.own",
+					"=solving.own",
+					"=noting.own",
+					"=pen",
+					"=held",
+					"=pot",
+					"=old",
+					"=...problems",
+					"=...answers"
+				],
+				{
+					"give": {
+						"...": "=place",
+						"walls": "=walls",
+						"roof": "=roof",
+						"desk": "=desk",
+						"mine": "=mine",
+						"solving": "=solving",
+						"noting": "=noting",
+						"pens": "=pens",
+						"pen": "=pen",
+						"pot": "=pot",
+						"old": "=old",
+						"lamp": "=lamp",
+						"problems": "=problems",
+						"answers": "=answers",
+						"flat": "=flat",
+						"lay": "=lay",
+						"clear": {
+							"$fn": [],
+							"do": [
+								{
+									"note": "何も置いていない机。灯りは消えている。"
+								},
+								{
+									"for": "it",
+									"of": "=all",
+									"do": [
+										{
+											"set": {
+												"it.visible": false
+											}
+										}
+									]
+								},
+								{
+									"set": {
+										"light.intensity": 0
+									}
+								}
+							],
+							"method": true
+						},
+						"burn": {
+							"$fn": ["second", "much = 1"],
+							"do": [
+								{
+									"set": {
+										"lamp.visible": true,
+										"light.intensity": "=2.1 * much * (0.96 + 0.03 * Math.sin(second * 8.3) + 0.03 * Math.sin(second * 13.1))",
+										"glow.material.opacity": "=0.7 * much",
+										"glow.visible": "=flame.visible = much > 0.02"
+									}
+								},
+								["flame.scale.set", 1, "=1 + 0.12 * Math.sin(second * 9)", 1]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

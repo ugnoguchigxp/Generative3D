@@ -1,0 +1,335 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./paths": ["paths"],
+		"./craft": ["group", "shop"],
+		"./homestead": ["LOW"],
+		"./land": ["lands"],
+		"../../film/open-sea/ocean": ["ease", "ocean", "V"],
+		"./props": ["props"],
+		"./ship": ["ship"],
+		"./troupe": ["troupe"]
+	},
+	"gives": ["stage"],
+	"do": [
+		{
+			"async": "stage",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"scene": "=new T.Scene()",
+						"camera": "=new T.PerspectiveCamera(45, 16 / 9, 0.025, 680)",
+						"s": "=shop()",
+						"sea": "=ocean(scene, renderer)",
+						"sets": "=group(scene)",
+						"actors": "=await troupe(scene, s, camera)",
+						"land": "=lands(sets, s)",
+						"things": "=props(sets, s, actors.rider)",
+						"boats": "=[\"merchant\", \"red\", \"white\", \"boat\"].map((kind) => ship(sets, s, kind))",
+						"[big, red, white, boat]": "=boats"
+					}
+				},
+				{
+					"def": "put",
+					"takes": ["g", "x = 0", "y = 0", "z = 0", "yaw = 0", "scale = 1"],
+					"do": [
+						{
+							"set": {
+								"g.visible": true
+							}
+						},
+						["g.position.set", "=x", "=y", "=z"],
+						["g.rotation.set", 0, "=yaw", 0, "YXZ"],
+						["g.scale.setScalar", "=scale"],
+						{
+							"give": "=g"
+						}
+					]
+				},
+				{
+					"def": "frame",
+					"takes": ["b"],
+					"do": [
+						{
+							"let": {
+								"{ u, t, p, len, i }": "=b"
+							}
+						},
+						{
+							"for": "a",
+							"of": "=sets.children",
+							"do": [
+								{
+									"set": {
+										"a.visible": false
+									}
+								}
+							]
+						},
+						["actors.reset"],
+						{
+							"set": {
+								"camera.fov": "=b.fov"
+							}
+						},
+						{
+							"let": {
+								"sky": "=(m, swell = 0.72, haze) => sea.light(m, t, swell, haze)"
+							}
+						},
+						["sky", "day"],
+						["camera.up.set", 0, 1, 0],
+						{
+							"let": {
+								"aim": {
+									"$fn": ["from", "to", "tilt = 0"],
+									"do": [
+										["camera.position.set", "=...from"],
+										["camera.lookAt", "=...to"],
+										["camera.rotateZ", "=tilt"]
+									]
+								},
+								"pose": "=(...args) => actors.pose(b, ...args)",
+								"go": {
+									"$fn": ["name", "move"],
+									"do": [
+										{
+											"let": {
+												"a": "=paths.find((row) => row.cut === i && row.role === name)"
+											}
+										},
+										{
+											"if": "!a",
+											"do": [
+												{
+													"fail": "=Error(\"経路がありません \" + i + \" \" + name)"
+												}
+											]
+										},
+										{
+											"give": {
+												"$": [
+													"pose",
+													"=name",
+													"=a.x",
+													"=a.z",
+													"=a.yaw",
+													{
+														"mood": "=a.mood",
+														"...": "=move"
+													}
+												]
+											}
+										}
+									]
+								},
+								"face": {
+									"$fn": [
+										"name",
+										"angle = 0",
+										"height = 0.62",
+										"lead = 0.07",
+										"level = 0",
+										"roll = 0"
+									],
+									"do": [
+										{
+											"let": {
+												"h": "=actors.head(name)",
+												"d": "=height / (2 * Math.tan(Math.PI * camera.fov / 360)) + 0.072",
+												"off": "=V(Math.sin(angle) * d, level, Math.cos(angle) * d)",
+												"target": "=h.clone().add(V(Math.cos(angle) * lead * height, -height * 0.109, -Math.sin(angle) * lead * height))"
+											}
+										},
+										[
+											"aim",
+											"=h.clone().add(off).toArray()",
+											"=target.toArray()",
+											"=roll"
+										]
+									]
+								},
+								"lift": "=(from, to) => ease((u - from) / (to - from))",
+								"shore": {
+									"$fn": ["what = \"strand\"", "trees = false"],
+									"do": [
+										{
+											"if": "what === \"farm\"",
+											"do": [["put", "=land.farm", 0, "=LOW", -3.5]],
+											"else": [
+												[
+													"put",
+													"=land[what]",
+													0,
+													"=what === \"strand\" ? LOW : 0"
+												]
+											]
+										},
+										{
+											"set": {
+												"sea.water.position.y": "=LOW"
+											}
+										},
+										{
+											"note": "A coast across the water goes down with it, or its shallows lie bare."
+										},
+										{
+											"if": "land.cape.visible",
+											"do": [
+												{
+													"set": {
+														"land.cape.position.y": "=LOW"
+													}
+												}
+											]
+										},
+										{
+											"if": "trees",
+											"do": [
+												["put", "=land[trees]"],
+												["put", "=land.pine", 0, -1, -19]
+											]
+										}
+									]
+								},
+								"stand": {
+									"$fn": ["name", "side", "o = {  }"],
+									"give": {
+										"$": [
+											"pose",
+											"=name",
+											"=side * 0.67",
+											0,
+											"=-side * 1.18",
+											{
+												"look": ["=-side * 0.68", 1.56, 0],
+												"...": "=o"
+											}
+										]
+									}
+								},
+								"close": "=(name, side, height = 0.62) => face(name, -side * 0.4, height * (1 - 0.079 * p), -side * 0.106, 0.015)",
+								"bow": {
+									"$fn": [],
+									"do": [
+										{
+											"let": {
+												"alongside": "=i >= 154 && i <= 164",
+												"aft": "=i <= 6 || i === 9 || i === 10 || i === 40 || i === 53 || i === 54 || i === 56 || i >= 140 && i <= 152",
+												"aboard": "=i >= 158 && i <= 162 ? boat : big"
+											}
+										},
+										{
+											"set": {
+												"sea.water.position.y": "=aboard.aboard(t, i === 53 || i === 54 ? 0 : alongside ? 0.14 : 1, aft)"
+											}
+										}
+									]
+								}
+							}
+						},
+						{
+							"give": {
+								"b": "=b",
+								"u": "=u",
+								"t": "=t",
+								"p": "=p",
+								"len": "=len",
+								"i": "=i",
+								"sky": "=sky",
+								"aim": "=aim",
+								"pose": "=pose",
+								"go": "=go",
+								"face": "=face",
+								"lift": "=lift",
+								"shore": "=shore",
+								"stand": "=stand",
+								"close": "=close",
+								"bow": "=bow",
+								"put": "=put",
+								"camera": "=camera",
+								"actors": "=actors",
+								"sea": "=sea",
+								"land": "=land",
+								"things": "=things",
+								"big": "=big",
+								"red": "=red",
+								"white": "=white",
+								"boat": "=boat"
+							}
+						}
+					]
+				},
+				{
+					"def": "dispose",
+					"takes": [],
+					"do": [
+						["sea.dispose"],
+						["things.dispose"],
+						["actors.dispose"],
+						{
+							"let": {
+								"mats": "=new Set()",
+								"geos": "=new Set()"
+							}
+						},
+						[
+							"scene.traverse",
+							{
+								"$fn": ["obj"],
+								"do": [
+									{
+										"if": "obj instanceof T.Mesh",
+										"do": [
+											{
+												"if": "obj instanceof T.InstancedMesh",
+												"do": [["obj.dispose"]]
+											},
+											["geos.add", "=obj.geometry"],
+											{
+												"for": "m",
+												"of": "=[obj.material].flat()",
+												"do": [["mats.add", "=m"]]
+											}
+										]
+									}
+								]
+							}
+						],
+						{
+							"for": "m",
+							"of": "=mats",
+							"do": [
+								{
+									"if": "\"map\" in m && m.map instanceof T.Texture",
+									"do": [["m.map.dispose"]]
+								},
+								["m.dispose"]
+							]
+						},
+						{
+							"for": "g",
+							"of": "=geos",
+							"do": [["g.dispose"]]
+						}
+					]
+				},
+				{
+					"give": {
+						"scene": "=scene",
+						"camera": "=camera",
+						"actors": "=actors",
+						"land": "=land",
+						"frame": "=frame",
+						"dispose": "=dispose",
+						"sets": "=sets",
+						"s": "=s",
+						"big": "=big"
+					}
+				}
+			]
+		}
+	]
+}

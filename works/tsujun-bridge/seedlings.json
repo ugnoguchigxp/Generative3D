@@ -1,0 +1,128 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/strata/kit": ["mesh", "box"],
+		"../../film/ease": ["ease"],
+		"../../src/algorithms/farmland": ["fieldPlan"],
+		"../../film/farmland/field": ["cultivate"],
+		"../../film/farmland/plants": ["riceGeometry"],
+		"./masonry": ["rock"]
+	},
+	"gives": ["meadow"],
+	"do": [
+		{
+			"note": "同じ田を、江戸の乾いた畑、通水で増える水田、稲が色づく季節に使う。水口の正面は苗をよけ、一株に波が当たる。"
+		},
+		{
+			"def": "meadow",
+			"takes": ["scene"],
+			"do": [
+				{
+					"let": {
+						"regions": "=[]",
+						"soil": "=rock('#846442',false,.013)",
+						"tint": "=new T.Color()",
+						"ripe": "=new T.Color('#e6af46')",
+						"bank": { "wide": 0.09, "high": 0.17, "slope": 0.39 },
+						"fog": "=scene.fog",
+						"reflection": {
+							"colour": "#396e6b",
+							"thick": 0.8,
+							"ripple": 0.37,
+							"flow": [0.13, 0.33],
+							"wide": 720
+						},
+						"wakes": [
+							{ "at": [0.012, -1.592], "high": 0.021, "reach": 0.39 },
+							{ "at": [0, -2.336], "high": 0.038, "reach": 1.001 }
+						]
+					}
+				},
+				{
+					"for": "j",
+					"of": "=[0,1,2,3,4]",
+					"do": [
+						{
+							"for": "i",
+							"of": "=[-3,-2,-1,0,1,2,3]",
+							"do": [
+								{
+									"let": {
+										"x": "=i*7.35",
+										"z": "=-j*5.91",
+										"y": "=.362*j",
+										"close": "=j===0&&i===0",
+										"bed": "=y-.074",
+										"plan": "=fieldPlan({wide:6.89,deep:5.18,at:[x,z],bed,bank,gate:close?{edge:'back',wide:.52,sill:0,lift:.12}:undefined})",
+										"rice": "=({kind:'rice',waterDepth:.074,row:close?.31:.475,spacing:close?.319:.45,growth:.82,scale:close?1.03:1.16})",
+										"dry": {
+											"kind": "fallow",
+											"row": 0.59,
+											"ridge": { "wide": 0.49, "high": 0.052 }
+										},
+										"plot": "=cultivate(plan,[rice,dry],1855+j*13+i,{close,reflection:close?reflection:false,shallowWater:true,plantFilter:close?(x,z)=>z>-.74||Math.abs(x)>.69:undefined})",
+										"footing": "=mesh(box(7.351,.837,5.917),soil)",
+										"old": "=Math.abs(i+.5)<=1.5&&j<3",
+										"delay": "=.071*(Math.abs(i)+j)+((i+3)*7+j*3)%13*.009"
+									}
+								},
+								["footing.position.set", "=x", "=bed-.419", "=z"],
+								["scene.add", "=footing", "=plot.object"],
+								["regions.push", "={plot,old,close,delay}"]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"middle": "=regions.find(e=>e.close).plot",
+						"sprout": "=mesh(riceGeometry(true),new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.86}))"
+					}
+				},
+				["sprout.position.set", 0.012, 0, -1.592],
+				["middle.object.add", "=sprout"],
+				{
+					"def": "run",
+					"takes": ["state", "air"],
+					"do": [
+						{
+							"let": {
+								"{t,k,u}": "=state",
+								"season": "=k===902?Math.sin(Math.PI*ease(u,.26,.79)):0"
+							}
+						},
+						["tint.set", "#ffffff"],
+						["tint.lerp", "=ripe", "=season*.72"],
+						["middle.light", "=air.from", "#fff4dd", "=fog"],
+						{
+							"for": "{plot,old,close,delay}",
+							"of": "=regions",
+							"do": [
+								{
+									"let": {
+										"f": "=old?1:k===201||k===901?0:k===902?ease(u,delay,delay+.227):1"
+									}
+								},
+								[
+									"plot.at",
+									"=t",
+									"=f>.045?0:1",
+									{
+										"growth": "=Math.min(1,f*(.69+.31*season))",
+										"waterDepth": "=.074*f",
+										"tint": "=tint",
+										"wakes": "=close&&!(k===805&&state.s<2.86)?wakes:undefined"
+									}
+								]
+							]
+						},
+						["sprout.rotation.set", 0, 0, "=.048*Math.sin(t*2.4)"],
+						["sprout.material.color.copy", "=tint"]
+					]
+				},
+				{ "give": "=run" }
+			]
+		}
+	]
+}

@@ -1,0 +1,1501 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./cuts-a": ["HIT", "SMITH", "strike", "yardOf"],
+		"./ink": ["aside", "place as label", "tag", "faded", "GOLD"],
+		"./kinds": ["once", "shoot"],
+		"./lab": ["BIG", "lab", "TABLE", "TINY"],
+		"./ruin": ["ruin"],
+		"./set": ["dolly"],
+		"./side": ["measure"],
+		"./timing": ["clamp", "during", "ease", "mix", "off", "on", "ramp"],
+		"./yard": ["DRAWN", "FIRST", "RING"]
+	},
+	"gives": ["labOf", "ruinOf", "LET", "slump", "SAND", "FELL", "cutsD"],
+	"do": [
+		{
+			"note": "第4場。紙の輪、厚さ、言えますか、昔の天文台、そして槌。"
+		},
+		{
+			"let": {
+				"labOf": "=once(() => lab())",
+				"ruinOf": "=once(() => ruin())",
+				"v": "=(x, y, z) => new T.Vector3(x, y, z)",
+				"pinch": {
+					"$fn": ["side", "x", "y", "z", "power = 1"],
+					"give": {
+						"side": "=side",
+						"to": "=v(x, y, z)",
+						"fingers": "=v(side === \"left\" ? -0.35 : 0.35, 0.1, 1)",
+						"palm": "=v(side === \"left\" ? -1 : 1, 0, 0.1)",
+						"curl": 0.35,
+						"power": "=power"
+					}
+				},
+				"maker": {
+					"at": [0, -0.52],
+					"yaw": 0,
+					"tilt": 0.1
+				},
+				"TINYRING": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=labOf(kit)",
+								"curl": "=ease(t, on(\"4-1\") + 1.3, off(\"4-1\") + 0.1)",
+								"drop": "=ease(t, on(\"4-2\") - 0.8, on(\"4-2\") - 0.1)",
+								"lift": "=0.2 * (1 - drop)"
+							}
+						},
+						["it.small", "=curl", "=lift"],
+						{
+							"let": {
+								"away": "=ease(t, on(\"4-2\") + 0.1, on(\"4-2\") + 0.8)",
+								"whole": "=Math.max(1e-3, curl) * 2 * Math.PI",
+								"r": "=2 * Math.PI * TINY / whole",
+								"x": "=r * Math.sin(whole / 2)",
+								"y": "=TABLE + lift + r - r * Math.cos(whole / 2)",
+								"near": "=ease(t, on(\"4-2\") - 1, on(\"4-2\") + 0.6)"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [0.3, 1.4, 1.35],
+										"to": [0, 1.22, -0.2],
+										"fov": 38
+									},
+									{
+										"eye": [0.22, 0.93, 0.72],
+										"to": [0, 0.83, 0],
+										"fov": 27
+									},
+									"=near"
+								]
+							},
+							{
+								"maker": {
+									"...": "=maker",
+									"look": [0, "=y", 0],
+									"feel": "calm",
+									"reaches": "=() => [pinch(\"left\", mix(Math.max(0.03, x + 0.028), 0.34, away), mix(y, TABLE + 0.03, away), mix(-0.02, -0.12, away)), pinch(\"right\", -mix(Math.max(0.03, x + 0.028), 0.34, away), mix(y, TABLE + 0.03, away), mix(-0.02, -0.12, away))]"
+								}
+							},
+							2,
+							"=t",
+							[[0, 0.9, -0.1], 1.4]
+						],
+						[
+							"label",
+							"=kit.c",
+							"今の実験",
+							"=during(t, on(\"4-1\") - 0.8, on(\"4-3\") - 0.8)"
+						]
+					]
+				},
+				"LET": "=off(\"4-5\") + 2"
+			}
+		},
+		{
+			"note": "手をはなしてからの、つぶれ方。少し、はずむ。"
+		},
+		{
+			"let": {
+				"slump": "=(s) => s <= 0 ? 0 : clamp(1 - Math.exp(-s * 3.4) * Math.cos(s * 9), 0, 1.12)",
+				"BIGRING": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=labOf(kit)",
+								"k": "=slump(t - LET)",
+								"wide": "=it.large(k)",
+								"away": "=ease(t, LET - 0.12, LET + 0.45)",
+								"sad": "=LET + 0.5 - (on(\"4-3\") - 0.9)",
+								"s": "=t - on(\"4-3\") + 0.9",
+								"close": "=ease(t, on(\"4-6\") + 0.4, on(\"4-7\") - 0.2)",
+								"view": {
+									"$": [
+										"dolly",
+										{
+											"eye": [0.12, 1.2, 1.62],
+											"to": [-0.06, 1.12, 0],
+											"fov": 37
+										},
+										{
+											"eye": [-0.3, 1.06, 0.95],
+											"to": [-0.31, 1, 0],
+											"fov": 32
+										},
+										"=close"
+									]
+								}
+							}
+						},
+						{
+							"note": "左右へはなしたあと、腕を下ろす。輪のそばに手が残ると、まだ持って見える。"
+						},
+						{
+							"let": {
+								"down": "=1 - ease(t, LET + 0.25, LET + 1.1)",
+								"hand": "=(side) => [side * mix(wide + 0.012, 0.66, away), TABLE + mix(BIG * (1 - 0.3 * k), 0.34, away), mix(0, -0.34, away)]",
+								"[l, r]": ["=hand(1)", "=hand(-1)"]
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							"=view",
+							{
+								"maker": {
+									"...": "=maker",
+									"look": [0, "=TABLE + 0.3", 0],
+									"from": [-0.3, "=TABLE + 0.4", 0],
+									"turn": "=sad - 0.4",
+									"feel": "surprised",
+									"before": "calm",
+									"react": "=sad",
+									"reaches": "=() => [pinch(\"left\", ...l, down), pinch(\"right\", ...r, down)]"
+								}
+							},
+							"=s",
+							"=t",
+							[[0, 0.9, -0.1], 1.4]
+						],
+						["label", "=kit.c", "今の実験", 1]
+					]
+				}
+			}
+		},
+		{
+			"note": "分度器の札を外した、仕事場の庭。"
+		},
+		{
+			"let": {
+				"yardAt": {
+					"$fn": ["kit", "t", "how = {  }"],
+					"do": [
+						{
+							"let": {
+								"it": "=yardOf(kit.env)"
+							}
+						},
+						["it.set", "=t", "=how"],
+						{
+							"set": {
+								"it.hammer.visible": false
+							}
+						},
+						{
+							"give": "=it"
+						}
+					]
+				},
+				"rim": "=(degrees, r = RING.r - RING.wide / 2) => [FIRST[0] + r * Math.cos(degrees * Math.PI / 180), FIRST[1] + r * Math.sin(degrees * Math.PI / 180), 0]",
+				"GRIP": "=rim(-24, RING.r - 0.03)"
+			}
+		},
+		{
+			"note": "ふちをけずる職人。`stop` で手が止まる。"
+		},
+		{
+			"let": {
+				"filing": {
+					"$fn": ["kit", "t", "stop = 1e9", "look"],
+					"do": [
+						{
+							"let": {
+								"p": "=rim(-151)",
+								"u": "=Math.sin(Math.min(t, stop) * 8) * 0.05",
+								"{ rasp }": "=yardOf(kit.env)"
+							}
+						},
+						{
+							"set": {
+								"rasp.visible": true
+							}
+						},
+						["rasp.position.set", "=p[0] + 0.1 + u", "=p[1] + 0.02", 0.045],
+						["rasp.rotation.set", 0, 0, 0.12],
+						{
+							"give": {
+								"at": ["=p[0] - 0.42", 0.5],
+								"yaw": 1.9,
+								"look": "=look ?? p",
+								"from": "=p",
+								"turn": 0.4,
+								"feel": "calm",
+								"reaches": {
+									"$fn": [],
+									"give": [
+										{
+											"side": "right",
+											"to": "=v(p[0] - 0.02 + u, p[1] + 0.03, 0.09)",
+											"fingers": "=v(0.6, 0.1, -0.8)",
+											"palm": "=v(0, -1, 0)",
+											"curl": 0.5
+										},
+										{
+											"side": "left",
+											"to": "=v(p[0] + 0.12 + u, p[1] + 0.0, 0.1)",
+											"fingers": "=v(0.5, 0.2, -0.8)",
+											"palm": "=v(0, -1, 0)",
+											"curl": 0.5
+										}
+									]
+								}
+							}
+						}
+					]
+				},
+				"kashiBy": {
+					"at": ["=GRIP[0] + 0.42", 0.34],
+					"yaw": "=-Math.PI / 2 - 0.35",
+					"look": "=GRIP",
+					"feel": "calm"
+				},
+				"hold": {
+					"$fn": ["spread"],
+					"give": {
+						"side": "right",
+						"to": "=v(GRIP[0] + 0.045, GRIP[1] - 0.01, 0.02 + 0.03 * (1 - spread))",
+						"fingers": "=v(-0.75, 0.55, -0.35)",
+						"palm": "=v(-0.45, -0.1, -0.9)",
+						"curl": "=mix(0.55, 0.02, spread)"
+					}
+				},
+				"THIN": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=yardAt(kit, t)",
+								"s": "=t - on(\"4-8\") + 1.6",
+								"take": "=ease(s, 1.4, 2.2)"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [1, 1.5, 4.4],
+										"to": [0.9, 1.65, 0],
+										"fov": 40
+									},
+									{
+										"eye": [1.5, 1.5, 3.5],
+										"to": [1.5, 1.6, 0],
+										"fov": 38
+									},
+									"=ease(s, 0, 4)"
+								]
+							},
+							{
+								"filer": "=filing(kit, t)",
+								"kashi": {
+									"...": "=kashiBy",
+									"at": ["=GRIP[0] + 0.42 + 0.9 * (1 - ease(s, 0, 1.3))", 0.34],
+									"...1": {
+										"$&&": [
+											"=s < 1.3",
+											{
+												"walk": {
+													"line": [
+														["=GRIP[0] + 1.7", 0.7],
+														["=GRIP[0] + 0.42", 0.34]
+													],
+													"at": -0.4,
+													"pace": 0.9
+												}
+											}
+										]
+									},
+									"reaches": {
+										"$fn": [],
+										"give": [
+											{
+												"...": "=hold(0)",
+												"power": "=take"
+											}
+										]
+									}
+								}
+							},
+							"=s",
+							"=t",
+							[[0.9, 1.4, 0], 4]
+						]
+					]
+				},
+				"EDGE": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=yardAt(kit, t)",
+								"s": "=t - on(\"4-8\") - 1.5",
+								"p": "=rim(-24, RING.r)",
+								"view": {
+									"$": [
+										"dolly",
+										{
+											"eye": ["=p[0] + 0.66", "=p[1] - 0.1", 0.24],
+											"to": ["=p[0]", "=p[1] + 0.01", 0.02],
+											"fov": 25
+										},
+										{
+											"eye": ["=p[0] + 0.6", "=p[1] - 0.12", 0.12],
+											"to": ["=p[0]", "=p[1] + 0.01", 0.02],
+											"fov": 23
+										},
+										"=ease(s, 0, 4)"
+									]
+								}
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							"=view",
+							{
+								"kashi": {
+									"...": "=kashiBy",
+									"at": ["=GRIP[0] + 0.02", 0.66],
+									"yaw": "=Math.PI",
+									"reaches": {
+										"$fn": [],
+										"give": [
+											{
+												"side": "right",
+												"to": "=v(p[0] - 0.02, p[1] - 0.045, 0.062)",
+												"fingers": "=v(-0.05, 0.98, -0.2)",
+												"palm": "=v(0, -0.1, -1)",
+												"curl": 0.03,
+												"elbow": "=v(-0.4, -1, 0.6)"
+											}
+										]
+									}
+								}
+							},
+							3,
+							"=t",
+							["=p", 1.6]
+						],
+						{
+							"let": {
+								"{ c, eye }": "=kit",
+								"q": "=rim(-21.4, RING.r)",
+								"[a, b]": [
+									"=eye.spot([q[0] + 0.004, q[1], -RING.thick / 2])",
+									"=eye.spot([q[0] + 0.004, q[1], RING.thick / 2])"
+								],
+								"alpha": "=ease(s, 0.5, 1)"
+							}
+						},
+						[
+							"measure",
+							"=c",
+							"=a",
+							"=b",
+							"",
+							{
+								"alpha": "=alpha"
+							}
+						],
+						[
+							"faded",
+							"=c",
+							"=alpha",
+							"=() => tag(c, \"指 二本ぶん\", [(a[0] + b[0]) / 2, Math.min(a[1], b[1]) - 62], 64, GOLD)"
+						]
+					]
+				},
+				"UPWARD": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=yardAt(kit, t)",
+								"s": "=t - on(\"4-9\") - 1.6",
+								"up": "=ease(s, 0.8, 3.6)",
+								"eyes": "=rim(mix(-24, 88, up))",
+								"face": "=t > on(\"4-10\") - 0.5"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$if": "face",
+								"then": {
+									"$": [
+										"dolly",
+										{
+											"eye": [1.15, 1.6, 1.65],
+											"to": ["=GRIP[0] + 0.36", 1.62, 0.34],
+											"fov": 26
+										},
+										{
+											"eye": [1.3, 1.6, 1.4],
+											"to": ["=GRIP[0] + 0.36", 1.62, 0.34],
+											"fov": 24
+										},
+										"=ease(t, on(\"4-10\"), off(\"4-11\"))"
+									]
+								},
+								"else": {
+									"$": [
+										"dolly",
+										{
+											"eye": [2.9, 1.25, 3.2],
+											"to": [1.3, 2, 0],
+											"fov": 42
+										},
+										{
+											"eye": [3, 1.05, 3.1],
+											"to": [1, 2.9, 0],
+											"fov": 46
+										},
+										"=up"
+									]
+								}
+							},
+							{
+								"kashi": {
+									"...": "=kashiBy",
+									"look": "=face ? [0.4, 2.6, 0.6] : eyes",
+									"from": "=face ? rim(80) : eyes",
+									"turn": "=face ? 6 : 0",
+									"feel": "troubled",
+									"before": "calm",
+									"react": 2.4,
+									"reaches": "=() => [hold(0)]"
+								},
+								"...": {
+									"$if": "face",
+									"then": {},
+									"else": {
+										"filer": "=filing(kit, t)"
+									}
+								}
+							},
+							"=s",
+							"=t",
+							[[1.4, 1.5, 0.3], 3]
+						]
+					]
+				},
+				"GATE": [-5.9, 1.5],
+				"ENTER": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=yardAt(kit, t)",
+								"s": "=t - on(\"4-12\") + 1.3",
+								"u": "=ease(s, 0.2, 5.5)"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [4.6, 1.55, 2.5],
+										"to": [-0.6, 1.6, 0.6],
+										"fov": 34
+									},
+									{
+										"eye": [4.3, 1.55, 2.4],
+										"to": [-0.6, 1.6, 0.6],
+										"fov": 34
+									},
+									"=u"
+								]
+							},
+							{
+								"ulugh": {
+									"at": "=GATE",
+									"yaw": 1.5,
+									"look": [0, 3.9, 0],
+									"feel": "glad",
+									"walk": {
+										"line": ["=GATE", [-1.35, 1.25]],
+										"at": 0.1,
+										"pace": 0.82
+									}
+								},
+								"kashi": {
+									"at": ["=GRIP[0] + 0.36", 0.72],
+									"yaw": -1.4,
+									"look": [-3, 1.6, 1.4],
+									"from": "=rim(60)",
+									"turn": 1.6,
+									"feel": "troubled"
+								},
+								"filer": "=filing(kit, t)"
+							},
+							"=s",
+							"=t",
+							[[-0.4, 1.4, 0.6], 6]
+						]
+					]
+				},
+				"STOPS": "=off(\"4-14\") - 0.3",
+				"TELL": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=yardAt(kit, t)",
+								"s": "=t - on(\"4-13\") + 0.4",
+								"u": "=ease(s, 0.5, 9)"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [1.75, 1.56, 2.3],
+										"to": [0.75, 1.55, 0.6],
+										"fov": 34
+									},
+									{
+										"eye": [1.6, 1.58, 2],
+										"to": [0.86, 1.57, 0.6],
+										"fov": 29
+									},
+									"=u"
+								]
+							},
+							{
+								"kashi": {
+									"at": [1.35, 0.85],
+									"yaw": -0.35,
+									"look": [1.2, 1.35, 2.2],
+									"from": [-1.2, 1.6, 0.6],
+									"turn": 1.2,
+									"feel": "troubled",
+									"before": "calm",
+									"react": 1.5
+								},
+								"ulugh": {
+									"at": [-0.75, -0.35],
+									"yaw": 0.9,
+									"look": [0.5, 3.6, 0],
+									"feel": "glad"
+								},
+								"filer": {
+									"...": "=filing(kit, t, STOPS, t > STOPS ? [1.3, 1.6, 0.8] : undefined)",
+									"at": [-2.45, 0.5]
+								}
+							},
+							"=s",
+							"=t",
+							[[0.4, 1.4, 0.4], 3.4]
+						]
+					]
+				},
+				"SPOKE": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=yardAt(kit, t)",
+								"s": "=t - on(\"4-15\") + 0.25"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"eye": [0.25, 1.56, 3.1],
+								"to": [0.35, 1.52, 0],
+								"fov": 31
+							},
+							{
+								"kashi": {
+									"at": [1.05, 0.75],
+									"yaw": -1.25,
+									"look": [-0.4, 1.62, 0.7],
+									"from": [1.2, 1.35, 2.2],
+									"turn": 0.1,
+									"feel": "grave",
+									"before": "troubled",
+									"react": 0.1,
+									"speaks": true
+								},
+								"ulugh": {
+									"at": [-0.4, 0.7],
+									"yaw": 1.3,
+									"look": [1.05, 1.62, 0.75],
+									"from": [0.5, 3.6, 0],
+									"turn": 0.7,
+									"feel": "surprised",
+									"before": "glad",
+									"react": 0.9
+								}
+							},
+							"=s",
+							"=t",
+							[[0.3, 1.4, 0.5], 3]
+						]
+					]
+				},
+				"SPAN": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=yardAt(kit, t)",
+								"s": "=t - on(\"4-16\") + 0.7",
+								"open": "=ease(s, 1.6, 2.4)",
+								"p": "=GRIP",
+								"near": "=ease(t, on(\"4-16\") + 2.2, on(\"4-16\") + 3.4)"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [2.9, 1.6, 2.3],
+										"to": [1.75, 1.5, 0.3],
+										"fov": 33
+									},
+									{
+										"eye": ["=p[0] + 0.75", "=p[1] + 0.24", 0.72],
+										"to": ["=p[0]", "=p[1] + 0.02", 0.05],
+										"fov": 27
+									},
+									"=near"
+								]
+							},
+							{
+								"kashi": {
+									"at": ["=p[0] - 0.05", 0.62],
+									"yaw": "=Math.PI - 0.25",
+									"look": "=p",
+									"from": [0.9, 1.6, 0.9],
+									"turn": 0.6,
+									"feel": "grave",
+									"speaks": true,
+									"spread": "=open",
+									"reaches": {
+										"$fn": [],
+										"give": [
+											{
+												"side": "right",
+												"to": "=v(p[0] + 0.03, p[1] + 0.02, mix(0.22, 0.035, open))",
+												"fingers": "=v(-0.1, 1, -0.05)",
+												"palm": "=v(-1, 0, 0)",
+												"curl": 0,
+												"elbow": "=v(0.6, -1, 0.3)"
+											}
+										]
+									}
+								},
+								"ulugh": {
+									"at": [0.75, 0.95],
+									"yaw": 1.9,
+									"look": "=p",
+									"from": [1.9, 1.6, 0.6],
+									"turn": 1.2,
+									"feel": "surprised",
+									"before": "calm",
+									"react": 2.8
+								}
+							},
+							"=s",
+							"=t",
+							[["=p[0]", "=p[1]", 0.2], 2.2]
+						],
+						{
+							"let": {
+								"{ c, eye }": "=kit",
+								"[thumb, little]": [
+									"=kit.crew.bone(\"kashi\", \"right_hand_thumb_3\")",
+									"=kit.crew.bone(\"kashi\", \"right_hand_pinky_3\")"
+								],
+								"alpha": "=ease(t, on(\"4-16\") + 3.6, on(\"4-16\") + 4.2)",
+								"[a, b, d, e]": [
+									"=eye.spot([p[0] + 0.06, p[1] + 0.17, thumb.z])",
+									"=eye.spot([p[0] + 0.06, p[1] + 0.17, little.z])",
+									"=eye.spot([p[0] + 0.05, p[1] - 0.12, -RING.thick / 2])",
+									"=eye.spot([p[0] + 0.05, p[1] - 0.12, RING.thick / 2])"
+								]
+							}
+						},
+						[
+							"measure",
+							"=c",
+							"=a",
+							"=b",
+							"",
+							{
+								"alpha": "=alpha"
+							}
+						],
+						[
+							"faded",
+							"=c",
+							"=alpha",
+							"=() => tag(c, \"前の天文台の輪\", [(a[0] + b[0]) / 2, Math.min(a[1], b[1]) - 56], 56, GOLD)"
+						],
+						{
+							"let": {
+								"alpha2": "=ease(t, on(\"4-16\") + 5, on(\"4-16\") + 5.6)"
+							}
+						},
+						[
+							"measure",
+							"=c",
+							"=d",
+							"=e",
+							"",
+							{
+								"alpha": "=alpha2"
+							}
+						],
+						[
+							"faded",
+							"=c",
+							"=alpha2",
+							"=() => tag(c, \"この輪\", [Math.max(d[0], e[0]) + 130, (d[1] + e[1]) / 2 + 10], 56)"
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "砂の盆の、絵の中の点（1024×768）が、床のどこか。"
+		},
+		{
+			"let": {
+				"sandAt": "=(x, y) => [-2.3 + (x / 1024 - 0.5) * 1.5, 0.014, 2.3 + (y / 768 - 0.5) * 1.125]"
+			}
+		},
+		{
+			"note": "線の先。立つ壁、屋根、弓の形の順に描く。"
+		},
+		{
+			"def": "tip",
+			"takes": ["u"],
+			"do": [
+				{
+					"let": {
+						"parts": [
+							[250, 620],
+							[250, 190],
+							[800, 190],
+							[800, 620],
+							{
+								"$...": {
+									"$": [
+										"Array.from",
+										{
+											"length": 20
+										},
+										{
+											"$fn": ["_", "i"],
+											"do": [
+												{
+													"let": {
+														"a": "=(20 + 70 * i / 19) * Math.PI / 180"
+													}
+												},
+												{
+													"give": [
+														"=262 + 480 * Math.cos(a)",
+														"=190 + 430 * Math.sin(a)"
+													]
+												}
+											]
+										}
+									]
+								}
+							}
+						],
+						"long": "=parts.slice(1).map((q, i) => i === 3 ? 0 : Math.hypot(q[0] - parts[i][0], q[1] - parts[i][1]))",
+						"left": "=u * long.reduce((a, b) => a + b, 0)"
+					}
+				},
+				{
+					"for": "[i, d]",
+					"of": "=long.entries()",
+					"do": [
+						{
+							"if": "left <= d && d > 0",
+							"do": [
+								{
+									"let": {
+										"[p, q]": ["=parts[i]", "=parts[i + 1]"]
+									}
+								},
+								{
+									"give": "=sandAt(p[0] + (q[0] - p[0]) * left / d, p[1] + (q[1] - p[1]) * left / d)"
+								}
+							]
+						},
+						{
+							"set": {
+								"left -": "=d"
+							}
+						}
+					]
+				},
+				{
+					"give": "=sandAt(...parts.at(-1))"
+				}
+			]
+		},
+		{
+			"let": {
+				"SAND": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=yardAt(kit, t)",
+								"u": "=ramp(t, ...DRAWN)",
+								"p": "=tip(u)",
+								"s": "=t - on(\"4-17\") + 0.6",
+								"top": "=ease(t, off(\"4-18\") - 0.4, on(\"4-19\") + 2.4)",
+								"active": "=1 - ease(t, DRAWN[1], DRAWN[1] + 0.6)"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [-3, 1.2, 4.7],
+												"to": [-2.2, 0.42, 1.9],
+												"fov": 38
+											},
+											{
+												"eye": [-2.7, 1.35, 4.3],
+												"to": [-2.25, 0.32, 2],
+												"fov": 37
+											},
+											"=ease(s, 0, 7)"
+										]
+									},
+									{
+										"eye": [-2.3, 1.75, 2.62],
+										"to": [-2.3, 0, 2.3],
+										"fov": 38
+									},
+									"=top"
+								]
+							},
+							{
+								"kashi": {
+									"at": [-1.75, 1.32],
+									"yaw": -0.55,
+									"sits": 0,
+									"tilt": 0.3,
+									"look": "=p",
+									"feel": "grave",
+									"reaches": {
+										"$fn": [],
+										"give": [
+											{
+												"side": "right",
+												"to": "=v(p[0] + 0.03, 0.09 + 0.12 * (1 - active), p[2] - 0.1)",
+												"fingers": "=v(-0.2, -0.75, 0.6)",
+												"palm": "=v(0, -0.5, -0.8)",
+												"curl": 0.5
+											}
+										]
+									}
+								},
+								"ulugh": {
+									"at": [-2.95, 1.35],
+									"yaw": 0.6,
+									"sits": 0,
+									"tilt": 0.12,
+									"look": [-2.3, 0, 2.3],
+									"from": [-1.8, 1, 1.4],
+									"turn": 1.6,
+									"feel": "surprised",
+									"before": "calm",
+									"react": 6.2
+								}
+							},
+							"=s",
+							"=t",
+							[[-2.3, 0.4, 1.9], 2]
+						]
+					]
+				},
+				"CHILD": [0.1, 0, 1.6],
+				"gaze": [3.4, 3.1, -1.9],
+				"RUIN": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=ruinOf(kit)",
+								"s": "=t - on(\"4-20\") + 1",
+								"face": "=t > on(\"4-21\") + 1.1"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$if": "face",
+								"then": {
+									"$": [
+										"dolly",
+										{
+											"eye": [1.55, 1.18, 0.35],
+											"to": [0.12, 1.22, 1.6],
+											"fov": 26
+										},
+										{
+											"eye": [1.4, 1.22, 0.5],
+											"to": [0.12, 1.24, 1.6],
+											"fov": 21
+										},
+										"=ease(t, on(\"4-21\") + 1.1, on(\"4-22\") - 0.6)"
+									]
+								},
+								"else": {
+									"$": [
+										"dolly",
+										{
+											"eye": [-2.3, 1.5, 7.2],
+											"to": [0.9, 3.4, -2],
+											"fov": 46
+										},
+										{
+											"eye": [-1.7, 1.2, 6.2],
+											"to": [0.9, 3.2, -2],
+											"fov": 46
+										},
+										"=ease(s, 0, 6)"
+									]
+								}
+							},
+							{
+								"child": {
+									"at": ["=CHILD[0]", "=CHILD[2]"],
+									"yaw": "=face ? 2.2 : 2.6",
+									"look": "=face ? [3.4, 2.35, -1.9] : gaze",
+									"from": [-1, 3, -2],
+									"turn": 0.8,
+									"feel": "surprised",
+									"before": "calm",
+									"react": 1
+								}
+							},
+							"=s",
+							"=t",
+							[[0.6, 1.6, 0], 7]
+						],
+						[
+							"label",
+							"=kit.c",
+							"子どものころ",
+							"=during(t, on(\"4-20\") + 0.1, on(\"4-21\") + 1)"
+						],
+						["aside", "=kit.c", "カーシーの手紙をもとにした再現"]
+					]
+				},
+				"KINGFACE": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=yardAt(kit, t)",
+								"s": "=t - on(\"4-22\") + 1.1",
+								"at": [-2.95, 0, 1.35],
+								"turned": 0.9
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": ["=at[0] + 1.3", 1.3, "=at[2] - 1.1"],
+										"to": ["=at[0]", 1.56, "=at[2]"],
+										"fov": 21
+									},
+									{
+										"eye": ["=at[0] + 1.55", 1.5, "=at[2] - 1.0"],
+										"to": ["=at[0] + 0.05", 1.56, "=at[2]"],
+										"fov": 24
+									},
+									"=ease(s, 0.8, 4)"
+								]
+							},
+							{
+								"ulugh": {
+									"at": ["=at[0]", "=at[2]"],
+									"yaw": 2.2,
+									"look": [-1.2, 1.55, 0.75],
+									"from": ["=at[0] + 3.3", 3.5, "=at[2] - 3.5"],
+									"turn": "=turned",
+									"feel": "grave",
+									"before": "surprised",
+									"react": 1.2,
+									"speaks": true,
+									"nod": "=on(\"4-23\") - on(\"4-22\") + 1.2"
+								}
+							},
+							"=s",
+							"=t",
+							[["=at[0]", 1.4, "=at[2]"], 2]
+						]
+					]
+				},
+				"CROWD": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=yardAt(kit, t)",
+								"s": "=t - on(\"4-24\") + 0.7"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [-3.5, 1.7, 5.2],
+										"to": [0.4, 1.95, 0],
+										"fov": 42
+									},
+									{
+										"eye": [-3.1, 1.7, 4.6],
+										"to": [0.5, 1.95, 0],
+										"fov": 42
+									},
+									"=ease(s, 0, 8)"
+								]
+							},
+							{
+								"ulugh": {
+									"at": [-1.7, 2.1],
+									"yaw": 2.4,
+									"look": [0, 3.2, 0],
+									"from": [-1, 1.5, 0.6],
+									"turn": 0.4,
+									"feel": "grave"
+								},
+								"kashi": {
+									"at": [-0.35, 1.6],
+									"yaw": -1.9,
+									"look": [-1.7, 1.7, 2.1],
+									"feel": "calm"
+								},
+								"filer": {
+									"at": [1.4, 1],
+									"yaw": -1.15,
+									"look": [-1.7, 1.7, 2.1],
+									"from": [0, 3.4, 0],
+									"turn": 1.4,
+									"feel": "troubled",
+									"before": "calm",
+									"react": 1.8
+								},
+								"smith": {
+									"at": [2.6, 1.2],
+									"yaw": -1.25,
+									"look": [-1.7, 1.7, 2.1],
+									"from": [0, 3.4, 0],
+									"turn": 2.2,
+									"feel": "troubled",
+									"before": "calm",
+									"react": 2.6
+								}
+							},
+							"=s",
+							"=t",
+							[[0.4, 1.4, 0.8], 5.5]
+						]
+					]
+				},
+				"WAITS": "=off(\"4-25\") + 0.4",
+				"NODS": "=WAITS + 2.5",
+				"FELL": "=on(\"4-26\") - 2.4",
+				"ASK": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=yardOf(kit.env)"
+							}
+						},
+						["it.set", "=t", {}],
+						{
+							"let": {
+								"s": "=t - WAITS",
+								"[x, z]": ["=SMITH[0] - 0.1", "=SMITH[2] + 0.1"]
+							}
+						},
+						{
+							"set": {
+								"it.hammer.visible": true
+							}
+						},
+						["it.hammer.position.set", "=x - 0.16", 0.98, "=z + 0.17"],
+						["it.hammer.rotation.set", 0.18, 0, 0.72],
+						{
+							"let": {
+								"D": "=v(0, 1, 0).applyEuler(it.hammer.rotation)",
+								"grip": {
+									"$fn": ["side", "far"],
+									"give": {
+										"side": "=side",
+										"to": "=it.hammer.position.clone().addScaledVector(D, far).add(v(0, -0.02, 0.02))",
+										"fingers": "=v(side === \"left\" ? -0.8 : 0.5, 0.5, 0.4)",
+										"palm": "=v(0, 0.6, side === \"left\" ? -0.8 : -0.8)",
+										"curl": 1
+									}
+								}
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": ["=x - 1.15", 1.5, "=z + 1.75"],
+										"to": ["=x - 0.14", 1.42, "=z"],
+										"fov": 34
+									},
+									{
+										"eye": ["=x - 1.05", 1.52, "=z + 1.6"],
+										"to": ["=x - 0.12", 1.45, "=z"],
+										"fov": 32
+									},
+									"=ease(s, 0, 2.5)"
+								]
+							},
+							{
+								"smith": {
+									"at": ["=x", "=z"],
+									"yaw": -0.7,
+									"look": [-1.5, 1.68, 2.4],
+									"from": "=HIT",
+									"turn": 0.9,
+									"feel": "troubled",
+									"reaches": "=() => [grip(\"right\", 0.12), grip(\"left\", 0.42)]"
+								}
+							},
+							"=s",
+							"=t",
+							[["=x", 1.3, "=z"], 2.4]
+						]
+					]
+				},
+				"NOD": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=yardAt(kit, t)",
+								"s": "=t - NODS"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [-0.45, 1.55, 1.05],
+										"to": [-1.68, 1.56, 2.12],
+										"fov": 24
+									},
+									{
+										"eye": [-0.55, 1.55, 1.12],
+										"to": [-1.68, 1.58, 2.12],
+										"fov": 22
+									},
+									"=ease(s, 0, 3)"
+								]
+							},
+							{
+								"ulugh": {
+									"at": [-1.7, 2.1],
+									"yaw": 2.1,
+									"look": [2.4, 1.6, 0.7],
+									"from": [0, 3.2, 0],
+									"turn": 0.35,
+									"feel": "grave",
+									"nod": 1.7
+								}
+							},
+							"=s",
+							"=t",
+							[[-1.7, 1.4, 2.1], 2]
+						]
+					]
+				},
+				"BROKEN": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": {
+									"$": [
+										"yardAt",
+										"=kit",
+										"=t",
+										{
+											"hit": "=t - FELL"
+										}
+									]
+								},
+								"s": "=t - FELL - 0.7"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"eye": [2.6, 1.5, 4.8],
+								"to": [-0.3, 0.95, 0],
+								"fov": 40
+							},
+							{
+								"ulugh": {
+									"at": [-1.7, -1.5],
+									"yaw": 0.9,
+									"look": [0.2, 0.5, 0],
+									"feel": "grave"
+								},
+								"kashi": {
+									"at": [-2.7, -0.7],
+									"yaw": 1.2,
+									"look": [0.2, 0.5, 0],
+									"feel": "calm"
+								}
+							},
+							"=s",
+							"=t",
+							[[0, 0.8, 0], 5]
+						]
+					]
+				},
+				"TURNED": "=on(\"4-28\") - 0.5",
+				"ARCSEEN": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": {
+									"$": [
+										"yardAt",
+										"=kit",
+										"=t",
+										{
+											"hit": 99,
+											"hit2": 99
+										}
+									]
+								},
+								"s": "=t - on(\"4-27\") + 0.9"
+							}
+						},
+						{
+							"if": "t < TURNED + 1.4",
+							"do": [
+								[
+									"shoot",
+									"=kit",
+									"=it",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [-0.2, 0.75, 4],
+												"to": [-0.9, 1.35, -1.3],
+												"fov": 25
+											},
+											{
+												"eye": [-0.35, 0.8, 3.7],
+												"to": [-0.95, 1.35, -1.3],
+												"fov": 24
+											},
+											"=ease(s, 0, 4)"
+										]
+									},
+									{
+										"ulugh": {
+											"at": [-0.95, -1.3],
+											"yaw": -0.1,
+											"look": [-2.3, 0, 2.3],
+											"from": [0, 0.4, 0],
+											"turn": "=TURNED - on(\"4-27\") + 1",
+											"feel": "calm",
+											"before": "grave",
+											"react": "=TURNED - on(\"4-27\") + 1.2"
+										}
+									},
+									"=s",
+									"=t",
+									[[-0.8, 1, -0.4], 3]
+								],
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [-2.3, 1.1, 3.5],
+										"to": [-2.3, 0, 2.35],
+										"fov": 34
+									},
+									{
+										"eye": [-2.3, 1.75, 2.6],
+										"to": [-2.3, 0, 2.3],
+										"fov": 33
+									},
+									"=ease(t, TURNED + 1.4, off(\"4-28\"))"
+								]
+							},
+							{},
+							"=s",
+							"=t",
+							[[-2.3, 0, 2.3], 1.6]
+						]
+					]
+				},
+				"cutsD": [
+					{
+						"at": "=on(\"4-1\") - 1.3",
+						"draw": "=TINYRING"
+					},
+					{
+						"at": "=on(\"4-3\") - 0.9",
+						"draw": "=BIGRING"
+					},
+					{
+						"at": "=on(\"4-8\") - 1.6",
+						"draw": "=THIN"
+					},
+					{
+						"at": "=on(\"4-8\") + 1.5",
+						"draw": "=EDGE"
+					},
+					{
+						"at": "=on(\"4-9\") + 1.6",
+						"draw": "=UPWARD"
+					},
+					{
+						"at": "=on(\"4-12\") - 1.3",
+						"draw": "=ENTER"
+					},
+					{
+						"at": "=on(\"4-13\") - 0.4",
+						"draw": "=TELL"
+					},
+					{
+						"at": "=on(\"4-15\") - 0.25",
+						"draw": "=SPOKE"
+					},
+					{
+						"at": "=on(\"4-16\") - 0.7",
+						"draw": "=SPAN"
+					},
+					{
+						"at": "=on(\"4-17\") - 0.6",
+						"draw": "=SAND"
+					},
+					{
+						"at": "=on(\"4-20\") - 1",
+						"draw": "=RUIN",
+						"fade": 1.2
+					},
+					{
+						"at": "=on(\"4-22\") - 1.1",
+						"draw": "=KINGFACE",
+						"fade": 0.8
+					},
+					{
+						"at": "=on(\"4-24\") - 0.7",
+						"draw": "=CROWD"
+					},
+					{
+						"at": "=WAITS",
+						"draw": "=ASK"
+					},
+					{
+						"at": "=NODS",
+						"draw": "=NOD"
+					},
+					{
+						"at": "=FELL - 2.2",
+						"draw": "=strike(FELL)"
+					},
+					{
+						"at": "=FELL + 0.7",
+						"draw": "=BROKEN"
+					},
+					{
+						"at": "=on(\"4-27\") - 0.9",
+						"draw": "=ARCSEEN"
+					}
+				]
+			}
+		}
+	]
+}

@@ -1,0 +1,157 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../../film/glassware": ["glassware", "pour"],
+		"../../../src/algorithms/vector": ["mix", "smooth"],
+		"../glassware/bench": ["bench", "shadow"]
+	},
+	"do": [
+		{
+			"note": "A single pour. The same clock drives the two vessels and the liquid in flight."
+		}
+	],
+	"film": {
+		"duration": 10,
+		"fps": 24,
+		"size": [1920, 1080],
+		"seed": 1,
+		"create": {
+			"$fn": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"scene": "=new T.Scene()"
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=new T.Color().setRGB(0.03 * 0.32, 0.066 * 0.32, 0.083 * 0.32)"
+					}
+				},
+				{
+					"let": {
+						"camera": "=new T.PerspectiveCamera(24, width / height, 0.006, 6)",
+						"floor": "=bench()",
+						"cup": "=glassware(\"beaker\")",
+						"flask": "=glassware(\"flask\")",
+						"foot": "=shadow(flask.radius)",
+						"shade": "=shadow(cup.radius)",
+						"action": {
+							"$": [
+								"pour",
+								"=cup",
+								"=flask",
+								{
+									"sourceMl": 225,
+									"angle": "=Math.PI * 0.36",
+									"duration": 4.9,
+									"recovery": 1.4,
+									"gap": 0.046,
+									"liquid": {
+										"color": "=0x24a5bc",
+										"opacity": 0.74
+									}
+								}
+							]
+						}
+					}
+				},
+				[
+					"scene.add",
+					"=floor",
+					"=foot",
+					"=shade",
+					"=cup.root",
+					"=flask.root",
+					"=action.stream"
+				],
+				{
+					"set": {
+						"shade.position.y": 0.00006,
+						"foot.position.y": 0.00006
+					}
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["{ time: t }"],
+							"do": [
+								["action.draw", "=t - 1.6"],
+								{
+									"let": {
+										"lift": "=smooth(0.35, 1.27, t) - smooth(8.23, 9.26, t)",
+										"reach": "=smooth(0.85, 1.6, t) - smooth(7.9, 8.55, t)",
+										"at": "=cup.root.position"
+									}
+								},
+								{
+									"set": {
+										"at.x": "=mix(0.146, at.x, reach)",
+										"at.y *": "=lift",
+										"shade.position.x": "=at.x",
+										"shade.visible": "=lift < 1"
+									}
+								},
+								["shade.scale.setScalar", "=1 + 0.45 * lift"],
+								{
+									"set": {
+										"shade.material.uniforms.fade.value": "=1 - lift"
+									}
+								},
+								{
+									"if": "t >= 3.5 && t < 5",
+									"do": [
+										[
+											"camera.position.set",
+											"=0.025 + 0.016 * (t - 3.5)",
+											0.253,
+											0.358
+										],
+										["camera.lookAt", 0.054, 0.188, 0]
+									],
+									"else": [
+										{
+											"let": {
+												"move": "=smooth(0.25, 1.98, t) - smooth(7.7, 9.4, t)"
+											}
+										},
+										[
+											"camera.position.set",
+											0.028,
+											"=0.153 + 0.055 * move",
+											"=0.46 + 0.245 * move"
+										],
+										[
+											"camera.lookAt",
+											"=0.066 - 0.034 * move",
+											"=0.067 + 0.067 * move",
+											0
+										]
+									]
+								},
+								["renderer.render", "=scene", "=camera"]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["action.dispose"],
+								["cup.dispose"],
+								["flask.dispose"],
+								{
+									"for": "obj",
+									"of": ["=foot", "=shade", "=floor"],
+									"do": [["obj.geometry.dispose"], ["obj.material.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

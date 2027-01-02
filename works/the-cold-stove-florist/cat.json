@@ -1,0 +1,462 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["Euler", "Matrix4"],
+		"../../src/animals/motion": ["applyExpressiveOverlay", "blendMotionFrames"],
+		"../../src/animals/support": ["restPose", "walkPose"],
+		"../../src/animals/rig": [
+			"BONE_INDEX as B",
+			"BONE_PARENTS",
+			"rotateBoneChain"
+		],
+		"./motion": ["air", "cold", "coldFoot", "jump", "landX", "stoveX"],
+		"./shapes": ["ease", "mix"]
+	},
+	"gives": ["floristCat", "tabby"],
+	"do": [
+		{
+			"let": {
+				"floristCat": {
+					"species": "cat",
+					"seed": 27,
+					"sex": -0.5,
+					"shoulderHeight": 0.255,
+					"coat": {
+						"pattern": "tabby",
+						"baseColour": "#ca8d56",
+						"subColour": "#f6e1bf",
+						"accentColour": "#73452e"
+					},
+					"look": {
+						"eyeColour": "#93a47c"
+					}
+				}
+			}
+		},
+		{
+			"note": "The shared rig looks along +Z, with the pelvis at the origin. Our path follows"
+		},
+		{
+			"note": "the middle of the cat along +X. Paw order is left fore, left rear, right fore, right rear."
+		},
+		{
+			"let": {
+				"centre": 0.11,
+				"limbs": [
+					"=B.upper_arm_l",
+					"=B.thigh_l",
+					"=B.upper_arm_r",
+					"=B.thigh_r"
+				],
+				"x": "=(a, j) => a[j * 3]",
+				"y": "=(a, j) => a[j * 3 + 1]",
+				"z": "=(a, j) => a[j * 3 + 2]",
+				"angle": "=(a, j) => Math.atan2(z(a, j) - z(a, j + 1), y(a, j) - y(a, j + 1))",
+				"len": "=(a, j) => Math.hypot(z(a, j) - z(a, j + 1), y(a, j) - y(a, j + 1))",
+				"acos": "=(u) => Math.acos(Math.max(-1, Math.min(1, u)))"
+			}
+		},
+		{
+			"def": "local",
+			"takes": ["m"],
+			"do": [
+				{
+					"let": {
+						"rot": "=new Euler().setFromRotationMatrix(m)"
+					}
+				},
+				{
+					"give": ["=rot.x", "=rot.y", "=rot.z"]
+				}
+			]
+		},
+		{
+			"def": "shoulders",
+			"takes": ["m", "j"],
+			"do": [
+				{
+					"let": {
+						"k": "=12 * BONE_PARENTS[j]"
+					}
+				},
+				{
+					"note": "Inverse rotation of the shoulder blade or pelvis, without the translation."
+				},
+				{
+					"give": "=new Matrix4().set(m[k], m[k + 4], m[k + 8], 0, m[k + 1], m[k + 5], m[k + 9], 0, m[k + 2], m[k + 6], m[k + 10], 0, 0, 0, 0, 1)"
+				}
+			]
+		},
+		{
+			"def": "leapFoot",
+			"takes": ["b", "front", "side"],
+			"do": [
+				{
+					"let": {
+						"{ t, x, sit, fly }": "=b",
+						"toe": "=front ? 0.135 : -0.133",
+						"push": "=ease(front ? -0.114 : 0, front ? 0.079 : 0.115, t)",
+						"reach": "=ease(front ? 0.488 : 0.548, front ? air : air + 0.1, t)"
+					}
+				},
+				{
+					"note": "Do not reach beyond the landing print while still travelling through the air."
+				},
+				{
+					"let": {
+						"crouched": "=toe + (front ? -0.049 : 0.097) * sit",
+						"spread": "=(front ? 1 : -1) * (0.137 + 0.105 * fly) + side * 0.021 * fly"
+					}
+				},
+				{
+					"give": {
+						"x": "=mix(mix(stoveX + crouched - x, spread, push), landX + 0.132 + crouched - Math.max(x, landX), reach)",
+						"y": "=front ? 0.065 * fly + 0.066 * ease(-0.121, 0, t) * (1 - ease(0, 0.122, t)) : 0.082 * fly + 0.127 * Math.sin(Math.PI * ease(0.483, air + 0.095, t))",
+						"z": "=side * (0.032 + 0.014 * fly)",
+						"yaw": 0
+					}
+				}
+			]
+		},
+		{
+			"def": "expression",
+			"takes": ["b", "back", "base"],
+			"do": [
+				{
+					"let": {
+						"{ t, shock, look, sit, fly }": "=b",
+						"recoil": "=back ? ease(3.19, 3.52, t) * (1 - ease(3.98, 4.4, t)) : 0",
+						"tilt": "=back ? -0.26 * recoil : 0.195 * Math.sin(2.82 * t) * sit",
+						"pitch": "=back ? -0.15 - 0.32 * ease(1.77, 2.94, t) * (1 - ease(4.31, 5.5, t)) : 0.035 + 0.21 * sit * Math.sin(t * 2.36) + 0.22 * ease(-1.75, -1.05, t) * (1 - ease(-1.03, -0.75, t)) - 0.16 * shock",
+						"frame": {
+							"$": [
+								"applyExpressiveOverlay",
+								"=base",
+								{
+									"lookYaw": "=look - Math.PI / 2",
+									"lookPitch": "=pitch + 0.29 * recoil - (back ? 0.09 * Math.sin(12 * t) * ease(2.02, 2.51, t) * (1 - ease(2.71, 3.2, t)) : 0)",
+									"headTilt": "=tilt",
+									"earMood": "=0.5 - 1.5 * shock - 1.35 * recoil + 0.25 * Math.sin(t * 5)",
+									"tailWag": {
+										"second": "=t",
+										"amp": "=(1 - fly) * (1 - 0.86 * recoil) * (0.094 + 0.068 * sit)",
+										"speed": 0.53,
+										"lift": "=0.17 * shock"
+									}
+								}
+							]
+						},
+						"r": "=frame.rotations"
+					}
+				},
+				{
+					"note": "After the landing she twists back to inspect the stove. The gaze"
+				},
+				{
+					"note": "overlay limits the neck alone to 1.2 radians, so the chest follows."
+				},
+				{
+					"let": {
+						"glance": "=back ? 0 : Math.min(0, look - Math.PI / 2 + 1.2)"
+					}
+				},
+				{
+					"for": "j",
+					"of": ["=B.spine3", "=B.chest", "=B.neck1", "=B.neck2", "=B.head"],
+					"do": [
+						{
+							"let": {
+								"[rx, ry, rz]": "=r[j] ?? [0, 0, 0]"
+							}
+						},
+						{
+							"set": {
+								"r[j]": [
+									"=rx",
+									"=ry + glance * (j === B.spine3 || j === B.chest ? 0.21 : 0.16)",
+									"=rz"
+								]
+							}
+						}
+					]
+				},
+				{
+					"note": "As she sits, lift the muzzle towards the lid across the room."
+				},
+				{
+					"if": "!back && t > 1.27",
+					"do": [
+						{
+							"let": {
+								"up": "=ease(1.27, 1.93, t) * (0.33 - 0.07 * ease(2.64, 3.32, t))"
+							}
+						},
+						{
+							"for": "j",
+							"of": ["=B.neck2", "=B.head"],
+							"do": [
+								{
+									"let": {
+										"[x, y, z]": "=r[j]"
+									}
+								},
+								{
+									"set": {
+										"r[j]": "=local(new Matrix4().makeRotationFromEuler(new Euler(x, y, z)).multiply(new Matrix4().makeRotationX(-up)))"
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"twitch": "=Math.sin(t * 21) * Math.pow(Math.max(0, Math.cos(3 * t)), 12)",
+						"ear": "=r[B.ear_l_1] ?? [0, 0, 0]"
+					}
+				},
+				{
+					"set": {
+						"r[B.ear_l_1]": [
+							"=ear[0] + 0.26 * twitch",
+							"=ear[1] - 0.16 * twitch",
+							"=ear[2]"
+						]
+					}
+				},
+				{
+					"note": "Fold the tail towards the visible side of the stove when sitting."
+				},
+				{
+					"let": {
+						"tail": "=r[B.tail1] ?? [0, 0, 0]"
+					}
+				},
+				{
+					"set": {
+						"r[B.tail1]": [
+							"=tail[0] - 0.71 * fly",
+							"=tail[1] + 0.52 * sit",
+							"=tail[2]"
+						]
+					}
+				},
+				{
+					"let": {
+						"tip": "=r[B.tail5] ?? [0, 0, 0]"
+					}
+				},
+				{
+					"set": {
+						"r[B.tail5]": [
+							"=tip[0] + 0.21 * Math.sin(4 * t)",
+							"=tip[1] + 0.22 * Math.sin(t * 3.1)",
+							"=tip[2]"
+						],
+						"r[B.jaw]": [
+							"=back ? 0 : 0.32 * ease(-0.13, 0.035, t) * (1 - ease(0.4, 0.68, t))",
+							0,
+							0
+						]
+					}
+				},
+				{
+					"give": "=frame"
+				}
+			]
+		},
+		{
+			"def": "tabby",
+			"takes": ["animal"],
+			"do": [
+				{
+					"let": {
+						"{ rest, shoulderHeight: h }": "=animal",
+						"a": "=rest.head",
+						"seat": "=restPose(rest, animal.family, h, \"sit\")"
+					}
+				},
+				{
+					"give": {
+						"$fn": ["t", "back"],
+						"do": [
+							{
+								"let": {
+									"b": "=back ? cold(t) : jump(t)",
+									"{ sit, squash, pitch, fly, yaw }": "=b",
+									"stance": {
+										"$": [
+											"walkPose",
+											"=rest",
+											"=h",
+											0.176,
+											"=t / 0.62",
+											"=Infinity",
+											"=Math.sin(4 * t)",
+											{
+												"swayScale": "=back ? 0.51 : 0"
+											}
+										]
+									},
+									"r": "=stance.rotations"
+								}
+							},
+							{
+								"set": {
+									"r[B.pelvis]": [
+										"=-pitch * 0.76",
+										"=r[B.pelvis][1]",
+										"=r[B.pelvis][2]"
+									],
+									"r[B.spine2]": [
+										"=-pitch * 0.24 + 0.105 * squash",
+										"=r[B.spine2][1]",
+										"=r[B.spine2][2]"
+									],
+									"r[B.neck1]": ["=pitch * 0.69 - 0.12 * squash", 0, 0]
+								}
+							},
+							{
+								"for": "j",
+								"of": ["=B.scapula_l", "=B.scapula_r"],
+								"do": [
+									{
+										"set": {
+											"r[j]": ["=pitch - 0.24 * fly", 0, 0]
+										}
+									}
+								]
+							},
+							{
+								"set": {
+									"stance.walking": "=back ? 1 : 0",
+									"stance.rootOffsetY": "=-0.012 - 0.086 * squash - 0.113 * pitch + 0.003 * Math.sin(5 * t)"
+								}
+							},
+							{
+								"let": {
+									"frame": "=expression(b, back, blendMotionFrames(stance, seat, sit))",
+									"fk": "=rotateBoneChain(rest, frame.rotations)"
+								}
+							},
+							{
+								"note": "Solve for all four ankles before lowering the back. Even the outer"
+							},
+							{
+								"note": "foreleg of a tight turn must be able to reach its print on the floor."
+							},
+							{
+								"let": {
+									"targets": {
+										"$": [
+											"limbs.map",
+											{
+												"$fn": ["j", "i"],
+												"do": [
+													{
+														"let": {
+															"front": "=i % 2 === 0",
+															"side": "=i < 2 ? -1 : 1",
+															"foot": "=back ? coldFoot(b, front, side) : leapFoot(b, front, side)",
+															"dz": "=foot.x + centre - z(fk.positions, j)",
+															"dx": "=-foot.z - x(fk.positions, j)",
+															"drop": "=y(fk.positions, j) - y(a, j + 3) - foot.y",
+															"span": "=x(a, j + 3) - x(a, j)",
+															"distal": "=mix(-Math.atan2(dz, Math.max(0.06, drop)) + 0.15 * fly, front ? -0.19 : -1.642, sit)",
+															"wrist": "=len(a, j + 2) * Math.cos(distal)",
+															"toWrist": "=dz + len(a, j + 2) * Math.sin(distal)",
+															"max": "=0.996 * (len(a, j) + len(a, j + 1))",
+															"vertical": "=Math.sqrt(Math.max(0, max * max - toWrist * toWrist)) + wrist",
+															"limit": "=Math.sqrt(Math.max(0, vertical * vertical + span * span - dx * dx)) - drop"
+														}
+													},
+													{
+														"set": {
+															"frame.rootOffsetY": "=Math.min(frame.rootOffsetY, limit)"
+														}
+													},
+													{
+														"give": {
+															"j": "=j",
+															"front": "=front",
+															"dx": "=dx",
+															"drop": "=drop",
+															"span": "=span",
+															"distal": "=distal",
+															"wrist": "=wrist",
+															"toWrist": "=toWrist",
+															"foot": "=foot"
+														}
+													}
+												]
+											}
+										]
+									}
+								}
+							},
+							{
+								"for": "{ j, front, dx, drop, span, distal, wrist, toWrist, foot }",
+								"of": "=targets",
+								"do": [
+									{
+										"let": {
+											"down": "=drop + frame.rootOffsetY",
+											"vertical": "=Math.sqrt(Math.max(0, down * down + dx * dx - span * span))",
+											"lean": "=Math.atan2(dx, down) - Math.atan2(span, vertical)",
+											"l": "=len(a, j)",
+											"m": "=len(a, j + 1)",
+											"d": "=Math.max(1e-6, Math.hypot(toWrist, vertical - wrist))",
+											"sign": "=front ? 1 : -1",
+											"upper": "=-Math.atan2(toWrist, vertical - wrist) + sign * acos((l * l + d * d - m * m) / (2 * l * d))",
+											"fold": "=-sign * acos((d * d - l * l - m * m) / (2 * l * m))",
+											"rot": "=frame.rotations"
+										}
+									},
+									{
+										"set": {
+											"rot[j]": "=local(shoulders(fk.matrices, j).multiply(new Matrix4().makeRotationZ(lean)).multiply(new Matrix4().makeRotationX(upper - angle(a, j))))",
+											"rot[j + 1]": [
+												"=fold - angle(a, j + 1) + angle(a, j)",
+												0,
+												0
+											],
+											"rot[j + 2]": [
+												"=distal - upper - fold - angle(a, j + 2) + angle(a, j + 1)",
+												0,
+												0
+											],
+											"rot[j + 3]": "=local(new Matrix4().makeRotationX(angle(a, j + 2) - distal).multiply(new Matrix4().makeRotationZ(-lean)).multiply(new Matrix4().makeRotationY(foot.yaw)))"
+										}
+									}
+								]
+							},
+							{
+								"let": {
+									"joints": "=rotateBoneChain(rest, frame.rotations).positions",
+									"feet": "=limbs.map((j) => b.y + frame.rootOffsetY + y(joints, j + 3) - y(a, j + 3))",
+									"pos": [
+										"=b.x - centre * Math.cos(yaw)",
+										"=b.y",
+										"=0.062 + centre * Math.sin(yaw)"
+									],
+									"blink": "=Math.pow(Math.max(0, Math.cos(3.35 * t + 0.77)), 64) * (1 - b.shock)"
+								}
+							},
+							{
+								"give": {
+									"x": "=b.x",
+									"y": "=b.y",
+									"yaw": "=yaw + Math.PI / 2",
+									"feet": "=feet",
+									"pos": "=pos",
+									"frame": "=frame",
+									"blink": "=blink"
+								}
+							}
+						]
+					}
+				}
+			]
+		}
+	]
+}

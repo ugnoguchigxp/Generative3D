@@ -1,0 +1,704 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../../film/counting/hills": ["basketHills", "groundAt"],
+		"../../../film/counting/baskets": ["usual"],
+		"../../../film/counting/doors": ["doorRow"],
+		"../../../film/counting/dust": ["dustTable"],
+		"../../../film/counting/kit": ["built", "clamp", "smooth"],
+		"../../../film/counting/machine": ["geared", "pocket", "pressing"],
+		"../../../film/counting/reckoning": ["reckoning"],
+		"../../../film/counting/sky": ["numberSky", "spreading"],
+		"../../../film/counting/spill": ["spill"],
+		"../../../src/things/basket": ["basket"],
+		"../../../src/things/briefcase": ["briefcase"],
+		"../../../src/things/card": ["card"],
+		"../../../src/things/lotus": ["lotus"]
+	},
+	"gives": ["takes"],
+	"do": [
+		{
+			"note": "数を見せる道具の見本。歯車の計算機（割り切れる、止まらない、寄り）、今の電卓、砂の字、数の星空、丘をこえるかご、\n札の戸、かごのなだれ。"
+		},
+		{
+			"note": "Taken\nlook: カメラの場所と、見る所。"
+		},
+		{
+			"def": "table",
+			"takes": ["scene", "colour = \"#7d6a55\"", "size = 6"],
+			"do": [
+				{
+					"let": {
+						"top": {
+							"$": [
+								"new T.Mesh",
+								"=new T.PlaneGeometry(size, size).rotateX(-Math.PI / 2)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": "=colour",
+											"roughness": 0.9
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"top.receiveShadow": true
+					}
+				},
+				["scene.add", "=top"]
+			]
+		},
+		{
+			"let": {
+				"nothing": "=() => {}"
+			}
+		},
+		{
+			"note": "6わる2 と、5わる0。`by` が 0 なら、いつまでも同じ。"
+		},
+		{
+			"let": {
+				"dividing": {
+					"$fn": ["whole", "by", "close"],
+					"give": {
+						"$fn": ["{ scene }"],
+						"do": [
+							["table", "=scene"],
+							{
+								"let": {
+									"machine": "=geared()"
+								}
+							},
+							["scene.add", "=machine.root"],
+							{
+								"give": {
+									"look": {
+										"$fn": ["t"],
+										"give": {
+											"$if": "close",
+											"then": {
+												"at": [0.06, 0.36, 0.17],
+												"to": [0.06, 0.165, -0.05],
+												"fov": 34
+											},
+											"else": {
+												"at": ["=0.42 - 0.02 * t", 0.46, 0.62],
+												"to": [0, 0.1, 0],
+												"fov": 32
+											}
+										}
+									},
+									"draw": {
+										"$fn": ["t"],
+										"do": [
+											{
+												"let": {
+													"now": {
+														"$": [
+															"reckoning",
+															"=whole",
+															"=by",
+															"=t - 1",
+															{
+																"every": 1.2
+															}
+														]
+													}
+												}
+											},
+											[
+												"machine.set",
+												{
+													"entry": "=by",
+													"main": "=now.left",
+													"count": "=now.times",
+													"beat": "=now.beat",
+													"pressed": {
+														"divide": "=pressing(t, 0.7, 0.9)"
+													}
+												}
+											]
+										],
+										"method": true
+									},
+									"dispose": "=machine.dispose"
+								}
+							}
+						]
+					}
+				},
+				"shown": {
+					"six-by-two": "=dividing(6, 2, false)",
+					"five-by-nought": "=dividing(5, 0, true)",
+					"pocket": {
+						"$fn": ["{ scene }"],
+						"do": [
+							["table", "=scene", "#a08f78"],
+							{
+								"let": {
+									"own": "=pocket()"
+								}
+							},
+							["scene.add", "=own.root"],
+							{
+								"give": {
+									"look": {
+										"$fn": [],
+										"give": {
+											"at": [0.05, 0.24, 0.16],
+											"to": [0, 0.005, -0.005],
+											"fov": 34
+										}
+									},
+									"draw": "=(t) => own.shows(t < 2 ? \"\" : \"5÷0\", t < 2 ? \"0\" : t < 4 ? \"\" : \"エラー\")",
+									"dispose": "=own.dispose"
+								}
+							}
+						],
+						"method": true
+					},
+					"dust": {
+						"$fn": ["{ scene }"],
+						"do": [
+							["table", "=scene", "#8d7b64"],
+							{
+								"let": {
+									"own": "=dustTable()"
+								}
+							},
+							["scene.add", "=own.root"],
+							{
+								"let": {
+									"tip": {
+										"$": [
+											"new T.Mesh",
+											"=new T.SphereGeometry(0.005, 12, 8)",
+											{
+												"$": [
+													"new T.MeshStandardMaterial",
+													{
+														"color": "#7c4f3a"
+													}
+												]
+											}
+										]
+									}
+								}
+							},
+							["scene.add", "=tip"],
+							{
+								"give": {
+									"look": {
+										"$fn": [],
+										"give": {
+											"at": [0, 0.52, 0.42],
+											"to": [0, 0.06, 0],
+											"fov": 38
+										}
+									},
+									"draw": {
+										"$fn": ["t"],
+										"do": [
+											{
+												"let": {
+													"{ at }": {
+														"$": [
+															"own.set",
+															[
+																{
+																	"text": "5÷0",
+																	"at": [-0.23, 0.02],
+																	"size": 0.11
+																},
+																{
+																	"text": "0÷0",
+																	"at": [-0.23, -0.14],
+																	"size": 0.11
+																}
+															],
+															"=clamp(t / 7)"
+														]
+													}
+												}
+											},
+											["tip.position.set", "=...at"]
+										],
+										"method": true
+									},
+									"dispose": "=own.dispose"
+								}
+							}
+						],
+						"method": true
+					},
+					"sky": {
+						"$fn": ["{ scene, fill }"],
+						"do": [
+							{
+								"let": {
+									"own": "=numberSky()"
+								}
+							},
+							["scene.add", "=own.root"],
+							{
+								"set": {
+									"fill.intensity": 0.1
+								}
+							},
+							{
+								"give": {
+									"look": {
+										"$fn": [],
+										"give": {
+											"at": [0, 0, 0],
+											"to": "=own.at(2).toArray()",
+											"fov": 42
+										}
+									},
+									"draw": {
+										"$fn": ["t"],
+										"do": [
+											{
+												"note": "1と2が順に消え、残りがいっせいに消えて、3だけがふくらむ。"
+											},
+											{
+												"let": {
+													"sun": "=smooth(4.2, 6.2, t)"
+												}
+											},
+											[
+												"own.set",
+												{
+													"t": "=t",
+													"bright": "=(n, star) => n === 3 ? 1 : n === 1 ? 1 - smooth(1, 1.4, t) : n === 2 ? 1 - smooth(2, 2.4, t) : 1 - spreading(star, t, [3.1, 4.1])",
+													"swells": [
+														{
+															"n": 3,
+															"by": "=sun"
+														}
+													]
+												}
+											]
+										],
+										"method": true
+									},
+									"dispose": "=own.dispose"
+								}
+							}
+						],
+						"method": true
+					},
+					"hills": {
+						"$fn": ["{ scene, sun }"],
+						"do": [
+							{
+								"let": {
+									"own": "=basketHills()"
+								}
+							},
+							["scene.add", "=own.root"],
+							{
+								"let": {
+									"sky": "=new T.Color(\"#b9c3c6\")"
+								}
+							},
+							{
+								"set": {
+									"scene.background": "=sky",
+									"scene.fog": "=new T.Fog(sky, 40, 260)"
+								}
+							},
+							["sun.position.set", -30, 26, -8],
+							{
+								"give": {
+									"look": {
+										"$fn": ["t"],
+										"do": [
+											{
+												"let": {
+													"up": "=smooth(1.5, 6.5, t)"
+												}
+											},
+											{
+												"give": {
+													"at": [0, "=1.5 + 5.2 * up", "=2.2 + 3.4 * up"],
+													"to": [0, "=0.35 + 2.4 * up", "=-3.2 - 34 * up"],
+													"fov": 42
+												}
+											}
+										]
+									},
+									"draw": "=(t) => own.set(t < 1 ? 10 : t < 1.8 ? 50 : own.until(4 * 60 ** clamp((t - 1.8) / 4.2)))",
+									"dispose": "=own.dispose"
+								}
+							}
+						],
+						"method": true
+					},
+					"doors": {
+						"$fn": ["{ scene, sun }"],
+						"do": [
+							{
+								"note": "十、五十、それから地平線まで。"
+							},
+							["table", "=scene", "#7d7466", 40],
+							{
+								"let": {
+									"own": "=doorRow()"
+								}
+							},
+							["scene.add", "=own.root"],
+							["sun.position.set", -3, 6, 7],
+							{
+								"give": {
+									"look": {
+										"$fn": [],
+										"give": {
+											"at": [0.4, 1.7, 8.2],
+											"to": [0, 1.35, 0],
+											"fov": 40
+										}
+									},
+									"draw": {
+										"$fn": ["t"],
+										"give": {
+											"$": [
+												"own.set",
+												{
+													"$fn": ["nth"],
+													"give": {
+														"turned": "=smooth(1 + nth * 0.12, 2 + nth * 0.12, t)",
+														"open": "=nth < 3 ? smooth(3 + nth * 0.8, 3.7 + nth * 0.8, t) : 0",
+														"bulge": "=nth === 3 ? smooth(5.6, 7.4, t) : 0"
+													}
+												}
+											]
+										}
+									},
+									"dispose": "=own.dispose"
+								}
+							}
+						],
+						"method": true
+					},
+					"spill": {
+						"$fn": ["{ scene, sun }"],
+						"do": [
+							["table", "=scene", "#7d7466", 40],
+							{
+								"let": {
+									"own": {
+										"$": [
+											"doorRow",
+											{
+												"many": 3
+											}
+										]
+									},
+									"heap": "=spill()"
+								}
+							},
+							["scene.add", "=own.root", "=heap.root"],
+							["sun.position.set", -3, 6, 7],
+							{
+								"give": {
+									"look": {
+										"$fn": [],
+										"give": {
+											"at": [1.6, 2.1, 7.4],
+											"to": [0, 0.8, 0.9],
+											"fov": 42
+										}
+									},
+									"draw": {
+										"$fn": ["t"],
+										"do": [
+											{
+												"let": {
+													"since": "=t - 0.9"
+												}
+											},
+											[
+												"own.set",
+												{
+													"$fn": ["nth"],
+													"give": {
+														"turned": 1,
+														"bulge": "=nth === 1 ? smooth(0, 0.8, t) * (1 - smooth(0, 0.12, since)) : 0",
+														"open": "=nth === 1 ? smooth(-0.02, 0.2, since) : 0"
+													}
+												}
+											],
+											["heap.set", "=Math.max(0, since)"]
+										],
+										"method": true
+									},
+									"dispose": {
+										"$fn": [],
+										"do": [["own.dispose"], ["heap.dispose"]],
+										"method": true
+									}
+								}
+							}
+						],
+						"method": true
+					},
+					"things": {
+						"$fn": ["{ scene }"],
+						"do": [
+							["table", "=scene", "#8a7a63"],
+							{
+								"let": {
+									"all": [
+										{
+											"$...": {
+												"$": [
+													"Array.from",
+													{
+														"length": 6
+													},
+													{
+														"$fn": ["_", "i"],
+														"do": [
+															{
+																"let": {
+																	"one": {
+																		"$": [
+																			"built",
+																			{
+																				"$": [
+																					"lotus",
+																					{
+																						"uneven": 0.6
+																					},
+																					"=i"
+																				]
+																			}
+																		]
+																	}
+																}
+															},
+															[
+																"one.position.set",
+																"=-0.62 + i % 3 * 0.17",
+																0,
+																"=0.1 + Math.floor(i / 3) * 0.2"
+															],
+															{
+																"set": {
+																	"one.rotation.y": "=1.2 + 0.2 * (i % 2)"
+																}
+															},
+															{
+																"give": "=one"
+															}
+														]
+													}
+												]
+											}
+										},
+										{
+											"$...": {
+												"$": [
+													"[0, 1, 2].map",
+													{
+														"$fn": ["i"],
+														"do": [
+															{
+																"let": {
+																	"one": "=built(basket(usual))"
+																}
+															},
+															[
+																"one.position.set",
+																"=0.05 + i * 0.42",
+																0,
+																-0.25
+															],
+															{
+																"give": "=one"
+															}
+														]
+													}
+												]
+											}
+										}
+									],
+									"blank": {
+										"$": [
+											"built",
+											{
+												"$": [
+													"card",
+													{
+														"stands": "propped"
+													}
+												]
+											}
+										]
+									}
+								}
+							},
+							["blank.position.set", 0.1, 0, 0.28],
+							{
+								"let": {
+									"bag": "=built(briefcase())"
+								}
+							},
+							["bag.position.set", 0.75, 0, 0.3],
+							["scene.add", "=...all", "=blank", "=bag"],
+							{
+								"give": {
+									"look": {
+										"$fn": [],
+										"give": {
+											"at": [0.1, 1.05, 1.55],
+											"to": [0.14, 0.05, 0],
+											"fov": 40
+										}
+									},
+									"draw": "=nothing",
+									"dispose": "=nothing"
+								}
+							}
+						],
+						"method": true
+					}
+				},
+				"filmOf": {
+					"$fn": ["make"],
+					"give": {
+						"duration": 9,
+						"fps": 24,
+						"size": [1920, 1080],
+						"seed": 628,
+						"create": {
+							"$fn": ["{ renderer, width, height }"],
+							"do": [
+								{
+									"let": {
+										"scene": "=new T.Scene()"
+									}
+								},
+								{
+									"set": {
+										"scene.background": "=new T.Color(\"#59616a\")"
+									}
+								},
+								{
+									"let": {
+										"sun": "=new T.DirectionalLight(\"#fff2df\", 2.6)"
+									}
+								},
+								["sun.position.set", -1.6, 2.6, 1.4],
+								{
+									"let": {
+										"fill": "=new T.HemisphereLight(\"#dfe6ee\", \"#8b7c6a\", 1.25)"
+									}
+								},
+								["scene.add", "=sun", "=sun.target", "=fill"],
+								{
+									"set": {
+										"sun.castShadow": true
+									}
+								},
+								["sun.shadow.mapSize.set", 2048, 2048],
+								{
+									"set": {
+										"sun.shadow.bias": -0.0004,
+										"sun.shadow.normalBias": 0.01,
+										"renderer.shadowMap.enabled": true,
+										"renderer.shadowMap.type": "=T.PCFShadowMap",
+										"renderer.toneMapping": "=T.ACESFilmicToneMapping"
+									}
+								},
+								{
+									"let": {
+										"own": {
+											"$": [
+												"make",
+												{
+													"scene": "=scene",
+													"sun": "=sun",
+													"fill": "=fill"
+												}
+											]
+										},
+										"reach": "=sun.position.length() * 0.9"
+									}
+								},
+								[
+									"Object.assign",
+									"=sun.shadow.camera",
+									{
+										"left": "=-reach",
+										"right": "=reach",
+										"top": "=reach",
+										"bottom": "=-reach",
+										"near": 0.05,
+										"far": "=reach * 4"
+									}
+								],
+								{
+									"let": {
+										"camera": "=new T.PerspectiveCamera(40, width / height, 0.02, 1200)"
+									}
+								},
+								{
+									"give": {
+										"draw": {
+											"$fn": ["{ time: t }"],
+											"do": [
+												{
+													"let": {
+														"{ at, to, fov = 40 }": "=own.look(t)"
+													}
+												},
+												{
+													"set": {
+														"camera.fov": "=fov"
+													}
+												},
+												["camera.updateProjectionMatrix"],
+												["camera.position.set", "=...at"],
+												["camera.lookAt", "=...to"],
+												["own.draw", "=t"],
+												["renderer.render", "=scene", "=camera"]
+											],
+											"method": true
+										},
+										"dispose": "=own.dispose"
+									}
+								}
+							],
+							"method": true
+						},
+						"validate": {
+							"$fn": [],
+							"do": [
+								{
+									"if": "groundAt(0, 0) !== 0",
+									"do": [
+										{
+											"fail": "=new Error(\"庭が平らでない\")"
+										}
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				},
+				"takes": "=Object.fromEntries(Object.entries(shown).map(([name, make]) => [name, filmOf(make)]))"
+			}
+		}
+	],
+	"film": "=takes[\"six-by-two\"]"
+}

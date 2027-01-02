@@ -1,0 +1,122 @@
+{
+	"format": "film",
+	"needs": {
+		"three": [
+			"Mesh",
+			"PerspectiveCamera",
+			"PlaneGeometry",
+			"Scene",
+			"ShaderMaterial",
+			"Vector3",
+			"WebGLRenderTarget"
+		],
+		"./carriage": ["paneX"]
+	},
+	"gives": ["reflection"],
+	"do": [
+		{
+			"note": "Render the interior once through the mirror camera, then sample only inside the window."
+		},
+		{
+			"def": "reflection",
+			"takes": ["width", "height", "strength"],
+			"do": [
+				{
+					"let": {
+						"mirror": "=new PerspectiveCamera()",
+						"image": "=new WebGLRenderTarget(Math.ceil(width / 2), Math.ceil(height / 2))",
+						"pane": {
+							"$": [
+								"new Mesh",
+								"=new PlaneGeometry(7, 0.857)",
+								{
+									"$": [
+										"new ShaderMaterial",
+										{
+											"transparent": true,
+											"depthWrite": false,
+											"uniforms": {
+												"inside": {
+													"value": "=image.texture"
+												},
+												"strength": {
+													"value": "=strength"
+												}
+											},
+											"vertexShader": "=`varying vec4 screen;\n    void main(){screen=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=screen;}`",
+											"fragmentShader": "=`uniform sampler2D inside;\n    uniform float strength;\n    varying vec4 screen;\n    void main(){\n     vec2 uv=screen.xy/screen.w*vec2(-.5,.5)+.5;\n     gl_FragColor=vec4(texture2D(inside,uv).rgb,strength);\n     #include <colorspace_fragment>\n    }`"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["pane.position.set", "=paneX", 1.188, 0],
+				{
+					"set": {
+						"pane.rotation.y": "=-Math.PI / 2",
+						"pane.visible": "=strength > 0"
+					}
+				},
+				{
+					"give": {
+						"pane": "=pane",
+						"draw": {
+							"$fn": ["renderer", "scene", "camera"],
+							"do": [
+								{
+									"if": "!pane.visible",
+									"do": [
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								["mirror.copy", "=camera"],
+								{
+									"set": {
+										"mirror.position.x": "=2 * paneX - camera.position.x"
+									}
+								},
+								{
+									"let": {
+										"direction": "=camera.getWorldDirection(new Vector3())"
+									}
+								},
+								{
+									"set": {
+										"direction.x *": -1
+									}
+								},
+								["mirror.lookAt", "=direction.add(mirror.position)"],
+								{
+									"let": {
+										"before": "=renderer.getRenderTarget()"
+									}
+								},
+								{
+									"try": [
+										["renderer.setRenderTarget", "=image"],
+										["renderer.render", "=scene", "=mirror"]
+									],
+									"finally": [["renderer.setRenderTarget", "=before"]]
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["pane.material.dispose"],
+								["pane.geometry.dispose"],
+								["image.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

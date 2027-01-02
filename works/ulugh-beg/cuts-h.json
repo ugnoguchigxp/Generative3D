@@ -1,0 +1,1061 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./book": ["book"],
+		"../../film/writing": ["linesBy"],
+		"./cuts-b": ["roomOf"],
+		"./cuts-d": ["SAND"],
+		"./earth": ["earth"],
+		"./fan": ["fan", "noonSun", "toward"],
+		"./forms": ["sheet"],
+		"./ink": [
+			"aside",
+			"BLUE",
+			"board",
+			"faded",
+			"GOLD",
+			"PALE",
+			"painted",
+			"RED",
+			"disc",
+			"line",
+			"tag"
+		],
+		"./kinds": ["once", "shoot"],
+		"./roof": ["roof"],
+		"./road": ["GOLDEN", "HIGH", "road", "WHITE"],
+		"./room": ["blend", "roomAirs", "TOP"],
+		"./set": ["dolly"],
+		"./sheets": ["opening", "paper", "tablePage", "tally"],
+		"./side": ["measure"],
+		"./sun": ["SUMMER", "WINTER"],
+		"./timing": ["during", "ease", "mix", "off", "on", "ramp"]
+	},
+	"gives": ["deskOf", "FILED", "LATER", "RUN", "cutsH", "AFTER"],
+	"do": [
+		{
+			"note": "第8場。王の本と、三人の名と、三十三メートルで一センチ。"
+		},
+		{
+			"let": {
+				"roofOf": "=once((kit) => roof(kit.env))",
+				"ROOF": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=roofOf(kit)",
+								"s": "=t - on(\"8-1\") + 1.6"
+							}
+						},
+						["it.turn", "=s"],
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [2.9, 1.25, 4.5],
+										"to": [0.1, 1.75, -0.4],
+										"fov": 40
+									},
+									{
+										"eye": [2.4, 1.3, 4.1],
+										"to": [0.2, 1.8, -0.4],
+										"fov": 40
+									},
+									"=ease(s, 0, 5)"
+								]
+							},
+							{
+								"scholarA": {
+									"at": [-1.35, 0.5],
+									"yaw": 1.75,
+									"look": [0.8, 2.3, -0.6],
+									"from": [0, 1.6, 0],
+									"turn": 0.8,
+									"feel": "calm"
+								},
+								"student": {
+									"at": [3.6, -2.7],
+									"yaw": -2.5,
+									"look": [6.6, 4.6, -5],
+									"feel": "calm"
+								}
+							},
+							"=s",
+							"=t",
+							[[0.6, 1.2, 0], 5]
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "部屋の机に、数の紙と、王の本を足す。"
+		},
+		{
+			"let": {
+				"deskOf": {
+					"$": [
+						"once",
+						{
+							"$fn": ["kit"],
+							"do": [
+								{
+									"let": {
+										"it": "=roomOf(kit)",
+										"notes": {
+											"$": [
+												"Array.from",
+												{
+													"length": 6
+												},
+												"=(_, i) => sheet(tally(11, i + 2), 0.21, 0.29)"
+											]
+										},
+										"blank": "=painted(700, 960, (c, w, h) => paper(c, w, h, 14, \"#e6d9bb\"))",
+										"golds": {
+											"$": [
+												"Array.from",
+												{
+													"length": 7
+												},
+												"=(_, i) => opening(i / 6)"
+											]
+										},
+										"own": "=book(golds[0], blank)",
+										"tables": ["=tablePage(11)", "=tablePage(12)"]
+									}
+								},
+								["it.lay", "=own.root", "=...notes"],
+								{
+									"give": {
+										"it": "=it",
+										"own": "=own",
+										"blank": "=blank",
+										"golds": "=golds",
+										"tables": "=tables",
+										"notes": "=notes"
+									}
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "数の紙が、日ごとにふえる。二つの画で、同じ手が書きつづける。"
+		},
+		{
+			"let": {
+				"FILED": "=on(\"8-1\") + 2.6",
+				"LATER": "=(FILED + on(\"8-3\") - 1.4) / 2",
+				"noting": {
+					"$fn": ["later"],
+					"give": {
+						"$fn": ["kit", "t"],
+						"do": [
+							{
+								"let": {
+									"{ it, notes }": "=deskOf(kit)"
+								}
+							},
+							["it.air", "=later ? roomAirs.dusk : roomAirs.noon"],
+							["it.clear"],
+							{
+								"let": {
+									"s": "=t - (later ? LATER : FILED)",
+									"page": {
+										"at": [-0.02, -0.17],
+										"high": "=TOP",
+										"since": "=(later ? 3.4 : 1.4) + s",
+										"leftward": true
+									},
+									"{ row, along }": "=linesBy(page)"
+								}
+							},
+							["it.noting.write", "=4 + row + along"],
+							{
+								"set": {
+									"it.noting.own.visible": true
+								}
+							},
+							[
+								"it.flat",
+								"=it.noting.own",
+								["=page.at[0]", "=TOP + 0.002", "=page.at[1]"]
+							],
+							{
+								"for": "[i, note]",
+								"of": "=notes.entries()",
+								"do": [
+									{
+										"set": {
+											"note.visible": "=i < (later ? 6 : 2)"
+										}
+									},
+									[
+										"it.flat",
+										"=note",
+										[
+											"=0.32 + 0.012 * Math.sin(i * 2.4)",
+											"=TOP + 0.002 + i * 0.0022",
+											"=0.02 + 0.01 * Math.cos(i * 1.7)"
+										],
+										"=0.08 * Math.sin(i * 5) - 0.12"
+									]
+								]
+							},
+							{
+								"set": {
+									"it.pot.visible": true
+								}
+							},
+							["it.pot.position.set", -0.36, "=TOP", 0],
+							[
+								"shoot",
+								"=kit",
+								"=it",
+								{
+									"$": [
+										"dolly",
+										{
+											"eye": [0.5, 0.86, 0.6],
+											"to": [0.06, "=TOP + 0.05", -0.12],
+											"fov": 33
+										},
+										{
+											"eye": [0.4, 0.92, 0.66],
+											"to": [0.06, "=TOP + 0.05", -0.12],
+											"fov": 33
+										},
+										"=ramp(t, FILED, on(\"8-3\") - 1.4)"
+									]
+								},
+								{
+									"student": {
+										"at": [0, -0.5],
+										"yaw": 0,
+										"sits": 0,
+										"look": ["=page.at[0]", "=TOP", "=page.at[1]"],
+										"feel": "calm",
+										"writes": {
+											"with": "=it.pens",
+											"page": "=page"
+										}
+									}
+								},
+								3,
+								"=t",
+								[[0, 0.4, 0], 1.4]
+							]
+						]
+					}
+				},
+				"PLACE": [0.1, "=TOP + 0.002", 0.02],
+				"NAME": [
+					"=PLACE[0] - 0.12",
+					"=PLACE[1] + 0.029",
+					"=PLACE[2] + (535 / 960 - 0.5) * 0.33"
+				],
+				"OPEN": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"{ it, own, golds, blank }": "=deskOf(kit)"
+							}
+						},
+						["it.air", "=blend(roomAirs.noon, roomAirs.dusk, 0.35)"],
+						["it.clear"],
+						{
+							"set": {
+								"own.root.visible": true
+							}
+						},
+						["own.root.position.set", "=...PLACE"],
+						{
+							"let": {
+								"t0": "=on(\"8-3\") - 1.4",
+								"u": "=ease(t, t0 + 0.7, t0 + 2.1)",
+								"g": "=Math.round(6 * ease(t, on(\"8-3\") + 1.3, on(\"8-3\") + 2.3))"
+							}
+						},
+						["own.swap", "=own.pages[0]", "=golds[g]"],
+						["own.swap", "=own.pages[1]", "=blank"],
+						["own.set", "=u"],
+						{
+							"let": {
+								"a": "=Math.PI * (1 - u)",
+								"edge": [
+									"=PLACE[0] + 0.25 * Math.cos(a)",
+									"=PLACE[1] + 0.02 + 0.25 * Math.sin(a) + 0.02",
+									"=PLACE[2] + 0.1"
+								],
+								"near": "=ease(t, on(\"8-3\") + 0.6, on(\"8-3\") + 2.2)"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [0.02, 1.12, 0.66],
+										"to": [0.04, "=TOP", 0],
+										"fov": 38
+									},
+									{
+										"eye": ["=NAME[0]", 0.86, "=NAME[2] + 0.2"],
+										"to": ["=NAME[0]", "=TOP", "=NAME[2] - 0.012"],
+										"fov": 34
+									},
+									"=near"
+								]
+							},
+							{
+								"$if": "near < 0.6",
+								"then": {
+									"ulugh": {
+										"at": [0.62, 0.3],
+										"yaw": "=-Math.PI / 2 - 0.3",
+										"sits": 0,
+										"tilt": 0.12,
+										"look": [0, "=TOP", 0],
+										"feel": "calm",
+										"reaches": {
+											"$fn": [],
+											"give": [
+												{
+													"side": "right",
+													"to": "=new T.Vector3(...edge)",
+													"fingers": "=new T.Vector3(-0.9, -0.15, -0.3)",
+													"palm": "=new T.Vector3(0.1, -0.9 + 1.2 * u, 0.1)",
+													"curl": 0.35,
+													"power": "=1 - ease(t, t0 + 2.3, t0 + 3)"
+												}
+											]
+										}
+									}
+								},
+								"else": {}
+							},
+							"=t - t0",
+							"=t",
+							[[0, 0.4, 0], 1.2]
+						],
+						{
+							"let": {
+								"[x, y]": "=kit.eye.spot(NAME)"
+							}
+						},
+						[
+							"faded",
+							"=kit.c",
+							"=ease(t, on(\"8-3\") + 2, on(\"8-3\") + 2.6)",
+							"=() => tag(kit.c, \"カーシー\", [x + 640, y], 72, GOLD)"
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "床の砂に描く、あの日の二人。"
+		},
+		{
+			"let": {
+				"MEMORY": {
+					"$async": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"s": "=t - on(\"8-4\") + 0.5"
+							}
+						},
+						["await SAND", "=kit", "=on(\"4-17\") + 1.6 + s * 0.8"],
+						{
+							"let": {
+								"{ c }": "=kit",
+								"edge": "=c.createRadialGradient(960, 520, 420, 960, 520, 1180)"
+							}
+						},
+						["edge.addColorStop", 0, "#f0d29a10"],
+						["edge.addColorStop", 1, "#e8cd9ad8"],
+						{
+							"set": {
+								"c.fillStyle": "=edge"
+							}
+						},
+						["c.fillRect", 0, 0, 1920, 1080]
+					]
+				},
+				"EMPTY": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"{ it }": "=deskOf(kit)"
+							}
+						},
+						[
+							"it.air",
+							{
+								"...": "=roomAirs.dawn",
+								"soft": 1.7,
+								"power": 3.6
+							}
+						],
+						["it.clear"],
+						["it.burn", "=t", 0],
+						{
+							"set": {
+								"it.pen.visible": true,
+								"it.pot.visible": true
+							}
+						},
+						["it.pot.position.set", -0.3, "=TOP", 0.02],
+						["it.pen.position.set", -0.1, "=TOP + 0.006", 0.06],
+						["it.pen.rotation.set", "=Math.PI / 2", 0, 1.1],
+						{
+							"let": {
+								"s": "=t - on(\"8-5\") + 1.4"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [0.52, 0.9, 1.5],
+										"to": [-0.1, 0.5, -0.5],
+										"fov": 34
+									},
+									{
+										"eye": [0.36, 0.7, 0.98],
+										"to": [-0.08, 0.42, -0.2],
+										"fov": 32
+									},
+									"=ease(s, 0, 9)"
+								]
+							},
+							{},
+							0,
+							"=t",
+							[[0, 0.4, 0], 2]
+						]
+					]
+				},
+				"PAGE": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"{ it, own, tables }": "=deskOf(kit)"
+							}
+						},
+						["it.air", "=roomAirs.noon"],
+						["it.clear"],
+						{
+							"set": {
+								"own.root.visible": true
+							}
+						},
+						["own.root.position.set", "=...PLACE"],
+						["own.swap", "=own.pages[0]", "=tables[0]"],
+						["own.swap", "=own.pages[1]", "=tables[1]"],
+						["own.set", 1],
+						{
+							"let": {
+								"s": "=t - on(\"8-6\") + 1.2"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [0.1, 0.98, 0.42],
+										"to": [0.08, "=TOP", 0],
+										"fov": 34
+									},
+									{
+										"eye": [-0.03, 0.62, 0.16],
+										"to": [-0.03, "=TOP", 0.02],
+										"fov": 30
+									},
+									"=ease(s, 0.1, 3.4)"
+								]
+							},
+							{},
+							0,
+							"=t",
+							[[0, 0.4, 0], 1.2]
+						]
+					]
+				},
+				"[O, FAR]": [[1180, 760], 600],
+				"MIDDLE": "=(SUMMER + WINTER) / 2"
+			}
+		},
+		{
+			"note": "本に書かれた、地球の傾き。"
+		},
+		{
+			"let": {
+				"TILTED": {
+					"$fn": ["{ c, globe }", "t"],
+					"do": [
+						["board", "=c"],
+						{
+							"let": {
+								"s": "=t - on(\"8-6\") - 2"
+							}
+						},
+						[
+							"earth",
+							"=globe",
+							"=c",
+							[760, 590],
+							260,
+							{
+								"tilt": "=ease(s, 0.4, 1.1)"
+							}
+						],
+						[
+							"faded",
+							"=c",
+							"=ease(s, 1, 1.6)",
+							{
+								"$fn": [],
+								"do": [
+									["tag", "=c", "王の本の数", [1420, 380], 60, "=PALE"],
+									["tag", "=c", "およそ23.5度", [1420, 480], 88, "=GOLD"]
+								]
+							}
+						],
+						[
+							"faded",
+							"=c",
+							"=ease(t, on(\"8-7\") + 0.2, on(\"8-7\") + 0.8)",
+							"=() => tag(c, \"正しい？\", [1420, 680], 92, PALE)"
+						],
+						["aside", "=c", "しくみを示す図", 1]
+					]
+				}
+			}
+		},
+		{
+			"note": "本の傾きを二つぶん合わせると、夏と冬のちがいになる。"
+		},
+		{
+			"let": {
+				"DOUBLED": "=on(\"8-8\") - 0.7",
+				"HALVES": {
+					"$fn": ["{ c }", "t"],
+					"do": [
+						["board", "=c"],
+						["noonSun", "=c", "=O", "=FAR", "=SUMMER"],
+						["noonSun", "=c", "=O", "=FAR", "=WINTER"],
+						{
+							"let": {
+								"[one, two]": "=[0.1, 0.9].map((from) => ease(t, on(\"8-8\") + from, on(\"8-8\") + from + 0.6))"
+							}
+						},
+						[
+							"fan",
+							"=c",
+							"=O",
+							"=FAR",
+							{
+								"high": 1,
+								"low": 1
+							}
+						],
+						{
+							"let": {
+								"half": {
+									"$fn": ["from", "to", "alpha"],
+									"give": {
+										"$": [
+											"faded",
+											"=c",
+											"=alpha",
+											{
+												"$fn": [],
+												"do": [
+													{
+														"set": {
+															"c.fillStyle": "=`${GOLD}8c`"
+														}
+													},
+													["c.beginPath"],
+													["c.moveTo", "=...O"],
+													[
+														"c.arc",
+														"=...O",
+														"=FAR - 46",
+														"=Math.PI + from * Math.PI / 180",
+														"=Math.PI + to * Math.PI / 180"
+													],
+													["c.fill"],
+													[
+														"tag",
+														"=c",
+														"23.5度",
+														"=toward(O, (from + to) / 2, FAR * 0.68)",
+														60,
+														"#fff0cc"
+													]
+												]
+											}
+										]
+									}
+								}
+							}
+						},
+						["half", "=MIDDLE", "=SUMMER", "=one"],
+						["half", "=WINTER", "=MIDDLE", "=two"],
+						[
+							"line",
+							"=c",
+							["=O", "=toward(O, MIDDLE, FAR - 30)"],
+							"=PALE",
+							6,
+							[16, 12]
+						],
+						[
+							"faded",
+							"=c",
+							"=one",
+							"=() => tag(c, \"本の傾き\", [1530, 330], 60, GOLD)"
+						],
+						[
+							"faded",
+							"=c",
+							"=two",
+							"=() => tag(c, \"二つぶん　＝　夏と冬のちがい\", [1500, 430], 50, \"#fff0cc\")"
+						],
+						["aside", "=c", "しくみを示す図", 1]
+					]
+				},
+				"roadOf": "=once(() => road())",
+				"RUN": {
+					"flat": ["=on(\"8-8\") + 3", "=on(\"8-8\") + 4.9"],
+					"run": ["=on(\"8-8\") + 5", "=on(\"8-9\") + 2.2"],
+					"near": ["=on(\"8-9\") + 1.4", "=on(\"8-9\") + 4.2"],
+					"finger": "=on(\"8-9\") + 4.9",
+					"back": ["=on(\"8-11\") - 1.9", "=on(\"8-11\") + 0.9"]
+				},
+				"legend": {
+					"$fn": ["c", "y", "colour", "words", "number", "a", "b"],
+					"do": [
+						[
+							"faded",
+							"=c",
+							"=a",
+							{
+								"$fn": [],
+								"do": [
+									[
+										"line",
+										"=c",
+										[
+											[110, "=y"],
+											[220, "=y"]
+										],
+										"=colour",
+										14
+									],
+									["tag", "=c", "=words", [250, "=y"], 46, "=colour", "left"]
+								]
+							}
+						],
+						[
+							"faded",
+							"=c",
+							"=b",
+							"=() => tag(c, number, [1010, y], 56, colour, \"left\")"
+						]
+					]
+				},
+				"ROAD": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=roadOf(kit)",
+								"flat": "=ease(t, ...RUN.flat) * (1 - ease(t, ...RUN.back))",
+								"u": "=ramp(t, ...RUN.run)",
+								"gone": "=WHITE * (u * u * (3 - 2 * u))",
+								"[gold, pale]": ["=Math.min(gone, GOLDEN)", "=gone"],
+								"wide": "=1 - ease(t, RUN.flat[1] - 0.6, RUN.run[0] + 0.2) + ease(t, RUN.back[0] + 1, RUN.back[1])"
+							}
+						},
+						["it.set", "=flat", "=gold", "=pale", "=1 + 1.6 * wide"],
+						{
+							"let": {
+								"tip": "=gone",
+								"whole": {
+									"$fn": ["k"],
+									"give": {
+										"eye": [
+											"=mix(16.5, 14.4, k)",
+											"=10 * k + HIGH + 2.5",
+											"=mix(36, 45, k)"
+										],
+										"to": ["=mix(16.5, 14.4, k)", "=HIGH + 9.6 * k - 1.6", 0],
+										"fov": 38
+									}
+								},
+								"start": {
+									"eye": [-1.5, "=HIGH + 1.0", 1.35],
+									"to": [0.9, "=HIGH", -0.1],
+									"fov": 42
+								},
+								"chase": {
+									"eye": ["=tip - 1.5", "=HIGH + 1.0", 1.35],
+									"to": ["=tip + 0.9", "=HIGH", -0.1],
+									"fov": 42
+								},
+								"close": {
+									"eye": ["=WHITE - 0.034", "=HIGH + 0.25", 0.17],
+									"to": ["=WHITE - 0.034", "=HIGH + 0.012", 0.016],
+									"fov": 27
+								},
+								"view": "=whole(1 - flat)"
+							}
+						},
+						{
+							"if": "t < RUN.back[0]",
+							"do": [
+								{
+									"set": {
+										"view": "=dolly(view, start, ease(t, RUN.flat[1] - 0.6, RUN.run[0] + 0.2))"
+									}
+								},
+								{
+									"if": "u > 0",
+									"do": [
+										{
+											"set": {
+												"view": "=chase"
+											}
+										}
+									]
+								},
+								{
+									"set": {
+										"view": "=dolly(view, close, ease(t, ...RUN.near))"
+									}
+								}
+							],
+							"else": [
+								{
+									"note": "指一本のすきまから、同じ割合で遠ざかる。"
+								},
+								{
+									"let": {
+										"end": "=whole(1)",
+										"k": "=ease(t, RUN.back[0], RUN.back[1])",
+										"[near, away]": "=[close, end].map(({ eye: e, to }) => new T.Vector3(...e).sub(new T.Vector3(...to)))",
+										"[a, b]": ["=near.length()", "=away.length()"],
+										"long": "=a * (b / a) ** k",
+										"w": "=(long - a) / (b - a)",
+										"to": "=new T.Vector3(...it.along(mix(WHITE - 0.034, WHITE / 2, w))).lerp(new T.Vector3(...end.to), w)",
+										"way": "=near.normalize().lerp(away.normalize(), k).normalize()"
+									}
+								},
+								{
+									"set": {
+										"view": {
+											"eye": "=to.clone().addScaledVector(way, long).toArray()",
+											"to": "=to.toArray()",
+											"fov": "=mix(27, 38, k)"
+										}
+									}
+								}
+							]
+						},
+						{
+							"let": {
+								"down": "=ease(t, RUN.finger, RUN.finger + 0.9) * (1 - ease(t, RUN.back[0] - 0.7, RUN.back[0]))"
+							}
+						},
+						{
+							"note": "人さし指の先が、金の線の先と、白い線の先のあいだに来る。"
+						},
+						{
+							"let": {
+								"f": "=new T.Vector3((GOLDEN + WHITE) / 2, HIGH + 0.004 + 0.2 * (1 - down), 0.03)",
+								"finger": {
+									"$fn": [],
+									"give": {
+										"at": ["=WHITE + 0.12", -0.62],
+										"yaw": 0,
+										"look": ["=f.x", "=HIGH", 0],
+										"feel": "calm",
+										"tilt": 0.2,
+										"reaches": {
+											"$fn": [],
+											"give": [
+												{
+													"side": "right",
+													"at": "=f",
+													"by": "tip",
+													"shape": "point",
+													"fingers": "=new T.Vector3(-0.12, -1, 0.32)",
+													"palm": "=new T.Vector3(0.1, -0.2, -1)",
+													"elbow": "=new T.Vector3(-0.6, 0.4, -0.8)"
+												}
+											]
+										}
+									}
+								}
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							"=view",
+							{
+								"$if": "down > 0",
+								"then": {
+									"digger": "=finger()"
+								},
+								"else": {}
+							},
+							2,
+							"=t",
+							"=t < RUN.near[0] || t > RUN.back[0] ? [[tip, HIGH, 0], 9] : [[WHITE, HIGH, 0], 0.7]"
+						],
+						{
+							"let": {
+								"{ c, eye }": "=kit",
+								"far": "=1 - ease(t, RUN.run[0] - 0.8, RUN.run[0] - 0.2) + ease(t, RUN.back[1] - 0.5, RUN.back[1])"
+							}
+						},
+						[
+							"faded",
+							"=c",
+							"=far",
+							{
+								"$fn": [],
+								"do": [
+									{
+										"let": {
+											"[a, b]": [
+												"=eye.spot(it.along(0))",
+												"=eye.spot(it.along(WHITE))"
+											]
+										}
+									},
+									{
+										"for": "[p, colour, name]",
+										"of": [
+											["=a", "=RED", "夏"],
+											["=b", "=BLUE", "冬"]
+										],
+										"do": [
+											["disc", "=c", "=p", 17, "#141d2e"],
+											["disc", "=c", "=p", 13, "=colour"],
+											[
+												"tag",
+												"=c",
+												"=name",
+												["=p[0]", "=p[1] + 62"],
+												52,
+												"=colour"
+											]
+										]
+									},
+									{
+										"if": "t > RUN.back[0]",
+										"do": [
+											[
+												"tag",
+												"=c",
+												"33メートル",
+												[
+													"=eye.spot(it.along(WHITE / 2))[0] - 150",
+													"=eye.spot(it.along(WHITE / 2))[1] - 120"
+												],
+												76,
+												"=GOLD"
+											]
+										]
+									}
+								]
+							}
+						],
+						{
+							"let": {
+								"words": "=during(t, on(\"8-8\") + 3, RUN.back[0] - 0.2)",
+								"end": "=ease(t, RUN.run[1] - 0.3, RUN.run[1] + 0.2) * words"
+							}
+						},
+						[
+							"faded",
+							"=c",
+							"=words * ease(t, RUN.near[0], RUN.near[0] + 0.6)",
+							{
+								"$fn": [],
+								"do": [
+									{
+										"set": {
+											"c.fillStyle": "#14203ae0"
+										}
+									},
+									["c.fillRect", 70, 56, 1190, 196]
+								]
+							}
+						],
+						[
+							"legend",
+							"=c",
+							110,
+							"=GOLD",
+							"本の数から出した角度",
+							"47.01度",
+							"=words",
+							"=end"
+						],
+						[
+							"legend",
+							"=c",
+							196,
+							"#f6f3ea",
+							"計算で出した、当時の角度",
+							"47.03度",
+							"=ease(t, on(\"8-8\") + 4, on(\"8-8\") + 4.6) * words",
+							"=end"
+						],
+						{
+							"let": {
+								"seen": "=during(t, on(\"8-10\") + 0.1, RUN.back[0] - 0.1)"
+							}
+						},
+						{
+							"if": "seen > 0",
+							"do": [
+								{
+									"let": {
+										"y": "=HIGH + 0.012",
+										"[a, b]": [
+											"=eye.spot([GOLDEN, y, 0.066])",
+											"=eye.spot([WHITE, y, 0.066])"
+										]
+									}
+								},
+								[
+									"faded",
+									"=c",
+									"=seen",
+									{
+										"$fn": [],
+										"do": [
+											[
+												"line",
+												"=c",
+												["=eye.spot([GOLDEN, y, 0.052])", "=a"],
+												"#5b4c39",
+												4
+											],
+											[
+												"line",
+												"=c",
+												["=eye.spot([WHITE, y, 0])", "=b"],
+												"#5b4c39",
+												4
+											]
+										]
+									}
+								],
+								[
+									"measure",
+									"=c",
+									"=a",
+									"=b",
+									"",
+									{
+										"alpha": "=seen"
+									}
+								],
+								[
+									"faded",
+									"=c",
+									"=seen",
+									"=() => tag(c, \"1センチと少し\", [(a[0] + b[0]) / 2 - 300, a[1] - 4], 66, \"#fff0cc\")"
+								]
+							]
+						}
+					]
+				},
+				"cutsH": [
+					{
+						"at": "=on(\"8-1\") - 1.6",
+						"draw": "=ROOF"
+					},
+					{
+						"at": "=FILED",
+						"draw": "=noting(false)"
+					},
+					{
+						"at": "=LATER",
+						"draw": "=noting(true)",
+						"fade": 0.5
+					},
+					{
+						"at": "=on(\"8-3\") - 1.4",
+						"draw": "=OPEN",
+						"fade": 0.6
+					},
+					{
+						"at": "=on(\"8-4\") - 0.5",
+						"draw": "=MEMORY",
+						"fade": 0.8
+					},
+					{
+						"at": "=on(\"8-5\") - 1.4",
+						"draw": "=EMPTY",
+						"fade": 1
+					},
+					{
+						"at": "=on(\"8-6\") - 1.2",
+						"draw": "=PAGE",
+						"fade": 0.6
+					},
+					{
+						"at": "=on(\"8-6\") + 2",
+						"draw": "=TILTED",
+						"fade": 0.6
+					},
+					{
+						"at": "=DOUBLED",
+						"draw": "=HALVES",
+						"fade": 0.6
+					},
+					{
+						"at": "=on(\"8-8\") + 2.4",
+						"draw": "=ROAD",
+						"fade": 0.6
+					}
+				],
+				"AFTER": "=off(\"8-11\") + 1"
+			}
+		}
+	]
+}

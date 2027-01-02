@@ -1,0 +1,320 @@
+{
+	"format": "film",
+	"needs": {
+		"three": [
+			"BoxGeometry",
+			"Color",
+			"DirectionalLight",
+			"HemisphereLight",
+			"Mesh",
+			"MeshLambertMaterial",
+			"OrthographicCamera",
+			"PlaneGeometry",
+			"Scene"
+		],
+		"../../../film/crowd": ["crowd"],
+		"../../../src/play/ways": ["stepAt", "walked"]
+	},
+	"do": [
+		{
+			"note": "4つの世代を並べて、正面、横、挙手と拍手、着席、歩行の順に見る。"
+		},
+		{
+			"let": {
+				"people": [
+					{
+						"seed": 123,
+						"age": "elder",
+						"sex": 1,
+						"outfit": "suit",
+						"hair": "receding"
+					},
+					{
+						"seed": 124,
+						"age": "elder",
+						"sex": -1,
+						"outfit": "jumper",
+						"hair": "bun"
+					},
+					{
+						"seed": 125,
+						"age": "middle",
+						"sex": 1,
+						"outfit": "shirt",
+						"hair": "part"
+					},
+					{
+						"seed": 126,
+						"age": "middle",
+						"sex": -1,
+						"outfit": "dress",
+						"hair": "bob"
+					},
+					{
+						"seed": 127,
+						"age": "young",
+						"sex": 1,
+						"outfit": "uniform",
+						"hair": "crop"
+					},
+					{
+						"seed": 128,
+						"age": "young",
+						"sex": -1,
+						"outfit": "suit",
+						"hair": "long"
+					},
+					{
+						"seed": 129,
+						"age": "child",
+						"sex": 1,
+						"outfit": "tee",
+						"hair": "crop"
+					},
+					{
+						"seed": 130,
+						"age": "child",
+						"sex": -1,
+						"outfit": "dress",
+						"hair": "bob"
+					}
+				],
+				"x": "=(i) => (i - 3.5) * 0.73"
+			}
+		}
+	],
+	"film": {
+		"duration": 12,
+		"fps": 24,
+		"size": [1920, 1080],
+		"seed": 122,
+		"create": {
+			"$async": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"group": "=await crowd(people)",
+						"scene": "=new Scene()"
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=new Color(\"#d4cdbf\")"
+					}
+				},
+				{
+					"let": {
+						"sun": "=new DirectionalLight(0xfff7ed, 2)"
+					}
+				},
+				["sun.position.set", 4, 6, 3],
+				{
+					"let": {
+						"ground": {
+							"$": [
+								"new Mesh",
+								"=new PlaneGeometry(55, 55)",
+								{
+									"$": [
+										"new MeshLambertMaterial",
+										{
+											"color": "=0xd4cdbf"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"ground.rotation.x": "=-Math.PI / 2"
+					}
+				},
+				{
+					"let": {
+						"high": 0.44,
+						"seat": {
+							"$": [
+								"new Mesh",
+								"=new BoxGeometry(6, high, 0.36)",
+								{
+									"$": [
+										"new MeshLambertMaterial",
+										{
+											"color": "=0x765749"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"seat.position.y": "=high / 2"
+					}
+				},
+				{
+					"let": {
+						"half": "=3.08 * height / width",
+						"camera": "=new OrthographicCamera(-3.08, 3.08, half, -half, 0.1, 40)",
+						"shadows": "=renderer.shadowMap.enabled"
+					}
+				},
+				{
+					"set": {
+						"renderer.shadowMap.enabled": true,
+						"sun.castShadow": "=group.object.castShadow = seat.castShadow = ground.receiveShadow = true"
+					}
+				},
+				["sun.shadow.mapSize.set", 1024, 1024],
+				[
+					"scene.add",
+					"=new HemisphereLight(0xfff6e8, 0x938b7e, 1.6)",
+					"=sun",
+					"=group.object",
+					"=ground",
+					"=seat"
+				],
+				{
+					"let": {
+						"paths": "=people.map((_, i) => walked([[x(i), 0], [x(i), 7]], 0, 0, 0, group.body(i)))"
+					}
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								{
+									"let": {
+										"sit": "=time >= 6 && time < 9"
+									}
+								},
+								{
+									"set": {
+										"seat.visible": "=sit"
+									}
+								},
+								{
+									"for": "[i, way]",
+									"of": "=paths.entries()",
+									"do": [
+										{
+											"if": "time >= 9",
+											"do": [
+												{
+													"let": {
+														"t": "=time - 9",
+														"{ at, yaw, gone, pace }": "=stepAt(way, t)"
+													}
+												},
+												[
+													"group.pose",
+													"=i",
+													{
+														"at": "=at",
+														"yaw": "=yaw",
+														"walk": {
+															"gone": "=gone",
+															"pace": "=pace",
+															"way": "=way",
+															"mood": "calm"
+														}
+													},
+													"=t"
+												]
+											],
+											"else": [
+												{
+													"if": "sit",
+													"do": [
+														[
+															"group.pose",
+															"=i",
+															{
+																"at": ["=x(i)", 0.29],
+																"yaw": 0,
+																"sits": {
+																	"kind": "chair",
+																	"on": "seat",
+																	"high": "=high",
+																	"back": 0.29,
+																	"how": 1,
+																	"drawn": 0,
+																	"draws": 0
+																}
+															},
+															"=time"
+														]
+													],
+													"else": [
+														{
+															"let": {
+																"since": "=time - 3 - 0.065 * i",
+																"yaw": "=time < 2 ? 0.16 * Math.sin(1.94 * i) : time < 3 ? Math.PI * 0.36 : 0.2"
+															}
+														},
+														[
+															"group.pose",
+															"=i",
+															{
+																"at": ["=x(i)", 0],
+																"yaw": "=yaw",
+																"...": {
+																	"$&&": [
+																		"=since >= 0",
+																		{
+																			"gesture": {
+																				"how": "=i % 2 ? \"clap\" : \"raise-hand\"",
+																				"since": "=since",
+																				"long": 3
+																			}
+																		}
+																	]
+																}
+															},
+															"=time"
+														]
+													]
+												}
+											]
+										}
+									]
+								},
+								{
+									"let": {
+										"near": "=Math.max(0, time - 9)"
+									}
+								},
+								["camera.position.set", 0, 2.3, "=10 + near"],
+								["camera.lookAt", 0, 0.93, "=near"],
+								["renderer.render", "=scene", "=camera"]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"set": {
+										"renderer.shadowMap.enabled": "=shadows"
+									}
+								},
+								["sun.shadow.dispose"],
+								["ground.geometry.dispose"],
+								["ground.material.dispose"],
+								["seat.geometry.dispose"],
+								["seat.material.dispose"],
+								["group.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

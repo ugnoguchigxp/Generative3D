@@ -1,0 +1,289 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/caption": ["drawCaption"],
+		"../../film/poster": ["poster"],
+		"./cast.json": ["default as roles"],
+		"./script": ["announced", "credit"],
+		"./cards": ["cardsOf", "drawnOver"],
+		"./letters": ["letters"],
+		"./shots": ["shotsOf"],
+		"./timing": ["DARK", "ease", "limit"],
+		"./world": ["world"]
+	},
+	"gives": ["seenIn", "shooting"],
+	"do": [
+		{
+			"note": "Puts a second of the work together: the shot that is on, its picture, and what is written over that."
+		},
+		{
+			"let": {
+				"mix": "=(a, b, t) => a + (b - a) * t"
+			}
+		},
+		{
+			"note": "From where the shot is seen, so far through it."
+		},
+		{
+			"def": "seenIn",
+			"takes": ["{ cam: [from, to = from], moves = \"steady\" }", "u"],
+			"do": [
+				{
+					"let": {
+						"k": "=moves === \"steady\" ? u : u * u * (3 - 2 * u)",
+						"between": "=(a, b) => a.map((v, i) => mix(v, b[i], k))"
+					}
+				},
+				{
+					"give": {
+						"eye": "=between(from.eye, to.eye)",
+						"to": "=between(from.to, to.to)",
+						"fov": "=mix(from.fov, to.fov, k)"
+					}
+				}
+			]
+		},
+		{
+			"async": "shooting",
+			"takes": ["{ renderer, width, height, seed }", "clock", "audio"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=width",
+						"canvas.height": "=height"
+					}
+				},
+				{
+					"let": {
+						"c": {
+							"$": [
+								"canvas.getContext",
+								"2d",
+								{
+									"alpha": false
+								}
+							]
+						},
+						"shots": "=shotsOf(clock)",
+						"all": {
+							"$await": {
+								"$": [
+									"world",
+									"=renderer",
+									["=width", "=height"],
+									"=seed",
+									{
+										"$fn": ["name"],
+										"do": [
+											{
+												"let": {
+													"hours": "=new Map()"
+												}
+											},
+											{
+												"for": "{ place, hour }",
+												"of": "=shots",
+												"do": [
+													{
+														"if": "place === name",
+														"do": [
+															["hours.set", "=JSON.stringify(hour)", "=hour"]
+														]
+													}
+												]
+											},
+											{
+												"give": ["=...hours.values()"]
+											}
+										]
+									}
+								]
+							}
+						},
+						"front": {
+							"$await": {
+								"$": [
+									"poster",
+									"=renderer",
+									{
+										"...": "=announced",
+										"who": "=roles.voyager",
+										"feels": "surprised"
+									}
+								]
+							}
+						},
+						"write": "=letters(c, clock, cardsOf(clock), drawnOver(clock))",
+						"state": {}
+					}
+				},
+				{
+					"async": "draw",
+					"takes": ["time"],
+					"do": [
+						{
+							"let": {
+								"t": "=Math.min(time, clock.ending + 0.001)",
+								"n": "=Math.max(0, shots.findLastIndex(({ at }) => at <= t + 1e-6))"
+							}
+						},
+						{
+							"do": [
+								{
+									"let": {
+										"shot": "=shots[n]",
+										"until": "=shots[n + 1]?.at ?? clock.ending",
+										"u": "=limit((t - shot.at) / (until - shot.at))",
+										"seen": "=seenIn(shot, u)"
+									}
+								},
+								{
+									"note": "(The last picture stands still; only the clouds and the leaves go on.)"
+								},
+								{
+									"let": {
+										"people": "=shot.people?.(t) ?? []",
+										"things": "=typeof shot.things === \"function\" ? shot.things(t) : shot.things ?? []"
+									}
+								},
+								[
+									"await all.draw",
+									{
+										"place": "=shot.place",
+										"hour": "=shot.hour",
+										"seen": "=seen",
+										"things": ["=...things", "=...shot.set"],
+										"people": "=people"
+									},
+									"=t"
+								],
+								["c.setTransform", 1, 0, 0, 1, 0, 0],
+								{
+									"if": "shot.heels",
+									"do": [
+										{
+											"note": "(A ship under way: all of the picture leans, and is a little larger than the frame.)"
+										},
+										{
+											"let": {
+												"lean": "=shot.heels * Math.sin(2 * Math.PI * time / 5.2)",
+												"over": "=1 + 1.9 * Math.abs(shot.heels)"
+											}
+										},
+										[
+											"c.translate",
+											"=width / 2",
+											"=height / 2 + 10 * Math.cos(2 * Math.PI * time / 5.2)"
+										],
+										["c.rotate", "=lean"],
+										["c.scale", "=over", "=over"],
+										["c.translate", "=-width / 2", "=-height / 2"]
+									]
+								},
+								["c.drawImage", "=renderer.domElement", 0, 0],
+								["c.setTransform", 1, 0, 0, 1, 0, 0],
+								{
+									"if": "n === 0",
+									"do": [["front.over", "=c", "=t", "=u"]]
+								},
+								{
+									"set": {
+										"state": {
+											"shot": "=n",
+											"name": "=shot.name",
+											"place": "=shot.place",
+											"u": "=u",
+											"seen": "=seen",
+											"line": "=clock.at(t).id"
+										}
+									}
+								}
+							]
+						},
+						["write", "=time"],
+						{
+							"if": "time >= clock.ending + 1 && time < clock.ending + 10",
+							"do": [["drawCaption", "=c", "=credit"]]
+						},
+						{
+							"let": {
+								"dark": "=ease(time, clock.duration - DARK, clock.duration - 1 / 24)"
+							}
+						},
+						{
+							"if": "dark > 0",
+							"do": [
+								{
+									"set": {
+										"c.fillStyle": "=`rgba(0,0,0,${dark})`"
+									}
+								},
+								["c.fillRect", 0, 0, "=width", "=height"]
+							]
+						}
+					]
+				},
+				{
+					"note": "Has all of it there at once, so that a film that is played waits for nothing."
+				},
+				{
+					"async": "prepare",
+					"takes": ["told"],
+					"do": [
+						{
+							"for": "[n, shot]",
+							"of": "=shots.entries()",
+							"do": [
+								{
+									"let": {
+										"things": "=typeof shot.things === \"function\" ? shot.things(shot.at) : shot.things ?? []"
+									}
+								},
+								[
+									"await all.ready",
+									{
+										"place": "=shot.place",
+										"things": ["=...things", "=...shot.set"],
+										"people": "=shot.people?.(shot.at) ?? []"
+									}
+								],
+								["told", "=(n + 1) / shots.length"]
+							]
+						}
+					]
+				},
+				{
+					"give": {
+						"canvas": "=canvas",
+						"...": {
+							"$&&": [
+								"=audio",
+								{
+									"audio": "=audio"
+								}
+							]
+						},
+						"draw": "=({ time }) => draw(time)",
+						"prepare": "=prepare",
+						"inspect": "=() => state",
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"run": "=void all.dispose()"
+								},
+								["front.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

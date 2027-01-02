@@ -1,0 +1,383 @@
+{
+	"format": "film",
+	"needs": {
+		"./script": ["scenes"],
+		"./takes": ["takes"]
+	},
+	"gives": [
+		"fps",
+		"period",
+		"turn",
+		"ease",
+		"beats",
+		"duration",
+		"chapters",
+		"line",
+		"say",
+		"said",
+		"on",
+		"off",
+		"give",
+		"receive",
+		"reclaim",
+		"returnBook",
+		"put",
+		"race",
+		"finish",
+		"passes",
+		"tally",
+		"at",
+		"location"
+	],
+	"do": [
+		{
+			"let": {
+				"fps": 24,
+				"period": "=136 / fps",
+				"turn": "=2 * Math.PI"
+			}
+		},
+		{
+			"def": "ease",
+			"takes": ["u"],
+			"do": [
+				{
+					"let": {
+						"t": "=Math.max(0, Math.min(1, u))"
+					}
+				},
+				{
+					"give": "=t * t * (3 - 2 * t)"
+				}
+			]
+		},
+		{
+			"let": {
+				"rests": {
+					"date": 0.44,
+					"log": 0.6,
+					"together": 0.8,
+					"empty": 0.74,
+					"dark": 0.8,
+					"ignite": 1.7,
+					"landfall": 0.68,
+					"sprint": 1.3,
+					"late": 0.92,
+					"believed": 0.85,
+					"read": 0.71,
+					"missed": 0.61,
+					"snore": 0.76,
+					"sorry": 1.36,
+					"stayed": 0.95,
+					"found": 1,
+					"what": 0.86,
+					"refuse": 1.45,
+					"keep": 0.98,
+					"stake": 0.98,
+					"only": 0.75,
+					"lap": 0.66,
+					"thurs": 1.15,
+					"gone": 0.65,
+					"leave": 1.12,
+					"stay": 0.68,
+					"morning": 0.57,
+					"watch": 0.81,
+					"awake": 3.9,
+					"sleep": 0.3,
+					"hands": 0.55,
+					"out": 2.15,
+					"thanks": 0.77,
+					"homeAgain": 2.4
+				}
+			}
+		},
+		{
+			"note": "Light sweeps set the time of the reply. The pause belongs to the person looking for it."
+		},
+		{
+			"let": {
+				"replies": {
+					"one": 1,
+					"oneShip": 1.5,
+					"two": 2,
+					"nearly": 2.58,
+					"three": 3
+				},
+				"lead": {
+					"land": 1.1,
+					"sprint": 0.85,
+					"late": 0.74,
+					"empty": 0.8,
+					"glint": 0.34,
+					"keep": 0.64,
+					"what": 0.65,
+					"gone": 0.55
+				}
+			}
+		},
+		{
+			"def": "sequence",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"list": [
+							{
+								"id": "title",
+								"view": "title",
+								"scene": 1,
+								"text": "",
+								"start": 0,
+								"end": 5,
+								"phrases": []
+							}
+						],
+						"i": 0,
+						"t": 5,
+						"signal": 0,
+						"previous": 0,
+						"up": "=(x) => Math.ceil(x * fps - 1e-6) / fps"
+					}
+				},
+				{
+					"for": "[s, chapter]",
+					"of": "=scenes.entries()",
+					"do": [
+						{
+							"for": "[j, [view, voice, text]]",
+							"of": "=chapter.lines.entries()",
+							"do": [
+								{
+									"let": {
+										"id": "=`${s + 1}-${j + 1}`",
+										"take": "=takes[i++]"
+									}
+								},
+								{
+									"if": "id !== take.id",
+									"do": [
+										{
+											"fail": "=Error(\"録音の順 \" + id)"
+										}
+									]
+								},
+								{
+									"let": {
+										"start": "=t",
+										"delay": "=lead[view] ?? 0.14",
+										"cue": "=up(Math.max(t + delay, previous + (j === 0 ? 1.18 : 0.24)))"
+									}
+								},
+								{
+									"if": "view === \"zero\"",
+									"do": [
+										{
+											"set": {
+												"signal": "=cue"
+											}
+										}
+									]
+								},
+								{
+									"if": "replies[view]",
+									"do": [
+										{
+											"let": {
+												"flash": "=signal + period * replies[view]"
+											}
+										},
+										{
+											"set": {
+												"cue": "=up(Math.max(flash + 0.18, previous + 0.25))",
+												"start": "=up(Math.max(previous + 0.09, flash - 0.46))",
+												"list.at(-1).end": "=start"
+											}
+										}
+									]
+								},
+								{
+									"set": {
+										"previous": "=cue + take.seconds",
+										"t": "=up(previous + (rests[view] ?? 0.36))"
+									}
+								},
+								{
+									"if": "view === \"sprint\"",
+									"do": [
+										{
+											"set": {
+												"t": "=Math.max(t, start + 4.25)"
+											}
+										}
+									]
+								},
+								[
+									"list.push",
+									{
+										"id": "=id",
+										"view": "=view",
+										"voice": "=voice",
+										"text": "=text",
+										"start": "=start",
+										"scene": "=s + 1",
+										"end": "=t",
+										"speech": {
+											"start": "=cue",
+											"take": "=take"
+										},
+										"phrases": "=take.phrases.map((x) => cue + x)"
+									}
+								]
+							]
+						}
+					]
+				},
+				{
+					"if": "i !== takes.length",
+					"do": [
+						{
+							"fail": "=Error(\"収録の数\")"
+						}
+					]
+				},
+				[
+					"list.push",
+					{
+						"id": "note",
+						"view": "note",
+						"scene": "=scenes.length",
+						"text": "",
+						"start": "=t",
+						"end": "=Math.ceil((t + 12) * 8) / 8",
+						"phrases": []
+					}
+				],
+				{
+					"give": "=list"
+				}
+			]
+		},
+		{
+			"let": {
+				"beats": "=sequence()",
+				"duration": "=beats.at(-1).end",
+				"chapters": {
+					"$": [
+						"scenes.map",
+						{
+							"$fn": ["{ name }", "i"],
+							"do": [
+								{
+									"let": {
+										"group": "=beats.filter((b) => b.scene === i + 1)"
+									}
+								},
+								{
+									"give": {
+										"scene": "=i + 1",
+										"name": "=name",
+										"start": "=group[0].start",
+										"end": "=group.at(-1).end"
+									}
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"def": "line",
+			"takes": ["v"],
+			"do": [
+				{
+					"give": "=beats.find((b) => b.view === v)"
+				}
+			]
+		},
+		{
+			"let": {
+				"say": "=(v) => line(v).speech.start",
+				"said": "=(v) => say(v) + line(v).speech.take.seconds",
+				"on": "=said(\"ignite\") + 0.65",
+				"off": "=said(\"out\") + 0.24",
+				"give": "=say(\"log\") + 1.26",
+				"receive": "=said(\"believed\") - 0.16",
+				"reclaim": "=said(\"refuse\") + 0.24",
+				"returnBook": "=said(\"west\") - 0.3",
+				"put": "=said(\"stake\") - 0.58",
+				"race": "=say(\"zero\")",
+				"finish": "=race + period * 3",
+				"passes": [
+					{
+						"who": "lia",
+						"time": "=race + period",
+						"n": 1
+					},
+					{
+						"who": "nico",
+						"time": "=race + 1.5 * period",
+						"n": 1
+					},
+					{
+						"who": "lia",
+						"time": "=race + 2 * period",
+						"n": 2
+					},
+					{
+						"who": "lia",
+						"time": "=finish",
+						"n": 3
+					},
+					{
+						"who": "nico",
+						"time": "=finish",
+						"n": 2
+					}
+				]
+			}
+		},
+		{
+			"def": "tally",
+			"takes": ["t", "who"],
+			"do": [
+				{
+					"give": "=passes.filter((p) => p.who === who && t >= p.time - 1e-6).length"
+				}
+			]
+		},
+		{
+			"def": "at",
+			"takes": ["time"],
+			"do": [
+				{
+					"let": {
+						"b": "=beats.find((b) => time < b.end - 1e-6) ?? beats.at(-1)"
+					}
+				},
+				{
+					"give": {
+						"...": "=b",
+						"time": "=time",
+						"local": "=time - b.start",
+						"u": "=(time - b.start) / (b.end - b.start)"
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"nautical": "=(v) => [\"lit\", \"flags\", \"what\", \"landfall\"].includes(v)"
+			}
+		},
+		{
+			"def": "location",
+			"takes": ["b"],
+			"do": [
+				{
+					"give": "=b.view === \"title\" ? \"coast\" : b.scene === 1 || nautical(b.view) ? \"ship\" : b.view === \"sprint\" ? \"pier\" : \"tower\""
+				}
+			]
+		}
+	]
+}

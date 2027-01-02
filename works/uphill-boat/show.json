@@ -1,0 +1,292 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/caption": ["drawCaption", "drawDialogue"],
+		"../../film/ease": ["ease"],
+		"../../film/strata/set": ["lens"],
+		"./abroad": ["avenue", "mills", "plains", "steamer"],
+		"./aspen": ["aspen"],
+		"./canal": ["canal"],
+		"./crafts": ["crafts"],
+		"./cuts-1": ["first"],
+		"./cuts-10": ["tenth"],
+		"./cuts-11": ["eleventh"],
+		"./cuts-2": ["second"],
+		"./cuts-3": ["third"],
+		"./cuts-4": ["fourth"],
+		"./cuts-5": ["fifth"],
+		"./cuts-6": ["sixth"],
+		"./cuts-7": ["seventh"],
+		"./cuts-8": ["eighth"],
+		"./cuts-9": ["ninth"],
+		"./desk": ["desk"],
+		"./gap": ["gap"],
+		"./gate": ["gate", "stone"],
+		"./mine": ["adit", "pit"],
+		"./model": ["sections"],
+		"./plant": ["plant"],
+		"./rooms": ["council", "firm", "inn"],
+		"./script": ["credit"],
+		"./slope": ["slope"],
+		"./street": ["street"],
+		"./study": ["study"],
+		"./timing": ["beatAt", "duration", "off", "POSTER"],
+		"./title": ["titleOf"],
+		"./winch": ["winch"]
+	},
+	"gives": ["create"],
+	"do": [
+		{
+			"note": "場所を一度ずつ作り、時刻からカットを選んで描く。`fade` のあるカットは、前のカットの続きに重ねる。"
+		},
+		{
+			"let": {
+				"places": "={ slope, model: sections, desk, street, study, council, inn, firm, pit, adit, gap, canal, avenue, mills, aspen, plains, steamer, plant, winch, crafts, gate, stone }",
+				"cuts": "=[...first, ...second, ...third, ...fourth, ...fifth, ...sixth, ...seventh, ...eighth, ...ninth, ...tenth, ...eleventh]"
+			}
+		},
+		{
+			"async": "create",
+			"takes": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement('canvas')"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=width",
+						"canvas.height": "=height"
+					}
+				},
+				{
+					"let": {
+						"c": "=canvas.getContext('2d')",
+						"at": {}
+					}
+				},
+				{
+					"let": {
+						"k": "=({ c, at, renderer, lens: lens(renderer, 16 / 9) })"
+					}
+				},
+				{
+					"note": "光の組み立てを順に済ませるため、場所は一つずつ作る。"
+				},
+				{
+					"for": "[name, make]",
+					"of": "=Object.entries(places)",
+					"do": [
+						{
+							"let": {
+								"made": {
+									"$await": "=make(renderer)"
+								}
+							}
+						},
+						{
+							"set": {
+								"at[name]": "=made"
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"title": {
+							"$await": "=titleOf(k)"
+						}
+					}
+				},
+				{
+					"def": "shown",
+					"takes": ["i", "time"],
+					"do": [
+						{
+							"note": "動かす秒は、つねにカットの始まりから。"
+						},
+						["c.save"],
+						["c.setTransform", "=width / 1920", 0, 0, "=height / 1080", 0, 0],
+						{
+							"set": {
+								"k.s": "=time - cuts[i].at"
+							}
+						},
+						["cuts[i].draw", "=k", "=k.s", "=time"],
+						["c.restore"]
+					]
+				},
+				{
+					"let": {
+						"under": "=document.createElement('canvas')"
+					}
+				},
+				{
+					"set": {
+						"under.width": "=width",
+						"under.height": "=height"
+					}
+				},
+				{
+					"let": {
+						"u": "=under.getContext('2d')"
+					}
+				},
+				{
+					"def": "draw",
+					"takes": ["{ time }"],
+					"do": [
+						["c.setTransform", 1, 0, 0, 1, 0, 0],
+						{
+							"set": {
+								"c.globalAlpha": 1
+							}
+						},
+						{
+							"if": "time < POSTER",
+							"do": [
+								[
+									"c.setTransform",
+									"=width / 1920",
+									0,
+									0,
+									"=height / 1080",
+									0,
+									0
+								],
+								{
+									"set": {
+										"k.s": "=time"
+									}
+								},
+								["title.draw", "=time", "=time"],
+								["c.setTransform", 1, 0, 0, 1, 0, 0],
+								{
+									"give": "=canvas"
+								}
+							]
+						},
+						{
+							"let": {
+								"i": "=cuts.findLastIndex((cut) => cut.at <= time + 1e-6)"
+							}
+						},
+						{
+							"let": {
+								"cut": "=cuts[i]",
+								"part": "=cuts[i].fade ? ease(time, cuts[i].at, cuts[i].at + cuts[i].fade) : 1"
+							}
+						},
+						{
+							"if": "part < 1 && i > 0",
+							"do": [
+								["shown", "=i - 1", "=time"],
+								["u.drawImage", "=canvas", 0, 0]
+							]
+						},
+						["shown", "=i", "=time"],
+						{
+							"if": "part < 1 && i > 0",
+							"do": [
+								["c.save"],
+								{
+									"set": {
+										"c.globalAlpha": "=1 - part"
+									}
+								},
+								["c.drawImage", "=under", 0, 0],
+								["c.restore"]
+							]
+						},
+						{
+							"let": {
+								"said": "=beatAt(time)",
+								"ends": "=off('11-8') + 6.4"
+							}
+						},
+						{
+							"if": "said",
+							"do": [["drawDialogue", "=c", "=said.text"]]
+						},
+						{
+							"if": "time > ends && time < duration - 2.6",
+							"do": [
+								["c.save"],
+								{
+									"set": {
+										"c.globalAlpha": "=ease(time, ends, ends + 0.6)"
+									}
+								},
+								["drawCaption", "=c", "=credit"],
+								["c.restore"]
+							]
+						},
+						{
+							"let": {
+								"dark": "=ease(time, duration - 2, duration - 0.3)"
+							}
+						},
+						{
+							"if": "dark > 0",
+							"do": [
+								["c.save"],
+								{
+									"set": {
+										"c.fillStyle": "=`rgba(8,9,12,${dark})`"
+									}
+								},
+								["c.fillRect", 0, 0, "=width", "=height"],
+								["c.restore"]
+							]
+						},
+						{
+							"give": "=canvas"
+						}
+					]
+				},
+				{
+					"give": {
+						"canvas": "=canvas",
+						"draw": "=draw",
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["title.dispose"],
+								{
+									"for": "it",
+									"of": "=Object.values(at)",
+									"do": [["it.dispose"]]
+								}
+							]
+						},
+						"prepare": {
+							"$async": ["told"],
+							"do": [
+								{
+									"note": "再生の途中で止まらないように、題と全部のカットを、始まる前に一度ずつ描く。"
+								},
+								{
+									"let": {
+										"times": "=[POSTER / 2, ...cuts.map(({ at }, i) => (Math.max(at, POSTER) + (cuts[i + 1]?.at ?? duration)) / 2)]"
+									}
+								},
+								{
+									"for": "[i, time]",
+									"of": "=times.entries()",
+									"do": [
+										["draw", "={ time }"],
+										["told", "=(i + 1) / times.length"],
+										{
+											"run": "=await new Promise((done) => setTimeout(done))"
+										}
+									]
+								}
+							]
+						}
+					}
+				}
+			]
+		}
+	]
+}

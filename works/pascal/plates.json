@@ -1,0 +1,744 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/caption": ["drawCaption", "drawDialogue"],
+		"./script": ["credit"],
+		"./levels": ["height", "level", "smooth"]
+	},
+	"gives": ["plates"],
+	"do": [
+		{
+			"let": {
+				"cream": "#f5ecd6",
+				"silver": "#b9c8c6"
+			}
+		},
+		{
+			"def": "plates",
+			"takes": ["c"],
+			"do": [
+				{
+					"let": {
+						"serif": "\"Hiragino Mincho ProN\",\"Yu Mincho\",serif",
+						"sans": "\"Hiragino Sans\",\"Yu Gothic\",sans-serif"
+					}
+				},
+				{
+					"def": "text",
+					"takes": [
+						"value",
+						"x",
+						"y",
+						"size",
+						"colour = cream",
+						"align = \"center\"",
+						"family = sans"
+					],
+					"do": [
+						{
+							"set": {
+								"c.fillStyle": "=colour",
+								"c.font": "=`600 ${size}px ${family}`",
+								"c.textAlign": "=align",
+								"c.textBaseline": "middle"
+							}
+						},
+						["c.fillText", "=value", "=x", "=y", 1720]
+					]
+				},
+				{
+					"def": "line",
+					"takes": ["x", "y", "u", "v", "colour", "width = 2"],
+					"do": [
+						{
+							"set": {
+								"c.strokeStyle": "=colour",
+								"c.lineWidth": "=width"
+							}
+						},
+						["c.beginPath"],
+						["c.moveTo", "=x", "=y"],
+						["c.lineTo", "=u", "=v"],
+						["c.stroke"]
+					]
+				},
+				{
+					"def": "arrow",
+					"takes": ["x", "y", "u", "v", "colour"],
+					"do": [
+						["line", "=x", "=y", "=u", "=v", "=colour", 6],
+						{
+							"let": {
+								"angle": "=Math.atan2(v - y, u - x)"
+							}
+						},
+						{
+							"for": "side",
+							"of": [-0.46, 0.46],
+							"do": [
+								[
+									"line",
+									"=u",
+									"=v",
+									"=u - Math.cos(angle + side) * 23",
+									"=v - Math.sin(angle + side) * 23",
+									"=colour",
+									6
+								]
+							]
+						}
+					]
+				},
+				{
+					"def": "fill",
+					"takes": ["colour", "x", "y", "w", "h"],
+					"do": [
+						{
+							"set": {
+								"c.fillStyle": "=colour"
+							}
+						},
+						["c.fillRect", "=x", "=y", "=w", "=h"]
+					]
+				},
+				{
+					"def": "diagramBase",
+					"takes": [],
+					"do": [
+						{
+							"let": {
+								"base": "=c.createLinearGradient(0, 0, 1520, 1030)"
+							}
+						},
+						["base.addColorStop", 0, "#16363f"],
+						["base.addColorStop", 1, "#102934"],
+						{
+							"set": {
+								"c.fillStyle": "=base"
+							}
+						},
+						["c.fillRect", 0, 0, 1920, 1080],
+						{
+							"loop": "let i = -420",
+							"while": "i < 2020",
+							"then": "i += 13",
+							"do": [["line", "=i", 0, "=i + 280", 1080, "#f7e2b50a", 1]]
+						},
+						["line", 125, 103, 1795, 103, "#a6b9ae5c"],
+						["line", 125, 820, 1795, 820, "#a6b9ae5c"]
+					]
+				},
+				{
+					"let": {
+						"y0": 720,
+						"scale": 468
+					}
+				},
+				{
+					"def": "column",
+					"takes": ["x", "metres", "marked", "wide = 36", "reveal = true"],
+					"do": [
+						{
+							"let": {
+								"y": "=y0 - metres * scale",
+								"lid": 150,
+								"body": "=c.createLinearGradient(x - 130, 0, x + 130, 0)"
+							}
+						},
+						["body.addColorStop", 0, "#5f777b"],
+						["body.addColorStop", 0.4, "#e0e7dd"],
+						["body.addColorStop", 1, "#83989c"],
+						{
+							"set": {
+								"c.fillStyle": "=body"
+							}
+						},
+						["c.beginPath"],
+						["c.moveTo", "=x - 154", "=y0 - 2"],
+						["c.lineTo", "=x + 154", "=y0 - 2"],
+						["c.lineTo", "=x + 119", "=y0 + 53"],
+						["c.lineTo", "=x - 119", "=y0 + 53"],
+						["c.closePath"],
+						["c.fill"],
+						["fill", "#375058", "=x - 150", "=y0 + 45", 300, 10],
+						[
+							"fill",
+							"#172e39",
+							"=x - wide / 2 - 5",
+							"=lid",
+							"=wide + 10",
+							"=y0 - lid - 4"
+						],
+						{
+							"let": {
+								"metal": "=c.createLinearGradient(x - wide / 2, 0, x + wide / 2, 0)"
+							}
+						},
+						["metal.addColorStop", 0, "#819aa1"],
+						["metal.addColorStop", 0.24, "#e5eee3"],
+						["metal.addColorStop", 0.53, "#cbdad4"],
+						["metal.addColorStop", 1, "#738b94"],
+						{
+							"set": {
+								"c.fillStyle": "=metal"
+							}
+						},
+						{
+							"if": "reveal",
+							"do": [
+								["c.fillRect", "=x - wide / 2", "=y", "=wide", "=y0 - y + 25"]
+							]
+						},
+						{
+							"for": "side",
+							"of": [-1, 1],
+							"do": [
+								[
+									"line",
+									"=x + side * (wide / 2 + 4)",
+									"=lid",
+									"=x + side * (wide / 2 + 4)",
+									"=y0 + 12",
+									"#a7c7c5",
+									3
+								]
+							]
+						},
+						[
+							"line",
+							"=x - wide / 2 - 4",
+							"=lid",
+							"=x + wide / 2 + 4",
+							"=lid",
+							"=cream",
+							3
+						],
+						{
+							"if": "marked",
+							"do": [
+								[
+									"line",
+									"=x - wide / 2 - 16",
+									"=y",
+									"=x + wide / 2 + 16",
+									"=y",
+									"#e69877",
+									6
+								]
+							]
+						},
+						{
+							"give": "=y"
+						}
+					]
+				},
+				{
+					"def": "instruction",
+					"takes": ["s", "x", "y"],
+					"do": [
+						{
+							"let": {
+								"width": "=Math.min(1560, s.length * 49 + 33)"
+							}
+						},
+						["fill", "#132d38d9", "=x - width / 2", "=y - 36", "=width", 71],
+						["text", "=s", "=x", "=y", 44]
+					]
+				},
+				{
+					"def": "experiment",
+					"takes": ["f"],
+					"do": [
+						["diagramBase"],
+						{
+							"let": {
+								"{ view, local: t }": "=f",
+								"x": 1137,
+								"metres": "=view === \"stopped\" ? level(height.garden) + 0.45 * (1 - smooth(t / 0.43)) : level(height.garden)",
+								"y": "=column(x, metres, false, 53)"
+							}
+						},
+						["text", "断面模型", 156, 166, 30, "=silver", "left"],
+						[
+							"text",
+							"トリチェリの実験",
+							160,
+							275,
+							70,
+							"=cream",
+							"left",
+							"=serif"
+						],
+						{
+							"if": "view === \"mouth\"",
+							"do": [
+								["arrow", 1475, 630, "=x + 20", "=y0 + 11", "=cream"],
+								["text", "水銀がつながる", 1510, 578, 41]
+							]
+						},
+						{
+							"if": "view === \"pressure\" || view === \"balance\"",
+							"do": [
+								{
+									"for": "offset",
+									"of": [-105, 110],
+									"do": [
+										[
+											"arrow",
+											"=x + offset",
+											554,
+											"=x + offset",
+											"=y0 - 19",
+											"#d9ad74"
+										]
+									]
+								},
+								["text", "空気が押す", 1390, 525, 41]
+							]
+						},
+						{
+							"if": "view === \"balance\"",
+							"do": [
+								["arrow", "=x", "=y0 - 17", "=x", "=y + 146", "#81d9d3"],
+								["arrow", "=x", "=y + 21", "=x", "=y + 123", "#e8b783"],
+								["text", "水銀の重さ", 1490, "=y + 88", 40],
+								["line", "=x + 39", "=y + 87", 1341, "=y + 87", "#eac492"],
+								["text", "下から支える力", 1514, "=y0 - 76", 40, "#a0e2da"],
+								["line", "=x + 39", "=y0 - 77", 1319, "=y0 - 77", "#a0e2da"]
+							]
+						}
+					]
+				},
+				{
+					"def": "landscape",
+					"takes": ["f"],
+					"do": [
+						{
+							"let": {
+								"{ view, local: t }": "=f",
+								"skyline": [
+									730, 724, 701, 701, 676, 650, 622, 577, 469, 352, 307, 327,
+									424, 510, 583, 635, 693, 727, 743, 760
+								],
+								"separation": "=view === \"airLow\" ? 0 : view === \"airHigh\" ? smooth(t / 2.4) : 1"
+							}
+						},
+						["diagramBase"],
+						{
+							"let": {
+								"wash": "=c.createLinearGradient(0, 110, 0, 800)"
+							}
+						},
+						["wash.addColorStop", 0, "#415a61"],
+						["wash.addColorStop", 1, "#93a99e"],
+						{
+							"set": {
+								"c.fillStyle": "=wash"
+							}
+						},
+						["c.fillRect", 0, 0, 1920, 860],
+						{
+							"for": "hill",
+							"from": 0,
+							"below": 5,
+							"do": [
+								["c.beginPath"],
+								["c.moveTo", 0, 863],
+								{
+									"for": "[i, y]",
+									"of": "=skyline.entries()",
+									"do": [
+										{
+											"let": {
+												"x": "=i * 108 - hill * 29",
+												"offset": "=hill === 4 ? 0 : 10 * hill + 34 * Math.sin(i / 2 + hill)"
+											}
+										},
+										["c.lineTo", "=x", "=y + offset"]
+									]
+								},
+								["c.lineTo", 1920, 864],
+								["c.closePath"],
+								{
+									"set": {
+										"c.fillStyle": {
+											"$then": [
+												["#6c8177", "#748477", "#557168", "#4e6159", "#3d5851"],
+												"[hill]"
+											]
+										}
+									}
+								},
+								["c.fill"]
+							]
+						},
+						{
+							"let": {
+								"x": "=312 + 772 * separation",
+								"y": "=693 - 380 * separation"
+							}
+						},
+						{
+							"if": "view === \"airLow\" || view === \"airHigh\"",
+							"do": [
+								{
+									"let": {
+										"columnWidth": 113
+									}
+								},
+								[
+									"fill",
+									"#e6eac050",
+									"=x - columnWidth / 2",
+									94,
+									"=columnWidth",
+									"=y - 94"
+								],
+								["line", "=x", 98, "=x", "=y - 36", "#ede1b9a9", 3],
+								["arrow", "=x", "=y - 165", "=x", "=y - 21", "#edcd96"],
+								{
+									"set": {
+										"c.fillStyle": "=cream"
+									}
+								},
+								["c.beginPath"],
+								["c.arc", "=x", "=y", 8, 0, "=2 * Math.PI"],
+								["c.fill"],
+								[
+									"text",
+									"=separation < 0.45 ? \"ふもと\" : \"山頂\"",
+									"=x",
+									"=y + 49",
+									41
+								]
+							],
+							"else": [
+								{
+									"let": {
+										"cloud": "=view === \"cloud\" ? 0.75 : (1 - smooth(t / 3.1)) * 0.9"
+									}
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": 10,
+									"do": [
+										{
+											"let": {
+												"x": "=784 + i * 35 + t * 13",
+												"y": "=297 + 41 * Math.sin(0.83 * i)",
+												"ring": "=c.createRadialGradient(x, y, 15, x, y, 183 - i * 3)"
+											}
+										},
+										["ring.addColorStop", 0, "=`rgba(232,232,207,${cloud})`"],
+										["ring.addColorStop", 1, "#dddab800"],
+										{
+											"set": {
+												"c.fillStyle": "=ring"
+											}
+										},
+										["c.fillRect", "=x - 184", "=y - 184", 368, 368]
+									]
+								},
+								{
+									"if": "view === \"clear\"",
+									"do": [
+										[
+											"text",
+											"ピュイ・ド・ドーム",
+											170,
+											235,
+											61,
+											"=cream",
+											"left",
+											"=serif"
+										]
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"def": "comparison",
+					"takes": ["f", "single = false"],
+					"do": [
+						["diagramBase"],
+						{
+							"let": {
+								"x": 520,
+								"other": 1390,
+								"wall": "=column(single ? 980 : x, level(single ? height.summit : height.garden), !single, 52, f.view !== \"summitAsk\")",
+								"summit": "=single ? wall : column(other, level(height.summit), false, 52)",
+								"garden": "=y0 - level(height.garden) * scale"
+							}
+						},
+						["c.setLineDash", [10, 9]],
+						[
+							"line",
+							"=single ? 650 : 330",
+							"=garden",
+							1590,
+							"=garden",
+							"#d9ab77",
+							3
+						],
+						["c.setLineDash", []],
+						{
+							"if": "single",
+							"do": [
+								["text", "朝の高さ", 1287, "=garden - 30", 39],
+								{
+									"if": "f.view === \"summitResult\"",
+									"do": [
+										["line", 1110, "=garden", 1110, "=summit", "=cream", 4],
+										["text", "約 8 cm", 1255, "=summit + 35", 53, "=cream"]
+									]
+								},
+								["text", "山頂の管", 980, 106, 48]
+							],
+							"else": [
+								["text", "庭で見た高さ", "=x", 107, 46],
+								["text", "山頂で測った高さ", "=other", 107, 46],
+								["text", "朝の印", 932, "=garden - 35", 39, "#e0b480"],
+								["line", 1150, "=summit", 1540, "=summit", "#9cced0", 4]
+							]
+						}
+					]
+				},
+				{
+					"def": "slope",
+					"takes": ["f"],
+					"do": [
+						["diagramBase"],
+						{
+							"let": {
+								"x": 978,
+								"garden": "=y0 - level(height.garden) * scale",
+								"summit": "=y0 - level(height.summit) * scale",
+								"answer": "=f.view === \"slopeTest\""
+							}
+						},
+						["column", "=x", "=level(height.slope)", false, 52, "=answer"],
+						["text", "下山の途中", "=x", 109, 46],
+						["c.setLineDash", [10, 9]],
+						["line", 680, "=garden", 1320, "=garden", "#d9ab77", 3],
+						["line", 680, "=summit", 1320, "=summit", "#9cced0", 3],
+						["c.setLineDash", []],
+						["text", "朝の庭", 590, "=garden", 39],
+						["text", "山頂", 1400, "=summit", 39]
+					]
+				},
+				{
+					"def": "nameTag",
+					"takes": ["value", "sub", "x"],
+					"do": [
+						{
+							"let": {
+								"w": 360
+							}
+						},
+						["fill", "#102a31df", "=x", 96, "=w", 101],
+						["line", "=x + 19", 113, "=x + 19", 181, "#cb9d68", 4],
+						["text", "=value", "=x + 36", 131, 41, "=cream", "left"],
+						["text", "=sub", "=x + 36", 169, 23, "=silver", "left"]
+					]
+				},
+				{
+					"def": "rain",
+					"takes": ["f"],
+					"do": [
+						{
+							"let": {
+								"wind": 6
+							}
+						},
+						{
+							"for": "i",
+							"from": 1,
+							"to": 74,
+							"do": [
+								{
+									"let": {
+										"x": "=(5691 * i + i * i * 19.9 + f.time * (5 + i % 5)) % 1920",
+										"y": "=(5134 * i + f.time * (381 + 23 * (i % 5))) % 1090"
+									}
+								},
+								[
+									"line",
+									"=x",
+									"=y",
+									"=x - wind",
+									"=y + 17 + i % 5 * 6",
+									"#dce9e443",
+									1.25
+								]
+							]
+						}
+					]
+				},
+				{
+					"def": "bottom",
+					"takes": ["f"],
+					"do": [
+						{
+							"if": "!f.speech || f.time + 0.15 < f.speech.start || f.time > f.speech.start + f.speech.take.seconds + 0.37",
+							"do": [
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						[
+							"drawDialogue",
+							"=c",
+							"=f.text",
+							{
+								"speaker": "=f.voice ? f.voice + \"　抄訳\" : undefined"
+							}
+						]
+					]
+				},
+				{
+					"def": "draw",
+					"takes": ["f", "acting"],
+					"do": [
+						{
+							"let": {
+								"{ view, local: t }": "=f"
+							}
+						},
+						{
+							"choose": "view",
+							"cases": [
+								{
+									"is": "stopped",
+									"do": []
+								},
+								{
+									"is": "mouth",
+									"do": []
+								},
+								{
+									"is": "pressure",
+									"do": []
+								},
+								{
+									"is": "balance",
+									"do": [["experiment", "=f"], "break"]
+								},
+								{
+									"is": "airLow",
+									"do": []
+								},
+								{
+									"is": "airHigh",
+									"do": []
+								},
+								{
+									"is": "clear",
+									"do": []
+								},
+								{
+									"is": "cloud",
+									"do": [["landscape", "=f"], "break"]
+								},
+								{
+									"is": "comparison",
+									"do": []
+								},
+								{
+									"is": "summitResult",
+									"do": [
+										["comparison", "=f", "=view !== \"comparison\""],
+										"break"
+									]
+								},
+								{
+									"is": "summitAsk",
+									"do": [
+										{
+											"if": "t < 2.55",
+											"do": [["acting"]],
+											"else": [["comparison", "=f", true]]
+										},
+										"break"
+									]
+								},
+								{
+									"is": "slopeAsk",
+									"do": [
+										{
+											"if": "t < 3.65",
+											"do": [["acting"]],
+											"else": [["slope", "=f"]]
+										},
+										"break"
+									]
+								},
+								{
+									"is": "slopeTest",
+									"do": [
+										{
+											"if": "t < 2.5",
+											"do": [["slope", "=f"]],
+											"else": [["acting"]]
+										},
+										"break"
+									]
+								},
+								{
+									"do": [["acting"]]
+								}
+							]
+						},
+						{
+							"if": "view === \"arrival\" && t < 3.05",
+							"do": [["nameTag", "修道院の庭", "クレルモン　朝８時ごろ", 99]]
+						},
+						{
+							"if": "view === \"pascal\" && t < 2.7",
+							"do": [["nameTag", "ブレーズ・パスカル", "パリ　1647年11月", 99]]
+						},
+						{
+							"if": "view === \"mark\" && t >= 2.5 && t < 6.3",
+							"do": [["nameTag", "フロラン・ペリエ", "山で測る人", 99]]
+						},
+						{
+							"if": "view === \"entrust\" && t >= 2.45 && t < 5.25",
+							"do": [["nameTag", "シャスタン修道士", "庭で見届ける人", 113]]
+						},
+						{
+							"if": "view === \"rainWatch\" || view === \"rainAnswer\" && t < 2.8",
+							"do": [["rain", "=f"]]
+						},
+						{
+							"if": "view === \"climb\" && t < 1.9",
+							"do": [["instruction", "ピュイ・ド・ドーム", 960, 125]]
+						},
+						["bottom", "=f"],
+						{
+							"if": "view === \"credit\"",
+							"do": [
+								["drawCaption", "=c", "=credit"],
+								["c.save"],
+								{
+									"set": {
+										"c.globalAlpha": "=smooth((t - 10) / 1.96)"
+									}
+								},
+								["fill", "#000", 0, 0, 1920, 1080],
+								["c.restore"]
+							]
+						}
+					]
+				},
+				{
+					"give": {
+						"draw": "=draw"
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,90 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/strata/kit": ["mesh", "plain", "wooden", "box", "joined"],
+		"../../film/ease": ["ease"],
+		"../../film/company": ["companyOf"],
+		"./cast.json": ["default as roles"],
+		"./conduit": ["pipeStone", "bedrock"]
+	},
+	"gives": ["overlook"],
+	"do": [
+		{
+			"note": "入口と出口を受け持った人を石の両側に置く。人物と物差しは動かさず、二つの岸の間の空間をカメラで渡る。"
+		},
+		{
+			"async": "overlook",
+			"takes": ["scene", "hire"],
+			"do": [
+				{
+					"let": {
+						"cast": "=await companyOf({roles,names:{},beats:[],hire,cap:()=>undefined})",
+						"group": "=new T.Group()",
+						"oak": "=wooden('#deb47a','y')",
+						"graphite": "=plain('#30281e')",
+						"graduations": "=[]",
+						"stone": "=pipeStone()",
+						"ash": "=bedrock('#857f6e')"
+					}
+				},
+				{ "run": "=scene.add(group)" },
+				{
+					"run": "=cast.pose('ishihara',{at:[-14.34,-.313],yaw:.83,look:[-13.61,22.33,.16],ground:21.44,tilt:.186,still:true,gesture:{how:'point',at:0,long:5,to:[-13.646,22.44,.62]}},1.91,0)"
+				},
+				{
+					"run": "=cast.pose('sano',{at:[14.34,-.313],yaw:-.83,look:[13.58,22.31,.18],ground:21.44,tilt:.24,still:true},1.91,0)"
+				},
+				{ "run": "=group.add(cast.holder)" },
+				{
+					"for": "side",
+					"of": "=[-1,1]",
+					"do": [
+						{ "let": { "block": "=mesh(stone,ash)" } },
+						{ "run": "=block.position.set(side*13.613,21.448,.195)" },
+						{ "set": { "block.scale.x": "=-side" } },
+						{ "run": "=group.add(block)" }
+					]
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": "=112",
+					"do": [
+						{
+							"run": "=graduations.push(box(j%10===0?.053:.027,.004,.005).translate(-13.643,21.466+j*.01,.687))"
+						}
+					]
+				},
+				{
+					"run": "=group.add(mesh(box(.056,1.167,.043).translate(-13.646,22.042,.665),oak),mesh(joined(graduations),graphite))"
+				},
+				{
+					"def": "aim",
+					"takes": ["u"],
+					"do": [
+						{
+							"let": {
+								"p": "=ease(u,.257,.773)",
+								"side": "=2*p-1",
+								"sway": "=Math.sin(Math.PI*p)"
+							}
+						},
+						{
+							"give": "={eye:[side*(11.19-4.62*sway),22.846+7*sway,3.021+sway*19.3],to:[13.92*side,22.31-2.26*sway,.116],fov:31+sway*12}"
+						}
+					]
+				},
+				{
+					"def": "dispose",
+					"takes": [],
+					"do": [
+						{ "run": "=group.remove(cast.holder)" },
+						{ "run": "=cast.dispose()" }
+					]
+				},
+				{ "give": "={group,aim,dispose}" }
+			]
+		}
+	]
+}

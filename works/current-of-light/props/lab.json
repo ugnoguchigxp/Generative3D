@@ -1,0 +1,2112 @@
+{
+	"format": "film",
+	"needs": {
+		"../../../film/tabletop": [
+			"closedBook",
+			"paperStock",
+			"painted",
+			"printOn",
+			"surface",
+			"onDesk"
+		],
+		"three": ["TorusGeometry"],
+		"../../../src/algorithms/random": ["randomOf"],
+		"./kit": ["box", "glowing", "LATIN", "rod", "standing", "turned", "wire"]
+	},
+	"gives": [
+		"lamp",
+		"crack",
+		"battery",
+		"samples",
+		"lamps",
+		"dynamo",
+		"motor",
+		"transformer",
+		"drawings",
+		"warning",
+		"knifeswitch",
+		"generator",
+		"tube",
+		"medal",
+		"kerosene",
+		"wirepair"
+	],
+	"do": [
+		{
+			"note": "What stands on the benches and floors of the laboratories, the works and the ship."
+		},
+		{
+			"let": {
+				"[BRASS, DARK, WOOD, PALE]": [
+					"#a98a52",
+					"#3a3734",
+					"#6c4a34",
+					"#d8cdb6"
+				],
+				"loop": {
+					"$fn": ["high", "wide", "foot"],
+					"give": [
+						["=-wide", "=foot", 0],
+						["=-wide * 1.05", "=foot + high * 0.55", 0],
+						["=-wide * 0.6", "=foot + high * 0.93", 0],
+						[0, "=foot + high", 0],
+						["=wide * 0.6", "=foot + high * 0.93", 0],
+						["=wide * 1.05", "=foot + high * 0.55", 0],
+						["=wide", "=foot", 0]
+					]
+				}
+			}
+		},
+		{
+			"note": "The glass of a lamp of 1879 from its neck to the point where it was closed, 1 m high for all sizes."
+		},
+		{
+			"let": {
+				"GLASS": [
+					[0.1, 0],
+					[0.105, 0.12],
+					[0.13, 0.24],
+					[0.23, 0.42],
+					[0.285, 0.58],
+					[0.27, 0.74],
+					[0.19, 0.88],
+					[0.075, 0.965],
+					[0.02, 1.01],
+					[0.006, 1.05]
+				]
+			}
+		},
+		{
+			"note": "A lamp on its stand, `size` metres from the wood to its tip. `kind`: a thread, a horseshoe of card, or one that is closed below\nwith a stopper of ground glass, as those of the fair were. `turns`: how far a crack has gone."
+		},
+		{
+			"def": "lamp",
+			"takes": ["{ kind = \"thread\", stand = 1 } = {  }"],
+			"do": [
+				{
+					"let": {
+						"foot": 0.052,
+						"high": 0.2,
+						"at": "=(y) => foot + y * high",
+						"bare": "=stand === 0",
+						"stopper": "=kind === \"stopper\"",
+						"parts": {
+							"$if": "bare",
+							"then": [],
+							"else": [
+								{
+									"shape": {
+										"$": [
+											"turned",
+											[
+												[0, 0],
+												[0.078, 0],
+												[0.08, 0.012],
+												[0.066, 0.022],
+												[0.034, 0.03],
+												[0.03, 0.05],
+												[0, 0.052]
+											]
+										]
+									},
+									"colour": "=WOOD"
+								}
+							]
+						},
+						"metal": [
+							{
+								"$...": {
+									"$if": "bare",
+									"then": [],
+									"else": {
+										"$": [
+											"[-1, 1].flatMap",
+											{
+												"$fn": ["g"],
+												"give": [
+													{
+														"shape": "=rod(0.0075, 0.018, 14)",
+														"colour": "=BRASS",
+														"at": ["=0.056 * g", 0.027, 0.012]
+													},
+													{
+														"shape": "=wire([[0.056 * g, 0.034, 0.012], [0.036 * g, 0.056, 0.006], [0.012 * g, 0.054, 0], [0.009 * g, at(0.2), 0]], 0.0014, 18)",
+														"colour": "=BRASS"
+													}
+												]
+											}
+										]
+									}
+								}
+							},
+							{
+								"$...": {
+									"$": [
+										"[-1, 1].map",
+										{
+											"$fn": ["g"],
+											"give": {
+												"shape": "=rod(0.0012, high * 0.3, 8)",
+												"colour": "#b9b3a8",
+												"at": ["=0.009 * g", "=at(0.27)", 0]
+											}
+										}
+									]
+								}
+							},
+							{
+								"shape": "=rod(bare ? 0.022 : 0.023, 0.02, 24)",
+								"colour": "=stopper ? \"#8f8a80\" : BRASS",
+								"at": [0, "=at(0.01)", 0]
+							}
+						],
+						"thread": "=kind === \"thread\" ? 0.0011 : 0.0021"
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"standing",
+							"=parts",
+							{
+								"metal": "=metal",
+								"glass": [
+									{
+										"shape": "=turned(GLASS.map(([r, y]) => [r * high, at(y)]), 36)",
+										"colour": "#dfe6e2"
+									},
+									{
+										"$...": {
+											"$if": "stopper",
+											"then": [
+												{
+													"shape": {
+														"$": [
+															"turned",
+															[
+																[0, "=at(-0.05)"],
+																[0.024, "=at(-0.05)"],
+																[0.018, "=at(0.14)"],
+																[0.008, "=at(0.3)"],
+																[0, "=at(0.31)"]
+															]
+														]
+													},
+													"colour": "#c9d4d2"
+												}
+											],
+											"else": []
+										}
+									}
+								],
+								"glow": {
+									"$": [
+										"glowing",
+										[
+											{
+												"at": [0, "=at(0.62)", 0],
+												"round": 0.0001,
+												"halo": 0.13
+											}
+										],
+										{
+											"lines": [
+												"=wire(loop(high * 0.36, 0.009, at(0.41)), thread, 50)"
+											],
+											"strong": 0.34
+										}
+									]
+								},
+								"bulks": {
+									"$if": "bare",
+									"then": [],
+									"else": [
+										{
+											"from": [0, 0.05, 0],
+											"to": [0, 0.2, 0],
+											"round": 0.05
+										}
+									]
+								}
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "A crack in the glass of that lamp: a few lines, longer as `power` goes on."
+		},
+		{
+			"def": "crack",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"lines": [
+							[
+								[0.02, 0.21, 0.052],
+								[0.012, 0.196, 0.055],
+								[0.016, 0.18, 0.056],
+								[0.004, 0.166, 0.058],
+								[0.007, 0.15, 0.055]
+							],
+							[
+								[0.016, 0.18, 0.056],
+								[0.028, 0.17, 0.05],
+								[0.031, 0.158, 0.046]
+							],
+							[
+								[0.004, 0.166, 0.058],
+								[-0.01, 0.16, 0.056],
+								[-0.018, 0.148, 0.05]
+							]
+						],
+						"glow": {
+							"$": [
+								"glowing",
+								[],
+								{
+									"lines": "=lines.map((line) => wire(line, 0.00042, 24))"
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"standing",
+							[],
+							{
+								"metal": [
+									{
+										"shape": "=box(0.0001, 0.0001, 0.0001)",
+										"colour": "=DARK"
+									}
+								],
+								"glow": "=glow"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "Glass jars in a row, each with its plates, joined from one to the next."
+		},
+		{
+			"def": "battery",
+			"takes": ["{ jars = 8, from = 0 } = {  }"],
+			"do": [
+				{
+					"let": {
+						"parts": [],
+						"metal": [],
+						"glass": []
+					}
+				},
+				{
+					"for": "n",
+					"from": "=from",
+					"below": "=jars",
+					"do": [
+						{
+							"let": {
+								"x": "=0.135 * (n - (jars - 1) / 2)"
+							}
+						},
+						[
+							"glass.push",
+							{
+								"shape": {
+									"$": [
+										"turned",
+										[
+											[0.052, 0.004],
+											[0.056, 0.02],
+											[0.056, 0.16],
+											[0.05, 0.172],
+											[0.053, 0.182]
+										]
+									]
+								},
+								"colour": "#c6d3cf",
+								"at": ["=x", 0, 0]
+							}
+						],
+						[
+							"parts.push",
+							{
+								"shape": "=rod(0.05, 0.1, 24)",
+								"colour": "#5f7580",
+								"at": ["=x", 0.056, 0]
+							},
+							{
+								"shape": "=box(0.008, 0.14, 0.06)",
+								"colour": "=DARK",
+								"at": ["=x - 0.018", 0.11, 0]
+							},
+							{
+								"shape": "=box(0.1, 0.012, 0.022)",
+								"colour": "=WOOD",
+								"at": ["=x", 0.187, 0]
+							}
+						],
+						[
+							"metal.push",
+							{
+								"shape": "=box(0.008, 0.14, 0.06)",
+								"colour": "#9a9c9e",
+								"at": ["=x + 0.018", 0.11, 0]
+							},
+							{
+								"shape": "=rod(0.006, 0.03, 10)",
+								"colour": "=BRASS",
+								"at": ["=x + 0.03", 0.2, 0]
+							},
+							{
+								"shape": "=rod(0.006, 0.03, 10)",
+								"colour": "=BRASS",
+								"at": ["=x - 0.03", 0.2, 0]
+							}
+						],
+						{
+							"if": "n < jars - 1",
+							"do": [
+								[
+									"metal.push",
+									{
+										"shape": "=wire([[x + 0.03, 0.212, 0], [x + 0.067, 0.245, 0], [x + 0.105, 0.212, 0]], 0.0026, 14)",
+										"colour": "=BRASS"
+									}
+								]
+							]
+						}
+					]
+				},
+				{
+					"give": {
+						"$": [
+							"standing",
+							"=parts",
+							{
+								"metal": "=metal",
+								"glass": "=glass",
+								"bulks": [
+									{
+										"from": ["=-0.065 * jars", 0.08, 0],
+										"to": ["=0.065 * jars", 0.08, 0],
+										"round": 0.08
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "Shallow dishes, in each something that was burnt to coal: twenty of them in two rows, ten of a kind that one knows."
+		},
+		{
+			"def": "samples",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"random": "=randomOf(27)",
+						"parts": [
+							{
+								"shape": "=box(1.5, 0.022, 0.36)",
+								"colour": "#7a583d",
+								"at": [0, 0.011, 0]
+							}
+						],
+						"lies": {
+							"$fn": ["n", "x", "z"],
+							"do": [
+								{
+									"let": {
+										"y": 0.036
+									}
+								},
+								{
+									"choose": "n % 5",
+									"cases": [
+										{
+											"is": 0,
+											"do": [
+												{
+													"note": "A stick of wood, split."
+												},
+												{
+													"give": {
+														"$": [
+															"[0, 1, 2].map",
+															{
+																"$fn": ["i"],
+																"give": {
+																	"shape": "=box(0.075, 0.009, 0.011)",
+																	"colour": "=[\"#a87c50\", \"#bb9264\", \"#926a45\"][i]",
+																	"at": [
+																		"=x",
+																		"=y + 0.004",
+																		"=z - 0.017 + 0.017 * i"
+																	],
+																	"turn": [0, "=0.2 * (i - 1)", 0]
+																}
+															}
+														]
+													}
+												}
+											]
+										},
+										{
+											"is": 1,
+											"do": [
+												{
+													"note": "Paper, in strips."
+												},
+												{
+													"give": {
+														"$": [
+															"[0, 1, 2, 3].map",
+															{
+																"$fn": ["i"],
+																"give": {
+																	"shape": "=box(0.07, 0.002, 0.009)",
+																	"colour": "#ddd3bd",
+																	"at": [
+																		"=x",
+																		"=y + 0.003 * i",
+																		"=z - 0.014 + 0.009 * i"
+																	],
+																	"turn": [0, "=0.35 * (random() - 0.5)", 0]
+																}
+															}
+														]
+													}
+												}
+											]
+										},
+										{
+											"is": 2,
+											"do": [
+												{
+													"note": "Corks."
+												},
+												{
+													"give": {
+														"$": [
+															"[-1, 0.2, 1].map",
+															{
+																"$fn": ["i"],
+																"give": {
+																	"shape": "=rod(0.0125, 0.03, 16, 0.0105)",
+																	"colour": "#b58d62",
+																	"at": [
+																		"=x + 0.024 * i",
+																		"=y + 0.012",
+																		"=z + 0.012 * (random() - 0.5)"
+																	],
+																	"turn": [0, "=2 * random()", "=Math.PI / 2"]
+																}
+															}
+														]
+													}
+												}
+											]
+										},
+										{
+											"is": 3,
+											"do": [
+												{
+													"note": "Hair of a coconut, in a tuft."
+												},
+												{
+													"give": {
+														"$": [
+															"Array.from",
+															{
+																"length": 16
+															},
+															{
+																"$fn": ["_", "i"],
+																"do": [
+																	{
+																		"let": {
+																			"a": "=i / 16 * Math.PI * 2"
+																		}
+																	},
+																	{
+																		"give": {
+																			"shape": "=wire([[x, y, z], [x + 0.02 * Math.cos(a), y + 0.02, z + 0.02 * Math.sin(a)], [x + 0.038 * Math.cos(a + 0.6), y + 0.004, z + 0.034 * Math.sin(a + 0.6)]], 0.0011, 8)",
+																			"colour": "=i % 2 ? \"#5f4029\" : \"#7a5637\""
+																		}
+																	}
+																]
+															}
+														]
+													}
+												}
+											]
+										},
+										{
+											"do": [
+												{
+													"note": "Fishing line on its reel."
+												},
+												{
+													"give": [
+														{
+															"shape": "=rod(0.02, 0.026, 20)",
+															"colour": "#8e9a86",
+															"at": ["=x", "=y + 0.02", "=z"]
+														},
+														{
+															"shape": "=rod(0.03, 0.005, 24)",
+															"colour": "=WOOD",
+															"at": ["=x", "=y + 0.004", "=z"]
+														},
+														{
+															"shape": "=rod(0.03, 0.005, 24)",
+															"colour": "=WOOD",
+															"at": ["=x", "=y + 0.036", "=z"]
+														},
+														{
+															"shape": "=wire([[x + 0.02, y + 0.02, z], [x + 0.045, y + 0.004, z + 0.02], [x + 0.03, y + 0.002, z + 0.045]], 0.0012, 12)",
+															"colour": "#8e9a86"
+														}
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"for": "n",
+					"from": 0,
+					"below": 20,
+					"do": [
+						{
+							"let": {
+								"[x, z]": [
+									"=0.145 * (n % 10 - 4.5)",
+									"=n < 10 ? 0.078 : -0.078"
+								]
+							}
+						},
+						[
+							"parts.push",
+							{
+								"shape": {
+									"$": [
+										"turned",
+										[
+											[0, 0.024],
+											[0.045, 0.024],
+											[0.056, 0.036],
+											[0.053, 0.037],
+											[0.043, 0.029],
+											[0, 0.029]
+										]
+									]
+								},
+								"colour": "=PALE",
+								"at": ["=x", 0, "=z"]
+							},
+							"=...lies(n < 10 ? n : n + 2, x, z)"
+						]
+					]
+				},
+				{
+					"give": {
+						"$": [
+							"standing",
+							"=parts",
+							{
+								"bulks": [
+									{
+										"from": [-0.7, 0.02, 0],
+										"to": [0.7, 0.02, 0],
+										"round": 0.1
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "Lamps side by side on a bench: `many` of them in rows of `along`; lit one after another as `power` goes to 1."
+		},
+		{
+			"def": "lamps",
+			"takes": ["{ many = 40, along = 10, apart = 0.11 } = {  }"],
+			"do": [
+				{
+					"let": {
+						"rows": "=Math.ceil(many / along)",
+						"parts": [],
+						"metal": [],
+						"glass": [],
+						"at": []
+					}
+				},
+				{
+					"for": "n",
+					"from": 0,
+					"below": "=many",
+					"do": [
+						{
+							"let": {
+								"[x, z]": [
+									"=apart * (n % along - (along - 1) / 2)",
+									"=apart * (Math.floor(n / along) - (rows - 1) / 2)"
+								]
+							}
+						},
+						["at.push", ["=x", 0.115, "=z"]],
+						[
+							"metal.push",
+							{
+								"shape": "=rod(0.017, 0.028, 14)",
+								"colour": "#8f8a80",
+								"at": ["=x", 0.03, "=z"]
+							}
+						],
+						[
+							"glass.push",
+							{
+								"shape": "=turned(GLASS.map(([r, y]) => [r * 0.15, 0.04 + y * 0.14]), 18)",
+								"colour": "#dfe6e2",
+								"at": ["=x", 0, "=z"]
+							}
+						]
+					]
+				},
+				[
+					"parts.push",
+					{
+						"shape": "=box(apart * along + 0.03, 0.018, apart * rows + 0.03)",
+						"colour": "=WOOD",
+						"at": [0, 0.009, 0]
+					}
+				],
+				{
+					"give": {
+						"$": [
+							"standing",
+							"=parts",
+							{
+								"metal": "=metal",
+								"glass": "=glass",
+								"glow": {
+									"$": [
+										"glowing",
+										{
+											"$": [
+												"at.map",
+												{
+													"$fn": ["spot", "n"],
+													"give": {
+														"at": "=spot",
+														"round": 0.009,
+														"halo": 0.085,
+														"from": "=0.02 + 0.94 * n / many"
+													}
+												}
+											]
+										}
+									]
+								},
+								"bulks": [
+									{
+										"from": ["=-apart * along / 2", 0.05, 0],
+										"to": ["=apart * along / 2", 0.05, 0],
+										"round": 0.06
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "A dynamo of Edison's: two tall columns wound with wire over the iron between which its drum turns, 1.7 m high."
+		},
+		{
+			"def": "dynamo",
+			"takes": ["{ broken = 0 } = {  }"],
+			"do": [
+				{
+					"let": {
+						"parts": [
+							{
+								"shape": "=box(1.5, 0.12, 0.95)",
+								"colour": "#54463b",
+								"at": [0, 0.06, 0]
+							},
+							{
+								"$...": {
+									"$": [
+										"[-1, 1].flatMap",
+										{
+											"$fn": ["g"],
+											"give": [
+												{
+													"shape": "=rod(0.15, 0.86, 28)",
+													"colour": "#6d3f36",
+													"at": ["=0.21 * g", 1.13, 0]
+												},
+												{
+													"$...": {
+														"$": [
+															"Array.from",
+															{
+																"length": 11
+															},
+															{
+																"$fn": ["_", "i"],
+																"give": {
+																	"shape": "=new TorusGeometry(0.151, 0.008, 6, 28)",
+																	"colour": "=i % 2 ? \"#5b332d\" : \"#7d4b3f\"",
+																	"at": ["=0.21 * g", "=0.75 + 0.076 * i", 0],
+																	"turn": ["=Math.PI / 2", 0, 0]
+																}
+															}
+														]
+													}
+												}
+											]
+										}
+									]
+								}
+							},
+							{
+								"$...": {
+									"$if": "broken",
+									"then": [
+										{
+											"shape": "=box(0.34, 0.015, 0.3)",
+											"colour": "#2c2624",
+											"at": [0.42, 0.13, 0.32],
+											"turn": [0, 0.5, 0.05]
+										},
+										{
+											"shape": "=wire([[0.24, 0.42, 0.36], [0.36, 0.3, 0.46], [0.3, 0.17, 0.42], [0.46, 0.15, 0.36]], 0.009, 24)",
+											"colour": "#2c2624"
+										}
+									],
+									"else": []
+								}
+							}
+						],
+						"iron": "#4b4f50"
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"standing",
+							"=parts",
+							{
+								"metal": [
+									{
+										"shape": "=box(0.76, 0.16, 0.36)",
+										"colour": "=iron",
+										"at": [0, 1.63, 0]
+									},
+									{
+										"$...": {
+											"$": [
+												"[-1, 1].flatMap",
+												{
+													"$fn": ["g"],
+													"give": [
+														{
+															"shape": "=box(0.3, 0.5, 0.42)",
+															"colour": "=iron",
+															"at": ["=0.29 * g", 0.4, 0]
+														},
+														{
+															"shape": "=box(0.08, 0.3, 0.1)",
+															"colour": "=BRASS",
+															"at": [0, 0.27, "=0.4 * g"]
+														}
+													]
+												}
+											]
+										}
+									},
+									{
+										"shape": "=rod(0.028, 1.06, 16)",
+										"colour": "#9a9c9e",
+										"at": [0, 0.42, 0],
+										"turn": ["=Math.PI / 2", 0, 0]
+									}
+								],
+								"moving": {
+									"at": [0, 0.42, 0],
+									"metal": true,
+									"runs": true,
+									"turn": {
+										"$fn": ["on", "second"],
+										"do": [
+											{
+												"set": {
+													"on.rotation.z": "=second * 9"
+												}
+											}
+										],
+										"method": true
+									},
+									"parts": [
+										{
+											"shape": "=rod(0.135, 0.5, 26)",
+											"colour": "#6f4d3e",
+											"turn": ["=Math.PI / 2", 0, 0]
+										},
+										{
+											"$...": {
+												"$": [
+													"Array.from",
+													{
+														"length": 14
+													},
+													{
+														"$fn": ["_", "i"],
+														"do": [
+															{
+																"let": {
+																	"a": "=i / 14 * Math.PI * 2"
+																}
+															},
+															{
+																"give": {
+																	"shape": "=box(0.012, 0.02, 0.52)",
+																	"colour": "=BRASS",
+																	"at": [
+																		"=0.133 * Math.cos(a)",
+																		"=0.133 * Math.sin(a)",
+																		0
+																	],
+																	"turn": [0, 0, "=a"]
+																}
+															}
+														]
+													}
+												]
+											}
+										},
+										{
+											"shape": "=rod(0.07, 0.12, 22)",
+											"colour": "=BRASS",
+											"at": [0, 0, 0.34],
+											"turn": ["=Math.PI / 2", 0, 0]
+										},
+										{
+											"shape": "=rod(0.2, 0.09, 28)",
+											"colour": "#5a5d5e",
+											"at": [0, 0, -0.52],
+											"turn": ["=Math.PI / 2", 0, 0]
+										},
+										{
+											"shape": "=box(0.3, 0.05, 0.095)",
+											"colour": "#77797a",
+											"at": [0, 0, -0.52]
+										}
+									]
+								},
+								"bulks": [
+									{
+										"from": [-0.4, 0.4, 0],
+										"to": [0.4, 0.4, 0],
+										"round": 0.35
+									},
+									{
+										"from": [0, 0.8, 0],
+										"to": [0, 1.6, 0],
+										"round": 0.34
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "Tesla's motor of 1888 on a board: a ring with four coils, and what goes round in it by nothing that touches it."
+		},
+		{
+			"def": "motor",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"coils": "=[0, 1, 2, 3].map((i) => i * Math.PI / 2 + Math.PI / 4)"
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"standing",
+							[
+								{
+									"shape": "=box(0.42, 0.03, 0.3)",
+									"colour": "=WOOD",
+									"at": [0, 0.015, 0]
+								},
+								{
+									"$...": {
+										"$": [
+											"coils.map",
+											{
+												"$fn": ["a"],
+												"give": {
+													"shape": "=rod(0.047, 0.085, 22)",
+													"colour": "=Math.round(a * 2) % 3 ? \"#7d4b3f\" : \"#8b6a45\"",
+													"at": [
+														"=0.118 * Math.cos(a)",
+														"=0.19 + 0.118 * Math.sin(a)",
+														0
+													],
+													"turn": [0, 0, "=a"]
+												}
+											}
+										]
+									}
+								},
+								{
+									"$...": {
+										"$": [
+											"[-1, 1].map",
+											{
+												"$fn": ["g"],
+												"give": {
+													"shape": "=box(0.05, 0.06, 0.1)",
+													"colour": "#54463b",
+													"at": ["=0.09 * g", 0.05, 0]
+												}
+											}
+										]
+									}
+								}
+							],
+							{
+								"metal": [
+									{
+										"shape": "=new TorusGeometry(0.128, 0.022, 14, 44)",
+										"colour": "#565b5d",
+										"at": [0, 0.19, 0]
+									},
+									{
+										"$...": {
+											"$": [
+												"coils.map",
+												{
+													"$fn": ["a", "i"],
+													"give": {
+														"shape": "=wire([[0.14 * Math.cos(a), 0.19 + 0.14 * Math.sin(a), 0.045], [0.19 * Math.sign(Math.cos(a)), 0.12, 0.07], [0.05 * i - 0.075, 0.035, 0.13]], 0.0032, 20)",
+														"colour": "=i % 2 ? BRASS : \"#8a5a45\""
+													}
+												}
+											]
+										}
+									}
+								],
+								"moving": {
+									"at": [0, 0.19, 0],
+									"metal": true,
+									"runs": true,
+									"turn": {
+										"$fn": ["on", "second"],
+										"do": [
+											{
+												"set": {
+													"on.rotation.z": "=-second * 11"
+												}
+											}
+										],
+										"method": true
+									},
+									"parts": [
+										{
+											"shape": "=rod(0.064, 0.07, 30)",
+											"colour": "#8f9294",
+											"turn": ["=Math.PI / 2", 0, 0]
+										},
+										{
+											"shape": "=rod(0.008, 0.19, 12)",
+											"colour": "#c3c4c2",
+											"turn": ["=Math.PI / 2", 0, 0]
+										},
+										{
+											"shape": "=box(0.018, 0.05, 0.074)",
+											"colour": "#a4503f",
+											"at": [0, 0.036, 0]
+										},
+										{
+											"shape": "=rod(0.036, 0.014, 24)",
+											"colour": "=BRASS",
+											"at": [0, 0, 0.088],
+											"turn": ["=Math.PI / 2", 0, 0]
+										}
+									]
+								},
+								"bulks": [
+									{
+										"from": [-0.12, 0.08, 0],
+										"to": [0.12, 0.08, 0],
+										"round": 0.12
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "(A red mark, by which one sees that it turns.)"
+		},
+		{
+			"note": "Two coils on one frame of iron: many turns on one side and few on the other."
+		},
+		{
+			"def": "transformer",
+			"takes": ["{ many = 14, few = 5 } = {  }"],
+			"do": [
+				{
+					"let": {
+						"[wide, high]": [0.36, 0.34],
+						"wound": {
+							"$fn": ["x", "turns", "colour", "thick"],
+							"give": {
+								"$": [
+									"Array.from",
+									{
+										"length": "=turns"
+									},
+									{
+										"$fn": ["_", "i"],
+										"give": {
+											"shape": "=new TorusGeometry(0.052, thick, 8, 26)",
+											"colour": "=colour",
+											"at": ["=x", "=0.09 + 0.2 * (i + 0.5) / turns", 0],
+											"turn": ["=Math.PI / 2", 0, 0]
+										}
+									}
+								]
+							}
+						},
+						"bar": 0.066
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"standing",
+							[
+								{
+									"shape": "=box(0.5, 0.03, 0.2)",
+									"colour": "=WOOD",
+									"at": [0, 0.015, 0]
+								}
+							],
+							{
+								"metal": [
+									{
+										"$...": {
+											"$": [
+												"[0, 1].map",
+												{
+													"$fn": ["g"],
+													"give": {
+														"shape": "=box(wide, bar, bar)",
+														"colour": "#5d6264",
+														"at": [0, "=0.063 + g * (high - bar)", 0]
+													}
+												}
+											]
+										}
+									},
+									{
+										"$...": {
+											"$": [
+												"[-1, 1].map",
+												{
+													"$fn": ["g"],
+													"give": {
+														"shape": "=box(bar, high, bar)",
+														"colour": "#5d6264",
+														"at": [
+															"=g * (wide - bar) / 2",
+															"=0.03 + high / 2",
+															0
+														]
+													}
+												}
+											]
+										}
+									},
+									"=...wound(-(wide - bar) / 2, few, \"#9c6a3f\", 0.012)",
+									"=...wound((wide - bar) / 2, many, \"#a5823f\", 0.0062)"
+								],
+								"bulks": [
+									{
+										"from": [-0.16, 0.1, 0],
+										"to": [0.16, 0.1, 0],
+										"round": 0.1
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "A stack of drawings, `sheets` of them, the last a little askew: so many machines that somebody has worked out."
+		},
+		{
+			"def": "drawings",
+			"takes": ["{ sheets = 24 } = {  }"],
+			"do": [
+				{
+					"let": {
+						"random": "=randomOf(24)",
+						"each": 0.0052,
+						"top": "=each * sheets",
+						"stack": {
+							"$": [
+								"standing",
+								{
+									"$": [
+										"Array.from",
+										{
+											"length": "=sheets"
+										},
+										{
+											"$fn": ["_", "i"],
+											"give": {
+												"shape": "=box(0.42, each, 0.3)",
+												"colour": "=i % 3 ? \"#d9cfb8\" : \"#cbbfa4\"",
+												"at": [
+													"=0.014 * (random() - 0.5)",
+													"=each * (i + 0.5)",
+													"=0.012 * (random() - 0.5)"
+												],
+												"turn": [0, "=0.09 * (random() - 0.5)", 0]
+											}
+										}
+									]
+								},
+								{
+									"bulks": [
+										{
+											"from": [-0.15, 0.03, 0],
+											"to": [0.15, 0.03, 0],
+											"round": 0.12
+										}
+									]
+								}
+							]
+						},
+						"drawing": {
+							"$": [
+								"onDesk",
+								{
+									"$async": [],
+									"do": [
+										{
+											"let": {
+												"sheet": "=await paperStock()"
+											}
+										},
+										["sheet.scale.set", "=0.42 / 0.14", 0.63, "=0.3 / 0.196"],
+										{
+											"set": {
+												"sheet.position.y": "=top"
+											}
+										},
+										[
+											"printOn",
+											"=sheet",
+											"message",
+											"=painted(1200, 840, machine)"
+										],
+										{
+											"give": "=sheet"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["stack.object.add", "=drawing.object"],
+				{
+					"give": {
+						"...": "=stack",
+						"ready": "=drawing.ready",
+						"dispose": {
+							"$fn": [],
+							"do": [["drawing.dispose"], ["stack.dispose"]],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "The plan of a dynamo, seen from before and from the side."
+		},
+		{
+			"def": "machine",
+			"takes": ["c", "wide", "high"],
+			"do": [
+				{
+					"set": {
+						"c.fillStyle": "#e6dcc4"
+					}
+				},
+				["c.fillRect", 0, 0, "=wide", "=high"],
+				{
+					"set": {
+						"c.strokeStyle": "#454a55",
+						"c.lineWidth": "=wide / 330"
+					}
+				},
+				[
+					"c.strokeRect",
+					"=wide * 0.03",
+					"=high * 0.04",
+					"=wide * 0.94",
+					"=high * 0.92"
+				],
+				{
+					"let": {
+						"u": "=high / 100"
+					}
+				},
+				{
+					"for": "x",
+					"of": [0.29, 0.68],
+					"do": [
+						["c.save"],
+						["c.translate", "=wide * x", "=high * 0.84"],
+						["c.strokeRect", "=-26 * u", "=-6 * u", "=52 * u", "=6 * u"],
+						{
+							"if": "x < 0.5",
+							"do": [
+								{
+									"for": "g",
+									"of": [-1, 1],
+									"do": [
+										[
+											"c.strokeRect",
+											"=g * 12 * u - 7 * u",
+											"=-62 * u",
+											"=14 * u",
+											"=34 * u"
+										],
+										{
+											"for": "i",
+											"from": 1,
+											"below": 9,
+											"do": [
+												["c.beginPath"],
+												[
+													"c.moveTo",
+													"=g * 12 * u - 7 * u",
+													"=(-62 + 3.8 * i) * u"
+												],
+												[
+													"c.lineTo",
+													"=g * 12 * u + 7 * u",
+													"=(-62 + 3.8 * i) * u"
+												],
+												["c.stroke"]
+											]
+										}
+									]
+								},
+								["c.strokeRect", "=-22 * u", "=-69 * u", "=44 * u", "=7 * u"],
+								{
+									"for": "r",
+									"of": [9, 3],
+									"do": [
+										["c.beginPath"],
+										["c.arc", 0, "=-17 * u", "=r * u", 0, "=Math.PI * 2"],
+										["c.stroke"]
+									]
+								},
+								["c.strokeRect", "=-20 * u", "=-28 * u", "=40 * u", "=22 * u"]
+							],
+							"else": [
+								["c.strokeRect", "=-9 * u", "=-69 * u", "=18 * u", "=63 * u"],
+								["c.strokeRect", "=-24 * u", "=-21 * u", "=48 * u", "=8 * u"],
+								["c.strokeRect", "=-29 * u", "=-26 * u", "=6 * u", "=18 * u"]
+							]
+						},
+						["c.setLineDash", ["=3 * u", "=2 * u"]],
+						["c.beginPath"],
+						["c.moveTo", 0, "=-76 * u"],
+						["c.lineTo", 0, "=6 * u"],
+						["c.stroke"],
+						["c.restore"]
+					]
+				},
+				{
+					"set": {
+						"c.fillStyle": "#454a55"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 5,
+					"do": [
+						[
+							"c.fillRect",
+							"=wide * 0.83",
+							"=high * (0.12 + 0.045 * i)",
+							"=wide * (0.1 - 0.012 * (i % 3))",
+							"=u"
+						]
+					]
+				}
+			]
+		},
+		{
+			"note": "The book in which the company of one warned of what the other sold."
+		},
+		{
+			"def": "warning",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"book": {
+							"$": [
+								"onDesk",
+								{
+									"$async": [],
+									"do": [
+										{
+											"let": {
+												"volume": "=await closedBook()"
+											}
+										},
+										[
+											"volume.scale.set",
+											"=0.17 / 0.144",
+											"=0.012 / 0.026",
+											"=0.25 / 0.204"
+										],
+										["surface(volume, \"binding\").color.set", "#9a4a3f"],
+										[
+											"printOn",
+											"=volume",
+											"cover",
+											{
+												"$": [
+													"painted",
+													680,
+													1000,
+													{
+														"$fn": ["c", "wide", "high"],
+														"do": [
+															{
+																"set": {
+																	"c.fillStyle": "#9a4a3f"
+																}
+															},
+															["c.fillRect", 0, 0, "=wide", "=high"],
+															{
+																"set": {
+																	"c.fillStyle": "#1f1614",
+																	"c.strokeStyle": "#1f1614",
+																	"c.lineWidth": "=wide / 90"
+																}
+															},
+															[
+																"c.strokeRect",
+																"=wide * 0.06",
+																"=high * 0.04",
+																"=wide * 0.88",
+																"=high * 0.92"
+															],
+															{
+																"set": {
+																	"c.textAlign": "center",
+																	"c.font": "=`700 ${wide * 0.155}px ${LATIN}`"
+																}
+															},
+															[
+																"c.fillText",
+																"A WARNING",
+																"=wide / 2",
+																"=high * 0.36",
+																"=wide * 0.8"
+															],
+															{
+																"set": {
+																	"c.font": "=`${wide * 0.052}px ${LATIN}`"
+																}
+															},
+															{
+																"for": "[i, row]",
+																"of": "=[\"FROM THE\", \"EDISON ELECTRIC LIGHT CO.\"].entries()",
+																"do": [
+																	[
+																		"c.fillText",
+																		"=row",
+																		"=wide / 2",
+																		"=high * (0.47 + 0.055 * i)"
+																	]
+																]
+															},
+															[
+																"c.fillRect",
+																"=wide * 0.38",
+																"=high * 0.63",
+																"=wide * 0.24",
+																"=high * 0.004"
+															]
+														]
+													}
+												]
+											}
+										],
+										{
+											"give": "=volume"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"...": "=book",
+						"bulks": {
+							"$fn": [],
+							"give": [
+								{
+									"from": [0, 0.01, -0.06],
+									"to": [0, 0.01, 0.06],
+									"round": 0.08
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"def": "knifeswitch",
+			"takes": [],
+			"do": [
+				{
+					"give": {
+						"$": [
+							"standing",
+							[
+								{
+									"shape": "=box(1.5, 1.9, 0.08)",
+									"colour": "#b9b4aa",
+									"at": [0, 1.15, -0.04]
+								},
+								{
+									"$...": {
+										"$": [
+											"[-1, 1].map",
+											{
+												"$fn": ["g"],
+												"give": {
+													"shape": "=box(0.09, 2.15, 0.12)",
+													"colour": "#4d4a48",
+													"at": ["=0.79 * g", 1.075, -0.04]
+												}
+											}
+										]
+									}
+								}
+							],
+							{
+								"metal": [
+									{
+										"$...": {
+											"$": [
+												"[-0.3, 0, 0.3].flatMap",
+												{
+													"$fn": ["x"],
+													"give": [
+														{
+															"shape": "=box(0.09, 0.1, 0.09)",
+															"colour": "#a86f4a",
+															"at": ["=x", 0.86, 0.045]
+														},
+														{
+															"$...": {
+																"$": [
+																	"[-1, 1].map",
+																	{
+																		"$fn": ["g"],
+																		"give": {
+																			"shape": "=box(0.018, 0.14, 0.1)",
+																			"colour": "#b67d54",
+																			"at": ["=x + 0.026 * g", 1.36, 0.05]
+																		}
+																	}
+																]
+															}
+														}
+													]
+												}
+											]
+										}
+									},
+									{
+										"$...": {
+											"$": [
+												"[-0.45, 0.45].flatMap",
+												{
+													"$fn": ["x"],
+													"give": [
+														{
+															"shape": "=new TorusGeometry(0.115, 0.014, 10, 34)",
+															"colour": "=BRASS",
+															"at": ["=x", 1.82, 0.02]
+														},
+														{
+															"shape": "=box(0.007, 0.09, 0.006)",
+															"colour": "#33302e",
+															"at": ["=x + 0.02", 1.845, 0.022],
+															"turn": [0, 0, -0.5]
+														}
+													]
+												}
+											]
+										}
+									}
+								],
+								"moving": {
+									"at": [0, 0.86, 0.07],
+									"metal": true,
+									"turn": {
+										"$fn": ["on", "much"],
+										"do": [
+											{
+												"set": {
+													"on.rotation.x": "=1.25 * (1 - much)"
+												}
+											}
+										],
+										"method": true
+									},
+									"parts": [
+										{
+											"$...": {
+												"$": [
+													"[-0.3, 0, 0.3].map",
+													{
+														"$fn": ["x"],
+														"give": {
+															"shape": "=box(0.026, 0.56, 0.06)",
+															"colour": "#b67d54",
+															"at": ["=x", 0.27, 0]
+														}
+													}
+												]
+											}
+										},
+										{
+											"shape": "=box(0.7, 0.045, 0.045)",
+											"colour": "#3b302b",
+											"at": [0, 0.55, 0.01]
+										},
+										{
+											"shape": "=rod(0.026, 0.26, 18)",
+											"colour": "#3b302b",
+											"at": [0, 0.6, 0.12],
+											"turn": ["=Math.PI / 2 - 0.3", 0, 0]
+										}
+									]
+								},
+								"bulks": [
+									{
+										"from": [-0.6, 0.3, 0],
+										"to": [0.6, 0.3, 0],
+										"round": 0.2,
+										"high": 2
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "One of the generators at the falls: what turns, as wide as a room, over the shaft that comes up from the water."
+		},
+		{
+			"def": "generator",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"bars": {
+							"$": [
+								"Array.from",
+								{
+									"length": 18
+								},
+								"=(_, i) => i / 18 * Math.PI * 2"
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"standing",
+							[
+								{
+									"shape": "=rod(2.05, 0.35, 48)",
+									"colour": "#77716a",
+									"at": [0, 0.175, 0]
+								},
+								{
+									"shape": "=rod(1.55, 1.1, 40)",
+									"colour": "#3f4648",
+									"at": [0, 0.8, 0]
+								}
+							],
+							{
+								"metal": [
+									{
+										"$...": {
+											"$": [
+												"[0, 1, 2, 3].map",
+												{
+													"$fn": ["i"],
+													"do": [
+														{
+															"let": {
+																"a": "=i * Math.PI / 2 + Math.PI / 4"
+															}
+														},
+														{
+															"give": {
+																"shape": "=box(0.16, 2.5, 0.2)",
+																"colour": "#5a6163",
+																"at": [
+																	"=1.98 * Math.cos(a)",
+																	1.5,
+																	"=1.98 * Math.sin(a)"
+																],
+																"turn": [0, "=-a", 0]
+															}
+														}
+													]
+												}
+											]
+										}
+									},
+									{
+										"$...": {
+											"$": [
+												"[0, 1].map",
+												{
+													"$fn": ["i"],
+													"give": {
+														"shape": "=box(3.96, 0.14, 0.2)",
+														"colour": "#5a6163",
+														"at": [0, 2.75, 0],
+														"turn": [0, "=i * Math.PI / 2 + Math.PI / 4", 0]
+													}
+												}
+											]
+										}
+									},
+									{
+										"shape": "=rod(0.3, 0.3, 28)",
+										"colour": "=BRASS",
+										"at": [0, 2.9, 0]
+									}
+								],
+								"moving": {
+									"at": [0, 1.5, 0],
+									"metal": true,
+									"runs": true,
+									"turn": {
+										"$fn": ["on", "second"],
+										"do": [
+											{
+												"set": {
+													"on.rotation.y": "=second * 4.2"
+												}
+											}
+										],
+										"method": true
+									},
+									"parts": [
+										{
+											"shape": "=rod(1.75, 1.05, 48)",
+											"colour": "#6a7072",
+											"at": [0, 0.12, 0]
+										},
+										{
+											"shape": "=rod(1.55, 0.2, 40, 0.9)",
+											"colour": "#7b8183",
+											"at": [0, 0.74, 0]
+										},
+										{
+											"shape": "=rod(0.16, 0.9, 20)",
+											"colour": "#a5a7a6",
+											"at": [0, 1, 0]
+										},
+										{
+											"$...": {
+												"$": [
+													"bars.map",
+													{
+														"$fn": ["a"],
+														"give": {
+															"shape": "=box(0.09, 0.9, 0.12)",
+															"colour": "=BRASS",
+															"at": [
+																"=1.75 * Math.cos(a)",
+																0.12,
+																"=1.75 * Math.sin(a)"
+															],
+															"turn": [0, "=-a", 0]
+														}
+													}
+												]
+											}
+										}
+									]
+								},
+								"bulks": [
+									{
+										"from": [0, 0.6, 0],
+										"to": [0, 2.4, 0],
+										"round": 2
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "A tube of glass that shines in a hand, and nothing leads to it."
+		},
+		{
+			"def": "tube",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"[high, round]": [0.62, 0.024]
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"standing",
+							[],
+							{
+								"glass": [
+									{
+										"shape": "=turned([[0, 0], [round, 0.012], [round, high - 0.012], [0, high]])",
+										"colour": "#dbe4e2"
+									}
+								],
+								"glow": {
+									"$": [
+										"glowing",
+										{
+											"$": [
+												"Array.from",
+												{
+													"length": 13
+												},
+												{
+													"$fn": ["_", "i"],
+													"give": {
+														"at": [0, "=0.05 + i * (high - 0.1) / 12", 0],
+														"round": 0.0145,
+														"halo": 0.15
+													}
+												}
+											]
+										},
+										{
+											"colour": "#a9b6dc",
+											"strong": 0.32,
+											"lines": [
+												"=wire([[0, 0.03, 0], [0, high / 2, 0], [0, high - 0.03, 0]], 0.014, 8)"
+											]
+										}
+									]
+								}
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "The medal in its open box."
+		},
+		{
+			"def": "medal",
+			"takes": [],
+			"do": [
+				{
+					"give": {
+						"$": [
+							"standing",
+							[
+								{
+									"shape": "=box(0.2, 0.03, 0.17)",
+									"colour": "#4a2f2c",
+									"at": [0, 0.015, 0]
+								},
+								{
+									"shape": "=box(0.17, 0.004, 0.14)",
+									"colour": "#5b6a80",
+									"at": [0, 0.031, 0]
+								},
+								{
+									"shape": "=box(0.2, 0.17, 0.02)",
+									"colour": "#4a2f2c",
+									"at": [0, 0.11, -0.095],
+									"turn": [-0.2, 0, 0]
+								},
+								{
+									"shape": "=box(0.17, 0.14, 0.004)",
+									"colour": "#c9c0ae",
+									"at": [0, 0.111, -0.083],
+									"turn": [-0.2, 0, 0]
+								}
+							],
+							{
+								"metal": [
+									{
+										"shape": "=rod(0.057, 0.006, 48)",
+										"colour": "#a8894a",
+										"at": [0, 0.036, 0]
+									},
+									{
+										"shape": "=rod(0.05, 0.003, 48)",
+										"colour": "#b8974f",
+										"at": [0, 0.0405, 0]
+									}
+								],
+								"pictures": [
+									{
+										"wide": 0.069,
+										"high": 0.069,
+										"at": [0, 0.0424, 0],
+										"turn": ["=-Math.PI / 2", 0, 0],
+										"paint": {
+											"$fn": ["c", "wide"],
+											"do": [
+												{
+													"set": {
+														"c.fillStyle": "#b8974f"
+													}
+												},
+												["c.fillRect", 0, 0, "=wide", "=wide"],
+												{
+													"set": {
+														"c.fillStyle": "#5f4620",
+														"c.textAlign": "center",
+														"c.font": "=`700 ${wide * 0.21}px ${LATIN}`"
+													}
+												},
+												["c.fillText", "EDISON", "=wide / 2", "=wide * 0.47"],
+												["c.fillText", "MEDAL", "=wide / 2", "=wide * 0.67"]
+											],
+											"method": true
+										}
+									}
+								],
+								"bulks": [
+									{
+										"from": [-0.05, 0.02, 0],
+										"to": [0.05, 0.02, 0],
+										"round": 0.08
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "A lamp that burns oil, as stood in every house: a font of glass, a burner of brass, and a chimney over the flame."
+		},
+		{
+			"def": "kerosene",
+			"takes": [],
+			"do": [
+				{
+					"give": {
+						"$": [
+							"standing",
+							[
+								{
+									"shape": {
+										"$": [
+											"turned",
+											[
+												[0, 0],
+												[0.07, 0],
+												[0.072, 0.012],
+												[0.03, 0.03],
+												[0.022, 0.07]
+											]
+										]
+									},
+									"colour": "#5b5148"
+								},
+								{
+									"shape": {
+										"$": [
+											"turned",
+											[
+												[0.02, 0.068],
+												[0.066, 0.09],
+												[0.072, 0.115],
+												[0.05, 0.145],
+												[0.026, 0.15]
+											]
+										]
+									},
+									"colour": "#7c8a78"
+								}
+							],
+							{
+								"metal": [
+									{
+										"shape": "=rod(0.03, 0.03, 22, 0.036)",
+										"colour": "=BRASS",
+										"at": [0, 0.163, 0]
+									},
+									{
+										"shape": "=rod(0.01, 0.014, 12)",
+										"colour": "=BRASS",
+										"at": [0.042, 0.163, 0],
+										"turn": [0, 0, "=Math.PI / 2"]
+									}
+								],
+								"glass": [
+									{
+										"shape": "=turned([[0.034, 0.178], [0.046, 0.22], [0.034, 0.275], [0.024, 0.37]])",
+										"colour": "#dfe6e2"
+									}
+								],
+								"glow": {
+									"$": [
+										"glowing",
+										[
+											{
+												"at": [0, 0.213, 0],
+												"round": 0.011,
+												"halo": 0.12
+											},
+											{
+												"at": [0, 0.227, 0],
+												"round": 0.0075,
+												"halo": 0.05
+											},
+											{
+												"at": [0, 0.24, 0],
+												"round": 0.004,
+												"halo": 0.04
+											}
+										],
+										{
+											"colour": "#e09a55",
+											"strong": 0.4
+										}
+									]
+								},
+								"bulks": [
+									{
+										"from": [0, 0.05, 0],
+										"to": [0, 0.3, 0],
+										"round": 0.05
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "The two wires that lead from a lamp over the bench to its battery."
+		},
+		{
+			"def": "wirepair",
+			"takes": [],
+			"do": [
+				{
+					"give": {
+						"$": [
+							"standing",
+							[],
+							{
+								"metal": {
+									"$": [
+										"[-1, 1].map",
+										{
+											"$fn": ["g"],
+											"give": {
+												"shape": {
+													"$": [
+														"wire",
+														[
+															["=0.056 * g", 0.036, 0.012],
+															["=0.056 * g - 0.03", 0.012, "=0.03 + 0.012 * g"],
+															[-0.14, 0.004, "=0.02 + 0.018 * g"],
+															[-0.3, 0.004, "=-0.12 + 0.02 * g"],
+															[-0.42, 0.012, "=-0.22 + 0.02 * g"]
+														],
+														0.0022,
+														40
+													]
+												},
+												"colour": "#8f6a42"
+											}
+										}
+									]
+								}
+							}
+						]
+					}
+				}
+			]
+		}
+	]
+}

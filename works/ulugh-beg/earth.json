@@ -1,0 +1,485 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/solar/model": ["loadSun"],
+		"../../film/solar/disc": ["discOf"],
+		"../../film/solar/earth": ["loadEarth"],
+		"./ink": [
+			"BLUE",
+			"disc",
+			"faded",
+			"GOLD",
+			"line",
+			"PALE",
+			"RED",
+			"ring",
+			"solarDiscs",
+			"sunny",
+			"tag"
+		],
+		"./sun": ["LATITUDE", "TILT"]
+	},
+	"gives": ["diagram", "earth", "season"],
+	"do": [
+		{
+			"note": "傾いたまま回る地球。サマルカンドを正午の子午線に置く。"
+		},
+		{
+			"let": {
+				"DEG": "=Math.PI / 180"
+			}
+		},
+		{
+			"note": "サマルカンドの経度。"
+		},
+		{
+			"let": {
+				"TOWN": 67,
+				"dot": "=(a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]",
+				"cross": "=(a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]",
+				"unit": {
+					"$fn": ["a"],
+					"do": [
+						{
+							"let": {
+								"k": "=1 / Math.hypot(...a)"
+							}
+						},
+						{
+							"give": ["=a[0] * k", "=a[1] * k", "=a[2] * k"]
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "地軸。画では、いつも右へ傾く。"
+		},
+		{
+			"let": {
+				"AXIS": ["=Math.sin(TILT * DEG)", "=Math.cos(TILT * DEG)", 0]
+			}
+		},
+		{
+			"note": "太陽の向きに合わせた、正午の町の子午線と、その東。"
+		},
+		{
+			"let": {
+				"frame": {
+					"$fn": ["sun"],
+					"do": [
+						{
+							"let": {
+								"noon": "=unit([sun[0] - AXIS[0] * dot(sun, AXIS), sun[1] - AXIS[1] * dot(sun, AXIS), sun[2] - AXIS[2] * dot(sun, AXIS)])"
+							}
+						},
+						{
+							"give": {
+								"noon": "=noon",
+								"east": "=cross(AXIS, noon)"
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "Rotate the shared globe into the same frame as the axis and town."
+		},
+		{
+			"async": "diagram",
+			"takes": ["renderer", "pen"],
+			"do": [
+				{
+					"let": {
+						"globe": {
+							"$await": {
+								"$": [
+									"loadEarth",
+									{
+										"air": 0,
+										"clouds": 0.08,
+										"shine": 0,
+										"fill": 0.13,
+										"grid": 0.25
+									}
+								]
+							}
+						},
+						"sun": {
+							"$await": {
+								"$": [
+									"loadSun",
+									{
+										"air": 0
+									}
+								]
+							}
+						}
+					}
+				},
+				["solarDiscs.set", "=pen", "=discOf(renderer, sun, 256)"],
+				["sun.dispose"],
+				{
+					"let": {
+						"scene": "=new T.Scene()"
+					}
+				},
+				["scene.add", "=globe.object"],
+				{
+					"let": {
+						"camera": "=new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 10)"
+					}
+				},
+				{
+					"set": {
+						"camera.position.z": 4
+					}
+				},
+				{
+					"let": {
+						"basis": "=new T.Matrix4()"
+					}
+				},
+				{
+					"give": {
+						"dispose": "=globe.dispose",
+						"draw": {
+							"$fn": ["c", "at", "r", "sun"],
+							"do": [
+								{
+									"let": {
+										"{ noon, east }": "=frame(sun)"
+									}
+								},
+								[
+									"basis.makeBasis",
+									"=new T.Vector3(...east)",
+									"=new T.Vector3(...AXIS)",
+									"=new T.Vector3(...noon)"
+								],
+								["globe.object.setRotationFromMatrix", "=basis"],
+								["globe.object.rotateY", "=-TOWN * DEG"],
+								["globe.sun.set", "=...sun"],
+								{
+									"let": {
+										"canvas": "=renderer.domElement",
+										"side": "=Math.min(canvas.width, canvas.height)"
+									}
+								},
+								{
+									"set": {
+										"camera.right": "=canvas.width / side",
+										"camera.left": "=-camera.right",
+										"camera.top": "=canvas.height / side",
+										"camera.bottom": "=-camera.top"
+									}
+								},
+								["camera.updateProjectionMatrix"],
+								["renderer.render", "=scene", "=camera"],
+								["c.save"],
+								["c.beginPath"],
+								["c.arc", "=...at", "=r", 0, "=2 * Math.PI"],
+								["c.clip"],
+								[
+									"c.drawImage",
+									"=canvas",
+									"=(canvas.width - side) / 2",
+									"=(canvas.height - side) / 2",
+									"=side",
+									"=side",
+									"=at[0] - r",
+									"=at[1] - r",
+									"=2 * r",
+									"=2 * r"
+								],
+								["c.restore"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "球の上の町の場所と、まっすぐ上の向き（画の上）。"
+		},
+		{
+			"let": {
+				"townOf": {
+					"$fn": ["sun"],
+					"do": [
+						{
+							"let": {
+								"{ noon }": "=frame(sun)",
+								"[a, b]": [
+									"=Math.cos(LATITUDE * DEG)",
+									"=Math.sin(LATITUDE * DEG)"
+								]
+							}
+						},
+						{
+							"give": [
+								"=noon[0] * a + AXIS[0] * b",
+								"=noon[1] * a + AXIS[1] * b",
+								"=noon[2] * a + AXIS[2] * b"
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"def": "earth",
+			"takes": [
+				"globe",
+				"c",
+				"at",
+				"r",
+				"{ sun = [1, 0, 0], town = 0, tilt = 0, told = \"\" } = {  }"
+			],
+			"do": [
+				{
+					"let": {
+						"on": "=(k, [x, y]) => [at[0] + x * r * k, at[1] - y * r * k]"
+					}
+				},
+				[
+					"line",
+					"=c",
+					["=on(-1.32, AXIS)", "=on(-1, AXIS)"],
+					"=PALE",
+					"=r * 0.035"
+				],
+				["globe.draw", "=c", "=at", "=r", "=sun"],
+				["ring", "=c", "=at", "=r", "#dfe8ee55", 2.5],
+				[
+					"line",
+					"=c",
+					["=on(1, AXIS)", "=on(1.32, AXIS)"],
+					"=PALE",
+					"=r * 0.035"
+				],
+				[
+					"faded",
+					"=c",
+					"=town",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"let": {
+									"p": "=townOf(sun)"
+								}
+							},
+							{
+								"if": "p[2] < -0.05",
+								"do": [
+									{
+										"give": "=undefined"
+									}
+								]
+							},
+							[
+								"line",
+								"=c",
+								["=on(1, p)", "=on(1.24, p)"],
+								"=RED",
+								"=r * 0.05"
+							],
+							["disc", "=c", "=on(1.27, p)", "=r * 0.055", "=RED"],
+							["disc", "=c", "=on(1, p)", "=r * 0.045", "#fff3dc"]
+						]
+					}
+				],
+				[
+					"faded",
+					"=c",
+					"=tilt",
+					{
+						"$fn": [],
+						"do": [
+							[
+								"line",
+								"=c",
+								["=on(-1.1, [0, 1])", "=on(1.72, [0, 1])"],
+								"#e9eef5",
+								4,
+								[12, 11]
+							],
+							[
+								"line",
+								"=c",
+								["=on(1.32, AXIS)", "=on(1.72, AXIS)"],
+								"=GOLD",
+								6
+							],
+							[
+								"ring",
+								"=c",
+								"=at",
+								"=r * 1.55",
+								"=GOLD",
+								9,
+								[],
+								"=-Math.PI / 2",
+								"=-Math.PI / 2 + TILT * DEG"
+							],
+							{
+								"if": "told",
+								"do": [
+									[
+										"tag",
+										"=c",
+										"=told",
+										"=on(1.62, [0.62, 0.92])",
+										62,
+										"=GOLD",
+										"left"
+									]
+								]
+							}
+						]
+					}
+				]
+			]
+		},
+		{
+			"let": {
+				"[SUN, WIDE, DEEP]": [[960, 560], 590, 150]
+			}
+		},
+		{
+			"note": "半年ぶんの道の上の、`way`（夏が0、冬が1）の所。手前を通る。"
+		},
+		{
+			"let": {
+				"orbit": {
+					"$fn": ["way"],
+					"do": [
+						{
+							"let": {
+								"a": "=Math.PI * (1 - way)",
+								"[x, z]": ["=Math.cos(a)", "=Math.sin(a)"]
+							}
+						},
+						{
+							"give": {
+								"at": ["=SUN[0] + WIDE * x", "=SUN[1] + DEEP * z"],
+								"sun": ["=-x", 0, "=-z"],
+								"r": "=150 + 26 * z"
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "`way` は地球の進み。`summer`・`winter` は、その季節の町を目立たせる濃さ、`tilt` は傾きの角。"
+		},
+		{
+			"def": "season",
+			"takes": ["globe", "c", "{ way, summer = 0, winter = 0, tilt = 0 }"],
+			"do": [
+				{
+					"set": {
+						"c.strokeStyle": "#dfe8ee66",
+						"c.lineWidth": 4
+					}
+				},
+				["c.setLineDash", [14, 14]],
+				["c.beginPath"],
+				["c.ellipse", "=...SUN", "=WIDE", "=DEEP", 0, 0, "=2 * Math.PI"],
+				["c.stroke"],
+				["c.setLineDash", []],
+				["sunny", "=c", "=SUN", 74],
+				{
+					"let": {
+						"[from, now]": ["=orbit(0)", "=orbit(way)"]
+					}
+				},
+				{
+					"for": "[it, much, name, colour]",
+					"of": [
+						["=from", "=summer", "夏", "=RED"],
+						["=now", "=winter", "冬", "=BLUE"]
+					],
+					"do": [
+						{
+							"let": {
+								"x": "=it.at[0] + it.sun[0] * (it.r + 24)"
+							}
+						},
+						[
+							"faded",
+							"=c",
+							"=much",
+							{
+								"$fn": [],
+								"do": [
+									{
+										"for": "dy",
+										"of": [-0.62, 0, 0.62],
+										"do": [
+											[
+												"line",
+												"=c",
+												[
+													["=SUN[0] - it.sun[0] * 96", "=SUN[1] + dy * 60"],
+													[
+														"=x + (Math.abs(dy) ? -it.sun[0] * 34 : 0)",
+														"=it.at[1] + dy * it.r"
+													]
+												],
+												"=`${GOLD}b0`",
+												5
+											]
+										]
+									},
+									[
+										"tag",
+										"=c",
+										"=name",
+										["=it.at[0]", "=it.at[1] + it.r * 1.72"],
+										72,
+										"=colour"
+									]
+								]
+							}
+						]
+					]
+				},
+				{
+					"if": "way > 0.001",
+					"do": [
+						[
+							"earth",
+							"=globe",
+							"=c",
+							"=from.at",
+							"=from.r",
+							{
+								"sun": "=from.sun",
+								"town": 1,
+								"tilt": "=tilt"
+							}
+						]
+					]
+				},
+				[
+					"earth",
+					"=globe",
+					"=c",
+					"=now.at",
+					"=now.r",
+					{
+						"sun": "=now.sun",
+						"town": 1,
+						"tilt": "=tilt"
+					}
+				]
+			]
+		}
+	]
+}

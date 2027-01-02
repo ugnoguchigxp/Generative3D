@@ -1,0 +1,349 @@
+{
+	"format": "film",
+	"needs": {
+		"three": [
+			"Color",
+			"CylinderGeometry",
+			"DirectionalLight",
+			"Fog",
+			"HemisphereLight",
+			"MeshStandardMaterial",
+			"Scene"
+		],
+		"../../film/strata/kit": ["wooden"],
+		"./garden": ["plantGarden"],
+		"./build": ["ease", "group", "kit", "v"],
+		"./models/pump": ["outlet", "pitcherPump"],
+		"./timing": ["marks"]
+	},
+	"gives": ["contact", "well"],
+	"do": [
+		{
+			"note": "A shared point on the child's open palm, directly below the spout."
+		},
+		{
+			"let": {
+				"contact": "=v(outlet.x, 1.055, outlet.z)"
+			}
+		},
+		{
+			"def": "well",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"scene": "=new Scene()",
+						"{ box, orb, post, band, form, smudge }": "=kit()"
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=new Color(\"#dce6db\")",
+						"scene.fog": "=new Fog(\"#dce6db\", 4.1, 16.5)"
+					}
+				},
+				["scene.add", "=new HemisphereLight(\"#fff6df\", \"#bea888\", 1.8)"],
+				{
+					"let": {
+						"sun": "=new DirectionalLight(\"#ffedc2\", 2.2)"
+					}
+				},
+				["sun.position.set", -2, 4, 2.7],
+				["scene.add", "=sun"],
+				{
+					"let": {
+						"boards": [
+							"=wooden('#80664e', 'x')",
+							"=wooden('#8b7055', 'x')",
+							"=wooden('#92785a', 'x')"
+						],
+						"wood": "#876041"
+					}
+				},
+				["plantGarden", "=scene", "=smudge"],
+				{
+					"for": "j",
+					"from": 0,
+					"below": 13,
+					"do": [
+						[
+							"box",
+							"=scene",
+							"=boards[j % boards.length]",
+							0,
+							0.012,
+							"=(j - 6) * 0.179",
+							2.67,
+							0.024,
+							0.177
+						]
+					]
+				},
+				{
+					"let": {
+						"stool": "=box(scene, wood, -0.391, 0.175, 0, 0.53, 0.35, 0.72)",
+						"top": "=box(scene, \"#b38c5d\", -0.391, 0.362, 0, 0.56, 0.04, 0.74)"
+					}
+				},
+				["smudge", "=scene", 0.31, 0.03, 0, 0.69, 0.66],
+				{
+					"let": {
+						"{ lever, dispose }": "=pitcherPump(scene)"
+					}
+				},
+				{
+					"let": {
+						"bowl": "=group(scene, 0, 0.428, -0.233)"
+					}
+				},
+				["post", "=bowl", "#624938", 0, -0.181, 0, 0.174, 0.364, 0.174],
+				["post", "=bowl", "#70958b", 0, 0.004, 0, 0.162, 0.009, 0.162],
+				{
+					"for": "j",
+					"from": 0,
+					"below": 18,
+					"do": [
+						{
+							"let": {
+								"a": "=j * Math.PI / 9"
+							}
+						},
+						{
+							"set": {
+								"box(bowl, \"#9e7249\", 0.17 * Math.sin(a), -0.152, 0.17 * Math.cos(a), 0.057, 0.388, 0.017).rotation.y": "=a"
+							}
+						}
+					]
+				},
+				{
+					"for": "y",
+					"of": [-0.28, -0.036],
+					"do": [
+						{
+							"set": {
+								"band(bowl, \"#53504a\", 0, y, 0, 0.183, 0.009).rotation.x": "=Math.PI / 2"
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"cup": "=group(scene, -0.355, 0.744, -0.596)"
+					}
+				},
+				["box", "=scene", "=wood", -0.35, 0.702, -0.604, 0.54, 0.084, 0.25],
+				{
+					"for": "x",
+					"of": [-0.52, -0.22],
+					"do": [
+						[
+							"post",
+							"=scene",
+							"=wood",
+							"=x",
+							0.352,
+							-0.605,
+							0.028,
+							0.705,
+							0.028
+						]
+					]
+				},
+				["post", "=cup", "#f1e4c5", 0, 0.059, 0, 0.061, 0.118, 0.061],
+				{
+					"set": {
+						"band(cup, \"#497282\", 0, 0.118, 0, 0.059, 0.005).rotation.x": "=Math.PI / 2"
+					}
+				},
+				["band", "=cup", "#e2cfaf", -0.067, 0.059, 0, 0.033, 0.006],
+				["post", "=cup", "#87b6bf", 0, 0.12, 0, 0.054, 0.002, 0.054],
+				{
+					"let": {
+						"clear": {
+							"$": [
+								"new MeshStandardMaterial",
+								{
+									"color": "#a3e6ec",
+									"roughness": 0.15,
+									"transparent": true,
+									"opacity": 0.73
+								}
+							]
+						},
+						"stream": "=group(scene, outlet.x, outlet.y, outlet.z)",
+						"h": "=stream.position.y - contact.y",
+						"jet": "=new CylinderGeometry(1, 1, h, 16, 22, true)",
+						"surface": "=jet.getAttribute(\"position\")",
+						"flat": "=surface.clone()"
+					}
+				},
+				["form", "=stream", "=jet", "=clear", 0, "=-h / 2", 0],
+				{
+					"let": {
+						"streaks": {
+							"$": [
+								"Array.from",
+								{
+									"length": 9
+								},
+								"=() => orb(stream, \"!#e4f9f8\", 0, 0, 0, 0.0008, 0.01, 0.0008)"
+							]
+						},
+						"drops": {
+							"$": [
+								"Array.from",
+								{
+									"length": 48
+								},
+								"=(_, j) => orb(scene, j % 3 ? clear : \"!#ffffff\", 0, 0, 0, 0.0018, 0.008, 0.0018)"
+							]
+						},
+						"rings": "=[0, 1, 2].map(() => band(bowl, \"#beddd3\", 0, 0.012, 0, 0.04, 0.0018))"
+					}
+				},
+				{
+					"give": {
+						"scene": "=scene",
+						"dispose": "=dispose",
+						"update": {
+							"$fn": ["t", "step"],
+							"do": [
+								{
+									"set": {
+										"stool.position.y": "=step / 2",
+										"stool.scale.y": "=step",
+										"top.position.y": "=step + 0.006"
+									}
+								},
+								{
+									"let": {
+										"phase": "=t - marks.water.start + 2.23",
+										"flow": "=ease(2.22, 2.53, phase) * ease(marks.awakening.start - 0.2, marks.awakening.start - 0.64, t)"
+									}
+								},
+								{
+									"set": {
+										"lever.rotation.z": "=flow * (0.18 * Math.sin(phase * 4.1) - 0.1)",
+										"stream.visible": "=flow > 0"
+									}
+								},
+								{
+									"note": "The stream narrows as it accelerates, then spreads where it hits the hand."
+								},
+								{
+									"let": {
+										"radius": "=(d) => flow * (0.015 / (1 + d * 2.4) ** 0.25 + 0.0013 * Math.sin(phase * 19 - d * 5) + 0.0006 * Math.sin(phase * 36 - d * 12) + 0.007 * d ** 10)"
+									}
+								},
+								{
+									"if": "stream.visible",
+									"do": [
+										{
+											"for": "i",
+											"from": 0,
+											"below": "=surface.count",
+											"do": [
+												{
+													"let": {
+														"d": "=0.5 - flat.getY(i) / h",
+														"w": "=radius(d)"
+													}
+												},
+												[
+													"surface.setXYZ",
+													"=i",
+													"=flat.getX(i) * w",
+													"=flat.getY(i)",
+													"=flat.getZ(i) * w"
+												]
+											]
+										},
+										{
+											"set": {
+												"surface.needsUpdate": true
+											}
+										},
+										["jet.computeVertexNormals"]
+									]
+								},
+								[
+									"streaks.forEach",
+									{
+										"$fn": ["m", "i"],
+										"do": [
+											{
+												"let": {
+													"d": "=((phase * 5.3 + i * 0.49) % 1) ** 1.4",
+													"r": "=radius(d)"
+												}
+											},
+											{
+												"set": {
+													"m.scale.y": "=Math.min(d, 1 - d, 0.065 + 0.052 * d) * h"
+												}
+											},
+											[
+												"m.position.set",
+												"=r * Math.cos(i * 2.4)",
+												"=-d * h",
+												"=r * Math.sin(i * 2.4)"
+											]
+										]
+									}
+								],
+								[
+									"drops.forEach",
+									{
+										"$fn": ["m", "i"],
+										"do": [
+											{
+												"let": {
+													"a": "=i * 2.39",
+													"l": "=i % 3 === 0 ? 0.16 : 0.42",
+													"dt": "=((phase / l + i * 0.618) % 1 + 1) % 1 * l",
+													"radial": "=(0.18 + 0.21 * Math.sin(i * 7) ** 2) * dt"
+												}
+											},
+											{
+												"set": {
+													"m.visible": "=flow > i % 8 / 9"
+												}
+											},
+											[
+												"m.position.set",
+												"=contact.x + Math.sin(a) * radial",
+												"=contact.y + dt * (i % 3 === 0 ? 0.58 : -0.07) - 4.9 * dt * dt",
+												"=contact.z + Math.cos(a) * radial"
+											],
+											{
+												"set": {
+													"m.scale.y": "=0.0025 + 0.026 * dt"
+												}
+											}
+										]
+									}
+								],
+								[
+									"rings.forEach",
+									{
+										"$fn": ["m", "j"],
+										"do": [
+											{
+												"set": {
+													"m.visible": "=flow > 0",
+													"m.rotation.x": "=Math.PI / 2"
+												}
+											},
+											["m.scale.setScalar", "=3.85 * ((t * 1.9 + j / 3) % 1)"]
+										]
+									}
+								]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

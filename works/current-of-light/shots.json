@@ -1,0 +1,64 @@
+{
+	"format": "film",
+	"needs": {
+		"./shots-a": ["guests", "short", "storm", "thread"],
+		"./shots-b": ["five", "promised", "rival", "unsaid"],
+		"./shots-c": ["told", "vanished", "war"],
+		"./shots-d": ["midnight", "now", "white", "words"]
+	},
+	"gives": ["shotsOf"],
+	"do": [
+		{
+			"note": "All shots of the work, one after the other."
+		},
+		{
+			"def": "shotsOf",
+			"takes": ["clock"],
+			"do": [
+				{
+					"let": {
+						"all": {
+							"$then": [
+								[
+									"=storm",
+									"=thread",
+									"=guests",
+									"=short",
+									"=five",
+									"=unsaid",
+									"=promised",
+									"=rival",
+									"=told",
+									"=war",
+									"=vanished",
+									"=white",
+									"=midnight",
+									"=words",
+									"=now"
+								],
+								[".flatMap", "=(scene) => scene(clock)"]
+							]
+						}
+					}
+				},
+				{
+					"for": "[i, { at, name }]",
+					"of": "=all.entries()",
+					"do": [
+						{
+							"if": "i && at <= all[i - 1].at",
+							"do": [
+								{
+									"fail": "=new Error(`カットの順がちがいます ${name}`)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=all"
+				}
+			]
+		}
+	]
+}

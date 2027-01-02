@@ -1,0 +1,193 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/ancient-greece/look": ["stone"],
+		"./forms": [
+			"band",
+			"between",
+			"box",
+			"joined",
+			"mesh",
+			"plainStuff",
+			"rod"
+		],
+		"./set": ["airs", "setOf"],
+		"./room": ["tiles"]
+	},
+	"gives": ["roof"],
+	"do": [
+		{
+			"note": "天文台の屋上。坂とは別の、星をはかる道具がある。"
+		},
+		{
+			"def": "roof",
+			"takes": ["env"],
+			"do": [
+				{
+					"let": {
+						"place": {
+							"$": [
+								"setOf",
+								{
+									"...": "=airs.night",
+									"power": 1.1,
+									"soft": 1
+								}
+							]
+						},
+						"{ scene }": "=place",
+						"brass": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "#a97c43",
+									"roughness": 0.4,
+									"metalness": 0.75,
+									"envMap": "=env",
+									"envMapIntensity": 0.7
+								}
+							]
+						},
+						"wood": "=plainStuff(\"#75573c\")"
+					}
+				},
+				[
+					"scene.add",
+					"=mesh(new T.CylinderGeometry(23, 23, 0.4, 64).translate(0, -0.2, 0), stone(\"#a08a68\", 0.1))"
+				],
+				{
+					"let": {
+						"parapet": "=band([22.2, 23], [0, 1.05], [0, 360], 5).rotateX(-Math.PI / 2)"
+					}
+				},
+				["scene.add", "=mesh(parapet, stone(\"#b09068\", 0.1))"],
+				{
+					"let": {
+						"trim": "=mesh(band([22.1, 22.18], [0.35, 0.95], [0, 360], 5).rotateX(-Math.PI / 2), tiles(1, 1, 0.6))"
+					}
+				},
+				["scene.add", "=trim"],
+				{
+					"note": "いくつもの輪を組んだ、星の方角をはかる道具。"
+				},
+				{
+					"let": {
+						"sphere": "=new T.Group()",
+						"hoop": "=(r, tube) => new T.TorusGeometry(r, tube, 8, 72)",
+						"outer": "=mesh(joined([hoop(0.86, 0.026), hoop(0.86, 0.026).rotateX(Math.PI / 2)]), brass)",
+						"inner": "=new T.Group()"
+					}
+				},
+				[
+					"inner.add",
+					"=mesh(joined([hoop(0.76, 0.02), hoop(0.76, 0.02).rotateX(Math.PI / 2), hoop(0.68, 0.018).rotateX(Math.PI / 2 - 0.41), rod(0.012, 1.6, 8)]), brass)"
+				],
+				{
+					"let": {
+						"pointer": "=mesh(joined([box(1.32, 0.03, 0.02), box(0.03, 0.12, 0.05).translate(0.62, 0, 0), box(0.03, 0.12, 0.05).translate(-0.62, 0, 0)]), brass)"
+					}
+				},
+				["inner.add", "=pointer"],
+				{
+					"set": {
+						"inner.rotation.z": -0.88
+					}
+				},
+				[
+					"sphere.add",
+					"=outer",
+					"=inner",
+					"=mesh(joined([between([0, -0.88, 0], [0, -1.35, 0], 0.05), between([0, -1.0, 0], [0.62, -1.62, 0.36], 0.035), between([0, -1.0, 0], [-0.62, -1.62, 0.36], 0.035), between([0, -1.0, 0], [0, -1.62, -0.7], 0.035)]), wood)"
+				],
+				["sphere.position.set", 0, 1.62, 0],
+				["scene.add", "=sphere"],
+				{
+					"note": "二本の長い定規。"
+				},
+				{
+					"let": {
+						"ruler": "=new T.Group()"
+					}
+				},
+				[
+					"ruler.add",
+					"=mesh(joined([box(0.09, 3.1, 0.07).translate(0, 1.55, 0), box(0.6, 0.08, 0.6).translate(0, 0.04, 0)]), wood)"
+				],
+				{
+					"let": {
+						"arm": "=mesh(joined([box(2.5, 0.07, 0.05).translate(1.25, 0, 0), box(0.02, 0.1, 0.09).translate(2.35, 0.08, 0), box(0.02, 0.1, 0.09).translate(0.4, 0.08, 0)]), wood)"
+					}
+				},
+				["arm.position.set", 0, 2.95, 0.06],
+				{
+					"set": {
+						"arm.rotation.z": -0.7
+					}
+				},
+				["ruler.add", "=arm"],
+				["ruler.position.set", 4.6, 0, -4],
+				{
+					"set": {
+						"ruler.rotation.y": 0.5
+					}
+				},
+				["scene.add", "=ruler"],
+				{
+					"let": {
+						"lantern": "=new T.PointLight(\"#ffb66e\", 5, 9, 1.6)"
+					}
+				},
+				["lantern.position.set", 1.9, 0.7, 1.5],
+				{
+					"set": {
+						"lantern.castShadow": true,
+						"lantern.shadow.normalBias": 0.04
+					}
+				},
+				[
+					"scene.add",
+					"=lantern",
+					"=mesh(joined([box(0.16, 0.03, 0.16).translate(1.9, 0.02, 1.5), box(0.16, 0.03, 0.16).translate(1.9, 0.3, 1.5)]), wood)"
+				],
+				{
+					"let": {
+						"flame": {
+							"$": [
+								"new T.Mesh",
+								"=new T.SphereGeometry(0.05, 12, 8)",
+								{
+									"$": [
+										"new T.MeshBasicMaterial",
+										{
+											"color": "#ffd9a0"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["flame.position.set", 1.9, 0.16, 1.5],
+				["scene.add", "=flame"],
+				{
+					"give": {
+						"...": "=place",
+						"turn": {
+							"$fn": ["second"],
+							"do": [
+								{
+									"set": {
+										"inner.rotation.y": "=0.12 * second",
+										"pointer.rotation.z": "=0.5 + 0.03 * second"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

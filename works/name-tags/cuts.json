@@ -1,0 +1,75 @@
+{
+	"format": "film",
+	"needs": {
+		"./cuts-a": ["cutsA"],
+		"./cuts-b": ["cutsB"],
+		"./cuts-c": ["cutsC", "SOUR"],
+		"./cuts-d": ["cutsD"],
+		"./cuts-e": ["cutsE"],
+		"./cuts-f": ["cutsF"],
+		"./cuts-g": ["cutsG"],
+		"./timing": ["off", "on"]
+	},
+	"gives": ["cuts", "rehearsed"],
+	"do": [
+		{
+			"let": {
+				"cuts": {
+					"$then": [
+						[
+							"=...cutsA",
+							"=...cutsB",
+							"=...cutsC",
+							"=...cutsD",
+							"=...cutsE",
+							"=...cutsF",
+							"=...cutsG"
+						],
+						[".sort", "=(a, b) => a.at - b.at"]
+					]
+				}
+			}
+		},
+		{
+			"note": "場所ごとに一枚。上映中に支度で止まらないよう、先に描いておく秒。"
+		},
+		{
+			"let": {
+				"rehearsed": {
+					"$then": [
+						[
+							"=on(\"1-1\")",
+							"=on(\"2-1\")",
+							"=on(\"2-4\") + 1",
+							"=on(\"2-9\")",
+							"=on(\"3-3\") + 1",
+							"=SOUR + 1",
+							"=on(\"4-10\") + 3",
+							"=on(\"4-1\") + 1",
+							"=on(\"4-3\")",
+							"=on(\"4-10\")",
+							"=on(\"4-12\") + 1",
+							"=on(\"5-3\")",
+							"=on(\"5-10\")",
+							"=on(\"6-4\")",
+							"=on(\"6-13\") + 1",
+							"=on(\"6-17\")",
+							"=on(\"7-1\")",
+							"=off(\"7-17\") + 3"
+						],
+						[
+							".map",
+							{
+								"$fn": ["time"],
+								"give": {
+									"time": "=time",
+									"cut": "=cuts.findLast(({ at }) => at <= time)"
+								}
+							}
+						]
+					]
+				}
+			}
+		}
+	]
+}

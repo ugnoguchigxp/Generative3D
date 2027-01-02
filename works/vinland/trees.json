@@ -1,0 +1,289 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./craft": ["random"],
+		"./coast": ["bank", "hill"]
+	},
+	"gives": ["groves"],
+	"do": [
+		{
+			"note": "A hanging fan of needles and a lighter spray at its tip. Branches turn"
+		},
+		{
+			"note": "around the trunk, so the gaps against the sky remain as the camera moves."
+		},
+		{
+			"def": "spruce",
+			"takes": ["seed", "near"],
+			"do": [
+				{
+					"let": {
+						"r": "=random(seed)",
+						"points": [],
+						"colors": []
+					}
+				},
+				{
+					"def": "point",
+					"takes": ["a", "d", "y", "side", "tint"],
+					"do": [
+						[
+							"points.push",
+							"=d * Math.cos(a) - side * Math.sin(a)",
+							"=y",
+							"=d * Math.sin(a) + side * Math.cos(a)"
+						],
+						["colors.push", "=tint.r", "=tint.g", "=tint.b"]
+					]
+				},
+				{
+					"let": {
+						"b": "=new T.Color(0x573827)"
+					}
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": 8,
+					"do": [
+						{
+							"let": {
+								"a": "=Math.PI * j / 4"
+							}
+						},
+						{
+							"for": "k",
+							"of": [0, 1, 2, 1, 3, 2],
+							"do": [
+								[
+									"point",
+									"=a + k % 2 * Math.PI / 4",
+									"=k < 2 ? 0.021 : 0.001",
+									"=k < 2 ? -0.04 : 1",
+									0,
+									"=b"
+								]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"count": "=near ? 143 : 74"
+					}
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": "=count",
+					"do": [
+						{
+							"let": {
+								"u": "=(j + r()) / count",
+								"a": "=2.399 * j + r() * 0.48",
+								"h": "=0.17 + u * 0.83",
+								"w": "=(0.76 + 0.44 * r()) * (0.155 * (1 - u) ** 0.72 + 0.006)",
+								"fall": "=w * (r() * 0.56 + 0.14) - 0.015",
+								"color": {
+									"$then": [
+										{
+											"$": [
+												"new T.Color",
+												{
+													"$then": [
+														[
+															"=0x253d32",
+															"=0x405233",
+															"=0x2d4c39",
+															"=0x263b27",
+															"=0x46553b"
+														],
+														"[seed % 5]"
+													]
+												}
+											]
+										},
+										[".multiplyScalar", "=0.52 + 0.65 * u + 0.57 * r()"]
+									]
+								},
+								"lit": "=color.clone().multiplyScalar(1.33)"
+							}
+						},
+						{
+							"for": "side",
+							"of": [-1, 1],
+							"do": [
+								{
+									"let": {
+										"count": "=near ? 16 : 4"
+									}
+								},
+								{
+									"for": "k",
+									"from": 0,
+									"below": "=count",
+									"do": [
+										{
+											"let": {
+												"t": "=k / count",
+												"s": "=(k + 1) / count",
+												"d": "=w * (1 - 0.49 * t) * (near ? 0.08 + r() * 0.16 : 0.23 + r() * 0.21)",
+												"y": "=h - t * fall - 0.2 * w * Math.sin(t * Math.PI)"
+											}
+										},
+										["point", "=a", "=w * t", "=y", 0, "=color"],
+										[
+											"point",
+											"=a",
+											"=w * s",
+											"=h - s * fall - 0.2 * w * Math.sin(s * Math.PI)",
+											0,
+											"=lit"
+										],
+										[
+											"point",
+											"=a",
+											"=w * (s + 0.06)",
+											"=y - d * (0.42 + 1.68 * r())",
+											"=side * d",
+											"=lit"
+										],
+										["point", "=a", "=w * t", "=y", 0, "=color"],
+										[
+											"point",
+											"=a",
+											"=w * (s + 0.06)",
+											"=y - d * (0.54 + r())",
+											"=side * d",
+											"=lit"
+										],
+										[
+											"point",
+											"=a",
+											"=w * (t - 0.15)",
+											"=y - d * 0.83",
+											"=side * d * 0.74",
+											"=color"
+										]
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"g": "=new T.BufferGeometry()"
+					}
+				},
+				[
+					"g.setAttribute",
+					"position",
+					"=new T.Float32BufferAttribute(points, 3)"
+				],
+				["g.setAttribute", "color", "=new T.Float32BufferAttribute(colors, 3)"],
+				["g.computeVertexNormals"],
+				{
+					"give": "=g"
+				}
+			]
+		},
+		{
+			"note": "`clearing`: the same wood, felled where the hall is built."
+		},
+		{
+			"def": "groves",
+			"takes": ["pine", "forest", "clearing", "hills"],
+			"do": [
+				{
+					"let": {
+						"r": "=random(875)",
+						"mat": {
+							"$": [
+								"new T.MeshLambertMaterial",
+								{
+									"side": "=T.DoubleSide",
+									"vertexColors": true
+								}
+							]
+						},
+						"tree": "=new T.Object3D()"
+					}
+				},
+				{
+					"for": "g",
+					"of": ["=pine", "=forest"],
+					"do": [
+						{
+							"for": "k",
+							"from": 0,
+							"below": 5,
+							"do": [
+								{
+									"let": {
+										"near": "=g === forest",
+										"count": "=near ? 7 : 86",
+										"stand": "=new T.InstancedMesh(spruce(730 + k, near), mat, count)",
+										"twin": "=new T.InstancedMesh(stand.geometry, mat, count)"
+									}
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": "=count",
+									"do": [
+										{
+											"let": {
+												"z": "=near ? 2 - 15 * r() : 4.6 - 11.3 * r()",
+												"x": "=near ? (i % 2 ? 1 : -1) * ((z > -4 ? 9.02 : 6.04) + 7.7 * r()) : 110 * (r() - 0.5)",
+												"h": "=near ? 6 + 7 * r() : 1.28 + (1 - 0.036 * z) * 5.5 * r()",
+												"y": "=near ? -0.12 : bank(x, z) - 0.073"
+											}
+										},
+										["tree.position.set", "=x", "=y", "=z"],
+										["tree.scale.set", "=(0.88 + 0.45 * r()) * h", "=h", "=h"],
+										[
+											"tree.rotation.set",
+											"=0.036 * (r() - 0.5)",
+											"=6.28 * r()",
+											"=0.1 * (r() - 0.5)"
+										],
+										["tree.updateMatrix"],
+										["stand.setMatrixAt", "=i", "=tree.matrix"],
+										{
+											"if": "!near",
+											"do": [
+												{
+													"set": {
+														"tree.position.y": "=hill(x, z) - 0.09"
+													}
+												}
+											],
+											"else": [
+												{
+													"if": "z < -3 && Math.abs(x) < 9.6",
+													"do": [
+														{
+															"set": {
+																"tree.position.x +": "=4.2 * Math.sign(x)"
+															}
+														}
+													]
+												}
+											]
+										},
+										["tree.updateMatrix"],
+										["twin.setMatrixAt", "=i", "=tree.matrix"]
+									]
+								},
+								["g.add", "=stand"],
+								["(near ? clearing : hills).add", "=twin"]
+							]
+						}
+					]
+				}
+			]
+		}
+	]
+}

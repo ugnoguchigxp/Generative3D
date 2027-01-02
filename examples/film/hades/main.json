@@ -1,0 +1,394 @@
+{
+	"format": "film",
+	"needs": {
+		"../../../film/timed": ["timed"],
+		"../../../src/algorithms/hades/views": ["viewNames", "views"],
+		"../../../src/algorithms/hades/ferry": ["mooring"],
+		"../../../src/algorithms/hades/plan": ["groundAt", "river"],
+		"../../../src/algorithms/hades/walk": [
+			"entering",
+			"EYES",
+			"onWay",
+			"PACE",
+			"procession"
+		],
+		"../../../src/algorithms/vector": ["mix", "smooth"],
+		"../../../src/stages/hades": ["hadesStage"]
+	},
+	"gives": ["takes"],
+	"do": [
+		{
+			"note": "Over the black river in the boat, through the gate and up the great stair; and from the terrace one looks back over all of it."
+		},
+		{
+			"note": "Whoever goes there, so many metres on: over the steps as evenly as a head is carried, with the eyes on where the way leads."
+		},
+		{
+			"def": "walking",
+			"takes": ["way", "metres"],
+			"do": [
+				{
+					"let": {
+						"at": {
+							"$fn": ["s", "over"],
+							"do": [
+								{
+									"let": {
+										"y": 0
+									}
+								},
+								{
+									"for": "k",
+									"from": -5,
+									"to": 5,
+									"do": [
+										{
+											"set": {
+												"y +": "=groundAt(...onWay(way, s + k * 0.2).at) / 11"
+											}
+										}
+									]
+								},
+								{
+									"let": {
+										"[x, z]": "=onWay(way, s).at"
+									}
+								},
+								{
+									"give": ["=x", "=y + over", "=z"]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"eye": "=at(metres, EYES)",
+						"to": "=at(metres + 7, EYES + 0.7)",
+						"fov": 58
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"walk": {
+					"$fn": ["way", "from", "long"],
+					"give": {
+						"long": "=long",
+						"seen": "=(t) => walking(way, from + t * PACE)"
+					}
+				}
+			}
+		},
+		{
+			"note": "Metres along the way to its `i`th corner."
+		},
+		{
+			"let": {
+				"corner": "=(i) => onWay(procession.slice(0, i + 1), 0).whole"
+			}
+		},
+		{
+			"note": "A place as the page shows it, while one goes so far from it."
+		},
+		{
+			"let": {
+				"place": {
+					"$fn": ["name", "long", "[dx, dy, dz]"],
+					"give": {
+						"long": "=long",
+						"seen": {
+							"$fn": ["t"],
+							"do": [
+								{
+									"let": {
+										"{ eye, to, fov }": "=views[name].seen",
+										"k": "=t / long - 0.5"
+									}
+								},
+								{
+									"give": {
+										"eye": [
+											"=eye[0] + dx * k",
+											"=eye[1] + dy * k",
+											"=eye[2] + dz * k"
+										],
+										"to": "=to",
+										"fov": "=fov"
+									}
+								}
+							]
+						}
+					}
+				}
+			}
+		},
+		{
+			"note": "In the boat, from the meadow over to the pier: one stands behind its middle and looks over the lamp at its bow."
+		},
+		{
+			"let": {
+				"crossing": {
+					"long": 11,
+					"seen": {
+						"$fn": ["t", "boat"],
+						"do": [
+							{
+								"let": {
+									"k": "=smooth(-3, 11, t)",
+									"[from, to]": [
+										{
+											"x": -8,
+											"z": 206
+										},
+										{
+											"x": "=mooring.x - 15",
+											"z": "=mooring.z + 13"
+										}
+									]
+								}
+							},
+							[
+								"Object.assign",
+								"=boat",
+								{
+									"x": "=mix(from.x, to.x, k)",
+									"z": "=mix(from.z, to.z, k)"
+								}
+							],
+							{
+								"let": {
+									"[dx, dz]": ["=to.x - from.x", "=to.z - from.z"]
+								}
+							},
+							{
+								"set": {
+									"boat.turn": "=Math.atan2(dx, dz)"
+								}
+							},
+							{
+								"let": {
+									"l": "=Math.hypot(dx, dz)",
+									"at": "=(on, aside, y) => [boat.x + (dx * on + dz * aside) / l, river.y + y, boat.z + (dz * on - dx * aside) / l]"
+								}
+							},
+							{
+								"note": "(First the town over the water, on the left hand; then the gate, ahead.)"
+							},
+							{
+								"give": {
+									"eye": "=at(-1.9, -0.25, 1.55)",
+									"to": "=at(40, mix(52, 14, k), mix(13, 4, k))",
+									"fov": 62
+								}
+							}
+						],
+						"method": true
+					}
+				}
+			}
+		},
+		{
+			"note": "On the terrace: out over the wall, from the fall of the Styx on the right hand over the meadow to the fire on the left."
+		},
+		{
+			"let": {
+				"lookout": {
+					"long": 13,
+					"seen": {
+						"$fn": ["t"],
+						"do": [
+							{
+								"let": {
+									"k": "=smooth(0.5, 12, t)"
+								}
+							},
+							{
+								"give": {
+									"eye": [
+										"=mix(-0.6, 0.6, k)",
+										"=groundAt(0, 3) + mix(1.7, 1.9, k)",
+										4.45
+									],
+									"to": [
+										"=mix(-150, 118, k)",
+										"=mix(16, 4, k)",
+										"=mix(150, 236, k)"
+									],
+									"fov": "=mix(48, 56, Math.sin(k * Math.PI))"
+								}
+							}
+						],
+						"method": true
+					}
+				},
+				"cuts": [
+					"=place(\"over\", 6, [-14, -3, -10])",
+					"=crossing",
+					"=walk(procession, 0, 7)",
+					"=place(\"market\", 4, [-5, 0, 0])",
+					"=walk(procession, corner(5) + 3, 7)",
+					"=walk(procession, corner(5) + 74, 6)",
+					"=walk(entering, 0, 6)",
+					"=place(\"thrones\", 5, [0, 0, -3])",
+					"=lookout",
+					"=place(\"fire\", 5, [2, 0.6, 2])",
+					"=place(\"meadow\", 8, [5, 0, -5])"
+				],
+				"long": "=cuts.reduce((sum, cut) => sum + cut.long, 0)"
+			}
+		},
+		{
+			"note": "The same time shows the same picture, in whatever order they are asked for."
+		},
+		{
+			"def": "journey",
+			"takes": ["time", "boat"],
+			"do": [
+				[
+					"Object.assign",
+					"=boat",
+					{
+						"x": "=mooring.x",
+						"z": "=mooring.z",
+						"turn": 0
+					}
+				],
+				{
+					"let": {
+						"left": "=time"
+					}
+				},
+				{
+					"for": "cut",
+					"of": "=cuts",
+					"do": [
+						{
+							"if": "left < cut.long",
+							"do": [
+								{
+									"give": "=cut.seen(left, boat)"
+								}
+							]
+						},
+						{
+							"set": {
+								"left -": "=cut.long"
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"last": "=cuts.at(-1)"
+					}
+				},
+				{
+					"give": "=last.seen(last.long, boat)"
+				}
+			]
+		},
+		{
+			"def": "film",
+			"takes": ["view", "{ values = {  }, duration }"],
+			"do": [
+				{
+					"give": {
+						"size": [1920, 1080],
+						"fps": 24,
+						"seed": 41,
+						"duration": "=duration",
+						"create": {
+							"$async": ["{ renderer, width, height, seed }"],
+							"do": [
+								{
+									"let": {
+										"stage": {
+											"$": [
+												"hadesStage",
+												"=renderer",
+												{
+													"seed": "=seed",
+													"values": "=values"
+												}
+											]
+										}
+									}
+								},
+								["stage.resize", "=width", "=height", 1],
+								["await stage.prepare"],
+								{
+									"give": {
+										"draw": "=({ time }) => stage.draw(view(time, stage.boat), time)",
+										"dispose": "=() => stage.dispose()"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"inTurn": "=(time) => views[viewNames[Math.min(viewNames.length - 1, Math.floor(time))]].seen",
+				"duration": "=viewNames.length"
+			}
+		},
+		{
+			"note": "Every place of the page for a second; `speed` tells too how long one picture of it takes."
+		},
+		{
+			"let": {
+				"takes": {
+					"places": {
+						"$": [
+							"film",
+							"=inTurn",
+							{
+								"duration": "=duration"
+							}
+						]
+					},
+					"speed": {
+						"$": [
+							"timed",
+							{
+								"$": [
+									"film",
+									"=inTurn",
+									{
+										"duration": "=duration"
+									}
+								]
+							}
+						]
+					},
+					"asleep": {
+						"$": [
+							"film",
+							"=inTurn",
+							{
+								"duration": "=duration",
+								"values": {
+									"lamps": 0
+								}
+							}
+						]
+					}
+				}
+			}
+		}
+	],
+	"film": {
+		"$": [
+			"film",
+			"=journey",
+			{
+				"duration": "=long"
+			}
+		]
+	}
+}

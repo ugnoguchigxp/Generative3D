@@ -1,0 +1,765 @@
+{
+	"format": "film",
+	"needs": {
+		"./cuts-a": ["beside"],
+		"./cuts-d": ["WHOLE"],
+		"./ink": [
+			"disc",
+			"faded",
+			"line",
+			"MINCHO",
+			"place as label",
+			"rolls",
+			"shine",
+			"word"
+		],
+		"./kinds": ["chart"],
+		"./layout": ["along", "FAR", "NEAR", "pipes", "route", "wallAt"],
+		"./marks": [
+			"arrow",
+			"dot",
+			"flag",
+			"flying",
+			"gold",
+			"inked",
+			"LINE",
+			"note",
+			"paperHand",
+			"shown"
+		],
+		"./old": ["oldPicture"],
+		"./plain": ["blendFacing", "onto"],
+		"./timing": ["during", "ease", "mix", "off", "on", "ramp"]
+	},
+	"gives": [
+		"GO",
+		"WAITS",
+		"HOP",
+		"LAND",
+		"HOME",
+		"START",
+		"GOAL",
+		"BUMP",
+		"trail",
+		"TOSSED",
+		"cutsE"
+	],
+	"do": [
+		{
+			"note": "第5場。昔の書きこみの上から、壁を通らない道を、指でたどる。"
+		},
+		{
+			"let": {
+				"flat": "=(points) => points.map(([x, y]) => [x, y])",
+				"OUT": "#7a2f26",
+				"AIR": "#48606a"
+			}
+		},
+		{
+			"note": "昔の書きこみ。墨の細い字と、二つの別々の矢印。"
+		},
+		{
+			"def": "notes",
+			"takes": ["c", "to", "t", "alpha = 1"],
+			"do": [
+				{
+					"let": {
+						"one": "=ramp(t, on(\"5-2\") + 0.1, off(\"5-2\"))",
+						"two": "=ramp(t, on(\"5-3\") + 0.1, off(\"5-3\"))",
+						"up": "=flat(pipes.out).map(([x, y]) => [x, y + 0.46])",
+						"back": "=flat(pipes.back).map(([x, y]) => [x, y - 0.46])"
+					}
+				},
+				[
+					"inked",
+					"=c",
+					"=up.slice(3)",
+					"=to",
+					{
+						"thick": 6,
+						"u": "=one",
+						"colour": "=OUT",
+						"alpha": "=alpha"
+					}
+				],
+				[
+					"arrow",
+					"=c",
+					"=up.slice(3)",
+					"=to",
+					"=one",
+					"=OUT",
+					17,
+					"=alpha * Math.min(1, one * 5)"
+				],
+				[
+					"inked",
+					"=c",
+					"=back",
+					"=to",
+					{
+						"thick": 6,
+						"u": "=two",
+						"colour": "=AIR",
+						"alpha": "=alpha"
+					}
+				],
+				[
+					"arrow",
+					"=c",
+					"=back",
+					"=to",
+					"=two",
+					"=AIR",
+					17,
+					"=alpha * Math.min(1, two * 5)"
+				],
+				{
+					"let": {
+						"write": {
+							"$fn": ["text", "at", "colour", "u"],
+							"give": {
+								"$": [
+									"faded",
+									"=c",
+									"=alpha * u",
+									{
+										"$fn": [],
+										"give": {
+											"$": [
+												"word",
+												"=c",
+												"=text",
+												"=at",
+												42,
+												"=colour",
+												{
+													"face": "=MINCHO",
+													"edge": "#e2cd9ce0",
+													"heavy": 700
+												}
+											]
+										}
+									}
+								]
+							}
+						}
+					}
+				},
+				[
+					"write",
+					"肺へ　栄養",
+					"=to([-2.3, 1.52])",
+					"=OUT",
+					"=shown(t, on(\"5-2\") + 0.4)"
+				],
+				[
+					"write",
+					"肺から　空気",
+					"=to([-3.02, -0.32])",
+					"=AIR",
+					"=shown(t, on(\"5-3\") + 0.5)"
+				]
+			]
+		},
+		{
+			"note": "たどり始めと、跳ぶ所と、着く所の秒。"
+		},
+		{
+			"let": {
+				"GO": "=off(\"5-5\") + 5"
+			}
+		},
+		{
+			"note": "答えを待つあいだの、とん、の始まり。"
+		},
+		{
+			"let": {
+				"WAITS": "=off(\"5-5\") + 2.4",
+				"HOP": "=GO + 2.7",
+				"LAND": "=HOP + 0.62",
+				"HOME": "=LAND + 2.4",
+				"START": "=along(route.there, 0)",
+				"GOAL": "=along(route.home, 1)"
+			}
+		},
+		{
+			"note": "待つあいだに、指が、まず壁へ行ってみて、つきあたる秒。"
+		},
+		{
+			"let": {
+				"BUMP": "=off(\"5-5\") + 1.0",
+				"WALLED": ["=wallAt(-1.72) + 0.16", -1.72]
+			}
+		},
+		{
+			"note": "指の先が、その秒に来ている所。"
+		},
+		{
+			"def": "finger",
+			"takes": ["t"],
+			"do": [
+				{
+					"if": "t < GO",
+					"do": [
+						{
+							"let": {
+								"u": "=ease(t, BUMP - 0.8, BUMP) * (1 - ease(t, BUMP + 0.75, BUMP + 1.5))",
+								"knock": "=0.09 * Math.exp(-(((t - BUMP - 0.2) / 0.11) ** 2))"
+							}
+						},
+						{
+							"give": [
+								[
+									"=mix(START[0], WALLED[0], u) + knock",
+									"=mix(START[1], WALLED[1], u)"
+								],
+								0
+							]
+						}
+					]
+				},
+				{
+					"if": "t < HOP",
+					"do": [
+						{
+							"give": ["=along(route.there, ease(t, GO, HOP))", 0]
+						}
+					]
+				},
+				{
+					"if": "t < LAND",
+					"do": [
+						{
+							"let": {
+								"u": "=ramp(t, HOP, LAND)"
+							}
+						},
+						{
+							"give": [
+								["=mix(FAR[0], NEAR[0], u)", "=mix(FAR[1], NEAR[1], u)"],
+								"=Math.sin(u * Math.PI)"
+							]
+						}
+					]
+				},
+				{
+					"give": ["=along(route.home, ease(t, LAND, HOME))", 0]
+				}
+			]
+		},
+		{
+			"note": "たどった跡。見えている所は実線、跳んだ所は点線。"
+		},
+		{
+			"def": "trail",
+			"takes": [
+				"c",
+				"to",
+				"{ there = 1, gap = 1, home = 1, thick = 13, alpha = 1 } = {  }"
+			],
+			"do": [
+				[
+					"gold",
+					"=c",
+					"=route.there",
+					"=to",
+					"=there",
+					{
+						"thick": "=thick",
+						"alpha": "=alpha"
+					}
+				],
+				[
+					"gold",
+					"=c",
+					"=route.gap",
+					"=to",
+					"=gap",
+					{
+						"thick": "=thick",
+						"alpha": "=alpha",
+						"dash": true
+					}
+				],
+				[
+					"gold",
+					"=c",
+					"=route.home",
+					"=to",
+					"=home",
+					{
+						"thick": "=thick",
+						"alpha": "=alpha"
+					}
+				]
+			]
+		},
+		{
+			"note": "肺へ行く管と、肺から来る管への寄り。"
+		},
+		{
+			"let": {
+				"UPPER": [[-2.3, 1.1], 1.6],
+				"LOWER": [[-3, 0.2], 1.7],
+				"TRACE": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"{ c }": "=kit"
+							}
+						},
+						{
+							"note": "一本ずつ寄って、指でたどる前に、全体へもどる。"
+						},
+						{
+							"let": {
+								"[at, near]": "=t < on(\"5-3\") - 0.5 ? blendFacing(WHOLE, UPPER, ease(t, on(\"5-2\") - 0.6, on(\"5-2\") + 0.8)) : t < on(\"5-4\") ? blendFacing(UPPER, LOWER, ease(t, on(\"5-3\") - 0.5, on(\"5-3\") + 0.8)) : blendFacing(LOWER, WHOLE, ease(t, on(\"5-4\"), on(\"5-4\") + 2))",
+								"to": "=onto(at, near)"
+							}
+						},
+						["oldPicture", "=c", "=at", "=near"],
+						[
+							"note",
+							"=c",
+							"昔の考え",
+							[186, 96],
+							"=ramp(t, E1 + 0.4, E1 + 0.9)",
+							{
+								"size": 40,
+								"soft": "#e8d6a8dd"
+							}
+						],
+						{
+							"note": "細いつながりは、昔の本にもある。新しいのは、左の部屋へ行く道だという考え。"
+						},
+						{
+							"for": "[i, text]",
+							"of": "=[\"細い　つながりは、ガレノスも　書いていた。\", \"でも、左の部屋へ　行く　道とは　考えなかった。\"].entries()",
+							"do": [
+								[
+									"note",
+									"=c",
+									"=text",
+									[960, "=40 + i * 54"],
+									"=shown(t, on(\"5-7\") + 0.2 + i * 0.6)",
+									{
+										"size": 42,
+										"soft": "#e8d6a8dd"
+									}
+								]
+							]
+						},
+						{
+							"note": "二本の管を、順に見せる。"
+						},
+						{
+							"for": "[points, id]",
+							"of": [
+								["=pipes.out", "5-1"],
+								["=pipes.back", "5-1"]
+							],
+							"do": [
+								{
+									"let": {
+										"u": "=during(t, on(id) + (points === pipes.back ? 1.2 : 0.4), off(id))"
+									}
+								},
+								[
+									"faded",
+									"=c",
+									"=u * 0.8",
+									{
+										"$fn": [],
+										"do": [
+											{
+												"for": "k",
+												"of": [0.3, 0.5, 0.7, 0.9],
+												"do": [
+													[
+														"shine",
+														"=c",
+														"=to(along(flat(points), k))",
+														90,
+														"#ffe3a0",
+														0.6
+													]
+												]
+											}
+										]
+									}
+								]
+							]
+						},
+						{
+							"let": {
+								"faint": "=1 - 0.45 * ease(t, GO, GO + 1)"
+							}
+						},
+						["notes", "=c", "=to", "=t", "=faint"],
+						{
+							"let": {
+								"begin": "=shown(t, on(\"5-5\") - 0.2)"
+							}
+						},
+						["flag", "=c", "=to(GOAL)", "=t", "=begin"],
+						[
+							"trail",
+							"=c",
+							"=to",
+							{
+								"there": "=ease(t, GO, HOP)",
+								"gap": "=ramp(t, HOP, LAND)",
+								"home": "=ease(t, LAND, HOME)"
+							}
+						],
+						{
+							"let": {
+								"[tip, hop]": "=finger(t)"
+							}
+						},
+						["dot", "=c", "=to(START)", "=t - WAITS - 0.1", "=begin"],
+						{
+							"if": "t > GO",
+							"do": [
+								[
+									"dot",
+									"=c",
+									"=to(tip)",
+									"=t",
+									"=begin * (1 - ease(t, HOME + 0.6, HOME + 1.2))"
+								]
+							]
+						},
+						{
+							"note": "口が、一度ずつ光る。"
+						},
+						{
+							"for": "[i, p]",
+							"of": "=[route.there[14], along(route.home, 0.76)].entries()",
+							"do": [
+								{
+									"let": {
+										"from": "=WAITS + i * 1.5"
+									}
+								},
+								[
+									"faded",
+									"=c",
+									"=during(t, from, from + 1.2, 0.3)",
+									"=() => shine(c, to(p), 150, \"#ffdf94\", 1)"
+								]
+							]
+						},
+						{
+							"let": {
+								"[x, y]": "=to(tip)",
+								"come": "=ease(t, on(\"5-5\") + 0.3, on(\"5-5\") + 1.5)",
+								"go": "=ease(t, HOME + 0.7, HOME + 1.5)"
+							}
+						},
+						[
+							"paperHand",
+							"=c",
+							[
+								"=x + 260 * (1 - come) + 320 * go",
+								"=y + 420 * (1 - come) + 460 * go - 74 * hop"
+							],
+							"=come * (1 - go)",
+							{
+								"size": "=0.94 + 0.12 * hop",
+								"turn": -0.12
+							}
+						],
+						{
+							"note": "壁は、通らない。"
+						},
+						{
+							"let": {
+								"[wx, wy]": "=to([WALLED[0] - 0.2, WALLED[1]])"
+							}
+						},
+						[
+							"faded",
+							"=c",
+							"=during(t, BUMP, GO - 0.4, 0.2)",
+							{
+								"$fn": [],
+								"do": [
+									{
+										"let": {
+											"k": "=34 + 12 * Math.exp(-Math.max(0, t - BUMP) * 7)"
+										}
+									},
+									{
+										"for": "s",
+										"of": [-1, 1],
+										"do": [
+											[
+												"line",
+												"=c",
+												[
+													["=wx - k", "=wy - k * s"],
+													["=wx + k", "=wy + k * s"]
+												],
+												"#b04a3a",
+												13
+											]
+										]
+									}
+								]
+							}
+						],
+						[
+							"note",
+							"=c",
+							"壁を　通らずに　指で　たどろう",
+							[960, 58],
+							"=during(t, on(\"5-5\") + 0.6, GO + 0.6)",
+							{
+								"size": 50,
+								"soft": "#ecdcb2"
+							}
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "灯りのとなりから見た、書く人。"
+		},
+		{
+			"let": {
+				"WRITE": {
+					"$fn": ["kit", "t"],
+					"give": {
+						"$": [
+							"beside",
+							"=kit",
+							"=t",
+							"=t - E2",
+							{
+								"eye": [-1.02, 0.66, 0.52],
+								"to": [-0.1, 0.72, -0.14],
+								"fov": 36
+							},
+							{
+								"eye": [-0.86, 0.68, 0.46],
+								"to": [-0.06, 0.76, -0.16],
+								"fov": 33
+							}
+						]
+					}
+				},
+				"grains": {
+					"$run": {
+						"$fn": [],
+						"do": [
+							{
+								"let": {
+									"next": "=rolls(53)"
+								}
+							},
+							{
+								"give": {
+									"$": [
+										"Array.from",
+										{
+											"length": 34
+										},
+										"=() => [next(), next(), next()]"
+									]
+								}
+							}
+						]
+					},
+					"with": []
+				}
+			}
+		},
+		{
+			"note": "本の文が、道の順に、ならんでいく。"
+		},
+		{
+			"let": {
+				"ORDER": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"{ c }": "=kit",
+								"at": [2, -0.05],
+								"near": 0.94,
+								"up": "=ease(t, on(\"5-9\") + 0.3, off(\"5-9\") + 0.4)",
+								"spread": "=ramp(t, off(\"5-9\"), off(\"5-10\") - 0.6)",
+								"back": "=ease(t, on(\"5-11\") + 0.2, off(\"5-11\") + 0.2)",
+								"to": {
+									"$": [
+										"chart",
+										"=kit",
+										{
+											"second": "=t",
+											"rooms": {
+												"right": "=1 - 0.12 * up",
+												"rightTop": 1,
+												"left": "=0.16 + 0.7 * ramp(back, 0.75, 1)",
+												"leftTop": "=ramp(back, 0.5, 0.8)"
+											},
+											"flow": {
+												"out": "=up",
+												"outRight": "=ramp(up, 0.4, 1)",
+												"back": "=back",
+												"backRight": "=back"
+											},
+											"twigs": {
+												"out": "=spread",
+												"back": "=ramp(t, on(\"5-10\") + 1.4, on(\"5-11\") + 0.6)"
+											}
+										},
+										{
+											"at": "=at",
+											"near": "=near",
+											"ground": "thought",
+											"one": true
+										}
+									]
+								}
+							}
+						},
+						{
+							"note": "肺で、白い空気とまざる。"
+						},
+						{
+							"let": {
+								"air": "=during(t, on(\"5-10\") + 0.3, on(\"5-11\") + 1.4, 0.6)"
+							}
+						},
+						[
+							"faded",
+							"=c",
+							"=air",
+							{
+								"$fn": [],
+								"do": [
+									{
+										"for": "[i, [a, b, k]]",
+										"of": "=[...grains, ...grains].entries()",
+										"do": [
+											{
+												"let": {
+													"s": "=i < grains.length ? -1 : 1",
+													"drift": "=(t * 0.09 + k) % 1",
+													"p": "=to([s * (4.3 + 2.5 * a), -1.8 + 4.9 * ((b + drift) % 1)])"
+												}
+											},
+											["disc", "=c", "=p", "=8 + 4 * k", "#b9ccd2"],
+											["disc", "=c", "=p", "=5 + 3 * k", "#f4f8f8"]
+										]
+									}
+								]
+							}
+						],
+						[
+							"trail",
+							"=c",
+							"=to",
+							{
+								"there": "=ease(t, on(\"5-9\") + 0.3, off(\"5-9\") + 0.5)",
+								"gap": "=ramp(t, on(\"5-10\") + 0.9, off(\"5-10\"))",
+								"home": "=back",
+								"thick": 13
+							}
+						],
+						{
+							"let": {
+								"rows": [
+									["管を通って　肺へ", "=on(\"5-9\") + 1.2"],
+									["空気と　まざる", "=on(\"5-10\") + 1.6"],
+									["左の部屋へ", "=on(\"5-11\") + 1.8"]
+								]
+							}
+						},
+						{
+							"for": "[i, [text, from]]",
+							"of": "=rows.entries()",
+							"do": [
+								[
+									"faded",
+									"=c",
+									"=shown(t, from)",
+									{
+										"$fn": [],
+										"do": [
+											{
+												"let": {
+													"y": "=372 + i * 112"
+												}
+											},
+											{
+												"if": "i",
+												"do": [
+													{
+														"set": {
+															"c.fillStyle": "=LINE"
+														}
+													},
+													["c.beginPath"],
+													["c.moveTo", 1530, "=y - 74"],
+													["c.lineTo", 1554, "=y - 74"],
+													["c.lineTo", 1542, "=y - 52"],
+													["c.fill"]
+												]
+											},
+											["disc", "=c", [1542, "=y"], 12, "=LINE"],
+											[
+												"note",
+												"=c",
+												"=text",
+												[1572, "=y"],
+												1,
+												{
+													"size": 38,
+													"align": "left"
+												}
+											]
+										]
+									}
+								]
+							]
+						},
+						[
+							"label",
+							"=c",
+							"イブン・ナフィースの考え",
+							1,
+							"今の医学とは　ちがう所も",
+							true
+						],
+						["flying", "=c", "=ramp(t, TOSSED, TOSSED + 0.6)"]
+					]
+				},
+				"TOSSED": "=off(\"5-11\") + 0.55",
+				"E1": "=on(\"5-1\") - 1.5",
+				"E2": "=off(\"5-7\") + 0.5",
+				"E3": "=off(\"5-8\") + 0.35",
+				"cutsE": [
+					{
+						"at": "=E1",
+						"draw": "=TRACE",
+						"fade": 1
+					},
+					{
+						"at": "=E2",
+						"draw": "=WRITE"
+					},
+					{
+						"at": "=E3",
+						"draw": "=ORDER",
+						"fade": 0.4
+					}
+				]
+			}
+		}
+	]
+}

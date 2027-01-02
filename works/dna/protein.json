@@ -1,0 +1,1094 @@
+{
+	"format": "film",
+	"needs": {
+		"./helix": ["helix", "strand"],
+		"./stage": ["gold", "mint", "coral", "smooth", "random"]
+	},
+	"gives": ["book", "protein"],
+	"do": [
+		{
+			"def": "chain",
+			"takes": ["s", "x", "y", "d", "q", "t", "part = 1"],
+			"do": [
+				{
+					"let": {
+						"prev": "=undefined"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=40 * part",
+					"do": [
+						{
+							"let": {
+								"a": "=i * 0.48",
+								"b": "=a * 2.41",
+								"scale": "=0.68 + 0.29 * Math.cos(b)",
+								"point": [
+									"=x + d * ((1 - q) * (i - 19.5) * 0.168 + q * Math.cos(a + t * 0.34) * scale)",
+									"=y + d * ((1 - q) * 0.16 * Math.sin(a + t) + q * Math.sin(b) * 0.68)",
+									"=q * d * Math.sin(a + t * 0.34) * scale"
+								],
+								"color": "=marks[Math.floor(i / 5) % 4]"
+							}
+						},
+						["s.ball", "=...point", "=d * 0.116", "=color"],
+						{
+							"if": "prev",
+							"do": [["s.rod", "=prev", "=point", "=d * 0.064", "=color"]]
+						},
+						{
+							"set": {
+								"prev": "=point"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"note": "色のまとまりは本、メモ、つぶの列で同じ順を追うための印。"
+		},
+		{
+			"let": {
+				"marks": ["#cf7861", "#66b3ab", "#e2b257", "#a695c1"]
+			}
+		},
+		{
+			"def": "notes",
+			"takes": ["s", "x", "y", "w", "z = 70"],
+			"do": [
+				{
+					"let": {
+						"h": "=Math.min(65, w * 0.32)"
+					}
+				},
+				["s.put", "tile", "#f8dea3", "=x", "=y", "=z", "=w", "=h", 8],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 8,
+					"do": [
+						{
+							"let": {
+								"u": "=x + (i - 3.5) * w * 0.226"
+							}
+						},
+						[
+							"s.put",
+							"tile",
+							"=marks[i % 4]",
+							"=u",
+							"=y",
+							"=z + 15",
+							"=w * 0.089",
+							"=h * (0.39 + 0.11 * (i % 4))",
+							4
+						]
+					]
+				}
+			]
+		},
+		{
+			"def": "book",
+			"takes": ["s", "x", "y", "a", "marked"],
+			"do": [
+				{
+					"let": {
+						"{ put }": "=s"
+					}
+				},
+				{
+					"for": "side",
+					"of": [-1, 1],
+					"do": [
+						{
+							"let": {
+								"u": "=x + side * a * 1.15"
+							}
+						},
+						[
+							"put",
+							"tile",
+							"#a76148",
+							"=u",
+							"=y",
+							-54,
+							"=1.19 * a",
+							"=a * 1.19",
+							26
+						],
+						[
+							"put",
+							"tile",
+							"#e1bc8b",
+							"=u",
+							"=y",
+							-22,
+							"=1.112 * a",
+							"=a * 1.12",
+							12
+						],
+						[
+							"put",
+							"tile",
+							"#f4e7c4",
+							"=u",
+							"=y - 9",
+							0,
+							"=1.103 * a",
+							"=a * 1.09",
+							11
+						],
+						{
+							"for": "i",
+							"from": 0,
+							"below": 11,
+							"do": [
+								{
+									"if": "side > 0 && marked && i >= 3 && i <= 5",
+									"do": ["continue"]
+								},
+								[
+									"put",
+									"box",
+									"=i % 4 ? \"#809087\" : \"#ae6550\"",
+									"=u - (i % 4 === 3 ? 0.25 : 0) * a",
+									"=y + a * (i - 5) * 0.166",
+									24,
+									"=(i % 4 === 3 ? 0.62 : 0.87) * a",
+									"=0.018 * a",
+									2
+								]
+							]
+						},
+						{
+							"if": "side > 0 && marked",
+							"do": [["notes", "=s", "=u", "=y - a * 0.166", "=a * 0.93"]]
+						}
+					]
+				},
+				[
+					"put",
+					"tile",
+					"#93533c",
+					"=x",
+					"=y",
+					29,
+					"=a * 0.037",
+					"=1.149 * a",
+					9
+				]
+			]
+		},
+		{
+			"def": "branching",
+			"takes": ["s", "x", "y", "w", "q", "t"],
+			"do": [
+				{
+					"for": "j",
+					"from": 0,
+					"below": 13,
+					"do": [
+						{
+							"let": {
+								"u": "=x + (j - 6) * w",
+								"v": "=y + w * 0.14 * Math.sin(t + j * 0.75)"
+							}
+						},
+						["s.ball", "=u", "=v", 0, "=w * 0.485", "#e3b35d"]
+					]
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": 6,
+					"do": [
+						{
+							"let": {
+								"a": "=0.96 * q",
+								"u": "=x - w * 2 + w * (j + 1) * Math.cos(a)",
+								"v": "=y - w * (j + 1) * Math.sin(a)"
+							}
+						},
+						["s.ball", "=u", "=v", 26, "=w * 0.485", "#e3b35d"]
+					]
+				}
+			]
+		},
+		{
+			"note": "Keep the flanking pairs in order while an illustrative segment moves into the gap."
+		},
+		{
+			"def": "compareDna",
+			"takes": ["s", "x", "y", "q"],
+			"do": [
+				{
+					"let": {
+						"left": "AGTCAG",
+						"right": "GTACTG",
+						"extra": "CTGA",
+						"pitch": 44,
+						"r": 64,
+						"part": "=(text, cx, cy = y, scale = 1) => strand(s, cx, cy, text, (text.length - 1) * pitch * scale, r * scale)"
+					}
+				},
+				{
+					"if": "q === 0",
+					"do": [
+						["part", "=left + right", "=x"],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"let": {
+						"spread": "=smooth(0, 0.42, q)",
+						"drop": "=smooth(0.38, 1, q)",
+						"cy": "=y - 139 * (1 - drop)",
+						"scale": "=smooth(0.11, 0.4, q)"
+					}
+				},
+				{
+					"if": "scale > 0",
+					"do": [
+						{
+							"let": {
+								"w": "=extra.length * pitch * scale / 2",
+								"h": "=(r + 18) * scale",
+								"c": "=s.b"
+							}
+						},
+						{
+							"set": {
+								"c.fillStyle": "#ed966340",
+								"c.strokeStyle": "=coral",
+								"c.lineWidth": 4
+							}
+						},
+						["c.beginPath"],
+						[
+							"c.roundRect",
+							"=x - w",
+							"=cy - h",
+							"=2 * w",
+							"=2 * h",
+							"=16 * scale"
+						],
+						["c.fill"],
+						["c.stroke"]
+					]
+				},
+				{
+					"if": "q === 1",
+					"do": [["part", "=left + extra + right", "=x"]],
+					"else": [
+						{
+							"let": {
+								"offset": "=(left.length + extra.length * spread) * pitch / 2"
+							}
+						},
+						["part", "=left", "=x - offset"],
+						["part", "=right", "=x + offset"],
+						{
+							"if": "scale > 0",
+							"do": [["part", "=extra", "=x", "=cy", "=scale"]]
+						}
+					]
+				},
+				{
+					"if": "drop > 0.85",
+					"do": [
+						["s.label", "入りこんだ部分", "=x", 841, 42, "=coral"],
+						["s.arrow", "=x", 805, "=x", 761, "=coral"]
+					]
+				}
+			]
+		},
+		{
+			"def": "protein",
+			"takes": ["s", "f"],
+			"do": [
+				{
+					"let": {
+						"{ view: v, p, time: t }": "=f",
+						"{ heading, label, arrow, ball, oval, pea, shadow }": "=s"
+					}
+				},
+				{
+					"choose": "v",
+					"cases": [
+						{
+							"is": "recipe",
+							"do": []
+						},
+						{
+							"is": "gene",
+							"do": []
+						},
+						{
+							"is": "parts",
+							"do": []
+						},
+						{
+							"is": "pageQuiz",
+							"do": []
+						},
+						{
+							"is": "copyPage",
+							"do": []
+						},
+						{
+							"is": "message",
+							"do": []
+						},
+						{
+							"is": "rna",
+							"do": [
+								{
+									"do": [
+										{
+											"let": {
+												"mark": "=v !== \"recipe\"",
+												"quiz": "=v === \"pageQuiz\"",
+												"child": "=v === \"copyPage\"",
+												"copied": "=v === \"rna\" || v === \"message\"",
+												"titles": {
+													"recipe": "DNA を料理の本にたとえると",
+													"gene": "一つの作り方　遺伝子（いでんし）",
+													"parts": "DNA は本　　遺伝子は一つの作り方",
+													"pageQuiz": "一つだけ使うなら、どうする？",
+													"copyPage": "このページだけ、写そう",
+													"message": "本を残して、写しを作る",
+													"rna": "作り方のメモ　RNA"
+												}
+											}
+										},
+										["heading", "=titles[v]"],
+										{
+											"let": {
+												"emerge": "=v === \"message\" ? smooth(0.12, 0.82, p) : v === \"rna\" ? 1 : 0",
+												"x": "=child ? 1245 : copied ? 564 : 960",
+												"w": "=child ? 166 : copied ? 158 : quiz ? 209 : mark ? 245 : 211",
+												"y": "=child ? 446 : quiz ? 463 : mark ? 504 : 461"
+											}
+										},
+										{
+											"if": "copied",
+											"do": [
+												["oval", "=x", 510, 486, 345, "#67a99b44"],
+												["oval", "=x", 510, 468, 326, "#173946"],
+												["label", "核（かく）", "=x", 782, 43, "=mint"]
+											]
+										},
+										["book", "=s", "=x", "=y", "=w", "=mark"],
+										{
+											"if": "quiz",
+											"do": [
+												["label", "本ごと運ぶ？", 640, 821, 54, "=gold"],
+												["label", "ほかの方法は？", 1265, 821, 54, "=mint"]
+											],
+											"else": [
+												{
+													"if": "child",
+													"do": [
+														{
+															"let": {
+																"q": "=smooth(0.1, 0.74, p)"
+															}
+														},
+														[
+															"notes",
+															"=s",
+															"=x + w * 1.15 * (1 - q)",
+															"=y - w * 0.166 + q * 345",
+															"=w * 0.93 + 76 * q",
+															146
+														]
+													],
+													"else": [
+														{
+															"if": "copied",
+															"do": [
+																{
+																	"let": {
+																		"go": "=v === \"rna\" ? smooth(0.01, 0.5, p) : 0",
+																		"from": "=x + 1.15 * w",
+																		"cx": "=from + emerge * 125 + go * 549",
+																		"cy": "=y - w * 0.166 + emerge * 134 - go * 110"
+																	}
+																},
+																[
+																	"notes",
+																	"=s",
+																	"=cx",
+																	"=cy",
+																	"=w * 0.93 + go * 127",
+																	146
+																],
+																{
+																	"if": "v === \"rna\" && go > 0.8",
+																	"do": [
+																		[
+																			"label",
+																			"RNA のメモ",
+																			"=cx",
+																			700,
+																			56,
+																			"=gold"
+																		],
+																		[
+																			"label",
+																			"作り方は同じ",
+																			"=cx",
+																			332,
+																			46,
+																			"=mint"
+																		]
+																	]
+																}
+															],
+															"else": [
+																{
+																	"if": "mark",
+																	"do": [
+																		["arrow", 1665, 359, 1547, 433, "=gold"],
+																		["label", "ここ", 1694, 299, 50, "=gold"]
+																	],
+																	"else": [
+																		[
+																			"helix",
+																			"=s",
+																			"=x",
+																			801,
+																			824,
+																			56,
+																			"=t * 0.32",
+																			1,
+																			28
+																		]
+																	]
+																}
+															]
+														}
+													]
+												}
+											]
+										},
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"is": "beads",
+							"do": []
+						},
+						{
+							"is": "fold",
+							"do": []
+						},
+						{
+							"is": "utensil",
+							"do": []
+						},
+						{
+							"is": "tool",
+							"do": [
+								{
+									"do": [
+										{
+											"let": {
+												"forming": "=v === \"beads\"",
+												"q": "=forming ? 0 : v === \"fold\" ? smooth(0.08, 0.63, p) : 1",
+												"progress": "=forming ? smooth(0.08, 0.84, p) : 1",
+												"tool": "=v === \"tool\"",
+												"used": "=v === \"utensil\" || tool"
+											}
+										},
+										[
+											"heading",
+											"=forming ? \"メモの順に、つぶをつなぐ\" : v === \"fold\" ? \"おりたたまれて、たんぱく質に\" : tool ? \"しわをきざむ道具？\" : \"たんぱく質が、道具になる\""
+										],
+										{
+											"if": "!used",
+											"do": [
+												["notes", "=s", 960, 289, 514],
+												["label", "メモ", 291, 287, 44, "=gold"],
+												{
+													"let": {
+														"k": "=Math.min(7, Math.floor(8 * progress))"
+													}
+												},
+												{
+													"if": "forming",
+													"do": [
+														{
+															"let": {
+																"x": "=960 + (k - 3.5) * 514 * 0.226"
+															}
+														},
+														["arrow", "=x", 419, "=x", 378, "=mint"],
+														[
+															"label",
+															"つぶはアミノ酸　　並び方のたとえ",
+															960,
+															814,
+															41,
+															"=mint"
+														]
+													]
+												}
+											]
+										},
+										[
+											"chain",
+											"=s",
+											"=960 - (tool ? 396 : 0)",
+											"=used ? 527 : 578",
+											"=204 + (used ? 53 : 26) * q",
+											"=q",
+											"=t",
+											"=progress"
+										],
+										{
+											"if": "tool",
+											"do": [
+												["label", "？", 960, 533, 97, "=gold"],
+												["pea", 1374, 543, 184, 1, "=t * 0.28"]
+											]
+										},
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"is": "follow",
+							"do": [
+								{
+									"do": [
+										["heading", "豆の中の料理帳"],
+										{
+											"let": {
+												"labels": ["DNA の本", "RNA のメモ", "たんぱく質"],
+												"focus": "=Math.min(2, Math.floor(p * 4.5))"
+											}
+										},
+										{
+											"for": "i",
+											"from": 0,
+											"below": 3,
+											"do": [
+												{
+													"let": {
+														"x": "=380 + 575 * i",
+														"active": "=focus === i"
+													}
+												},
+												[
+													"oval",
+													"=x",
+													506,
+													244,
+													219,
+													"=active ? \"#80c6af38\" : \"#70aaa917\""
+												],
+												[
+													"label",
+													"=labels[i]",
+													"=x",
+													805,
+													49,
+													"=active ? gold : mint"
+												],
+												{
+													"if": "i !== 2",
+													"do": [["arrow", "=x + 244", 514, "=x + 315", 514]]
+												}
+											]
+										},
+										["book", "=s", 380, 503, 95, true],
+										["notes", "=s", 955, 500, 182],
+										["chain", "=s", 1530, 503, 173, 1, "=t"],
+										{
+											"if": "p > 0.65",
+											"do": [["label", "？", 1750, 322, 103, "=gold"]]
+										},
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"is": "branch",
+							"do": []
+						},
+						{
+							"is": "missing",
+							"do": [
+								{
+									"do": [
+										{
+											"let": {
+												"miss": "=v === \"missing\""
+											}
+										},
+										[
+											"heading",
+											"=miss ? \"1988年　アリソン・スミス\" : \"でんぷんの枝分かれ\"",
+											"=miss ? \"しわになる豆では……\" : \"黄色いつぶが、糖\""
+										],
+										{
+											"if": "!miss",
+											"do": [
+												{
+													"let": {
+														"q": "=smooth(0.21, 0.84, p)"
+													}
+												},
+												["branching", "=s", 909, 694, 73, "=q", "=t"],
+												[
+													"chain",
+													"=s",
+													"=757 + 283 * (1 - q)",
+													"=459 - 155 * q",
+													98,
+													1,
+													"=t"
+												],
+												["label", "道具", 533, 354, 50, "=mint"]
+											],
+											"else": [
+												["pea", 541, 552, 185, 1, "=t * 0.25"],
+												["arrow", 789, 541, 1081, 541],
+												{
+													"if": "p < 0.62",
+													"do": [
+														[
+															"chain",
+															"=s",
+															1380,
+															541,
+															"=159 * (1 - smooth(0.29, 0.62, p))",
+															1,
+															"=t"
+														]
+													],
+													"else": [
+														["label", "道具がない", 1390, 537, 57, "=coral"]
+													]
+												}
+											]
+										},
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"is": "insert",
+							"do": []
+						},
+						{
+							"is": "broken",
+							"do": [
+								{
+									"do": [
+										{
+											"let": {
+												"compared": "=v === \"broken\""
+											}
+										},
+										[
+											"heading",
+											"遺伝子のちがいを見つけた",
+											"1990年　　DNAの並びと長さは説明用の例"
+										],
+										{
+											"let": {
+												"q": "=compared ? 1 : smooth(0.32, 0.82, p)"
+											}
+										},
+										{
+											"for": "j",
+											"of": [0, 1],
+											"do": [
+												{
+													"let": {
+														"y": "=383 + j * 287",
+														"x": 852
+													}
+												},
+												["book", "=s", 255, "=y", 73, true],
+												["compareDna", "=s", "=x", "=y", "=j * q"],
+												{
+													"if": "compared",
+													"do": [
+														["arrow", 1244, "=y", 1356, "=y", "=mint"],
+														{
+															"if": "!j",
+															"do": [["chain", "=s", 1549, "=y", 127, 1, "=t"]],
+															"else": [
+																["label", "作れない", 1549, "=y", 49, "=coral"]
+															]
+														}
+													],
+													"else": [
+														["s.pea", 1522, "=y", 105, "=j", "=t * 0.24"]
+													]
+												}
+											]
+										},
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"is": "trace",
+							"do": []
+						},
+						{
+							"is": "path",
+							"do": [
+								{
+									"do": [
+										{
+											"let": {
+												"ask": "=v === \"trace\""
+											}
+										},
+										[
+											"heading",
+											"=ask ? \"どうして、しわができる？\" : \"しわまでの道のり\"",
+											"=ask ? \"糖と水をヒントに、話してみよう\" : \"上の豆と、下の豆をくらべよう\""
+										],
+										{
+											"let": {
+												"keys": [
+													"遺伝子",
+													"道具",
+													"糖",
+													"育つときの水",
+													"かわいた豆"
+												],
+												"index": "=p < 0.25 ? 2 : p < 0.51 ? 3 : 4"
+											}
+										},
+										{
+											"for": "i",
+											"from": 0,
+											"below": 5,
+											"do": [
+												{
+													"let": {
+														"x": "=260 + i * 350"
+													}
+												},
+												["label", "=keys[i]", "=x", 306, 42, "=gold"],
+												{
+													"if": "!ask && i === index && p < 0.8",
+													"do": [["oval", "=x", 669, 142, 124, "#e2b65d2e"]]
+												},
+												{
+													"for": "side",
+													"of": [-1, 1],
+													"do": [
+														{
+															"let": {
+																"y": "=side < 0 ? 445 : 667"
+															}
+														},
+														{
+															"if": "i > 0",
+															"do": [
+																[
+																	"arrow",
+																	"=x - 213",
+																	"=y",
+																	"=x - 133",
+																	"=y",
+																	"=mint"
+																]
+															]
+														},
+														{
+															"if": "i === 0",
+															"do": [
+																[
+																	"helix",
+																	"=s",
+																	"=x",
+																	"=y",
+																	222,
+																	62,
+																	"=t * 0.45",
+																	1,
+																	14
+																],
+																{
+																	"if": "side === 1",
+																	"do": [
+																		["oval", "=x", "=y", 36, 92, "#f0ae7a70"]
+																	]
+																}
+															],
+															"else": [
+																{
+																	"if": "i === 1",
+																	"do": [
+																		{
+																			"if": "side < 0",
+																			"do": [
+																				["chain", "=s", "=x", "=y", 97, 1, "=t"]
+																			],
+																			"else": [
+																				[
+																					"label",
+																					"作れない",
+																					"=x",
+																					"=y",
+																					41,
+																					"=coral"
+																				]
+																			]
+																		}
+																	],
+																	"else": [
+																		{
+																			"if": "ask && side > 0 && i < 4",
+																			"do": [
+																				["label", "？", "=x", "=y", 83, "=gold"]
+																			],
+																			"else": [
+																				{
+																					"if": "i < 4",
+																					"do": [
+																						{
+																							"let": {
+																								"n": "=side < 0 ? 4 : 12"
+																							}
+																						},
+																						{
+																							"for": "j",
+																							"from": 0,
+																							"below": "=n",
+																							"do": [
+																								{
+																									"let": {
+																										"u": "=x + (j % 4 - 1.5) * 46",
+																										"v": "=y + (Math.floor(j / 4) - (n === 4 ? 0 : 1)) * 46"
+																									}
+																								},
+																								[
+																									"ball",
+																									"=u",
+																									"=v",
+																									1,
+																									17,
+																									"=i === 2 ? gold : \"#81cadd\"",
+																									"=i === 2 ? 17 : 22"
+																								]
+																							]
+																						}
+																					],
+																					"else": [
+																						[
+																							"pea",
+																							"=x",
+																							"=y",
+																							89,
+																							"=side < 0 ? 0 : 1",
+																							"=t * 0.16"
+																						]
+																					]
+																				}
+																			]
+																		}
+																	]
+																}
+															]
+														}
+													]
+												},
+												{
+													"if": "!ask && i >= 2",
+													"do": [
+														[
+															"label",
+															"=[\"あまる\", \"多くすう\", \"大きくちぢむ\"][i - 2]",
+															"=x",
+															787,
+															40,
+															"=mint"
+														]
+													]
+												}
+											]
+										},
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"is": "sugar",
+							"do": []
+						},
+						{
+							"is": "water",
+							"do": []
+						},
+						{
+							"is": "big",
+							"do": []
+						},
+						{
+							"is": "dry",
+							"do": [
+								{
+									"do": [
+										{
+											"let": {
+												"q": "=v === \"sugar\" ? 0 : v === \"water\" ? smooth(0.06, 0.83, p) : 1",
+												"d": "=v === \"dry\" ? smooth(0.13, 0.87, p) : 0",
+												"titles": {
+													"sugar": "でんぷんがへると、糖が多く残る",
+													"water": "糖が多いと、水が集まる",
+													"big": "育っているとき",
+													"dry": "かわくと、どっちがちぢむ？"
+												}
+											}
+										},
+										[
+											"heading",
+											"=titles[v]",
+											"=v === \"sugar\" ? \"つながった糖が、でんぷんの一部\" : \"\""
+										],
+										{
+											"for": "side",
+											"of": [-1, 1],
+											"do": [
+												{
+													"let": {
+														"right": "=side === 1",
+														"x": "=960 + side * 407",
+														"y": 526,
+														"r": "=173 + q * (right ? 88 : 22) - d * (right ? 106 : 14)"
+													}
+												},
+												["shadow", "=x", 805, "=r"],
+												{
+													"if": "v === \"sugar\"",
+													"do": [
+														{
+															"if": "!right",
+															"do": [
+																[
+																	"branching",
+																	"=s",
+																	"=x",
+																	"=y + 87",
+																	44,
+																	1,
+																	"=t"
+																]
+															]
+														},
+														{
+															"for": "i",
+															"from": 0,
+															"below": "=right ? 28 : 4",
+															"do": [
+																{
+																	"let": {
+																		"a": "=i * 2.4 + t * 0.13",
+																		"u": "=right ? Math.sqrt(i + 1) * 41 : 65"
+																	}
+																},
+																[
+																	"ball",
+																	"=x + u * Math.cos(a)",
+																	"=y + (right ? 0 : -132) + u * Math.sin(a)",
+																	0,
+																	27,
+																	"=gold"
+																]
+															]
+														}
+													],
+													"else": [
+														[
+															"pea",
+															"=x",
+															"=y",
+															"=r",
+															"=right ? d : 0",
+															"=t * 0.14",
+															0,
+															"=right ? \"#b6b46a\" : \"#a7bd65\""
+														],
+														{
+															"if": "v === \"water\" || v === \"dry\"",
+															"do": [
+																{
+																	"for": "i",
+																	"from": 0,
+																	"below": "=right ? 28 : 9",
+																	"do": [
+																		{
+																			"let": {
+																				"a": "=i * 2.4",
+																				"k": "=v === \"water\" ? 1 - q : d",
+																				"rad": "=r - 44 + k * (145 + random(i) * 93)"
+																			}
+																		},
+																		[
+																			"ball",
+																			"=x + Math.cos(a) * rad",
+																			"=y + Math.sin(a) * rad",
+																			0,
+																			12,
+																			"#81cadd",
+																			16
+																		]
+																	]
+																}
+															]
+														}
+													]
+												},
+												[
+													"label",
+													"=v === \"dry\" && d > 0.75 ? right ? \"大きくちぢむ\" : \"少しちぢむ\" : right ? \"糖が多い\" : \"糖が少ない\"",
+													"=x",
+													861,
+													50,
+													"=right ? gold : mint"
+												]
+											]
+										},
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"do": [
+								{
+									"give": false
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": true
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,352 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./ink": ["BLUE", "line", "MINCHO", "RED", "word"],
+		"./kit": ["box", "made", "painted"]
+	},
+	"gives": ["note", "counter", "laid", "tally"],
+	"do": [
+		{
+			"note": "机に置く、手で触れる札と、その机。"
+		},
+		{
+			"def": "note",
+			"takes": ["who", "text", "gold = false"],
+			"do": [
+				{
+					"let": {
+						"map": {
+							"$": [
+								"painted",
+								900,
+								460,
+								{
+									"$fn": ["c", "w", "h"],
+									"do": [
+										{
+											"set": {
+												"c.fillStyle": "=gold ? \"#ddba72\" : \"#ece2cc\""
+											}
+										},
+										["c.fillRect", 0, 0, "=w", "=h"],
+										{
+											"set": {
+												"c.strokeStyle": "=gold ? \"#8a6a34\" : \"#7c6a55\"",
+												"c.lineWidth": 8
+											}
+										},
+										["c.strokeRect", 22, 22, "=w - 44", "=h - 44"],
+										[
+											"word",
+											"=c",
+											"=who",
+											["=w / 2", 122],
+											"=who.length > 6 ? 64 : 82",
+											"#4a3a2c"
+										],
+										[
+											"word",
+											"=c",
+											"=text",
+											["=w / 2", 294],
+											142,
+											"#2c2118",
+											{
+												"face": "=MINCHO",
+												"heavy": 700
+											}
+										]
+									]
+								}
+							]
+						},
+						"[wide, deep]": [0.25, 0.128],
+						"it": {
+							"$": [
+								"made",
+								[
+									{
+										"shape": "=box(wide, 0.003, deep)",
+										"colour": "#cdbf9f",
+										"at": [0, 0.0015, 0]
+									}
+								],
+								{
+									"prints": [
+										{
+											"wide": "=wide",
+											"high": "=deep",
+											"at": [0, 0.0036, 0],
+											"turn": ["=-Math.PI / 2", 0, 0],
+											"map": "=map"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"...": "=it",
+						"dispose": {
+							"$fn": [],
+							"do": [["map.dispose"], ["it.dispose"]],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"def": "counter",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"[wide, deep, high]": [0.96, 0.72, 0.76],
+						"grain": {
+							"$": [
+								"painted",
+								1024,
+								768,
+								{
+									"$fn": ["c", "w", "h"],
+									"do": [
+										{
+											"set": {
+												"c.fillStyle": "#94704f"
+											}
+										},
+										["c.fillRect", 0, 0, "=w", "=h"],
+										{
+											"let": {
+												"seed": 77,
+												"next": "=() => (seed = seed * 16807 % 2147483647) / 2147483647"
+											}
+										},
+										{
+											"for": "i",
+											"from": 0,
+											"below": 90,
+											"do": [
+												{
+													"let": {
+														"y": "=next() * h",
+														"from": "=next() * 6"
+													}
+												},
+												{
+													"set": {
+														"c.strokeStyle": "=`rgba(70,45,30,${0.08 + 0.14 * next()})`",
+														"c.lineWidth": "=1 + 2.5 * next()"
+													}
+												},
+												["c.beginPath"],
+												{
+													"loop": "let x = 0",
+													"while": "x <= w",
+													"then": "x += 32",
+													"do": [
+														[
+															"c.lineTo",
+															"=x",
+															"=y + 6 * Math.sin(x / 210 + from)"
+														]
+													]
+												},
+												["c.stroke"]
+											]
+										}
+									]
+								}
+							]
+						},
+						"it": {
+							"$": [
+								"made",
+								[
+									{
+										"shape": "=box(wide, 0.05, deep)",
+										"colour": "#7a5a3f",
+										"at": [0, "=high - 0.026", 0]
+									},
+									{
+										"$...": {
+											"$": [
+												"[-1, 1].flatMap",
+												{
+													"$fn": ["x"],
+													"give": {
+														"$": [
+															"[-1, 1].map",
+															{
+																"$fn": ["z"],
+																"give": {
+																	"shape": "=box(0.06, high - 0.05, 0.06)",
+																	"colour": "#5f4431",
+																	"at": [
+																		"=x * (wide / 2 - 0.07)",
+																		"=(high - 0.05) / 2",
+																		"=z * (deep / 2 - 0.07)"
+																	]
+																}
+															}
+														]
+													}
+												}
+											]
+										}
+									}
+								],
+								{
+									"prints": [
+										{
+											"wide": "=wide",
+											"high": "=deep",
+											"at": [0, "=high", 0],
+											"turn": ["=-Math.PI / 2", 0, 0],
+											"map": "=grain",
+											"bright": 0.62
+										}
+									],
+									"bulks": [
+										{
+											"from": [-0.3, "=high - 0.05", 0],
+											"to": [0.3, "=high - 0.05", 0],
+											"round": 0.3
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"...": "=it",
+						"dispose": {
+							"$fn": [],
+							"do": [["grain.dispose"], ["it.dispose"]],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "青と赤の帯を引いた、大きな記録の紙。"
+		},
+		{
+			"note": "机に置いた一枚の紙。"
+		},
+		{
+			"def": "laid",
+			"takes": ["wide", "deep", "paint"],
+			"do": [
+				{
+					"let": {
+						"map": "=painted(Math.round(wide * 2500), Math.round(deep * 2500), paint)",
+						"it": {
+							"$": [
+								"made",
+								[],
+								{
+									"prints": [
+										{
+											"wide": "=wide",
+											"high": "=deep",
+											"at": [0, 0.002, 0],
+											"turn": ["=-Math.PI / 2", 0, 0],
+											"map": "=map"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"...": "=it",
+						"dispose": {
+							"$fn": [],
+							"do": [["map.dispose"], ["it.dispose"]],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"tally": {
+					"$fn": [],
+					"give": {
+						"$": [
+							"laid",
+							0.56,
+							0.36,
+							{
+								"$fn": ["c", "w", "h"],
+								"do": [
+									{
+										"set": {
+											"c.fillStyle": "#ece2cc"
+										}
+									},
+									["c.fillRect", 0, 0, "=w", "=h"],
+									{
+										"for": "i",
+										"from": 0,
+										"below": 9,
+										"do": [
+											{
+												"let": {
+													"y": "=90 + i * 40"
+												}
+											},
+											[
+												"line",
+												"=c",
+												[
+													[90, "=y"],
+													["=90 + 120 + i * 137 % 260", "=y"]
+												],
+												"#5a493a66",
+												9
+											],
+											[
+												"line",
+												"=c",
+												[
+													[620, "=y"],
+													["=620 + 160 + i * 211 % 300", "=y"]
+												],
+												"#5a493a66",
+												9
+											]
+										]
+									},
+									{
+										"set": {
+											"c.fillStyle": "=BLUE"
+										}
+									},
+									["c.fillRect", 90, 520, 1080, 70],
+									{
+										"set": {
+											"c.fillStyle": "=RED"
+										}
+									},
+									["c.fillRect", 90, 660, 1200, 70]
+								]
+							}
+						]
+					}
+				}
+			}
+		}
+	]
+}

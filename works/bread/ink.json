@@ -1,0 +1,683 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/caption": ["drawDialogue"],
+		"./small": ["chance", "ease2"]
+	},
+	"gives": ["cream", "gold", "inks"],
+	"do": [
+		{
+			"let": {
+				"sans": "\"Hiragino Sans\",\"Yu Gothic\",sans-serif",
+				"serif": "\"Hiragino Mincho ProN\",\"Yu Mincho\",serif",
+				"cream": "#efe8d8",
+				"gold": "#d6b469",
+				"tones": {
+					"dark": ["rgba(16,28,34,.86)", "=cream"],
+					"light": ["rgba(239,232,216,.94)", "#23323a"],
+					"gold": ["#cdaa61", "#1d2a30"],
+					"blue": ["#4f7899", "#f3efe4"],
+					"white": ["#dfe3dd", "#23323a"],
+					"red": ["#8f4f43", "#f5ecdd"]
+				}
+			}
+		},
+		{
+			"def": "inks",
+			"takes": ["c"],
+			"do": [
+				{
+					"let": {
+						"font": {
+							"$fn": ["size", "weight = 600", "family = sans"],
+							"do": [
+								{
+									"set": {
+										"c.font": "=`${weight} ${size}px ${family}`"
+									}
+								}
+							]
+						},
+						"round": {
+							"$fn": ["x", "y", "w", "h", "r"],
+							"do": [
+								["c.beginPath"],
+								["c.roundRect", "=x", "=y", "=w", "=h", "=r"]
+							]
+						},
+						"k": {
+							"c": "=c",
+							"fade": {
+								"$fn": ["alpha", "draw"],
+								"do": [
+									{
+										"if": "alpha <= 0.004",
+										"do": [
+											{
+												"give": "=undefined"
+											}
+										]
+									},
+									["c.save"],
+									{
+										"set": {
+											"c.globalAlpha *": "=Math.min(1, alpha)"
+										}
+									},
+									["draw"],
+									["c.restore"]
+								],
+								"method": true
+							},
+							"heading": {
+								"$fn": ["now", "name"],
+								"do": [
+									{
+										"set": {
+											"c.textAlign": "left",
+											"c.textBaseline": "middle"
+										}
+									},
+									["font", 36, 600],
+									{
+										"let": {
+											"w": "=c.measureText(name).width"
+										}
+									},
+									{
+										"set": {
+											"c.fillStyle": "rgba(16,28,34,.8)"
+										}
+									},
+									["round", 48, 40, "=w + 66", 68, 12],
+									["c.fill"],
+									{
+										"set": {
+											"c.fillStyle": "=gold"
+										}
+									},
+									["c.fillRect", 66, 58, 6, 32],
+									{
+										"set": {
+											"c.fillStyle": "=cream"
+										}
+									},
+									["c.fillText", "=name", 90, 75]
+								],
+								"method": true
+							},
+							"caption": {
+								"$fn": ["{ text, voice }"],
+								"do": [
+									{
+										"if": "!text",
+										"do": [
+											{
+												"give": "=undefined"
+											}
+										]
+									},
+									[
+										"drawDialogue",
+										"=c",
+										"=voice ? `「${text}」` : text",
+										{
+											"speaker": "=voice"
+										}
+									]
+								],
+								"method": true
+							},
+							"tag": {
+								"$fn": [
+									"text",
+									"x",
+									"y",
+									"{ to, tone = \"dark\", size = 36 } = {  }"
+								],
+								"do": [
+									{
+										"note": "札。`to` があれば、そこへ細い線を引く。"
+									},
+									{
+										"let": {
+											"[back, front]": "=tones[tone]"
+										}
+									},
+									["font", "=size", 600],
+									{
+										"let": {
+											"lines": "=text.split(\"\\n\")",
+											"w": "=Math.max(...lines.map((it) => c.measureText(it).width))",
+											"h": "=lines.length * size * 1.36"
+										}
+									},
+									{
+										"if": "to",
+										"do": [
+											{
+												"set": {
+													"c.strokeStyle": "=tone === \"dark\" ? cream : back",
+													"c.lineWidth": 3
+												}
+											},
+											["c.beginPath"],
+											["c.moveTo", "=x", "=y"],
+											["c.lineTo", "=...to"],
+											["c.stroke"],
+											{
+												"set": {
+													"c.fillStyle": "=c.strokeStyle"
+												}
+											},
+											["c.beginPath"],
+											["c.arc", "=to[0]", "=to[1]", 7, 0, 7],
+											["c.fill"]
+										]
+									},
+									{
+										"set": {
+											"c.fillStyle": "=back"
+										}
+									},
+									[
+										"round",
+										"=x - w / 2 - 24",
+										"=y - h / 2 - 10",
+										"=w + 48",
+										"=h + 20",
+										14
+									],
+									["c.fill"],
+									{
+										"set": {
+											"c.fillStyle": "=front",
+											"c.textAlign": "center",
+											"c.textBaseline": "middle"
+										}
+									},
+									[
+										"lines.forEach",
+										"=(it, i) => c.fillText(it, x, y + (i - (lines.length - 1) / 2) * size * 1.36 + 2)"
+									]
+								],
+								"method": true
+							},
+							"big": {
+								"$fn": [
+									"text",
+									"x",
+									"y",
+									"size",
+									"{ of = cream, align = \"center\", family = \"sans\" } = {  }"
+								],
+								"do": [
+									{
+										"note": "影のある、大きな字。"
+									},
+									[
+										"font",
+										"=size",
+										600,
+										"=family === \"serif\" ? serif : sans"
+									],
+									{
+										"set": {
+											"c.textAlign": "=align",
+											"c.textBaseline": "middle"
+										}
+									},
+									["c.save"],
+									{
+										"set": {
+											"c.shadowColor": "rgba(8,16,20,.75)",
+											"c.shadowBlur": "=size * 0.22",
+											"c.fillStyle": "=of"
+										}
+									},
+									["c.fillText", "=text", "=x", "=y"],
+									["c.restore"]
+								],
+								"method": true
+							},
+							"line": {
+								"$fn": ["points", "of = cream", "w = 4", "dash = []"],
+								"do": [
+									["c.save"],
+									{
+										"set": {
+											"c.strokeStyle": "=of",
+											"c.lineWidth": "=w",
+											"c.lineJoin": "round"
+										}
+									},
+									["c.setLineDash", "=dash"],
+									["c.beginPath"],
+									[
+										"points.forEach",
+										"=([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)"
+									],
+									["c.stroke"],
+									["c.restore"]
+								],
+								"method": true
+							},
+							"arrow": {
+								"$fn": ["from", "to", "of = gold", "w = 7"],
+								"do": [
+									{
+										"note": "先のとがった矢印。"
+									},
+									{
+										"let": {
+											"a": "=Math.atan2(to[1] - from[1], to[0] - from[0])",
+											"wing": "=(turn) => [to[0] - Math.cos(a + turn) * w * 3.2, to[1] - Math.sin(a + turn) * w * 3.2]"
+										}
+									},
+									["k.line", ["=from", "=to"], "=of", "=w"],
+									["k.line", ["=wing(0.6)", "=to", "=wing(-0.6)"], "=of", "=w"]
+								],
+								"method": true
+							},
+							"dot": {
+								"$fn": ["x", "y", "r", "of"],
+								"do": [
+									{
+										"set": {
+											"c.fillStyle": "=of"
+										}
+									},
+									["c.beginPath"],
+									["c.arc", "=x", "=y", "=r", 0, 7],
+									["c.fill"]
+								],
+								"method": true
+							},
+							"puff": {
+								"$fn": ["x", "y", "r", "of", "alpha"],
+								"do": [
+									{
+										"note": "にじんだ、ちり。`of` は「赤,緑,青」。"
+									},
+									{
+										"let": {
+											"g": "=c.createRadialGradient(x, y, 0, x, y, r)"
+										}
+									},
+									["g.addColorStop", 0, "=`rgba(${of},${alpha})`"],
+									["g.addColorStop", 0.5, "=`rgba(${of},${alpha * 0.55})`"],
+									["g.addColorStop", 1, "=`rgba(${of},0)`"],
+									{
+										"set": {
+											"c.fillStyle": "=g"
+										}
+									},
+									["c.fillRect", "=x - r", "=y - r", "=r * 2", "=r * 2"]
+								],
+								"method": true
+							},
+							"card": {
+								"$fn": ["x", "y", "w", "h", "of = \"rgba(16,28,34,.86)\""],
+								"do": [
+									{
+										"set": {
+											"c.fillStyle": "=of"
+										}
+									},
+									["round", "=x", "=y", "=w", "=h", 18],
+									["c.fill"]
+								],
+								"method": true
+							},
+							"think": {
+								"$fn": ["local", "from", "x = 960", "y = 200"],
+								"do": [
+									{
+										"note": "考える間。点が、一つずつともる。"
+									},
+									{
+										"let": {
+											"n": "=Math.floor(local - from) + 1"
+										}
+									},
+									["k.card", "=x - 100", "=y - 34", 200, 68],
+									{
+										"for": "i",
+										"from": 0,
+										"below": 3,
+										"do": [
+											[
+												"k.dot",
+												"=x + (i - 1) * 54",
+												"=y",
+												13,
+												"=i < n ? gold : \"rgba(239,232,216,.28)\""
+											]
+										]
+									}
+								],
+								"method": true
+							},
+							"where": {
+								"$fn": ["x", "y", "two = false"],
+								"do": [
+									{
+										"note": "今、筒のどこを大きく見ているか。`two` は、二枚の壁の筒。"
+									},
+									{
+										"let": {
+											"[w, h]": [150, 330]
+										}
+									},
+									["k.card", "=x - 110", "=y - 56", "=w + 220", "=h + 170"],
+									{
+										"set": {
+											"c.fillStyle": "#87919a"
+										}
+									},
+									["round", "=x", "=y", "=w", "=h", 14],
+									["c.fill"],
+									{
+										"set": {
+											"c.fillStyle": "#22343b"
+										}
+									},
+									["round", "=x + 34", "=y + 16", "=w - 68", "=h - 32", 6],
+									["c.fill"],
+									{
+										"if": "two",
+										"do": [
+											{
+												"set": {
+													"c.fillStyle": "#c8ced0"
+												}
+											},
+											["c.fillRect", "=x + 34", "=y + 16", 9, "=h - 32"],
+											["c.fillRect", "=x + w - 43", "=y + 16", 9, "=h - 32"]
+										]
+									},
+									{
+										"set": {
+											"c.strokeStyle": "=gold",
+											"c.lineWidth": 6
+										}
+									},
+									["c.strokeRect", "=x + w - 52", "=y + h / 2 - 38", 66, 76],
+									["font", 34, 600],
+									{
+										"set": {
+											"c.fillStyle": "=cream",
+											"c.textAlign": "center",
+											"c.textBaseline": "middle"
+										}
+									},
+									[
+										"c.fillText",
+										"筒の壁を、切った所",
+										"=x + w / 2",
+										"=y + h + 58"
+									]
+								],
+								"method": true
+							},
+							"grown": {
+								"$fn": ["x", "y", "h", "of"],
+								"do": [
+									{
+										"note": "大人の印。1センチ四方に乗る力を示す。"
+									},
+									{
+										"set": {
+											"c.fillStyle": "=of"
+										}
+									},
+									["c.beginPath"],
+									["c.arc", "=x", "=y - h * 0.87", "=h * 0.12", 0, 7],
+									["c.fill"],
+									[
+										"round",
+										"=x - h * 0.17",
+										"=y - h * 0.72",
+										"=h * 0.34",
+										"=h * 0.4",
+										"=h * 0.09"
+									],
+									["c.fill"],
+									[
+										"round",
+										"=x - h * 0.13",
+										"=y - h * 0.4",
+										"=h * 0.11",
+										"=h * 0.4",
+										"=h * 0.04"
+									],
+									["c.fill"],
+									[
+										"round",
+										"=x + h * 0.02",
+										"=y - h * 0.4",
+										"=h * 0.11",
+										"=h * 0.4",
+										"=h * 0.04"
+									],
+									["c.fill"]
+								],
+								"method": true
+							},
+							"steel": {
+								"$fn": ["x", "y", "r", "left", "broken"],
+								"do": [
+									{
+										"note": "けんび鏡で見た鋼。`left` は、黒いもようの残り（1なら全部）、`broken` はひび。"
+									},
+									["c.save"],
+									["c.beginPath"],
+									["c.arc", "=x", "=y", "=r", 0, 7],
+									["c.clip"],
+									{
+										"set": {
+											"c.fillStyle": "#c6c5bb"
+										}
+									},
+									["c.fillRect", "=x - r", "=y - r", "=r * 2", "=r * 2"],
+									{
+										"let": {
+											"cell": "=r / 4.6",
+											"at": "=(i, j) => [x + (i + 0.72 * (chance(i * 13 + j, 1) - 0.5) + j % 2 * 0.5) * cell, y + (j + 0.72 * (chance(i * 13 + j, 2) - 0.5)) * cell]"
+										}
+									},
+									{
+										"set": {
+											"c.lineCap": "round"
+										}
+									},
+									{
+										"for": "j",
+										"from": -6,
+										"to": 6,
+										"do": [
+											{
+												"for": "i",
+												"from": -6,
+												"to": 6,
+												"do": [
+													{
+														"let": {
+															"[px, py]": "=at(i, j)"
+														}
+													},
+													{
+														"set": {
+															"c.strokeStyle": "rgba(84,83,76,.62)",
+															"c.lineWidth": "=r * 0.009"
+														}
+													},
+													{
+														"for": "[u, v]",
+														"of": [
+															["=i + 1", "=j"],
+															["=i + (j % 2 ? 1 : 0)", "=j + 1"],
+															["=i - (j % 2 ? 0 : 1)", "=j + 1"]
+														],
+														"do": [
+															{
+																"let": {
+																	"[qx, qy]": "=at(u, v)"
+																}
+															},
+															["c.beginPath"],
+															["c.moveTo", "=px", "=py"],
+															[
+																"c.lineTo",
+																"=(px + qx) / 2 + cell * 0.12 * (chance(i * 7 + u, j) - 0.5)",
+																"=(py + qy) / 2"
+															],
+															["c.lineTo", "=qx", "=qy"],
+															["c.stroke"]
+														]
+													},
+													{
+														"let": {
+															"own": "=chance(i * 17 + j * 5, 4)"
+														}
+													},
+													{
+														"if": "own < 0.36",
+														"do": ["continue"]
+													},
+													{
+														"let": {
+															"size": "=cell * (0.2 + 0.32 * own) * ease2(left * 1.5 - chance(i, j + 9) * 0.5)"
+														}
+													},
+													{
+														"if": "size < 0.4",
+														"do": ["continue"]
+													},
+													{
+														"set": {
+															"c.fillStyle": "#393a3a"
+														}
+													},
+													["c.beginPath"],
+													{
+														"for": "q",
+														"from": 0,
+														"below": 9,
+														"do": [
+															{
+																"let": {
+																	"a": "=q / 9 * Math.PI * 2",
+																	"d": "=size * (0.62 + 0.62 * chance(i * 31 + q, j * 3 + 7))"
+																}
+															},
+															[
+																"c[q ? \"lineTo\" : \"moveTo\"]",
+																"=px + cell * 0.42 + Math.cos(a) * d",
+																"=py + cell * 0.28 + Math.sin(a) * d * 0.8"
+															]
+														]
+													},
+													["c.closePath"],
+													["c.fill"]
+												]
+											}
+										]
+									},
+									{
+										"if": "broken > 0",
+										"do": [
+											{
+												"set": {
+													"c.strokeStyle": "#17191b",
+													"c.lineJoin": "round"
+												}
+											},
+											{
+												"for": "n",
+												"from": 0,
+												"below": 5,
+												"do": [
+													{
+														"let": {
+															"px": "=x + r * (-0.8 + n * 0.36)",
+															"py": "=y - r * (0.9 - 0.12 * n)"
+														}
+													},
+													["c.beginPath"],
+													["c.moveTo", "=px", "=py"],
+													{
+														"let": {
+															"steps": "=13 * broken"
+														}
+													},
+													{
+														"for": "i",
+														"from": 0,
+														"below": "=steps",
+														"do": [
+															{
+																"set": {
+																	"px +": "=r * 0.14 * (chance(n * 9 + i, 5) - 0.42)",
+																	"py +": "=r * 0.13"
+																}
+															},
+															["c.lineTo", "=px", "=py"]
+														]
+													},
+													{
+														"set": {
+															"c.lineWidth": "=r * (0.012 + 0.012 * chance(n, 8))"
+														}
+													},
+													["c.stroke"]
+												]
+											}
+										]
+									},
+									["c.restore"],
+									{
+										"set": {
+											"c.strokeStyle": "#8c7a53",
+											"c.lineWidth": 12
+										}
+									},
+									["c.beginPath"],
+									["c.arc", "=x", "=y", "=r + 4", 0, 7],
+									["c.stroke"]
+								],
+								"method": true
+							},
+							"veil": {
+								"$fn": ["alpha", "of = \"#0a1216\""],
+								"do": [
+									{
+										"if": "alpha <= 0",
+										"do": [
+											{
+												"give": "=undefined"
+											}
+										]
+									},
+									["c.save"],
+									{
+										"set": {
+											"c.globalAlpha": "=Math.min(1, alpha)",
+											"c.fillStyle": "=of"
+										}
+									},
+									["c.fillRect", 0, 0, 1920, 1080],
+									["c.restore"]
+								],
+								"method": true
+							}
+						}
+					}
+				},
+				{
+					"give": "=k"
+				}
+			]
+		}
+	]
+}

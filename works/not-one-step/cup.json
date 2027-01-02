@@ -1,0 +1,203 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/strata/kit": ["mesh", "skinned"],
+		"./mirror": ["mirror"],
+		"./timing": ["mix"]
+	},
+	"gives": ["cup"],
+	"do": [
+		{
+			"note": "貝の口。中は、砂がかたまった石で浅くふさがり、くぼみに雨がたまる。"
+		},
+		{
+			"let": {
+				"[RINGS, DEEP]": [18, 0.062]
+			}
+		},
+		{
+			"def": "cup",
+			"takes": ["shell", "around"],
+			"do": [
+				["shell.updateMatrixWorld", true],
+				{
+					"let": {
+						"at": "=shell.geometry.getAttribute(\"position\")",
+						"rim": {
+							"$": [
+								"Array.from",
+								{
+									"length": "=around"
+								},
+								"=(_, j) => new T.Vector3().fromBufferAttribute(at, at.count - around + j).applyMatrix4(shell.matrixWorld)"
+							]
+						},
+						"middle": "=rim.slice(1).reduce((sum, it) => sum.add(it), new T.Vector3()).divideScalar(around - 1)",
+						"up": "=rim[0].clone().sub(middle).cross(rim[Math.round(around / 4)].clone().sub(middle)).normalize()"
+					}
+				},
+				{
+					"if": "up.y < 0",
+					"do": [["up.negate"]]
+				},
+				{
+					"let": {
+						"spots": [],
+						"index": []
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"to": "=RINGS",
+					"do": [
+						{
+							"for": "j",
+							"from": 0,
+							"below": "=around",
+							"do": [
+								{
+									"let": {
+										"r": "=i / RINGS",
+										"p": "=middle.clone().lerp(rim[j], r * 0.985).addScaledVector(up, -DEEP * (1 - r ** 2.6) - 0.002 + 0.0022 * Math.sin(3 * 2 * Math.PI * j / (around - 1) + r * 5) * r * (1 - r))"
+									}
+								},
+								["spots.push", "=...p"],
+								{
+									"if": "i < RINGS && j < around - 1",
+									"do": [
+										{
+											"let": {
+												"k": "=i * around + j"
+											}
+										},
+										[
+											"index.push",
+											"=k",
+											"=k + around",
+											"=k + 1",
+											"=k + 1",
+											"=k + around",
+											"=k + around + 1"
+										]
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"shape": "=new T.BufferGeometry()"
+					}
+				},
+				[
+					"shape.setAttribute",
+					"position",
+					"=new T.Float32BufferAttribute(spots, 3)"
+				],
+				["shape.setIndex", "=index"],
+				["shape.computeVertexNormals"],
+				{
+					"let": {
+						"dish": {
+							"$": [
+								"mesh",
+								"=shape",
+								{
+									"$": [
+										"skinned",
+										{
+											"color": "#6d6f6a",
+											"side": "=T.DoubleSide",
+											"bump": 0.004,
+											"paint": "=`float g=f3(p*40.);float d=f3(p*150.);c*=.6+.5*g+.35*d;b=g+.5*d;`"
+										}
+									]
+								}
+							]
+						},
+						"spill": "=Math.min(...rim.map((it) => it.y)) - 0.003",
+						"bottom": "=Math.min(...spots.filter((_, i) => i % 3 === 1))",
+						"pool": "=shape.clone()"
+					}
+				},
+				[
+					"pool.setAttribute",
+					"aDeep",
+					"=new T.BufferAttribute(new Float32Array(spots.length / 3), 1)"
+				],
+				{
+					"let": {
+						"water": "=mirror(0.13)",
+						"surface": "=new T.Mesh(pool, water.material)"
+					}
+				},
+				{
+					"set": {
+						"surface.frustumCulled": false,
+						"surface.renderOrder": 3
+					}
+				},
+				{
+					"let": {
+						"low": "=rim.reduce((a, b) => b.y < a.y ? b : a)"
+					}
+				},
+				{
+					"give": {
+						"root": "=new T.Group().add(dish, surface)",
+						"middle": "=middle",
+						"lip": "=low",
+						"uniforms": "=water.uniforms",
+						"fill": {
+							"$fn": ["u", "tilt = 0"],
+							"do": [
+								{
+									"note": "水が、あふれる所。"
+								},
+								{
+									"note": "0 で空、1 でふちまで。`tilt` は、水面のかたむき。寄せると、奥の水ぎわが上がる。"
+								},
+								{
+									"set": {
+										"surface.visible": "=u > 0.01"
+									}
+								},
+								{
+									"let": {
+										"level": "=mix(bottom, spill, u)",
+										"own": "=pool.getAttribute(\"position\")",
+										"deep": "=pool.getAttribute(\"aDeep\")"
+									}
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": "=own.count",
+									"do": [
+										{
+											"let": {
+												"y": "=level + tilt * (middle.x - spots[i * 3])"
+											}
+										},
+										["own.setY", "=i", "=y"],
+										["deep.setX", "=i", "=(y - spots[i * 3 + 1]) * 60"]
+									]
+								},
+								{
+									"set": {
+										"deep.needsUpdate": true,
+										"own.needsUpdate": true
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

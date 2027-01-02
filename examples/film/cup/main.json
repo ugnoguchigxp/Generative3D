@@ -1,0 +1,103 @@
+{
+	"format": "film",
+	"needs": {
+		"three": [
+			"DirectionalLight",
+			"HemisphereLight",
+			"Mesh",
+			"MeshStandardMaterial",
+			"PerspectiveCamera",
+			"PlaneGeometry",
+			"Scene"
+		],
+		"../../../src/things/mug": ["mug"],
+		"../../../src/props/made": ["onStage"],
+		"../../../src/props/made-drawn": ["drawnBy"]
+	},
+	"film": {
+		"duration": 3,
+		"fps": 30,
+		"size": [1920, 1080],
+		"seed": 12,
+		"create": {
+			"$async": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"scene": "=new Scene()",
+						"camera": "=new PerspectiveCamera(34, width / height, 0.01, 10)",
+						"sun": "=new DirectionalLight(0xffebd4, 2.6)"
+					}
+				},
+				["sun.position.set", -1.6, 2, 0.6],
+				{ "set": { "sun.castShadow": true, "sun.shadow.normalBias": 0.0005 } },
+				[
+					"Object.assign",
+					"=sun.shadow.camera",
+					{ "left": -0.18, "right": 0.18, "top": 0.18, "bottom": -0.18 }
+				],
+				["sun.shadow.camera.updateProjectionMatrix"],
+				{ "let": { "shadows": "=renderer.shadowMap.enabled" } },
+				{ "set": { "renderer.shadowMap.enabled": true } },
+				{
+					"let": {
+						"cupOf": { "$": ["onStage", "=mug", { "hand": "one" }] },
+						"cup": {
+							"$run": "=drawnBy(cupOf)",
+							"with": [{ "drink": "coffee", "stuff": "stoneware" }]
+						}
+					}
+				},
+				{ "run": { "$await": "=cup.ready" } },
+				["cup.turns?.", 1],
+				{
+					"let": {
+						"table": "=new Mesh(new PlaneGeometry(8, 8), new MeshStandardMaterial({ color: 0x687f85 }))"
+					}
+				},
+				{
+					"set": {
+						"table.rotation.x": "=-Math.PI / 2",
+						"table.position.y": "=-cup.lies",
+						"table.receiveShadow": true
+					}
+				},
+				[
+					"scene.add",
+					"=table",
+					"=cup.object",
+					"=sun",
+					"=new HemisphereLight(0xfff6ee, 0x837b75, 1.2)"
+				],
+				{
+					"give": {
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								{ "let": { "p": "=(1 - Math.cos(Math.PI * time / 3)) / 2" } },
+								[
+									"camera.position.set",
+									"=0.11 - 0.19 * p",
+									"=0.13 + 0.05 * p",
+									"=0.3 - 0.14 * p"
+								],
+								["camera.lookAt", -0.015, "=0.012 * p", 0],
+								["renderer.render", "=scene", "=camera"]
+							]
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["cup.dispose"],
+								["table.geometry.dispose"],
+								["table.material.dispose"],
+								["sun.shadow.dispose"],
+								{ "set": { "renderer.shadowMap.enabled": "=shadows" } }
+							]
+						}
+					}
+				}
+			]
+		}
+	}
+}

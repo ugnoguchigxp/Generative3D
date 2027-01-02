@@ -1,0 +1,711 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/workbench/kit": [
+			"add",
+			"box",
+			"chance",
+			"over",
+			"picture",
+			"plate"
+		]
+	},
+	"gives": ["COLUMNS", "flower", "leaf", "bundle", "loom"],
+	"do": [
+		{
+			"note": "ジャカードの織機の、しくみの模型。穴・針・金具・たて糸は、同じ列が縦に並ぶ。\n針が穴を通った列だけ、金具がたて糸を引き上げ、そのすき間を赤いよこ糸が通る。"
+		},
+		{
+			"let": {
+				"COLUMNS": 25
+			}
+		},
+		{
+			"note": "花と葉。1文字が一つの穴で、上の行ほど後から織る。"
+		},
+		{
+			"let": {
+				"drawn": {
+					"$fn": ["inside"],
+					"give": {
+						"$": [
+							"Array.from",
+							{
+								"length": "=COLUMNS"
+							},
+							{
+								"$fn": ["_", "row"],
+								"give": {
+									"$": [
+										"Array.from",
+										{
+											"length": "=COLUMNS"
+										},
+										"=(_, i) => inside((i - 12) / 12, (row - 12) / 12)"
+									]
+								}
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "五枚の花びらと、茎。行は下から。"
+		},
+		{
+			"let": {
+				"flower": {
+					"$": [
+						"drawn",
+						{
+							"$fn": ["x", "y"],
+							"do": [
+								{
+									"let": {
+										"[dx, dy]": ["=x", "=y - 0.24"],
+										"far": "=Math.hypot(dx, dy)",
+										"turn": "=Math.atan2(dx, dy)",
+										"petal": "=0.42 + 0.24 * Math.cos(5 * turn)",
+										"stem": "=Math.abs(x) < 0.05 && y < -0.2 && y > -0.96",
+										"small": "=Math.hypot((x - 0.26) / 0.24, (y + 0.62 - 0.4 * (x - 0.26)) / 0.1) < 1"
+									}
+								},
+								{
+									"give": "=far < petal && far > 0.13 || stem || small"
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "葉脈の残る、一枚の葉。"
+		},
+		{
+			"let": {
+				"leaf": {
+					"$": [
+						"drawn",
+						{
+							"$fn": ["x", "y"],
+							"do": [
+								{
+									"let": {
+										"wide": "=0.66 * Math.sin(Math.PI * Math.min(1, Math.max(0, (y + 0.66) / 1.6))) ** 0.8",
+										"vein": "=Math.abs(x) < 0.045 || Math.abs((y - 0.7 * Math.abs(x) + 2) % 0.46 - 0.23) < 0.04"
+									}
+								},
+								{
+									"give": "=y > -0.66 && Math.abs(x) < wide && !vein || Math.abs(x) < 0.05 && y <= -0.6"
+								}
+							]
+						}
+					]
+				},
+				"pitch": 0.092,
+				"xOf": "=(column) => (column - (COLUMNS - 1) / 2) * pitch",
+				"wide": "=COLUMNS * pitch + 0.2",
+				"tall": 0.3
+			}
+		},
+		{
+			"def": "card",
+			"takes": ["row"],
+			"do": [
+				{
+					"let": {
+						"shape": "=new T.Shape()"
+					}
+				},
+				["shape.moveTo", "=-wide / 2", "=-tall / 2"],
+				["shape.lineTo", "=wide / 2", "=-tall / 2"],
+				["shape.lineTo", "=wide / 2", "=tall / 2"],
+				["shape.lineTo", "=-wide / 2", "=tall / 2"],
+				{
+					"for": "[i, open]",
+					"of": "=row.entries()",
+					"do": [
+						{
+							"if": "!open",
+							"do": ["continue"]
+						},
+						{
+							"let": {
+								"hole": "=new T.Path()"
+							}
+						},
+						["hole.absarc", "=xOf(i)", 0, 0.034, 0, "=Math.PI * 2", true],
+						["shape.holes.push", "=hole"]
+					]
+				},
+				{
+					"give": "=plate(shape, 0.022, 0.003)"
+				}
+			]
+		},
+		{
+			"note": "折りたたんだ札の束。いちばん前の札に、模様の絵が付いている。"
+		},
+		{
+			"def": "bundle",
+			"takes": ["pattern", "stuff"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"next": "=chance(pattern === flower ? 3 : 4)"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 12,
+					"do": [
+						{
+							"let": {
+								"one": "=add(root, card(pattern[2 * i]), stuff.paper, [(next() - 0.5) * 0.03, 0.025 * i, (next() - 0.5) * 0.03])"
+							}
+						},
+						{
+							"set": {
+								"one.rotation.x": "=-Math.PI / 2"
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"swatch": {
+							"$": [
+								"add",
+								"=root",
+								"=new T.PlaneGeometry(0.62, 0.62)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"map": "=woven([pattern], COLUMNS)",
+											"roughness": 0.95
+										}
+									]
+								},
+								[0, 0.62, -0.02]
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"swatch.rotation.x": -0.12
+					}
+				},
+				[
+					"add",
+					"=root",
+					"=box(0.03, 0.62, 0.02)",
+					"=stuff.brass",
+					[0, 0.3, -0.05]
+				],
+				{
+					"give": "=root"
+				}
+			]
+		},
+		{
+			"note": "織れた布の絵。`rows` 段目まで色が付く。"
+		},
+		{
+			"def": "woven",
+			"takes": ["patterns", "rows"],
+			"do": [
+				{
+					"give": "=picture(1, patterns.length, 1024, (c, w, h) => paint(c, w, h, patterns, rows))"
+				}
+			]
+		},
+		{
+			"def": "paint",
+			"takes": ["c", "w", "h", "patterns", "rows"],
+			"do": [
+				{
+					"let": {
+						"cell": "=w / COLUMNS",
+						"all": "=patterns.length * COLUMNS"
+					}
+				},
+				{
+					"set": {
+						"c.fillStyle": "#d9cdb4"
+					}
+				},
+				["c.fillRect", 0, 0, "=w", "=h"],
+				{
+					"for": "r",
+					"from": 0,
+					"below": "=all",
+					"do": [
+						{
+							"let": {
+								"row": "=patterns[Math.floor(r / COLUMNS)][r % COLUMNS]",
+								"y": "=h - (r + 1) * h / all"
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=COLUMNS",
+							"do": [
+								{
+									"let": {
+										"red": "=row[i] && r < rows"
+									}
+								},
+								{
+									"set": {
+										"c.fillStyle": "=red ? \"#9a4a42\" : (r + i) % 2 ? \"#d3c6ab\" : \"#ded3bb\""
+									}
+								},
+								[
+									"c.fillRect",
+									"=i * cell + 0.6",
+									"=y + 0.6",
+									"=cell - 1.2",
+									"=h / all - 1.2"
+								],
+								{
+									"if": "!red",
+									"do": ["continue"]
+								},
+								{
+									"set": {
+										"c.fillStyle": "#b0665a"
+									}
+								},
+								[
+									"c.fillRect",
+									"=i * cell + 2",
+									"=y + h / all / 4",
+									"=cell - 4",
+									"=h / all / 4"
+								]
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "loom",
+			"takes": ["stuff"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"[fell, heddle, back]": [0.35, -0.75, -1.7],
+						"cardY": 1.95
+					}
+				},
+				{
+					"for": "side",
+					"of": [-1, 1],
+					"do": [
+						[
+							"add",
+							"=root",
+							"=box(0.16, 3.3, 0.22, 0.03)",
+							"=stuff.oak",
+							["=side * 1.55", 0.75, -0.8]
+						],
+						[
+							"add",
+							"=root",
+							"=box(0.14, 0.14, 5.2, 0.03)",
+							"=stuff.oak",
+							["=side * 1.55", -0.2, 1.1]
+						]
+					]
+				},
+				[
+					"add",
+					"=root",
+					"=box(3.3, 0.2, 0.26, 0.03)",
+					"=stuff.oak",
+					[0, 2.42, -0.8]
+				],
+				{
+					"let": {
+						"beam": "=add(root, new T.CylinderGeometry(0.13, 0.13, 3.1, 32).rotateZ(Math.PI / 2), stuff.walnut, [0, -0.16, 3.62])"
+					}
+				},
+				{
+					"set": {
+						"beam.castShadow": false
+					}
+				},
+				{
+					"let": {
+						"long": 3.2,
+						"cloth": {
+							"canvas": "=document.createElement(\"canvas\")",
+							"rows": -1
+						}
+					}
+				},
+				{
+					"set": {
+						"cloth.canvas.width": 800,
+						"cloth.canvas.height": 1600
+					}
+				},
+				{
+					"let": {
+						"map": "=new T.CanvasTexture(cloth.canvas)"
+					}
+				},
+				{
+					"set": {
+						"map.colorSpace": "=T.SRGBColorSpace",
+						"map.anisotropy": 8
+					}
+				},
+				{
+					"let": {
+						"sheet": {
+							"$": [
+								"add",
+								"=root",
+								"=new T.PlaneGeometry(COLUMNS * pitch, long).rotateX(-Math.PI / 2)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"map": "=map",
+											"roughness": 0.95
+										}
+									]
+								}
+							]
+						},
+						"linen": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0xd8ccb2",
+									"roughness": 0.9
+								}
+							]
+						},
+						"thread": {
+							"$fn": [],
+							"do": [
+								{
+									"let": {
+										"line": "=new T.Mesh(new T.CylinderGeometry(0.011, 0.011, 1, 6).rotateX(Math.PI / 2), linen)"
+									}
+								},
+								{
+									"set": {
+										"line.castShadow": true
+									}
+								},
+								["root.add", "=line"],
+								{
+									"give": "=line"
+								}
+							]
+						},
+						"lay": {
+							"$fn": ["line", "x", "a", "b"],
+							"do": [
+								[
+									"line.position.set",
+									"=x",
+									"=(a[0] + b[0]) / 2",
+									"=(a[1] + b[1]) / 2"
+								],
+								{
+									"set": {
+										"line.scale.z": "=Math.hypot(b[0] - a[0], b[1] - a[1])",
+										"line.rotation.x": "=Math.atan2(b[0] - a[0], a[1] - b[1])"
+									}
+								}
+							]
+						},
+						"columns": {
+							"$": [
+								"Array.from",
+								{
+									"length": "=COLUMNS"
+								},
+								{
+									"$fn": [],
+									"do": [
+										{
+											"let": {
+												"hook": "=add(root, new T.CylinderGeometry(0.008, 0.008, cardY - 0.05, 6), stuff.steel)",
+												"needle": "=add(root, new T.CylinderGeometry(0.014, 0.014, 0.5, 10).rotateX(Math.PI / 2), stuff.brass)"
+											}
+										},
+										{
+											"give": {
+												"front": "=thread()",
+												"rear": "=thread()",
+												"hook": "=hook",
+												"needle": "=needle"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				[
+					"add",
+					"=root",
+					"=box(wide + 0.1, 0.34, 0.16, 0.02)",
+					"=stuff.walnut",
+					[0, "=cardY", -0.98]
+				],
+				{
+					"let": {
+						"weft": "=add(root, new T.CylinderGeometry(0.017, 0.017, 1, 8).rotateZ(Math.PI / 2), stuff.red)",
+						"shuttle": "=add(root, box(0.42, 0.1, 0.13, 0.05), stuff.walnut)",
+						"chains": {
+							"$": [
+								"[flower, leaf].map",
+								{
+									"$fn": ["pattern"],
+									"do": [
+										{
+											"let": {
+												"chain": "=new T.Group()"
+											}
+										},
+										["root.add", "=chain"],
+										{
+											"give": {
+												"chain": "=chain",
+												"cards": "=pattern.map((row) => add(chain, card(row), stuff.paper))"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"card": {
+							"$fn": ["row"],
+							"do": [
+								{
+									"note": "花の束から一枚だけ抜いた札。"
+								},
+								{
+									"let": {
+										"one": "=new T.Mesh(card(flower[row]), stuff.paper)"
+									}
+								},
+								{
+									"set": {
+										"one.receiveShadow": true,
+										"one.castShadow": true
+									}
+								},
+								{
+									"give": "=one"
+								}
+							]
+						},
+						"pose": {
+							"$fn": ["rows", "away = 0"],
+							"do": [
+								{
+									"note": "`rows` は、織り始めからの段（端数は一段の中の進み）。0から24が一つ目の束、25から49が二つ目の束。\n`away` は、一つ目の束を外して二つ目を掛けるまで（0から1）。"
+								},
+								{
+									"let": {
+										"row": "=Math.min(2 * COLUMNS - 1, Math.floor(rows))",
+										"p": "=rows - row",
+										"patterns": ["=flower", "=leaf"],
+										"which": "=row < COLUMNS ? 0 : 1",
+										"held": "=patterns[which][row % COLUMNS]",
+										"done": "=p > 0.82 ? row + 1 : row"
+									}
+								},
+								{
+									"if": "cloth.rows !== done",
+									"do": [
+										{
+											"set": {
+												"cloth.rows": "=done"
+											}
+										},
+										[
+											"paint",
+											"=cloth.canvas.getContext(\"2d\")",
+											800,
+											1600,
+											"=patterns",
+											"=done"
+										],
+										{
+											"set": {
+												"map.needsUpdate": true
+											}
+										}
+									]
+								},
+								{
+									"note": "織れた所だけを、手前へ巻き取っていく。"
+								},
+								{
+									"let": {
+										"one": "=long / (2 * COLUMNS)"
+									}
+								},
+								[
+									"sheet.position.set",
+									0,
+									0,
+									"=fell - long / 2 + done * one + 0.001"
+								],
+								{
+									"let": {
+										"passes": "=over(p, 0.14, 0.12) * (1 - over(p, 0.86, 0.1))",
+										"lifts": "=over(p, 0.28, 0.16) * (1 - over(p, 0.74, 0.12))"
+									}
+								},
+								{
+									"for": "[i, { front, rear, hook, needle }]",
+									"of": "=columns.entries()",
+									"do": [
+										{
+											"let": {
+												"x": "=xOf(i)",
+												"up": "=held[i] && !away ? 0.42 * lifts : 0"
+											}
+										},
+										["lay", "=front", "=x", [0, "=fell"], ["=up", "=heddle"]],
+										["lay", "=rear", "=x", ["=up", "=heddle"], [0, "=back"]],
+										[
+											"hook.position.set",
+											"=x",
+											"=up + (cardY - 0.05) / 2",
+											"=heddle"
+										],
+										[
+											"needle.position.set",
+											"=x",
+											"=cardY",
+											"=-0.86 + (held[i] && !away ? 0.3 : 0.05) * passes"
+										]
+									]
+								},
+								{
+									"let": {
+										"across": "=over(p, 0.46, 0.26)",
+										"span": "=COLUMNS * pitch"
+									}
+								},
+								{
+									"set": {
+										"weft.visible": "=across > 0.01 && p < 0.82",
+										"weft.scale.x": "=Math.max(0.01, across * span)"
+									}
+								},
+								[
+									"weft.position.set",
+									"=-span / 2 + across * span / 2",
+									0.02,
+									"=fell - 0.05"
+								],
+								{
+									"set": {
+										"shuttle.visible": "=across > 0 && across < 1"
+									}
+								},
+								[
+									"shuttle.position.set",
+									"=-span / 2 + across * span + 0.2",
+									0.06,
+									"=fell - 0.14"
+								],
+								{
+									"for": "[k, { chain, cards }]",
+									"of": "=chains.entries()",
+									"do": [
+										{
+											"let": {
+												"gone": "=k ? 1 - over(away, 0.5, 0.5) : over(away, 0, 0.45)"
+											}
+										},
+										{
+											"set": {
+												"chain.visible": "=gone < 0.999 && (which === k || away > 0)"
+											}
+										},
+										[
+											"chain.position.set",
+											"=gone * (k ? 4.2 : -4.2)",
+											"=0.5 * Math.sin(Math.PI * gone)",
+											0
+										],
+										{
+											"let": {
+												"at": "=row - k * COLUMNS - 1 + over(p, 0, 0.13)"
+											}
+										},
+										{
+											"for": "[n, one]",
+											"of": "=cards.entries()",
+											"do": [
+												{
+													"note": "前の札は手前へ下り、次の札は上から来る。"
+												},
+												{
+													"let": {
+														"off": "=Math.max(-1, at) - n"
+													}
+												},
+												{
+													"set": {
+														"one.visible": "=off > -5.5 && off < 2.6"
+													}
+												},
+												{
+													"let": {
+														"y": "=cardY - off * (tall + 0.03)",
+														"bend": "=Math.max(0, Math.abs(off) - 0.6)"
+													}
+												},
+												[
+													"one.position.set",
+													0,
+													"=y",
+													"=-0.66 + 0.09 * bend ** 1.4"
+												],
+												{
+													"set": {
+														"one.rotation.x": "=0.1 * Math.sign(off) * bend"
+													}
+												}
+											]
+										}
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

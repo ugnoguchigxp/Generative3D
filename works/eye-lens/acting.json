@@ -1,0 +1,816 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/cast": ["cast"],
+		"../../src/play/speech": ["speechAt"],
+		"./cast.json": ["default as roles"],
+		"./clinic": ["chart"],
+		"./shots": ["smooth"]
+	},
+	"gives": ["company"],
+	"do": [
+		{
+			"note": "Role: リドリーは題にだけ出る（./main.json）。"
+		},
+		{
+			"let": {
+				"mark": {
+					"reader": [-0.49, -0.13],
+					"optician": [0.55, -0.09],
+					"student": [0.37, -0.29],
+					"first": [-0.4, -0.25]
+				}
+			}
+		},
+		{
+			"async": "company",
+			"takes": ["scene", "lens"],
+			"do": [
+				{
+					"let": {
+						"player": "=await cast()",
+						"people": {
+							"$": [
+								"Object.keys(mark).map",
+								{
+									"$fn": ["role"],
+									"do": [
+										{
+											"let": {
+												"p": "=player(roles[role])"
+											}
+										},
+										["scene.add", "=p.actor.object"],
+										[
+											"p.pose",
+											{
+												"at": "=mark[role]",
+												"yaw": 0
+											},
+											0,
+											{}
+										],
+										["p.actor.object.updateMatrixWorld", true],
+										{
+											"give": {
+												"role": "=role",
+												"p": "=p",
+												"height": "=p.actor.head().at[1]"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"def": "shoot",
+					"takes": ["b", "s", "old"],
+					"do": [
+						{
+							"let": {
+								"{ angle: a, u }": "=s",
+								"{ view: v, progress: k, local: t }": "=b",
+								"finish": "=v === \"answer\" || v === \"closingAdvice\"",
+								"positions": {},
+								"studying": "=b.scene >= 5 && b.scene < 12 && v !== \"modernReach\" && v !== \"focusMatch\""
+							}
+						},
+						{
+							"for": "{ role, p, height }",
+							"of": "=people",
+							"do": [
+								{
+									"let": {
+										"reader": "=role === \"reader\"",
+										"first": "=role === \"first\"",
+										"student": "=role === \"student\"",
+										"shown": "=old ? student ? b.scene === 3 : first && b.scene === 6 || first && b.scene === 7 : reader || role === \"optician\" && a !== \"lensToReader\""
+									}
+								},
+								{
+									"set": {
+										"p.actor.object.visible": "=shown"
+									}
+								},
+								{
+									"if": "!shown",
+									"do": ["continue"]
+								},
+								{
+									"let": {
+										"[x, z]": "=mark[role]",
+										"sign": "=reader || first ? 1 : -1",
+										"goals": {
+											"letters": "=new T.Vector3(chart[0] + 0.2 - 0.38 * k, chart[1] + (v === \"answer\" ? 0 : 0.136), chart[2])",
+											"other": "=new T.Vector3(-x, reader ? 1.63 : 1.48, -0.08)",
+											"model": "=new T.Vector3(0, 1.23, 0.56)",
+											"book": "=new T.Vector3(0.32, 0.94, 0.71)",
+											"near": "=new T.Vector3(x + 0.13, height - 0.17, z + 0.26)",
+											"unseen": "=new T.Vector3(-0.88, 1.64, 0.54)"
+										},
+										"from": "=studying ? \"model\" : \"letters\"",
+										"to": "=from",
+										"turn": 0.42,
+										"mood": "calm",
+										"before": "calm",
+										"gesture": "=undefined",
+										"delay": 0.15,
+										"feelingAt": 0.16
+									}
+								},
+								{
+									"if": "v === \"lecture1951\" || v === \"cautionFair\"",
+									"do": [
+										[
+											"goals.model.set",
+											-0.065,
+											"=v === \"lecture1951\" ? 1.192 : 1.166",
+											0.56
+										]
+									]
+								},
+								{
+									"if": "student",
+									"do": [
+										{
+											"set": {
+												"from": "book",
+												"to": "unseen",
+												"turn": "=v === \"studentNote\" ? 0.24 : 0.48"
+											}
+										},
+										{
+											"if": "v === \"askReject\" || v === \"waitReject\"",
+											"do": [
+												{
+													"set": {
+														"from": "unseen",
+														"to": "book",
+														"mood": "troubled"
+													}
+												}
+											]
+										},
+										{
+											"if": "v === \"studentNote\"",
+											"do": [
+												{
+													"set": {
+														"gesture": "think",
+														"turn": 0.1
+													}
+												}
+											]
+										},
+										{
+											"if": "v === \"waitReject\"",
+											"do": [
+												{
+													"set": {
+														"from": "book",
+														"to": "unseen",
+														"mood": "grave"
+													}
+												}
+											]
+										}
+									],
+									"else": [
+										{
+											"if": "first",
+											"do": [
+												{
+													"set": {
+														"from": "book",
+														"to": "letters",
+														"turn": 0.17
+													}
+												},
+												{
+													"if": "v === \"calmResult\" || v === \"notClearYet\"",
+													"do": [
+														{
+															"set": {
+																"from": "letters",
+																"mood": "=v === \"notClearYet\" ? \"troubled\" : \"calm\""
+															}
+														}
+													]
+												},
+												{
+													"if": "v === \"strongMyopia\"",
+													"do": [
+														{
+															"set": {
+																"from": "letters",
+																"to": "near",
+																"turn": 0.08,
+																"gesture": "peer",
+																"mood": "troubled"
+															}
+														}
+													]
+												}
+											],
+											"else": [
+												{
+													"if": "reader",
+													"do": [
+														{
+															"if": "v === \"clearChart\"",
+															"do": [
+																{
+																	"set": {
+																		"from": "letters",
+																		"to": "other",
+																		"turn": 0.15,
+																		"mood": "glad"
+																	}
+																}
+															]
+														},
+														{
+															"if": "v === \"lecture1951\"",
+															"do": [
+																{
+																	"set": {
+																		"from": "other",
+																		"before": "glad",
+																		"mood": "troubled",
+																		"feelingAt": "=t - s.elapsed + 0.45",
+																		"turn": 0.87
+																	}
+																}
+															]
+														},
+														{
+															"if": "v === \"cautionFair\"",
+															"do": [
+																{
+																	"set": {
+																		"before": "troubled",
+																		"mood": "grave",
+																		"feelingAt": 7.95,
+																		"to": "other",
+																		"turn": 0.76
+																	}
+																}
+															]
+														},
+														{
+															"if": "a === \"lensToReader\"",
+															"do": [
+																["goals.model.set", -0.225, 1.171, 0.57],
+																{
+																	"set": {
+																		"to": "other",
+																		"turn": 0.82,
+																		"mood": "glad"
+																	}
+																}
+															]
+														},
+														{
+															"if": "v === \"cannot\"",
+															"do": [
+																{
+																	"set": {
+																		"gesture": "peer",
+																		"mood": "troubled"
+																	}
+																}
+															]
+														},
+														{
+															"if": "v === \"blurOpen\" || v === \"askWhere\"",
+															"do": [
+																{
+																	"set": {
+																		"mood": "troubled",
+																		"to": "other",
+																		"turn": 0.56
+																	}
+																}
+															]
+														},
+														{
+															"if": "v === \"wishInside\" || v === \"sameShapeAsk\"",
+															"do": [
+																{
+																	"set": {
+																		"from": "other",
+																		"to": "model",
+																		"mood": "surprised",
+																		"turn": 0.22
+																	}
+																}
+															]
+														},
+														{
+															"if": "v === \"thought\"",
+															"do": [
+																{
+																	"set": {
+																		"gesture": "think",
+																		"mood": "grave"
+																	}
+																}
+															]
+														},
+														{
+															"if": "v === \"askCurve\"",
+															"do": [
+																{
+																	"set": {
+																		"to": "other",
+																		"turn": 0.08
+																	}
+																}
+															]
+														},
+														{
+															"if": "v === \"modernReach\"",
+															"do": [
+																{
+																	"set": {
+																		"from": "model",
+																		"to": "letters",
+																		"turn": 0.49
+																	}
+																}
+															]
+														},
+														{
+															"if": "v === \"smaller\"",
+															"do": [
+																{
+																	"set": {
+																		"mood": "glad"
+																	}
+																}
+															]
+														},
+														{
+															"if": "finish",
+															"do": [
+																{
+																	"set": {
+																		"to": "other"
+																	}
+																},
+																{
+																	"if": "v === \"answer\"",
+																	"do": [
+																		{
+																			"set": {
+																				"turn": 0.49,
+																				"before": "glad",
+																				"mood": "relieved"
+																			}
+																		}
+																	],
+																	"else": [
+																		{
+																			"set": {
+																				"from": "other",
+																				"before": "relieved",
+																				"mood": "glad"
+																			}
+																		}
+																	]
+																}
+															]
+														}
+													],
+													"else": [
+														{
+															"if": "v === \"test\" || v === \"smaller\"",
+															"do": [
+																{
+																	"set": {
+																		"from": "letters",
+																		"to": "other",
+																		"turn": 0.45,
+																		"gesture": "point"
+																	}
+																}
+															]
+														},
+														{
+															"if": "v === \"cannot\" || v === \"answer\" || v === \"clearChart\" || v === \"closingAdvice\"",
+															"do": [
+																{
+																	"set": {
+																		"to": "other",
+																		"from": "other",
+																		"mood": "=finish ? \"glad\" : \"calm\""
+																	}
+																}
+															]
+														},
+														{
+															"if": "v === \"wishInside\" || v === \"modernReach\"",
+															"do": [
+																{
+																	"set": {
+																		"from": "model",
+																		"to": "other",
+																		"turn": 0.31
+																	}
+																}
+															]
+														},
+														{
+															"if": "v === \"compare\" || v === \"teamWork\"",
+															"do": [
+																{
+																	"set": {
+																		"from": "other",
+																		"to": "model",
+																		"gesture": "point",
+																		"turn": 0.06,
+																		"delay": 0.23
+																	}
+																}
+															]
+														},
+														{
+															"if": "v === \"waitCurve\"",
+															"do": [
+																{
+																	"set": {
+																		"from": "model",
+																		"to": "other",
+																		"gesture": "listen"
+																	}
+																}
+															]
+														},
+														{
+															"if": "v === \"lecture1951\"",
+															"do": [
+																{
+																	"set": {
+																		"from": "other",
+																		"turn": 0.78,
+																		"mood": "grave"
+																	}
+																}
+															]
+														},
+														{
+															"if": "v === \"cautionFair\"",
+															"do": [
+																{
+																	"set": {
+																		"mood": "grave",
+																		"before": "grave",
+																		"gesture": "point",
+																		"delay": 4.5,
+																		"to": "other",
+																		"turn": 0.65
+																	}
+																}
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								},
+								{
+									"let": {
+										"slerp": "=smooth((t - (b.end - b.start) * turn) / 0.6)",
+										"angle": "=(target) => 0.52 * Math.atan2(goals[target].x - x, goals[target].z - z) + sign * 0.19",
+										"spoken": "=b.speech",
+										"since": "=spoken ? b.time - spoken.start : -1",
+										"long": "=Math.min(2.9, b.end - b.start - delay)",
+										"speaking": "=reader && b.voice === \"患者\" || role === \"optician\" && b.voice === \"技師\""
+									}
+								},
+								[
+									"p.pose",
+									{
+										"at": ["=x", "=z"],
+										"yaw": "=angle(from) * (1 - slerp) + angle(to) * slerp",
+										"looks": {
+											"before": "=from",
+											"at": "=to",
+											"how": "=slerp"
+										},
+										"feels": {
+											"mood": "=mood",
+											"before": "=before",
+											"how": "=smooth((t - feelingAt) / 0.64)",
+											"since": "=Math.max(0, t - feelingAt)"
+										},
+										"...": {
+											"$&&": [
+												"=speaking && spoken && since >= 0 && since < spoken.take.seconds",
+												{
+													"says": "=speechAt(since, spoken.take.seconds, spoken.take.levels, spoken.take.shapes)"
+												}
+											]
+										},
+										"...1": {
+											"$&&": [
+												"=gesture && t >= delay && t < delay + long",
+												{
+													"gesture": {
+														"how": "=gesture",
+														"since": "=t - delay",
+														"long": "=long",
+														"...": {
+															"$&&": [
+																"=gesture === \"point\"",
+																{
+																	"to": "=studying ? \"model\" : \"letters\""
+																}
+															]
+														}
+													}
+												}
+											]
+										},
+										"...2": {
+											"$&&": [
+												"=v === \"answer\" && !reader",
+												{
+													"nods": "=smooth((t - 1.2) / 0.92)"
+												}
+											]
+										}
+									},
+									"=b.time",
+									"=goals"
+								],
+								["p.actor.object.updateMatrixWorld", true],
+								{
+									"set": {
+										"positions[role]": ["=x", "=height", "=z"]
+									}
+								}
+							]
+						},
+						{
+							"let": {
+								"face": {
+									"$fn": [
+										"role",
+										"distance",
+										"side",
+										"offset",
+										"fov",
+										"down = 0.04"
+									],
+									"do": [
+										{
+											"let": {
+												"[x, y, z]": "=positions[role]"
+											}
+										},
+										[
+											"lens.aim",
+											[
+												"=x + side",
+												"=y + 0.035 - 0.055 * u",
+												"=z + distance * (1 - 0.13 * u)"
+											],
+											["=x + offset", "=y - down", "=z + 0.04"],
+											"=fov",
+											1.55,
+											["=x", "=y", "=z + 0.105"]
+										]
+									]
+								}
+							}
+						},
+						{
+							"choose": "a",
+							"cases": [
+								{
+									"is": "lensToReader",
+									"do": [
+										{
+											"do": [
+												{
+													"note": "手前の支えにピントを残してから、患者が目を上げる少し前に顔へ送る。"
+												},
+												{
+													"let": {
+														"[x, y, z]": "=positions.reader",
+														"focus": "=smooth((u - 0.18) / 0.42)"
+													}
+												},
+												[
+													"lens.aim",
+													["=-0.35 - 0.075 * u", 1.05, "=1.16 - 0.08 * u"],
+													["=-0.325 - 0.035 * u", 1.268, 0.36],
+													29,
+													2.4,
+													[
+														"=-0.225 + (x + 0.225) * focus",
+														"=1.171 + (y - 1.171) * focus",
+														"=0.57 + (z + 0.105 - 0.57) * focus"
+													]
+												],
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "pair",
+									"do": [
+										[
+											"lens.aim",
+											["=-0.36 + u * 0.48", 1.39, "=2.77 - 0.24 * u"],
+											[0, 1.42, -0.02],
+											24,
+											0.88
+										],
+										"break"
+									]
+								},
+								{
+									"is": "reader",
+									"do": [
+										{
+											"if": "v === \"cautionFair\"",
+											"do": [
+												[
+													"face",
+													"reader",
+													0.94,
+													0.18,
+													0.068,
+													27,
+													"=0.04 - 0.034 * u"
+												]
+											],
+											"else": [
+												[
+													"face",
+													"reader",
+													0.99,
+													"=v === \"cannot\" ? 0.39 : 0.62",
+													0.095,
+													23
+												]
+											]
+										},
+										"break"
+									]
+								},
+								{
+									"is": "smile",
+									"do": [
+										["face", "reader", 0.89, 0.82, 0.08, 19, 0.021],
+										"break"
+									]
+								},
+								{
+									"is": "eyes",
+									"do": [
+										["face", "reader", 0.65, 0.16, 0.032, 19, 0.036],
+										"break"
+									]
+								},
+								{
+									"is": "optician",
+									"do": [
+										["face", "optician", 1.05, -0.65, -0.13, 23, 0.065],
+										"break"
+									]
+								},
+								{
+									"is": "shoulder",
+									"do": [
+										{
+											"do": [
+												{
+													"let": {
+														"[x, y, z]": "=positions.reader"
+													}
+												},
+												[
+													"lens.aim",
+													[0.98, 1.66, "=0.29 + u * 0.16"],
+													["=x + 0.18", "=y - 0.11", "=z"],
+													22,
+													2,
+													["=x", "=y", "=z"]
+												],
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "student",
+									"do": [
+										["face", "student", 1.19, -0.38, -0.17, 29, 0.1],
+										"break"
+									]
+								},
+								{
+									"is": "intern",
+									"do": [
+										{
+											"if": "v === \"askReject\"",
+											"do": [
+												["face", "student", 0.91, -0.39, -0.06, 26, 0.126]
+											],
+											"else": [["face", "student", 0.76, -0.62, -0.09, 22]]
+										},
+										"break"
+									]
+								},
+								{
+									"is": "first",
+									"do": [["face", "first", 1.49, 0.47, 0.14, 25, 0.1], "break"]
+								},
+								{
+									"is": "profile",
+									"do": [
+										["face", "first", 0.56, 1.06, -0.056, 23, 0.026],
+										"break"
+									]
+								},
+								{
+									"is": "pastEyes",
+									"do": [
+										["face", "first", 0.67, 0.09, 0.024, 19, 0.025],
+										"break"
+									]
+								},
+								{
+									"is": "workbench",
+									"do": [
+										[
+											"lens.aim",
+											["=-0.74 + 0.36 * u", 1.18, 2.18],
+											[0.26, 1.34, 0.05],
+											32,
+											1.1,
+											[0.43, 1.49, 0.06]
+										],
+										"break"
+									]
+								},
+								{
+									"do": [
+										{
+											"give": false
+										}
+									]
+								}
+							]
+						},
+						{
+							"give": true
+						}
+					]
+				},
+				{
+					"give": {
+						"shoot": "=shoot",
+						"hide": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "{ p }",
+									"of": "=people",
+									"do": [
+										{
+											"set": {
+												"p.actor.object.visible": false
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						},
+						"faces": "=() => Object.fromEntries(people.filter(({ p }) => p.actor.object.visible).map(({ p, role }) => [role, p.face(lens.camera)]))",
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "{ p }",
+									"of": "=people",
+									"do": [["p.actor.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

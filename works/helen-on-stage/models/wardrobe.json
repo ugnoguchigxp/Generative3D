@@ -1,0 +1,416 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"three/addons/objects/Reflector.js": ["Reflector"],
+		"../../../film/strata/kit": [
+			"bar",
+			"joined",
+			"mesh",
+			"plain",
+			"skinned",
+			"soft",
+			"tube",
+			"turned",
+			"wooden",
+			"woven"
+		],
+		"../../../film/workbench/kit": ["box", "plate"],
+		"../build": ["group"]
+	},
+	"gives": ["dressingTable", "costumeRail"],
+	"do": [
+		{
+			"let": {
+				"tau": "=Math.PI * 2"
+			}
+		},
+		{
+			"def": "outline",
+			"takes": ["w", "h", "r"],
+			"do": [
+				{ "let": { "s": "=new T.Shape()", "x": "=w / 2", "y": "=h / 2" } },
+				["s.moveTo", "=-x + r", "=-y"],
+				["s.lineTo", "=x - r", "=-y"],
+				["s.quadraticCurveTo", "=x", "=-y", "=x", "=-y + r"],
+				["s.lineTo", "=x", "=y - r"],
+				["s.quadraticCurveTo", "=x", "=y", "=x - r", "=y"],
+				["s.lineTo", "=-x + r", "=y"],
+				["s.quadraticCurveTo", "=-x", "=y", "=-x", "=y - r"],
+				["s.lineTo", "=-x", "=-y + r"],
+				["s.quadraticCurveTo", "=-x", "=-y", "=-x + r", "=-y"],
+				{ "give": "=s" }
+			]
+		},
+		{
+			"def": "mirrorFrame",
+			"takes": ["table", "brass"],
+			"do": [
+				{
+					"let": {
+						"centre": "=group(table, 0, 0.687, -0.465)",
+						"glass": "=outline(1.403, 1.064, 0.092)",
+						"back": "=outline(1.77, 1.242, 0.105)",
+						"bead": "=outline(1.438, 1.101, 0.098)",
+						"frame": "=wooden('#62412f', 'y', 0.54)",
+						"edge": "=wooden('#493125', 'y', 0.52)",
+						"bulb": "=turned([[0,0],[0.014,0],[0.015,0.009],[0.020,0.017],[0.028,0.026],[0.031,0.037],[0.027,0.049],[0.015,0.058],[0,0.062]], 24).rotateX(Math.PI / 2)",
+						"socket": "=turned([[0,0],[0.028,0],[0.031,0.006],[0.03,0.012],[0.021,0.019],[0.018,0.035],[0,0.035]], 24).rotateX(Math.PI / 2)",
+						"frost": "=plain('#f1cfa0', 0.38, {emissive: '#ffbd77', emissiveIntensity: 0.86})"
+					}
+				},
+				["bead.holes.push", "=glass"],
+				[
+					"centre.add",
+					"=mesh(plate(back, 0.046).translate(0,0,-0.038), frame)",
+					"=mesh(plate(bead,0.016,0.003).translate(0,0,0.006), brass)"
+				],
+				{
+					"let": {
+						"mirror": {
+							"$": [
+								"new Reflector",
+								"=new T.ShapeGeometry(glass, 20)",
+								{
+									"color": "#c0b5a6",
+									"textureWidth": 768,
+									"textureHeight": 512,
+									"multisample": 0,
+									"clipBias": 0.003
+								}
+							]
+						}
+					}
+				},
+				["mirror.position.set", 0, 0, 0.0125],
+				["centre.add", "=mirror"],
+				{
+					"for": "side",
+					"of": [-1, 1],
+					"do": [
+						[
+							"table.add",
+							"=mesh(box(0.19,0.052,0.31).translate(side * 0.69,0.075,-0.48), edge)"
+						],
+						{
+							"for": "y",
+							"of": [-0.43, -0.213, 0.004, 0.221, 0.438],
+							"do": [
+								[
+									"centre.add",
+									"=mesh(socket,brass).translateX(side * 0.798).translateY(y).translateZ(0.008)"
+								],
+								[
+									"centre.add",
+									"=mesh(bulb,frost).translateX(side * 0.798).translateY(y).translateZ(0.039)"
+								],
+								{
+									"if": "y === -0.43 || y === 0.221",
+									"do": [
+										{
+											"let": {
+												"lamp": "=new T.PointLight('#ffcc95', y < 0 ? 1.45 : 0.85, 1.7, 2)"
+											}
+										},
+										["lamp.position.set", "=side * 0.76", "=y", 0.27],
+										["centre.add", "=lamp"]
+									]
+								}
+							]
+						}
+					]
+				},
+				{ "give": "=mirror" }
+			]
+		},
+		{
+			"def": "velvet",
+			"takes": ["color"],
+			"do": [
+				{
+					"give": {
+						"$": [
+							"skinned",
+							{
+								"color": "=color",
+								"side": "=T.DoubleSide",
+								"roughness": 0.79,
+								"bump": 0.00018,
+								"own": true,
+								"paint": "vec3 q=p*vec3(39.,15.,52.);float nap=f3(q);float threads=n3(q*5.8);\nc*=.79+.37*nap+.12*(threads-.5);b=nap*.45+threads*.32;"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"def": "costume",
+			"takes": ["table"],
+			"do": [
+				{
+					"let": {
+						"cloth": "=velvet('#77364c')",
+						"lining": "=velvet('#4d293e')",
+						"gold": "=plain('#c8a26d', 0.54, {metalness: 0.25})",
+						"thread": "=plain('#9d724a', 0.68, {metalness: 0.13})",
+						"cord": [],
+						"stems": []
+					}
+				},
+				{
+					"note": "The sleeve lies on the table, with a hollow cuff, a lining and stitching following the fabric."
+				},
+				{
+					"def": "sleeve",
+					"takes": ["u", "v", "lift = 0"],
+					"do": [
+						{
+							"let": {
+								"a": "=v * tau",
+								"gather": "=(1 - u) * (0.017 * Math.sin(5 * a + 7 * u) + 0.010 * Math.cos(8 * a - 10.5 * u))",
+								"crease": "=0.008 * Math.sin(24 * u + 2.1 * Math.sin(a)) * Math.sin(Math.PI * u) ** 2",
+								"armhole": "=0.5 + 0.5 * soft(0, 0.24, u)",
+								"drop": "=(0.056 + 0.09 * (1 - u) ** 1.6 + gather + crease) * armhole"
+							}
+						},
+						{
+							"give": [
+								"=-0.82 + 1.105 * u + (0.022 + 0.018 * u) * Math.sin(a)",
+								"=0.057 + 0.020 * (1 - u) ** 3 + drop * (1 + Math.cos(a)) + lift * Math.cos(a)",
+								"=0.14 + 0.135 * u + 0.08 * Math.sin(Math.PI * u) + ((0.09 + 0.074 * (1 - u) + gather + crease) * (0.7 + 0.3 * armhole) + lift) * Math.sin(a)"
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"body": "=woven(30,24,(u,v) => [-0.98 + u * (.73 - .14 * v), .061+.063*Math.sin(Math.PI*u)+.04*Math.sin(Math.PI*v)+.023*Math.sin(u*17+v*6)**2, -.18+.75*v+.053*Math.sin(u*6.7)])",
+						"lapel": "=woven(24,16,(u,v) => [-.94+.55*u, .15+.025*Math.cos(5*u)+.052*Math.sin(Math.PI*v), -.12+v*(.15+.13*Math.sin(Math.PI*u))+.27*u])"
+					}
+				},
+				["table.add", "=mesh(body, lining)", "=mesh(lapel,cloth)"],
+				["table.add", "=mesh(woven(74,46,(u,v) => sleeve(u,v)),cloth)"],
+				[
+					"table.add",
+					"=mesh(woven(24,46,(u,v) => sleeve(1-u*.25,v,-.008)),lining)"
+				],
+				["table.add", "=mesh(woven(4,46,(u,v) => sleeve(1,v,-.008*u)),cloth)"],
+				{
+					"for": "lace",
+					"of": [0.827, 0.967, 0.996],
+					"do": [
+						[
+							"cord.push",
+							"=tube(Array.from({length:53},(_,i)=>sleeve(lace,i/52,.002)), () => lace > .98 ? .0028 : .0016)"
+						]
+					]
+				},
+				[
+					"stems.push",
+					"=tube(Array.from({length:73},(_,i)=>sleeve(.899+.026*Math.sin(tau*i/9),i/72,.0023)), () => .0015)"
+				],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 16,
+					"do": [
+						{
+							"let": {
+								"v": "=i / 16",
+								"u": "=.899 + .026 * Math.sin(tau * v * 8)",
+								"hand": "=i % 2 ? -1 : 1"
+							}
+						},
+						[
+							"cord.push",
+							"=tube([sleeve(u,v,.0025),sleeve(u + hand*.022,v+.013,.0028),sleeve(u + hand*.034,v+.029,.0027)], t => .0006+.0026*Math.sin(Math.PI*t))"
+						]
+					]
+				},
+				["table.add", "=mesh(joined(cord),gold)", "=mesh(joined(stems),thread)"]
+			]
+		},
+		{
+			"def": "costumeRail",
+			"takes": ["table"],
+			"do": [
+				{
+					"let": {
+						"curtain": "=woven(64,10,(u,v) => [7*u-3.5,2.9*v-.45,2.95+.095*Math.sin(u*79)+.028*Math.sin(u*151)])",
+						"cloth": "=velvet('#607568')",
+						"coat": "=woven(40,32,(u,v) => [.15+(u-.5)*(.58-.23*Math.sin(v*Math.PI)+.29*v*v),1.84-1.32*v-.136*Math.sin(Math.PI*u)**4*(1-v)**4+.028*Math.sin(20*u)*v,2.59+.055*Math.sin(u*33+.8*v)*(0.45+.55*v)])",
+						"hanger": [
+							[0.15, 2.03, 2.59],
+							[-0.105, 1.813, 2.59],
+							[0.405, 1.813, 2.59],
+							[0.15, 2.03, 2.59]
+						],
+						"rail": "=plain('#45372d',.72)"
+					}
+				},
+				["table.add", "=mesh(curtain,velvet('#61544c'))"],
+				[
+					"table.add",
+					"=mesh(bar([-2.5,2.013,2.6],[2.5,2.013,2.6],.021),rail)",
+					"=mesh(tube(hanger,()=>.01),rail)",
+					"=mesh(coat,cloth)"
+				],
+				{
+					"for": "side",
+					"of": [-1, 1],
+					"do": [
+						{
+							"let": {
+								"sleeve": "=woven(18,22,(u,v) => [.15+side*(.248+v*.21+(u-.5)*(.21-.085*v)),1.834-v*.695-.08*(u-.5)*side,2.59+.03*Math.cos(u*8+v)])"
+							}
+						},
+						["table.add", "=mesh(sleeve,cloth)"]
+					]
+				}
+			]
+		},
+		{
+			"def": "jewels",
+			"takes": ["table", "brass"],
+			"do": [
+				{
+					"let": {
+						"casework": "=wooden('#38262a','x',.61)",
+						"pad": "=velvet('#384d4c')",
+						"tray": "=group(table,0.52,.055,.14)",
+						"pearl": "=plain('#e8d7b8', .32)",
+						"bead": "=new T.SphereGeometry(1,12,8)",
+						"beads": [],
+						"path": "=new T.CatmullRomCurve3([new T.Vector3(.43,.09,.24), new T.Vector3(.56,.09,.33), new T.Vector3(.55,.069,.48), new T.Vector3(.33,.069,.5), new T.Vector3(.21,.072,.4), new T.Vector3(.35,.088,.35), new T.Vector3(.48,.09,.25)],true)"
+					}
+				},
+				[
+					"tray.add",
+					"=mesh(box(.36,.027,.24,.01),casework)",
+					"=mesh(box(.326,.02,.201,.01).translate(0,.014,0),pad)"
+				],
+				{
+					"for": "side",
+					"of": [-1, 1],
+					"do": [
+						[
+							"tray.add",
+							"=mesh(box(.36,.033,.019,.006).translate(0,.019,.115*side),casework)",
+							"=mesh(box(.019,.033,.213,.006).translate(.173*side,.019,0),casework)"
+						]
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 38,
+					"do": [
+						{
+							"let": {
+								"at": "=path.getPointAt(i / 38)",
+								"r": "=.0095+.003*Math.sin(Math.PI*i/38)**1.3"
+							}
+						},
+						[
+							"beads.push",
+							"=bead.clone().scale(r,r*.92,r).translate(at.x,at.y,at.z)"
+						]
+					]
+				},
+				["bead.dispose"],
+				["table.add", "=mesh(joined(beads),pearl)"],
+				[
+					"table.add",
+					"=mesh(tube(Array.from({length:42},(_,i)=>path.getPointAt(i / 41).toArray()),()=>.0022),plain('#947d5c',.8))"
+				],
+				[
+					"table.add",
+					"=mesh(box(.022,.011,.014,.003).rotateY(-.48).translate(.427,.09,.245),brass)"
+				]
+			]
+		},
+		{
+			"def": "bottles",
+			"takes": ["table", "brass"],
+			"do": [
+				{
+					"let": {
+						"amber": "=plain('#795437', .21)",
+						"green": "=plain('#375455', .22)",
+						"label": "=plain('#c8ac7b', .79)",
+						"black": "=plain('#4a3127', .49)"
+					}
+				},
+				{
+					"for": "[x,z,s,glass]",
+					"of": "=[[.48,-.19,.87,green],[.69,-.24,1.12,amber]]",
+					"do": [
+						{
+							"let": {
+								"bottle": "=group(table,x,.053,z)",
+								"stopper": "=turned([[0,0],[.025,0],[.025,.011],[.026,.016],[.021,.024],[.032,.032],[.032,.045],[.024,.052],[0,.055]],20)"
+							}
+						},
+						["bottle.scale.setScalar", "=s"],
+						[
+							"bottle.add",
+							"=mesh(box(.124,.133,.094,.018).translate(0,.066,0), glass)"
+						],
+						[
+							"bottle.add",
+							"=mesh(turned([[0,0],[.052,0],[.047,.013],[.026,.032],[.023,.057],[0,.057]],24).translate(0,.123,0), glass)"
+						],
+						["bottle.add", "=mesh(stopper.translate(0,.177,0),brass)"],
+						[
+							"bottle.add",
+							"=mesh(box(.075,.062,.002,.001).translate(0,.068,.047),label)"
+						],
+						[
+							"bottle.add",
+							"=mesh(box(.043,.003,.0015,.0005).translate(0,.069,.0485),black)"
+						]
+					]
+				},
+				[
+					"table.add",
+					"=mesh(turned([[0,0],[.086,0],[.088,.007],[.088,.04],[.081,.048],[0,.05]], 44).translate(.26,.054,-.116),black)"
+				],
+				[
+					"table.add",
+					"=mesh(turned([[.078,0],[.084,0],[.085,.008],[.081,.011],[.076,.011]], 40).translate(.26,.092,-.116),brass)"
+				]
+			]
+		},
+		{
+			"def": "dressingTable",
+			"takes": ["root"],
+			"do": [
+				{
+					"let": {
+						"table": "=group(root,0,.004,0)",
+						"brass": "=plain('#a78556',.42,{metalness:.32})",
+						"top": "=wooden('#654632','x',.52)",
+						"front": "=wooden('#563827','x',.55)"
+					}
+				},
+				["table.add", "=mesh(box(2.28,.05,1.22,.017).translate(0,.024,0),top)"],
+				[
+					"table.add",
+					"=mesh(box(2.25,.11,.042,.011).translate(0,-.05,.575),front)"
+				],
+				{ "let": { "mirror": "=mirrorFrame(table,brass)" } },
+				["costume", "=table"],
+				["jewels", "=table", "=brass"],
+				["bottles", "=table", "=brass"],
+				{
+					"give": {
+						"table": "=table",
+						"mirror": "=mirror",
+						"dispose": "=() => mirror.dispose()"
+					}
+				}
+			]
+		}
+	]
+}

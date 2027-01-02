@@ -1,0 +1,243 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/solar/model": ["loadSun", "loadMoon"],
+		"../../film/solar/disc": ["discOf"],
+		"three": ["* as T"],
+		"./timing": ["ease", "say", "said", "on"]
+	},
+	"gives": ["water", "seaLevel"],
+	"do": [
+		{
+			"note": "Compass directions stay fixed as the camera leaves the boat and climbs the headland."
+		},
+		{
+			"let": {
+				"seaLevel": -15.6,
+				"vertexShader": "=`\nvarying vec3 p;\nvoid main(){\n vec4 w=modelMatrix*vec4(position,1.);\n p=w.xyz;\n gl_Position=projectionMatrix*viewMatrix*w;\n}`",
+				"field": "=`\nvarying vec3 p;\nuniform float now;\nuniform vec3 sun;\nuniform vec3 highSky;\nuniform vec3 sea;\nuniform vec3 haze;\nuniform float light;\nuniform float night;\nfloat hash(vec2 a){\n vec3 p=fract(a.xyx*vec3(.1031,.1030,.0973));\n p+=dot(p,p.yzx+31.32);\n return fract((p.x+p.y)*p.z);\n}\nfloat noise2(vec2 a){\n vec2 i=floor(a),f=fract(a);\n f=f*f*(3.-2.*f);\n return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);\n}\nfloat wind(vec2 a){\n return .58*noise2(a)+.28*noise2(a*2.03+5.1)+.14*noise2(a*4.18-7.3);\n}\n`",
+				"above": "=field + `\nuniform sampler2D sunFace, moonFace;\nvec3 disc(vec3 col, vec3 d, vec3 at, float radius, sampler2D face, float amount){\n if(amount<=0.||length(d-at)>radius*1.04) return col;\n vec3 right=normalize(cross(at,vec3(0,1,0)));\n vec2 local=vec2(dot(d,right),dot(d,cross(right,at)));\n vec4 sampleAt=textureLod(face,.5+.5*local/radius,0.);\n return mix(col,sampleAt.rgb,amount*sampleAt.a);\n}\nvoid main(){\n vec3 d=normalize(p-cameraPosition);\n float h=max(0.,d.y);\n vec3 col=mix(haze,highSky,1.-exp(-4.8*h));\n float delta=length(d-sun);\n vec2 st=d.xz/(h+.035);\n float mist=wind(st*vec2(.7,1.4)+vec2(.015*now,0.));\n float bank=smoothstep(.55,.72,mist)*smoothstep(0.,.05,h)*(1.-smoothstep(.14,.71,h));\n col=mix(col,mix(vec3(.12,.14,.25),vec3(1.,.68,.48),light),bank*.65);\n vec2 tile=d.xy*315.+d.zy*9.;\n float stars=smoothstep(.995,1.,hash(floor(tile)))*(1.-smoothstep(.025,.26,length(fract(tile)-.5)));\n col+=night*stars*vec3(.73,.83,1.)*smoothstep(.025,.3,h);\n col+=vec3(1.,.54,.17)*light*(.65*exp(-delta*6.)+.78*exp(-delta*21.));\n col=disc(col,d,sun,.042,sunFace,light);\n vec3 moon=normalize(vec3(.36,.21,-.88));\n col+=night*vec3(.67,.83,.96)*.32*exp(-length(d-moon)*11.);\n col=disc(col,d,moon,.028,moonFace,night);\n gl_FragColor=vec4(col,1.);\n #include <colorspace_fragment>\n}`",
+				"below": "=field + `\nvoid main(){\n vec3 toSea=p-cameraPosition;\n vec3 d=normalize(toSea);\n float faraway=smoothstep(12.,220.,length(toSea));\n vec2 uv=p.xz*vec2(.38,2.8);\n float tide=wind(uv*.38+vec2(-.065,.36)*now);\n float wave=noise2(uv*2.3+vec2(tide*2.,now*.6));\n float fleck=noise2(uv*vec2(2.8,6.)+vec2(now*.4,wave*3.));\n float sheen=clamp(.24*wave+.42*tide-.04,0.,1.);\n vec3 col=mix(sea*.7,sea*1.55,sheen);\n col=mix(col,haze,.33*faraway+.12*tide);\n float lane=abs(d.x*sun.z-d.z*sun.x);\n float glitter=smoothstep(.56,.93,.4*wave+.44*fleck+.25*tide);\n col+=vec3(.7,.85,1.)*(.08+.34*light)*smoothstep(.72,.99,wave+.08*fleck)*glitter;\n col+=light*vec3(1.,.59,.21)*exp(-lane*10.)*max(0.,dot(d.xz,sun.xz))*glitter*2.7;\n float port=exp(-abs(p.x+.11*p.z)*.37)*smoothstep(2.,16.,p.z);\n col+=night*port*glitter*vec3(.85,.39,.11);\n gl_FragColor=vec4(mix(col,haze,.5*faraway),1.);\n #include <colorspace_fragment>\n}`"
+			}
+		},
+		{
+			"async": "water",
+			"takes": ["scene", "renderer"],
+			"do": [
+				{
+					"note": "Lock the discs to compass bearings and let the sky control the dawn fade."
+				},
+				{
+					"let": {
+						"[sun, moon]": {
+							"$await": {
+								"$": [
+									"Promise.all",
+									[
+										{
+											"$": [
+												"loadSun",
+												{
+													"air": 0,
+													"exposure": 1.25
+												}
+											]
+										},
+										{
+											"$": [
+												"loadMoon",
+												{
+													"fill": 0.33,
+													"exposure": 1.42
+												}
+											]
+										}
+									]
+								]
+							}
+						}
+					}
+				},
+				["moon.sun.set", -0.16, 0.12, 1],
+				{
+					"let": {
+						"face": {
+							"$fn": ["model"],
+							"do": [
+								{
+									"let": {
+										"map": "=new T.CanvasTexture(discOf(renderer, model, 256))"
+									}
+								},
+								{
+									"set": {
+										"map.colorSpace": "=T.SRGBColorSpace"
+									}
+								},
+								["model.dispose"],
+								{
+									"give": "=map"
+								}
+							]
+						},
+						"uniforms": {
+							"sunFace": {
+								"value": "=face(sun)"
+							},
+							"moonFace": {
+								"value": "=face(moon)"
+							},
+							"now": {
+								"value": 0
+							},
+							"light": {
+								"value": 1
+							},
+							"night": {
+								"value": 0
+							},
+							"sun": {
+								"value": "=new T.Vector3()"
+							},
+							"highSky": {
+								"value": "=new T.Color()"
+							},
+							"haze": {
+								"value": "=new T.Color()"
+							},
+							"sea": {
+								"value": "=new T.Color()"
+							}
+						},
+						"sphere": {
+							"$": [
+								"new T.Mesh",
+								"=new T.SphereGeometry(370, 48, 26)",
+								{
+									"$": [
+										"new T.ShaderMaterial",
+										{
+											"vertexShader": "=vertexShader",
+											"fragmentShader": "=above",
+											"uniforms": "=uniforms",
+											"side": "=T.BackSide",
+											"depthWrite": false
+										}
+									]
+								}
+							]
+						},
+						"ocean": {
+							"$": [
+								"new T.Mesh",
+								"=new T.PlaneGeometry(590, 590)",
+								{
+									"$": [
+										"new T.ShaderMaterial",
+										{
+											"vertexShader": "=vertexShader",
+											"fragmentShader": "=below",
+											"uniforms": "=uniforms"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"ocean.rotation.x": "=-Math.PI / 2",
+						"ocean.position.y": "=seaLevel",
+						"sphere.renderOrder": -3
+					}
+				},
+				["scene.add", "=sphere", "=ocean"],
+				{
+					"let": {
+						"sky": "=new T.HemisphereLight(0xffecd3, 0xf7cdaf, 1.4)",
+						"key": "=new T.DirectionalLight(0xffdfb0, 1.8)",
+						"rim": "=new T.DirectionalLight(0xffbc7d, 1.65)"
+					}
+				},
+				["key.position.set", -4, 6, 4],
+				["rim.position.set", 4, 3, -5],
+				["scene.add", "=sky", "=key", "=rim"],
+				{
+					"def": "set",
+					"takes": ["t"],
+					"do": [
+						{
+							"let": {
+								"evening": "=ease((t - say(\"empty\") + 9) / (on - say(\"empty\") + 10))",
+								"dawn": "=ease((t - said(\"awake\") - 0.8) / 3.2)",
+								"day": "=1 - evening + dawn",
+								"night": "=evening - dawn",
+								"tint": "=(color, noon, dusk, morn) => color.setHex(noon).lerp(new T.Color(dusk), evening).lerp(new T.Color(morn), dawn)",
+								"h": "=0.115 - 0.185 * evening + 0.17 * dawn"
+							}
+						},
+						[
+							"uniforms.sun.value.set(dawn > 0.5 ? 0.38 : -0.35, h, -1).normalize"
+						],
+						{
+							"set": {
+								"uniforms.now.value": "=t",
+								"uniforms.light.value": "=day",
+								"uniforms.night.value": "=night"
+							}
+						},
+						[
+							"tint",
+							"=uniforms.highSky.value",
+							"=0x547ab0",
+							"=0x172044",
+							"=0x709fca"
+						],
+						[
+							"tint",
+							"=uniforms.haze.value",
+							"=0xffb37a",
+							"=0x37496e",
+							"=0xffd7a8"
+						],
+						[
+							"tint",
+							"=uniforms.sea.value",
+							"=0x315e77",
+							"=0x123457",
+							"=0x468397"
+						],
+						["tint", "=sky.color", "=0xffecd5", "=0xa9c8ff", "=0xecf8ff"],
+						["tint", "=sky.groundColor", "=0xf6bf9c", "=0xc4a4b4", "=0xffdcb5"],
+						["tint", "=key.color", "=0xffd99d", "=0xffd4a7", "=0xffe0c4"],
+						["tint", "=rim.color", "=0xffcc92", "=0x98cfff", "=0xffd5a2"],
+						{
+							"set": {
+								"sky.intensity": "=1.46 - 0.52 * night",
+								"key.intensity": "=1.91 - 0.86 * night",
+								"rim.intensity": 1.86
+							}
+						},
+						{
+							"give": "=night"
+						}
+					]
+				},
+				{
+					"give": {
+						"set": "=set",
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["uniforms.sunFace.value.dispose"],
+								["uniforms.moonFace.value.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,214 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/strata/kit": [
+			"mesh",
+			"plain",
+			"wooden",
+			"box",
+			"rod",
+			"joined",
+			"tinted"
+		],
+		"../../src/algorithms/random": ["randomOf"],
+		"./masonry": ["rock"]
+	},
+	"gives": ["terrain"],
+	"do": [
+		{
+			"note": "断面の縮尺は説明用。石橋の頂部と両岸の水位を分けて造形する。梁の高さだけを変えても台地は動かさない。"
+		},
+		{
+			"def": "terrain",
+			"takes": ["scene"],
+			"do": [
+				{
+					"let": {
+						"rnd": "=randomOf(1852,4)",
+						"wall": "=rock('#9e927f',false,.018)",
+						"cedar": "=wooden('#745132')",
+						"dark": "=plain('#465243')",
+						"river": "=plain('#508b95',.19)",
+						"arch": "=new T.Group()",
+						"chalk": "=plain('#cfbb95')",
+						"banks": "=new T.Group()"
+					}
+				},
+				{ "run": "=scene.add(banks,arch)" },
+				{
+					"def": "piece",
+					"takes": ["outline", "z", "d", "material", "parent=banks"],
+					"do": [
+						{
+							"let": {
+								"shape": "=new T.Shape(outline.map(a=>new T.Vector2(...a)))",
+								"solid": "=new T.ExtrudeGeometry(shape,{depth:d,bevelSegments:1,bevelThickness:.016,bevelSize:.012}).translate(0,0,z)"
+							}
+						},
+						{ "run": "=parent.add(mesh(solid,material))" }
+					]
+				},
+				{ "run": "=scene.add(mesh(box(30,.23,20).translate(0,-.42,0),cedar))" },
+				{
+					"run": "=banks.add(mesh(box(13,.18,4.84).translate(0,-.185,-.48),wooden('#bc8546')),mesh(box(13,.06,4.84).translate(0,-.071,-.48),plain('#a3966a')))"
+				},
+				{
+					"for": "i",
+					"of": "=[0,1,2]",
+					"do": [
+						{ "let": { "mountains": "=[[-7,.02]]" } },
+						{
+							"for": "j",
+							"from": 0,
+							"below": "=38",
+							"do": [
+								{
+									"run": "=mountains.push([-7+j*.38,3+.64*i+.54*Math.sin(j*.41+i*3)+.41*Math.sin(j*.69+i*4.13)+.5*rnd()])"
+								}
+							]
+						},
+						{ "run": "=mountains.push([7.15,.02])" },
+						{
+							"run": "=piece(mountains,-2.08-.39*i,.25,plain(['#3b6657','#679681','#a2b5a0'][i]))"
+						}
+					]
+				},
+				{
+					"run": "=piece([[-6.44,0],[-6.44,3.69],[-3.38,3.28],[-2.13,1.96],[-1.44,.42],[-.61,.01]],-1.81,3.57,rock('#8b6e4b'))"
+				},
+				{
+					"run": "=piece([[.64,0],[1.44,.42],[2.13,1.96],[3.35,3.02],[6.44,2.89],[6.44,0]],-1.81,3.57,rock('#a38158'))"
+				},
+				{
+					"run": "=piece([[-6.45,3.69],[-3.38,3.28],[-3.35,3.365],[-6.45,3.78]],-1.82,3.6,plain('#658342'))"
+				},
+				{
+					"run": "=piece([[3.35,3.02],[6.44,2.89],[6.44,2.98],[3.34,3.114]],-1.82,3.6,plain('#98a64d'))"
+				},
+				{
+					"run": "=banks.add(mesh(box(1.65,.059,4.56).translate(0,.025,-.42),river))"
+				},
+				{ "let": { "trees": "=[]", "bark": "=[]", "paddies": "=[]" } },
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=42",
+					"do": [
+						{
+							"let": {
+								"x": "=-6.01+rnd()*2.43",
+								"z": "=i<20?-1.61+rnd()*.69:1+rnd()*.59",
+								"h": "=.21+.54*rnd()",
+								"y": "=3.73-.132*(x+6.35)"
+							}
+						},
+						{
+							"if": "x< -4.47||z<0",
+							"do": [
+								{
+									"run": "=trees.push(tinted(rod(.139,h,8,.01).translate(x,y+.58*h,z),new T.Color(i%2?'#3f6943':'#6c8a52').multiplyScalar(.63+rnd()*.53)))"
+								},
+								{ "run": "=bark.push(rod(.021,.27,8).translate(x,y+.12,z))" }
+							]
+						}
+					]
+				},
+				{
+					"run": "=banks.add(mesh(joined(trees),plain('#ffffff',1,{vertexColors:true})),mesh(joined(bark),cedar))"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=3",
+					"do": [
+						{
+							"for": "j",
+							"from": 0,
+							"below": "=4",
+							"do": [
+								{
+									"let": {
+										"x": "=3.99+.88*i",
+										"z": "=-1.26+.84*j",
+										"y": "=3.14-.044*(x-3.34)"
+									}
+								},
+								{
+									"run": "=banks.add(mesh(box(.813,.046,.762).rotateZ(-.044).translate(x,y,z),river))"
+								},
+								{
+									"for": "a",
+									"from": 0,
+									"below": "=4",
+									"do": [
+										{
+											"for": "b",
+											"from": 0,
+											"below": "=3",
+											"do": [
+												{
+													"run": "=paddies.push(rod(.031,.086,4,.005).translate(x-.31+a*.196,y+.053,z-.213+b*.21))"
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{ "run": "=banks.add(mesh(joined(paddies),plain('#aebe4c')))" },
+				{ "let": { "base": "=[[-2.38,2.015],[2.38,2.015],[1.41,.101]]" } },
+				{ "let": { "point": "=(r,a)=>[r*Math.cos(a),.101+r*Math.sin(a)]" } },
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=45",
+					"do": [{ "run": "=base.push(point(1.41,i*Math.PI/44))" }]
+				},
+				{ "run": "=piece(base,-.89,1.78,wall,arch)" },
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=31",
+					"do": [
+						{
+							"let": {
+								"a": "=i*Math.PI/31+.006",
+								"b": "=(i+1)*Math.PI/31-.006"
+							}
+						},
+						{
+							"run": "=piece([point(1.402,a),point(1.608,a),point(1.608,b),point(1.402,b)],.891,.047,i%3===0?chalk:wall,arch)"
+						}
+					]
+				},
+				{
+					"for": "j",
+					"of": "=[0,1,2,3,4,5,6,7,8,9]",
+					"do": [
+						{ "let": { "y": "=.336+j*.172" } },
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=10",
+							"do": [
+								{ "let": { "x": "=(i-4.5)*.444+(j%2?.08:-.08)" } },
+								{
+									"if": "Math.hypot(Math.abs(x)-.186,y-.198)>1.622&&Math.abs(x)<1.44+(y-.4)*.6",
+									"do": [
+										{
+											"run": "=arch.add(mesh(box(.42,.151,.097).translate(x,y,.893),i%4===0?chalk:wall))"
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{ "give": "=arch" }
+			]
+		}
+	]
+}

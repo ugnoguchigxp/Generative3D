@@ -1,0 +1,49 @@
+{
+	"format": "film",
+	"needs": {
+		"./edit": ["editTime", "kept"],
+		"./script": ["names", "title"],
+		"./timing": ["rooms", "speech"]
+	},
+	"gives": ["episode"],
+	"do": [
+		{
+			"let": {
+				"episode": {
+					"title": "=title",
+					"about": "学芸員と名画22点",
+					"titleAt": 0.75,
+					"revealOnCue": true,
+					"props": [],
+					"scenes": {
+						"$": [
+							"names.map",
+							{
+								"$fn": ["name", "i"],
+								"do": [
+									{
+										"note": "The first subtitle appears at one second."
+									},
+									{
+										"let": {
+											"from": "=editTime(rooms[i])",
+											"to": "=editTime(rooms[i + 1])"
+										}
+									},
+									{
+										"give": {
+											"name": "=name",
+											"from": "=from",
+											"to": "=to",
+											"lines": "=speech.filter((s) => s.from >= 9 && kept(s.from, s.to)).map((s) => ({ ...s, from: editTime(s.from), to: editTime(s.to), opening: s.opening ? { ...s.opening, until: editTime(s.opening.until) } : undefined })).filter((s) => s.from >= from && s.from < to)"
+										}
+									}
+								]
+							}
+						]
+					}
+				}
+			}
+		}
+	]
+}

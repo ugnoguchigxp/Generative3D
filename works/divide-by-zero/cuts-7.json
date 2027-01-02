@@ -1,0 +1,925 @@
+{
+	"format": "film",
+	"needs": {
+		"./acts": ["facingPage", "pressing", "seated"],
+		"./cuts-1": ["table"],
+		"./cuts-5": ["terrace", "upward"],
+		"./cuts-6": ["flood"],
+		"./desk": ["nibAt", "TOP"],
+		"./hall": ["FIRST", "hall", "LAST"],
+		"./ink": ["sum"],
+		"./kinds": ["once", "shoot"],
+		"./set": ["airs", "dolly"],
+		"./timing": ["clamp", "ease", "mix", "off", "on", "opens", "ramp", "word"]
+	},
+	"gives": [
+		"passage",
+		"FLIP",
+		"THREE",
+		"SAME",
+		"TURNED",
+		"ODD",
+		"CREAKS",
+		"BURSTS",
+		"seventh"
+	],
+	"do": [
+		{
+			"note": "第7場。種明かし。どの数でも合うなら、どの数とも言えない。"
+		},
+		{
+			"let": {
+				"passage": "=once(hall)"
+			}
+		},
+		{
+			"note": "札を裏返す秒。"
+		},
+		{
+			"let": {
+				"FLIP": "=opens(7) + 0.75"
+			}
+		},
+		{
+			"note": "「3」を書く間。"
+		},
+		{
+			"let": {
+				"THREE": ["=off(\"7-3\") + 2.1", "=off(\"7-3\") + 3.5"]
+			}
+		},
+		{
+			"note": "2本の時の、三つの扉が開く秒。"
+		},
+		{
+			"let": {
+				"SAME": [
+					"=off(\"7-3\") + 5.0",
+					"=off(\"7-3\") + 5.6",
+					"=off(\"7-3\") + 6.2"
+				]
+			}
+		},
+		{
+			"note": "札が、はしから裏返る秒。"
+		},
+		{
+			"let": {
+				"TURNED": "=off(\"7-4\") + 0.9"
+			}
+		},
+		{
+			"note": "0本の時の、三つの扉が開く秒。四つ目が、きしむ秒と、開く秒。"
+		},
+		{
+			"let": {
+				"ODD": [
+					"=off(\"7-5\") + 3.3",
+					"=off(\"7-5\") + 4.6",
+					"=off(\"7-5\") + 5.9"
+				],
+				"CREAKS": [
+					"=on(\"7-6\") - 1.0",
+					"=on(\"7-6\") + 0.5",
+					"=off(\"7-6\") - 0.2"
+				],
+				"BURSTS": "=off(\"7-6\") + 0.45"
+			}
+		},
+		{
+			"note": "どの数でも合うと明かして、星空へ移る秒。"
+		},
+		{
+			"let": {
+				"ANY": "=word(\"7-1\", \"どの数でも\") - 0.3"
+			}
+		},
+		{
+			"note": "札の字へ寄る秒と、扉の列へもどる秒。"
+		},
+		{
+			"let": {
+				"SIGN": [
+					"=word(\"7-3\", \"1かごに\") - 0.15",
+					"=word(\"7-3\", \"開ける\") - 0.15"
+				]
+			}
+		},
+		{
+			"note": "「でも」と、手もとの札へ返る秒。"
+		},
+		{
+			"let": {
+				"YET": "=word(\"7-2\", \"……でも\")",
+				"PAGE": [0, "=TOP", 0.02]
+			}
+		},
+		{
+			"note": "紙に「3」と書く。書けない時は、鉛筆が紙の上で止まる。"
+		},
+		{
+			"def": "pencilled",
+			"takes": ["kit", "t", "by", "held"],
+			"do": [
+				{
+					"let": {
+						"it": "=table(kit.models)"
+					}
+				},
+				[
+					"it.set",
+					{
+						"paper": {
+							"at": "=PAGE",
+							"says": "3",
+							"by": "=by"
+						},
+						"over": [0, "=TOP", 0]
+					}
+				],
+				{
+					"let": {
+						"[x, y]": "=nibAt(by)"
+					}
+				},
+				{
+					"note": "書く前は、紙の手前の上。書き終わりか、迷う時は、少し浮かせる。"
+				},
+				{
+					"let": {
+						"wait": [0.03, 0.045, 0.055],
+						"shake": "=held < 1 ? 0.0035 * Math.sin(t * 2.6) : 0",
+						"mark": [
+							"=mix(wait[0], x, held) + shake",
+							"=mix(wait[1], 0.0012, held)",
+							"=mix(wait[2], -y, held) + shake"
+						]
+					}
+				},
+				[
+					"shoot",
+					"=kit",
+					"=it",
+					{
+						"eye": [-0.1, 1.08, 0.24],
+						"to": [0.015, "=TOP", 0.03],
+						"fov": 36
+					},
+					{
+						"you": {
+							"...": {
+								"$": [
+									"seated",
+									[],
+									{
+										"x": 0,
+										"z": 0.5,
+										"tilt": 0
+									}
+								]
+							},
+							"writes": {
+								"with": "=it.pen",
+								"page": "=facingPage([PAGE[0], PAGE[2]], TOP + 0.0014, mark)"
+							}
+						}
+					},
+					0,
+					"=t",
+					[[0, "=TOP", 0], 0.5]
+				]
+			]
+		},
+		{
+			"let": {
+				"swing": "=(t, at) => ease(t, at, at + 0.75)"
+			}
+		},
+		{
+			"note": "扉の列を、奥ゆきをつけて写す。"
+		},
+		{
+			"def": "doors",
+			"takes": ["kit", "t", "view", "now", "half = 5"],
+			"do": [
+				{
+					"let": {
+						"it": "=passage(0)"
+					}
+				},
+				["it.set", "=now"],
+				[
+					"shoot",
+					"=kit",
+					"=it",
+					"=view",
+					{},
+					0,
+					"=t",
+					[["=view.to[0]", 0.8, 0.4], "=half"]
+				]
+			]
+		},
+		{
+			"let": {
+				"x": "=(nth) => (nth - 3) * 1.5",
+				"row": {
+					"eye": [-2.2, 1.5, 6.4],
+					"to": [-0.4, 1.28, 0],
+					"fov": 36
+				},
+				"seventh": [
+					{
+						"at": "=opens(7)",
+						"fade": 0.6,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "札を裏返しても、何も書いていない。"
+								},
+								{
+									"let": {
+										"it": "=table(kit.models)",
+										"u": "=ease(t, FLIP, FLIP + 1.1)",
+										"lift": "=Math.sin(Math.PI * u) * 0.05"
+									}
+								},
+								[
+									"it.set",
+									{
+										"card": {
+											"at": [0, "=TOP + lift + 0.004", 0],
+											"flip": "=Math.PI * u"
+										},
+										"over": [0, "=TOP", 0]
+									}
+								],
+								{
+									"let": {
+										"edge": [
+											"=0.078 * Math.cos(Math.PI * u)",
+											"=TOP + lift + 0.008 + 0.078 * Math.sin(Math.PI * u)",
+											0.02
+										],
+										"near": "=ease(t, FLIP - 0.7, FLIP - 0.1)",
+										"away": "=ease(t, FLIP + 1.2, FLIP + 1.9)",
+										"far": "=Math.max(1 - near, away)"
+									}
+								},
+								[
+									"shoot",
+									"=kit",
+									"=it",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [0.03, 1.12, 0.3],
+												"to": [0.01, "=TOP", 0.01],
+												"fov": 36
+											},
+											{
+												"eye": [0.03, 1.02, 0.24],
+												"to": [0.01, "=TOP", 0],
+												"fov": 36
+											},
+											"=ramp(t, opens(7), off(\"7-1\"))"
+										]
+									},
+									{
+										"you": {
+											"$": [
+												"seated",
+												[
+													{
+														"$": [
+															"pressing",
+															"right",
+															[
+																"=edge[0] + 0.16 * far",
+																"=edge[1] + 0.03 * far",
+																"=edge[2] + 0.13 * far"
+															],
+															{
+																"by": "pinch",
+																"pose": "pinch",
+																"to": "rest",
+																"much": "=far",
+																"fingers": [-0.6, -0.4, -0.7]
+															}
+														]
+													}
+												],
+												{
+													"x": 0.05
+												}
+											]
+										}
+									},
+									0,
+									"=t",
+									[[0, "=TOP", 0], 0.5]
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=ANY",
+						"fade": 0.5,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "どの星も、同じ明るさ。太陽は、のぼらない。"
+								},
+								{
+									"let": {
+										"it": "=terrace(0)",
+										"from": "=ANY"
+									}
+								},
+								[
+									"it.set",
+									{
+										"sky": {
+											"...": "=flood(t)",
+											"bright": "=() => 1"
+										},
+										"lamp": 0
+									}
+								],
+								[
+									"shoot",
+									"=kit",
+									"=it",
+									{
+										"$": [
+											"dolly",
+											{
+												"...": "=upward",
+												"fov": 46
+											},
+											{
+												"...": "=upward",
+												"fov": 38
+											},
+											"=ease(t, from, YET)"
+										]
+									},
+									{},
+									0,
+									"=t",
+									[[0, 0, 0], 4]
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=YET",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "答えを書くはずの札は、白いまま。"
+								},
+								{
+									"let": {
+										"it": "=table(kit.models)"
+									}
+								},
+								[
+									"it.set",
+									{
+										"card": {
+											"at": [0, "=TOP + 0.004", 0],
+											"flip": "=Math.PI"
+										},
+										"over": [0, "=TOP", 0]
+									}
+								],
+								[
+									"shoot",
+									"=kit",
+									"=it",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [-0.12, 0.98, 0.26],
+												"to": [0, "=TOP + 0.02", 0],
+												"fov": 34
+											},
+											{
+												"eye": [-0.06, 0.96, 0.23],
+												"to": [0, "=TOP + 0.02", 0],
+												"fov": 33
+											},
+											"=ramp(t, YET, on(\"7-3\") - 1.35)"
+										]
+									},
+									{},
+									0,
+									"=t",
+									[[0, "=TOP", 0], 0.5]
+								],
+								[
+									"sum",
+									"=kit.c",
+									"0÷0＝？",
+									"=ease(t, word(\"7-2\", \"それなら\"), word(\"7-2\", \"それなら\") + 0.4)",
+									[960, 130]
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=on(\"7-3\") - 1.35",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								[
+									"doors",
+									"=kit",
+									"=t",
+									{
+										"$": [
+											"dolly",
+											"=row",
+											{
+												"...": "=row",
+												"eye": [-2, 1.48, 5.7]
+											},
+											"=ramp(t, on(\"7-3\") - 1.35, SIGN[0])"
+										]
+									},
+									{
+										"doors": {
+											"$fn": [],
+											"give": {}
+										}
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=SIGN[0]",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "扉の札を、読める近さで。"
+								},
+								[
+									"doors",
+									"=kit",
+									"=t",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": ["=x(1) + 0.75", 1.42, 2.3],
+												"to": ["=x(1) + 0.2", 1.3, 0],
+												"fov": 32
+											},
+											{
+												"eye": ["=x(1) + 0.6", 1.4, 2],
+												"to": ["=x(1) + 0.14", 1.31, 0],
+												"fov": 32
+											},
+											"=ramp(t, ...SIGN)"
+										]
+									},
+									{
+										"doors": {
+											"$fn": [],
+											"give": {}
+										}
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=SIGN[1]",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								[
+									"doors",
+									"=kit",
+									"=t",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [-2, 1.47, 5.4],
+												"to": [-0.6, 1.26, 0],
+												"fov": 36
+											},
+											{
+												"eye": [-1.9, 1.45, 4.6],
+												"to": [-0.9, 1.25, 0],
+												"fov": 36
+											},
+											"=ease(t, SIGN[1], off(\"7-3\") + 0.8)"
+										]
+									},
+									{
+										"doors": {
+											"$fn": [],
+											"give": {}
+										}
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=THREE[0] - 0.9",
+						"draw": "=(kit, t) => pencilled(kit, t, ramp(t, ...THREE), Math.min(ease(t, THREE[0] - 0.5, THREE[0]), 1 - ease(t, THREE[1], THREE[1] + 0.4)))"
+					},
+					{
+						"at": "=SAME[0] - 0.55",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"u": "=ease(t, SAME[0] + 0.3, off(\"7-4\"))"
+									}
+								},
+								[
+									"doors",
+									"=kit",
+									"=t",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": ["=x(1) + 1.05", 1.5, 3.3],
+												"to": ["=x(1) + 0.35", 0.82, -0.3],
+												"fov": 40
+											},
+											{
+												"eye": ["=x(3) + 0.9", 1.5, 3.6],
+												"to": ["=x(2) + 0.65", 0.82, -0.3],
+												"fov": 42
+											},
+											"=u"
+										]
+									},
+									{
+										"doors": {
+											"$fn": ["nth"],
+											"give": {
+												"open": "=nth >= 1 && nth <= 3 ? swing(t, SAME[nth - 1]) : 0"
+											}
+										}
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=TURNED - 0.5",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								[
+									"doors",
+									"=kit",
+									"=t",
+									{
+										"$": [
+											"dolly",
+											"=row",
+											{
+												"eye": [-1.6, 1.45, 4.5],
+												"to": [-0.6, 1.3, 0],
+												"fov": 36
+											},
+											"=ease(t, TURNED + 0.6, off(\"7-5\"))"
+										]
+									},
+									{
+										"zero": true,
+										"doors": {
+											"$fn": ["nth"],
+											"give": {
+												"turned": "=ease(t, TURNED + nth * 0.11, TURNED + nth * 0.11 + 0.5)"
+											}
+										}
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=off(\"7-5\") + 0.35",
+						"draw": "=(kit, t) => pencilled(kit, t, 0, 0.9 * Math.min(ease(t, off(\"7-5\") + 0.6, off(\"7-5\") + 1.2), 1 - ease(t, off(\"7-5\") + 1.7, off(\"7-5\") + 2.3)))"
+					},
+					{
+						"at": "=ODD[0] - 0.55",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "書こうとして、止まる。"
+								},
+								{
+									"note": "開いて、中を見せてから、次の扉へ移る。"
+								},
+								{
+									"let": {
+										"at": "=x(FIRST) + (x(FIRST + 1) - x(FIRST)) * (ease(t, ODD[0] + 0.85, ODD[1] + 0.15) + ease(t, ODD[1] + 0.85, ODD[2] + 0.15))"
+									}
+								},
+								[
+									"doors",
+									"=kit",
+									"=t",
+									{
+										"eye": ["=at + 0.85", 1.5, 3],
+										"to": ["=at + 0.08", 0.86, -0.3],
+										"fov": 40
+									},
+									{
+										"zero": true,
+										"doors": {
+											"$fn": ["nth"],
+											"give": {
+												"turned": 1,
+												"open": "=nth >= FIRST && nth < LAST ? swing(t, ODD[nth - FIRST]) : 0"
+											}
+										}
+									}
+								],
+								{
+									"note": "数は、開いた戸口の暗がりに出す。"
+								},
+								{
+									"for": "[i, at]",
+									"of": "=ODD.entries()",
+									"do": [
+										{
+											"let": {
+												"[px, py]": "=kit.eye.spot([x(FIRST + i) + 0.04, 1.42, -0.5])"
+											}
+										},
+										[
+											"sum",
+											"=kit.c",
+											"=[\"0こ\", \"1こ\", \"7こ\"][i]",
+											"=ease(t, at + 0.55, at + 0.8)",
+											["=px", "=py"],
+											92
+										]
+									]
+								}
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=CREAKS[0] - 0.3",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "四つ目の扉。中から押されて、ミシッと、ふくらむ。"
+								},
+								{
+									"let": {
+										"push": "=CREAKS.reduce((sum, at) => sum + 0.33 * ease(t, at, at + 0.16), 0)",
+										"shake": "=CREAKS.reduce((sum, at) => t > at ? sum + Math.sin((t - at) * 70) * Math.exp(-(t - at) * 9) : sum, 0)",
+										"from": "=CREAKS[0] - 0.3"
+									}
+								},
+								[
+									"doors",
+									"=kit",
+									"=t",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": ["=x(LAST) - 1.5", 1.2, 3.1],
+												"to": ["=x(LAST)", 1.08, 0],
+												"fov": 36
+											},
+											{
+												"eye": ["=x(LAST) - 1.2", 1.16, 2.5],
+												"to": ["=x(LAST)", 1.1, 0],
+												"fov": 36
+											},
+											"=ramp(t, from, BURSTS)"
+										]
+									},
+									{
+										"zero": true,
+										"doors": {
+											"$fn": ["nth"],
+											"give": {
+												"turned": 1,
+												"open": "=nth >= FIRST && nth < LAST ? 1 : 0",
+												"bulge": "=nth === LAST ? clamp(push + 0.02 * shake) : 0"
+											}
+										}
+									},
+									2.6
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=BURSTS - 0.08",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "空のかごが、なだれのように。"
+								},
+								{
+									"let": {
+										"fell": "=t - BURSTS"
+									}
+								},
+								[
+									"doors",
+									"=kit",
+									"=t",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": ["=x(LAST) - 1.9", 1.32, 5],
+												"to": ["=x(LAST)", 0.92, 0.2],
+												"fov": 38
+											},
+											{
+												"eye": ["=x(LAST) - 2.6", 2, 7.2],
+												"to": ["=x(LAST)", 0.5, 1.1],
+												"fov": 38
+											},
+											"=ease(t, BURSTS + 0.3, BURSTS + 3.6)"
+										]
+									},
+									{
+										"zero": true,
+										"fell": "=fell",
+										"doors": {
+											"$fn": ["nth"],
+											"give": {
+												"turned": 1,
+												"open": "=nth >= FIRST && nth < LAST ? 1 : nth === LAST ? clamp(fell / 0.26) ** 0.7 : 0"
+											}
+										}
+									},
+									6
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=on(\"7-7\") - 1.1",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "あふれたかごの山と、開いた扉。"
+								},
+								[
+									"doors",
+									"=kit",
+									"=t",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": ["=x(LAST) + 0.7", 0.5, 5.6],
+												"to": ["=x(LAST) - 0.9", 0.66, 0.2],
+												"fov": 38
+											},
+											{
+												"eye": ["=x(LAST) + 1.7", 0.95, 6.6],
+												"to": ["=x(LAST) - 1.3", 0.72, 0.2],
+												"fov": 40
+											},
+											"=ease(t, on(\"7-7\") - 1, off(\"7-7\"))"
+										]
+									},
+									{
+										"zero": true,
+										"fell": 1000,
+										"doors": {
+											"$fn": ["nth"],
+											"give": {
+												"turned": 1,
+												"open": "=nth >= FIRST && nth <= LAST ? 1 : 0"
+											}
+										}
+									},
+									6
+								],
+								[
+									"sum",
+									"=kit.c",
+									"どの数でも合う　＝　どの数とも言えない",
+									"=ease(t, word(\"7-7\", \"どの数とも\"), word(\"7-7\", \"どの数とも\") + 0.5)",
+									[960, 130],
+									66
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=on(\"7-8\") - 0.75",
+						"fade": 0.6,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "白いままの札。そのむこうに、ブラーマグプタの「0」。"
+								},
+								{
+									"let": {
+										"it": "=terrace(0)",
+										"dawn": {
+											"...": "=airs.early",
+											"from": [-0.5, 0.62, 0.6],
+											"sun": "#d8d6e2",
+											"power": 1.7,
+											"soft": 1.25
+										}
+									}
+								},
+								[
+									"it.set",
+									{
+										"air": "=dawn",
+										"sky": {
+											"t": "=t",
+											"named": 0,
+											"dawn": 0.2,
+											"bright": "=() => 0.75"
+										},
+										"sand": [
+											{
+												"text": "0",
+												"at": [-0.075, -0.115],
+												"size": 0.235
+											}
+										],
+										"card": {
+											"at": [-0.3, 0.006, 0.5],
+											"turn": -0.28
+										}
+									}
+								],
+								[
+									"shoot",
+									"=kit",
+									"=it",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [-0.56, 0.62, 1.42],
+												"to": [-0.12, 0.1, 0.16],
+												"fov": 33
+											},
+											{
+												"eye": [-0.44, 0.98, 1.12],
+												"to": [-0.12, 0.05, 0.2],
+												"fov": 35
+											},
+											"=ease(t, on(\"7-8\") + 0.6, off(\"7-8\"))"
+										]
+									},
+									{},
+									0,
+									"=t",
+									[[-0.1, 0.2, 0.2], 0.8]
+								]
+							],
+							"method": true
+						}
+					}
+				]
+			}
+		}
+	]
+}

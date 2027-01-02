@@ -1,0 +1,97 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/strata/kit": ["dolly", "edge"],
+		"./crag": ["skies"],
+		"./times": ["TOWN"],
+		"./timing": ["duration", "ease", "off", "ramp"]
+	},
+	"gives": ["ninth"],
+	"do": [
+		{
+			"note": "第9場。同じ空が、町の道の、小さな水たまりに映っている。"
+		},
+		{
+			"let": {
+				"POOL": {
+					"eye": [0, 0.62, 0.5],
+					"to": [0, 0, -0.02],
+					"fov": 32
+				},
+				"SHOES": {
+					"eye": [-0.12, 0.66, 1.12],
+					"to": [0.02, 0.03, -0.16],
+					"fov": 38
+				},
+				"ninth": [
+					{
+						"at": "=TOWN",
+						"fade": 1.6,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"it": "=kit.at.town"
+									}
+								},
+								{
+									"if": "kit.people.holder.parent !== it.scene",
+									"do": [["it.scene.add", "=kit.people.holder"]]
+								},
+								["it.air", "=skies.after", "=t"],
+								["it.focus", [0, 0, -0.2], 1.6],
+								{
+									"let": {
+										"{ uniforms }": "=it.water"
+									}
+								},
+								{
+									"set": {
+										"uniforms.second.value": "=t",
+										"uniforms.lap.value": 0.35
+									}
+								},
+								[
+									"kit.people.pose",
+									"walker",
+									{
+										"at": [0.12, -0.52],
+										"yaw": 0.1,
+										"look": [0, 0.4, 2]
+									},
+									"=t - TOWN",
+									"=t"
+								],
+								{
+									"let": {
+										"late": "=ramp(t, off(\"9-2\") + 1, duration)"
+									}
+								},
+								[
+									"kit.lens.shoot",
+									"=kit.c",
+									"=it",
+									{
+										"$": [
+											"dolly",
+											"=dolly(POOL, SHOES, ease(t, TOWN + 1.2, TOWN + 4))",
+											{
+												"...": "=POOL",
+												"eye": [-0.03, 0.6, 0.72]
+											},
+											"=0.62 * late"
+										]
+									},
+									0.03
+								],
+								["edge", "=kit.c", 0.28]
+							],
+							"method": true
+						}
+					}
+				]
+			}
+		}
+	]
+}

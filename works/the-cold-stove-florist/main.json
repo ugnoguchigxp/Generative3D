@@ -1,0 +1,365 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["PCFShadowMap"],
+		"../../film/caption": ["drawCaption", "drawDialogue"],
+		"../../film/poster": ["aside", "poster"],
+		"./acting": ["company"],
+		"./camera": ["cameraFor"],
+		"./cast.json": ["default as roles"],
+		"./hearth": ["hearth"],
+		"./record": ["records"],
+		"./script": ["announced", "credit"],
+		"./shapes": ["ease", "release"],
+		"./shop": ["shop"],
+		"./timing": [
+			"caption",
+			"cuts",
+			"duration",
+			"fps",
+			"freeze",
+			"marks",
+			"shotAt"
+		],
+		"./track": ["track"]
+	},
+	"do": [
+		{
+			"def": "place",
+			"takes": ["c", "line"],
+			"do": [
+				{
+					"set": {
+						"c.font": "600 43px \"Hiragino Sans\",sans-serif",
+						"c.fillStyle": "#183938eb"
+					}
+				},
+				["c.fillRect", 58, 49, "=c.measureText(line).width + 68", 84],
+				{
+					"set": {
+						"c.fillStyle": "#ffd294"
+					}
+				},
+				["c.fillRect", 58, 49, 7, 84],
+				{
+					"set": {
+						"c.fillStyle": "#fff8e2"
+					}
+				},
+				["c.fillText", "=line", 94, 106]
+			]
+		},
+		{
+			"def": "overlay",
+			"takes": ["c", "b", "time"],
+			"do": [
+				["c.save"],
+				{
+					"if": "b.view === \"order\"",
+					"do": [["place", "=c", "先月"]]
+				},
+				{
+					"if": "b.view === \"next\"",
+					"do": [["place", "=c", "翌週の金曜日"]]
+				},
+				{
+					"if": "b.view === \"cold\" && b.lens !== \"hover\"",
+					"do": [["place", "=c", "火が消えたあと"]]
+				},
+				{
+					"if": "time > freeze + 1",
+					"do": [["drawCaption", "=c", "=credit"]],
+					"else": [
+						{
+							"if": "time < freeze",
+							"do": [
+								[
+									"drawDialogue",
+									"=c",
+									"=caption(b)",
+									{
+										"speaker": "=b.voice"
+									}
+								]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"dim": "=ease(duration - 2, duration - 0.15, time)"
+					}
+				},
+				{
+					"if": "dim > 0",
+					"do": [
+						{
+							"set": {
+								"c.fillStyle": "=\"rgba(17,30,29,\" + dim + \")\""
+							}
+						},
+						["c.fillRect", 0, 0, 1920, 1080]
+					]
+				},
+				["c.restore"]
+			]
+		},
+		{
+			"let": {
+				"retreatEnd": "=cuts.find((k) => k.lens === \"retreat\").to / fps"
+			}
+		},
+		{
+			"def": "hearthTime",
+			"takes": ["b"],
+			"do": [
+				{
+					"choose": "b.lens",
+					"cases": [
+						{
+							"is": "title",
+							"do": [
+								{
+									"give": {
+										"t": "=-3.76 + b.t * 0.54",
+										"back": false
+									}
+								}
+							]
+						},
+						{
+							"is": "hearth",
+							"do": []
+						},
+						{
+							"is": "alarm",
+							"do": []
+						},
+						{
+							"is": "flight",
+							"do": []
+						},
+						{
+							"is": "landing",
+							"do": [
+								{
+									"do": [
+										{
+											"let": {
+												"dt": "=b.t - marks.flight.start"
+											}
+										},
+										{
+											"give": {
+												"t": "=dt < 0 ? dt * 5.36 / (marks.flight.start - marks.cat.start) : dt",
+												"back": false
+											}
+										}
+									]
+								}
+							]
+						},
+						{
+							"is": "cold",
+							"do": []
+						},
+						{
+							"is": "shun",
+							"do": []
+						},
+						{
+							"is": "retreat",
+							"do": [
+								{
+									"give": {
+										"t": "=(b.t - marks.cold.start) * 6.86 / (retreatEnd - marks.cold.start)",
+										"back": true
+									}
+								}
+							]
+						}
+					]
+				}
+			]
+		}
+	],
+	"film": {
+		"fps": "=fps",
+		"duration": "=duration",
+		"size": [1920, 1080],
+		"seed": 504,
+		"create": {
+			"$async": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"s": "=await shop()",
+						"people": "=await company(s)",
+						"update": "=records(s)",
+						"h": "=await hearth()",
+						"front": {
+							"$await": {
+								"$": [
+									"poster",
+									"=renderer",
+									{
+										"...": "=announced",
+										"who": "=roles.junior",
+										"feels": "surprised"
+									}
+								]
+							}
+						},
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=width",
+						"canvas.height": "=height"
+					}
+				},
+				{
+					"let": {
+						"c": {
+							"$": [
+								"canvas.getContext",
+								"2d",
+								{
+									"alpha": false
+								}
+							]
+						}
+					}
+				},
+				["c.scale", "=width / 1920", "=height / 1080"],
+				{
+					"let": {
+						"{ enabled, type }": "=renderer.shadowMap"
+					}
+				},
+				{
+					"set": {
+						"renderer.shadowMap.enabled": true,
+						"renderer.shadowMap.type": "=PCFShadowMap"
+					}
+				},
+				{
+					"let": {
+						"b": "=shotAt(0)",
+						"cat": "=undefined"
+					}
+				},
+				{
+					"give": {
+						"canvas": "=canvas",
+						"audio": "=track()",
+						"draw": {
+							"$fn": ["{ frame, time }"],
+							"do": [
+								{
+									"set": {
+										"b": "=shotAt(frame)"
+									}
+								},
+								{
+									"let": {
+										"where": "=hearthTime(b)"
+									}
+								},
+								{
+									"if": "where",
+									"do": [
+										{
+											"set": {
+												"cat": "=h.draw(where.t, where.back)"
+											}
+										},
+										{
+											"if": "b.lens === \"title\"",
+											"do": [
+												[
+													"aside",
+													"=h.camera",
+													{
+														"eye": [-0.15, 1.05, 1.75],
+														"to": [-0.57, 0.6, 0],
+														"fov": 33
+													},
+													"=b.p"
+												]
+											]
+										},
+										["renderer.render", "=h.scene", "=h.camera"]
+									],
+									"else": [
+										{
+											"set": {
+												"cat": "=undefined"
+											}
+										},
+										[
+											"s.light",
+											"=b.scene === 6",
+											"=[\"order\", \"read\", \"plan\"].includes(b.view)"
+										],
+										["update", "=b"],
+										["people.pose", "=b"],
+										["cameraFor", "=s", "=b"],
+										["renderer.render", "=s.scene", "=s.camera"]
+									]
+								},
+								["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080],
+								{
+									"if": "b.lens === \"title\"",
+									"do": [["front.over", "=c", "=time", "=b.p"]]
+								},
+								["overlay", "=c", "=b", "=time"]
+							],
+							"method": true
+						},
+						"inspect": {
+							"$fn": [],
+							"give": {
+								"view": "=b.view",
+								"lens": "=b.lens",
+								"from": "=b.from",
+								"to": "=b.to",
+								"...": {
+									"$if": "cat",
+									"then": {
+										"cat": "=cat"
+									},
+									"else": {
+										"faces": "=people.faces()",
+										"contact": "=people.contact()"
+									}
+								}
+							}
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["people.dispose"],
+								["h.dispose"],
+								["front.dispose"],
+								["s.key.shadow.dispose"],
+								["h.key.shadow.dispose"],
+								["release", "=s.scene"],
+								["release", "=h.scene"],
+								{
+									"set": {
+										"renderer.shadowMap.enabled": "=enabled",
+										"renderer.shadowMap.type": "=type"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

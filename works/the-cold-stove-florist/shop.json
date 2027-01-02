@@ -1,0 +1,1030 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/tabletop": [
+			"closedBook",
+			"pencil",
+			"shelf as volumes",
+			"surface"
+		],
+		"./desk-work": ["stationery", "drawIn"],
+		"./florist": ["bundle"],
+		"three": ["* as T"],
+		"./shapes": [
+			"ball",
+			"between",
+			"box",
+			"drum",
+			"group",
+			"lamp",
+			"panel",
+			"stroke",
+			"v"
+		]
+	},
+	"gives": ["desk", "junior", "senior", "shop"],
+	"do": [
+		{
+			"let": {
+				"wood": "#88563e",
+				"edge": "#573d36",
+				"brass": "#ba8850",
+				"linen": "#efe0c2",
+				"leaf": "#406f58"
+			}
+		},
+		{
+			"def": "bloom",
+			"takes": ["p", "x", "y", "z", "s", "c"],
+			"do": [
+				{
+					"let": {
+						"g": "=group(p, x, y, z)"
+					}
+				},
+				["g.scale.setScalar", "=s"],
+				{
+					"let": {
+						"stem": "=drum(g, 0.003, 1, leaf, 0, 0, 0)",
+						"top": "=v(0.035 * Math.sin(x * 17 + z * 27), 0.214 + 0.063 * Math.cos(z * 43 + x * 34), 0.041 * Math.cos(x * 53 - z * 22))"
+					}
+				},
+				["between", "=stem", "=v()", "=top"],
+				{
+					"for": "k",
+					"of": [-1, 1],
+					"do": [
+						{
+							"let": {
+								"bud": "=ball(g, 0.016, 0.047, 0.006, leaf, k * 0.021 + top.x * 0.63, top.y * 0.62 + k * 0.028, top.z * 0.66)"
+							}
+						},
+						{
+							"set": {
+								"bud.rotation.z": "=-k * 0.67",
+								"bud.rotation.y": "=k * 0.36"
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"flower": "=group(g, top.x, top.y, top.z)"
+					}
+				},
+				{
+					"set": {
+						"flower.rotation.x": "=0.7 + top.z * 10",
+						"flower.rotation.z": "=top.x * 15"
+					}
+				},
+				["ball", "=flower", 0.03, 0.041, 0.03, "=c"],
+				{
+					"for": "j",
+					"from": 0,
+					"below": 6,
+					"do": [
+						{
+							"let": {
+								"a": "=j * Math.PI / 3",
+								"petal": "=ball(flower, 0.026, 0.033, 0.011, c, 0.028 * Math.sin(a), 0.009, 0.028 * Math.cos(a))"
+							}
+						},
+						["petal.rotation.set", 0.43, "=a", 0, "YXZ"]
+					]
+				}
+			]
+		},
+		{
+			"def": "vase",
+			"takes": ["p", "x", "y", "z", "s", "c", "n = 4"],
+			"do": [
+				{
+					"let": {
+						"g": "=group(p, x, y, z)"
+					}
+				},
+				["g.scale.setScalar", "=s"],
+				["drum", "=g", 0.074, 0.164, "=c", 0, 0.082, 0, 0.056],
+				["drum", "=g", 0.079, 0.013, "=c", 0, 0.159, 0],
+				["drum", "=g", 0.07, 0.006, "=edge", 0, 0.164, 0],
+				["drum", "=g", 0.07, 0.008, "=brass", 0, 0.11, 0],
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=n",
+					"do": [
+						[
+							"bloom",
+							"=g",
+							"=0.047 * Math.cos(i * 2.4)",
+							0.105,
+							"=0.043 * Math.sin(i * 2.4)",
+							"=1 + i * 0.064",
+							{
+								"$then": [
+									["#ba4d47", "#df9868", "#f4c69e", "#b7413c", "#f2d9ac"],
+									"[i % 5]"
+								]
+							}
+						]
+					]
+				}
+			]
+		},
+		{
+			"def": "seat",
+			"takes": ["p", "x", "z", "yaw"],
+			"do": [
+				{
+					"let": {
+						"g": "=group(p, x, 0, z)"
+					}
+				},
+				{
+					"set": {
+						"g.rotation.y": "=yaw"
+					}
+				},
+				["box", "=g", 0.465, 0.069, 0.453, "#42645d", 0, 0.431, 0, 0.029],
+				{
+					"for": "k",
+					"of": [-1, 1],
+					"do": [
+						[
+							"box",
+							"=g",
+							0.031,
+							0.86,
+							0.036,
+							"=wood",
+							"=k * 0.189",
+							0.445,
+							-0.177,
+							0.009
+						],
+						[
+							"box",
+							"=g",
+							0.034,
+							0.41,
+							0.034,
+							"=wood",
+							"=k * 0.185",
+							0.204,
+							0.176,
+							0.005
+						]
+					]
+				},
+				["box", "=g", 0.458, 0.175, 0.042, "=wood", 0, 0.764, -0.203, 0.018]
+			]
+		},
+		{
+			"let": {
+				"desk": 0.741,
+				"junior": [-0.428, -0.242, 0.405],
+				"senior": [0.556, -0.203, -0.783]
+			}
+		},
+		{
+			"def": "interior",
+			"takes": ["p", "source"],
+			"do": [
+				["box", "=p", 8, 0.1, 8, "#9a6947", 0, -0.051, 0.01],
+				{
+					"for": "s",
+					"of": [-1, 1],
+					"do": [["box", "=p", 0.1, 3.4, 8, "#dbbc90", "=s * 3.32", 1.64, 0]]
+				},
+				["box", "=p", 7, 3.5, 0.06, "#b7b5a0", 0, 1.68, -2.38],
+				{
+					"for": "j",
+					"from": -14,
+					"to": 14,
+					"do": [
+						[
+							"box",
+							"=p",
+							0.219,
+							0.843,
+							0.031,
+							"#54776b",
+							"=j * 0.224",
+							0.414,
+							-2.334
+						]
+					]
+				},
+				["box", "=p", 7, 0.048, 0.057, "#33574f", 0, 0.854, -2.325],
+				["box", "=p", 7, 0.11, 0.077, "=edge", 0, 0.056, -2.31],
+				{
+					"let": {
+						"window": "=group(p, -0.887, 1.661, -2.22)",
+						"sky": "=lamp(\"#f8e0b3\")"
+					}
+				},
+				["box", "=window", 2.53, 1.51, 0.04, "=sky", 0, 0, -0.068],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 38,
+					"do": [
+						{
+							"let": {
+								"x": "=Math.sin(i * 1.69) * 1.15"
+							}
+						},
+						[
+							"ball",
+							"=window",
+							0.12,
+							0.155,
+							0.009,
+							"=lamp([\"#c3cda5\", \"#e3cf8c\", \"#8aa791\", \"#cec68e\"][i % 4])",
+							"=x",
+							"=-0.49 + 0.221 * Math.sin(6 * x + i * 1.3)",
+							-0.038
+						]
+					]
+				},
+				{
+					"for": "i",
+					"from": -2,
+					"to": 2,
+					"do": [
+						[
+							"box",
+							"=window",
+							0.05,
+							1.569,
+							0.112,
+							"=wood",
+							"=i * 0.629",
+							0,
+							0,
+							0.006
+						]
+					]
+				},
+				{
+					"for": "y",
+					"of": [-0.767, 0.224, 0.769],
+					"do": [
+						["box", "=window", 2.6, 0.048, 0.12, "=wood", 0, "=y", 0, 0.005]
+					]
+				},
+				["box", "=window", 2.7, 0.073, 0.288, "=wood", 0, -0.79, 0.072, 0.011],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 5,
+					"do": [
+						{
+							"set": {
+								"box(window, 2.514, 0.062, 0.074, linen, 0, 0.71 - i * 0.065, 0.079).rotation.x": 0.23
+							}
+						}
+					]
+				},
+				{
+					"for": "s",
+					"of": [-1, 1],
+					"do": [
+						[
+							"box",
+							"=window",
+							0.01,
+							0.346,
+							0.01,
+							"=edge",
+							"=s * 0.909",
+							0.569,
+							0.103
+						]
+					]
+				},
+				["vase", "=window", -0.91, -0.742, 0.091, 1.13, "#b0674f"],
+				["vase", "=window", 0.812, -0.742, 0.08, 1.46, "#688d87", 5],
+				{
+					"let": {
+						"shelf": "=group(p, 1.78, 0, -1.95)"
+					}
+				},
+				{
+					"for": "s",
+					"of": [-1, 1],
+					"do": [
+						["box", "=shelf", 0.066, 2.34, 0.45, "=wood", "=s * 0.871", 1.17, 0]
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 5,
+					"do": [
+						[
+							"box",
+							"=shelf",
+							1.77,
+							0.049,
+							0.474,
+							"=wood",
+							0,
+							"=0.17 + 0.53 * i",
+							0,
+							0.009
+						]
+					]
+				},
+				{
+					"for": "x",
+					"of": [-0.61, -0.16, 0.37],
+					"do": [["vase", "=shelf", "=x", 1.26, 0.014, 1.005, "#a27651", 4]]
+				},
+				[
+					"shelf.add",
+					{
+						"$": [
+							"volumes",
+							"=source",
+							{
+								"$": [
+									"Array.from",
+									{
+										"length": 13
+									},
+									{
+										"$fn": ["_", "j"],
+										"give": {
+											"x": "=-0.738 + j * 0.106",
+											"y": 0.725,
+											"z": 0.08,
+											"w": 0.091,
+											"h": "=0.271 + 0.031 * Math.cos(j * 7)",
+											"d": 0.24,
+											"colour": "=[linen, \"#4a736a\", \"#b67359\", \"#8b8471\"][j % 4]"
+										}
+									}
+								]
+							}
+						]
+					}
+				],
+				{
+					"for": "x",
+					"of": [-0.505, 0.321],
+					"do": [
+						[
+							"box",
+							"=shelf",
+							0.64,
+							0.327,
+							0.363,
+							"#c8a373",
+							"=x",
+							0.36,
+							0.04,
+							0.014
+						],
+						[
+							"box",
+							"=shelf",
+							0.221,
+							0.085,
+							0.01,
+							"#f1d8ac",
+							"=x",
+							0.364,
+							0.224,
+							0.006
+						]
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 4,
+					"do": [
+						{
+							"let": {
+								"roll": "=drum(shelf, 0.074, 0.29, [\"#e6d6b7\", \"#9ba28d\", \"#e5bf83\", \"#8aaf99\"][i], i * 0.176 + 0.116, 1.93, 0.086)"
+							}
+						},
+						{
+							"set": {
+								"roll.rotation.x": "=Math.PI / 2"
+							}
+						},
+						["drum", "=roll", 0.021, 0.006, "=edge", 0, 0.146, 0]
+					]
+				},
+				{
+					"let": {
+						"clock": "=group(p, 0.638, 1.764, -2.201)"
+					}
+				},
+				{
+					"set": {
+						"drum(clock, 0.227, 0.084, edge, 0, 0, 0).rotation.x": "=Math.PI / 2",
+						"drum(clock, 0.204, 0.088, linen, 0, 0, 0).rotation.x": "=Math.PI / 2"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 12,
+					"do": [
+						{
+							"let": {
+								"a": "=i * Math.PI / 6"
+							}
+						},
+						{
+							"set": {
+								"box(clock, 0.009, 0.029, 0.005, edge, 0.173 * Math.sin(a), 0.173 * Math.cos(a), 0.047).rotation.z": "=-a"
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"hand": "=group(clock)"
+					}
+				},
+				["box", "=hand", 0.009, 0.165, 0.009, "=edge", 0, 0.072, 0.054],
+				{
+					"set": {
+						"box(clock, 0.012, 0.099, 0.009, edge, -0.012, -0.04, 0.059).rotation.z": -0.25
+					}
+				},
+				["ball", "=clock", 0.013, 0.013, 0.006, "=brass", 0, 0, 0.063],
+				{
+					"for": "x",
+					"of": [-1.49, 1.62],
+					"do": [
+						["drum", "=p", 0.006, 1.23, "=edge", "=x", 2.83, -0.78],
+						["drum", "=p", 0.04, 0.081, "=brass", "=x", 2.202, -0.78],
+						["drum", "=p", 0.072, 0.127, "#2e5b54", "=x", 2.12, -0.78, 0.227],
+						[
+							"drum",
+							"=p",
+							0.216,
+							0.009,
+							"=lamp(\"#ffdfa6\")",
+							"=x",
+							2.051,
+							-0.78
+						],
+						[
+							"ball",
+							"=p",
+							0.055,
+							0.071,
+							0.055,
+							"=lamp(\"#fff7cb\")",
+							"=x",
+							2.055,
+							-0.78
+						]
+					]
+				},
+				{
+					"give": {
+						"$fn": ["late"],
+						"do": [
+							["sky.color.set", "=late ? \"#c0a6a7\" : \"#f8e0b3\""],
+							{
+								"set": {
+									"hand.rotation.z": "=-(late ? 29 : 10) * Math.PI / 30"
+								}
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"def": "table",
+			"takes": ["p"],
+			"do": [
+				[
+					"box",
+					"=p",
+					2.46,
+					0.06,
+					0.953,
+					"=wood",
+					0,
+					"=desk - 0.035",
+					0.458,
+					0.017
+				],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 8,
+					"do": [
+						{
+							"let": {
+								"plank": "=box(p, 2.446, 0.017, 0.116, [\"#b37c56\", \"#ac7757\", \"#b57f5b\"][i % 3], 0, desk - 0.0085, 0.049 + i * 0.117, 0.003)"
+							}
+						},
+						{
+							"for": "j",
+							"from": 0,
+							"below": 3,
+							"do": [
+								[
+									"box",
+									"=plank",
+									1.68,
+									0.001,
+									0.00089,
+									"#98694c",
+									"=0.28 * Math.sin(j * 33 + i)",
+									0.00829,
+									"=0.043 * Math.cos(24 * i + 13 * j)"
+								]
+							]
+						}
+					]
+				},
+				{
+					"for": "x",
+					"of": [-1.105, 1.105],
+					"do": [
+						{
+							"for": "z",
+							"of": [0.095, 0.838],
+							"do": [
+								[
+									"box",
+									"=p",
+									0.068,
+									"=desk - 0.046",
+									0.068,
+									"=edge",
+									"=x",
+									0.344,
+									"=z",
+									0.009
+								]
+							]
+						}
+					]
+				},
+				["box", "=p", 2.29, 0.136, 0.047, "=wood", 0, "=desk - 0.119", 0.851],
+				["vase", "=p", 0.925, "=desk", 0.592, 1.287, "#738d83", 5],
+				{
+					"let": {
+						"mug": "=group(p, 0.673, desk, 0.192)"
+					}
+				},
+				["drum", "=mug", 0.052, 0.106, "#d5ab60", 0, 0.053, 0, 0.043],
+				["drum", "=mug", 0.047, 0.003, "=edge", 0, 0.106, 0],
+				[
+					"stroke",
+					"=mug",
+					[
+						"=v(0.04, 0.079)",
+						"=v(0.083, 0.081)",
+						"=v(0.087, 0.043)",
+						"=v(0.043, 0.027)"
+					],
+					0.008,
+					"#c69652"
+				],
+				[
+					"drum",
+					"=p",
+					0.048,
+					0.121,
+					"#466b65",
+					-1.122,
+					"=desk + 0.06",
+					0.293,
+					0.042
+				],
+				{
+					"let": {
+						"start": "=drawIn(0)",
+						"mike": "=group(p, start.x, desk, start.z)"
+					}
+				},
+				["drum", "=mike", 0.06, 0.014, "=edge", 0, 0.008, 0],
+				["drum", "=mike", 0.049, 0.008, "=brass", 0, 0.018, 0],
+				["drum", "=mike", 0.009, 0.085, "=wood", 0, 0.06, 0],
+				{
+					"let": {
+						"cap": "=group(mike, 0, 0.145, 0)"
+					}
+				},
+				{
+					"set": {
+						"cap.rotation.x": -0.29
+					}
+				},
+				["drum", "=cap", 0.034, 0.096, "#213036", 0, 0.002, 0],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 10,
+					"do": [
+						[
+							"drum",
+							"=cap",
+							0.035,
+							0.003,
+							"#8a907e",
+							0,
+							"=0.005 + i * 0.005",
+							0
+						]
+					]
+				},
+				["ball", "=cap", 0.033, 0.02, 0.033, "#535e59", 0, 0.048, 0],
+				{
+					"let": {
+						"live": "=lamp(\"#bab7a1\")"
+					}
+				},
+				["ball", "=cap", 0.006, 0.006, 0.006, "=live", 0, -0.026, -0.033],
+				{
+					"for": "s",
+					"of": [-1, 1],
+					"do": [
+						[
+							"box",
+							"=mike",
+							0.006,
+							0.069,
+							0.012,
+							"=brass",
+							"=0.039 * s",
+							0.119,
+							0,
+							0.003
+						]
+					]
+				},
+				["box", "=mike", 0.085, 0.006, 0.012, "=brass", 0, 0.087, 0],
+				{
+					"let": {
+						"knob": "=drum(mike, 0.012, 0.021, brass, -0.048, 0.088, 0)"
+					}
+				},
+				{
+					"set": {
+						"knob.rotation.z": "=Math.PI / 2"
+					}
+				},
+				{
+					"for": "x",
+					"of": [-0.057, -0.042],
+					"do": [
+						{
+							"set": {
+								"drum(mike, 0.013, 0.003, edge, x, 0.088, 0).rotation.z": "=Math.PI / 2"
+							}
+						}
+					]
+				},
+				{
+					"give": {
+						"live": "=live",
+						"mike": "=mike",
+						"cap": "=cap",
+						"knob": "=knob"
+					}
+				}
+			]
+		},
+		{
+			"async": "shop",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"scene": "=new T.Scene()",
+						"camera": "=new T.PerspectiveCamera(32, 16 / 9, 0.015, 20)"
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=new T.Color(\"#b5ab90\")"
+					}
+				},
+				{
+					"let": {
+						"[ledger, graphite]": "=await Promise.all([closedBook(), pencil()])",
+						"hour": "=interior(scene, ledger)"
+					}
+				},
+				["ledger.position.set", 0.683, "=desk", 0.645],
+				{
+					"set": {
+						"ledger.rotation.y": "=Math.PI / 2"
+					}
+				},
+				[
+					"ledger.scale.set",
+					"=0.276 / 0.144",
+					"=0.052 / 0.026",
+					"=0.414 / 0.204"
+				],
+				["surface(ledger, \"binding\").color.set", "#395c54"],
+				{
+					"let": {
+						"cover": "=surface(ledger, \"cover\")"
+					}
+				},
+				["cover.map?.dispose"],
+				{
+					"set": {
+						"cover.map": null
+					}
+				},
+				["cover.color.set", "#395c54"],
+				["scene.add", "=ledger"],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 4,
+					"do": [
+						{
+							"let": {
+								"tool": "=graphite.clone()",
+								"tint": "=[brass, edge, \"#bd7257\", \"#cec7a4\"][i]"
+							}
+						},
+						[
+							"tool.traverse",
+							{
+								"$fn": ["o"],
+								"do": [
+									{
+										"if": "o instanceof T.Mesh && [\"lacquer\", \"imprint\"].includes(o.material.name)",
+										"do": [
+											{
+												"set": {
+													"o.material": "=o.material.clone()"
+												}
+											},
+											["o.material.color.set", "=tint"]
+										]
+									}
+								]
+							}
+						],
+						[
+							"tool.position.set",
+							"=-1.148 + i * 0.017",
+							"=desk + 0.099",
+							"=0.286 + 0.012 * (i % 2)"
+						],
+						{
+							"set": {
+								"tool.rotation.z": "=Math.PI / 2 + 0.15 - i * 0.098"
+							}
+						},
+						["scene.add", "=tool"]
+					]
+				},
+				{
+					"let": {
+						"{ live, mike, cap, knob }": "=table(scene)"
+					}
+				},
+				["bundle", "=scene", "=desk"],
+				["seat", "=scene", "=...junior"],
+				["seat", "=scene", "=...senior"],
+				{
+					"let": {
+						"ambient": "=new T.HemisphereLight(\"#fff2da\", \"#ffd2ab\", 1.47)"
+					}
+				},
+				["scene.add", "=ambient"],
+				{
+					"let": {
+						"key": "=new T.DirectionalLight(\"#ffe3c0\", 2.02)"
+					}
+				},
+				["key.position.set", -2.8, 3.5, 1.2],
+				{
+					"set": {
+						"key.castShadow": true
+					}
+				},
+				[
+					"Object.assign",
+					"=key.shadow.camera",
+					{
+						"left": -1.85,
+						"right": 1.85,
+						"bottom": -1.58,
+						"top": 1.58,
+						"near": 0.1,
+						"far": 9
+					}
+				],
+				["key.shadow.mapSize.set", 1536, 1536],
+				{
+					"set": {
+						"key.shadow.normalBias": 0.002,
+						"key.shadow.bias": -0.00038
+					}
+				},
+				{
+					"let": {
+						"outline": "=new T.DirectionalLight(\"#ffe5c5\", 1.68)"
+					}
+				},
+				["outline.position.set", -1, 1.62, -2.31],
+				{
+					"let": {
+						"lampLight": "=new T.PointLight(\"#ffbd76\", 0.68, 3)"
+					}
+				},
+				["lampLight.position.set", 0.264, 1.886, 0.219],
+				["scene.add", "=key", "=outline", "=lampLight"],
+				{
+					"let": {
+						"center": "=v(-0.286, desk + 0.019, 0.189)",
+						"computer": "=group(scene, ...center.toArray())"
+					}
+				},
+				{
+					"set": {
+						"computer.rotation.y": "=junior[2] + Math.PI"
+					}
+				},
+				[
+					"box",
+					"=computer",
+					0.422,
+					0.021,
+					0.276,
+					"#33434c",
+					0,
+					-0.005,
+					0,
+					0.007
+				],
+				[
+					"box",
+					"=computer",
+					0.409,
+					0.006,
+					0.269,
+					"#7a8283",
+					0,
+					0.005,
+					0,
+					0.003
+				],
+				[
+					"box",
+					"=computer",
+					0.131,
+					0.002,
+					0.066,
+					"#586467",
+					0,
+					0.009,
+					0.086,
+					0.004
+				],
+				{
+					"let": {
+						"keys": []
+					}
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": 5,
+					"do": [
+						{
+							"for": "i",
+							"from": 0,
+							"below": 14,
+							"do": [
+								{
+									"if": "j === 4 && i > 4 && i < 10",
+									"do": ["continue"]
+								},
+								{
+									"let": {
+										"space": "=i === 4 && j === 4",
+										"k": "=box(computer, space ? 0.155 : 0.024, 0.007, 0.022, \"#233334\", (i - 6.5 + (space ? 2.5 : 0)) * 0.027, 0.012, -0.096 + 0.026 * j, 0.003)"
+									}
+								},
+								{
+									"if": "!space",
+									"do": [
+										["box", "=k", 0.007, 0.0006, 0.002, "=linen", 0, 0.0034, 0]
+									]
+								},
+								["keys.push", "=k"]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"lid": "=group(computer, 0, 0.008, -0.132)"
+					}
+				},
+				{
+					"set": {
+						"lid.rotation.x": -0.215
+					}
+				},
+				["box", "=lid", 0.418, 0.266, 0.011, "#27343b", 0, 0.13, 0, 0.008],
+				{
+					"let": {
+						"screen": "=panel(lid, 0.395, 0.238, 0, 0.133, 0.0062, 1400)"
+					}
+				},
+				["ball", "=lid", 0.003, 0.003, 0.001, "#758788", 0, 0.256, 0.006],
+				{
+					"let": {
+						"folio": "=group(scene, 0.344, desk + 0.016, 0.24)"
+					}
+				},
+				{
+					"set": {
+						"folio.rotation.y": "=Math.PI - 0.163"
+					}
+				},
+				["box", "=folio", 0.401, 0.012, 0.295, "#285447", 0, -0.008, 0, 0.006],
+				{
+					"let": {
+						"sheet": "=panel(folio, 0.378, 0.264, 0, 0, 0, 1440)"
+					}
+				},
+				{
+					"set": {
+						"sheet.mesh.rotation.x": "=-Math.PI / 2"
+					}
+				},
+				[
+					"box",
+					"=folio",
+					0.093,
+					0.01,
+					0.015,
+					"=brass",
+					0,
+					0.005,
+					-0.132,
+					0.004
+				],
+				{
+					"let": {
+						"tools": "=stationery(scene, folio)"
+					}
+				},
+				["scene.updateMatrixWorld", true],
+				{
+					"give": {
+						"scene": "=scene",
+						"camera": "=camera",
+						"key": "=key",
+						"folio": "=folio",
+						"mike": "=mike",
+						"cap": "=cap",
+						"knob": "=knob",
+						"...": "=tools",
+						"screen": "=screen",
+						"sheet": "=sheet",
+						"computer": "=computer",
+						"keys": "=keys",
+						"clock": "=v(0.638, 1.764, -2.201)",
+						"light": {
+							"$fn": ["late", "record"],
+							"do": [
+								["hour", "=late"],
+								["live.color.set", "=record ? \"#ff9d62\" : \"#66736c\""],
+								{
+									"set": {
+										"key.intensity": "=late ? 0.91 : 2.02",
+										"ambient.intensity": "=late ? 1.08 : 1.47"
+									}
+								},
+								["outline.color.set", "=late ? \"#ebc6df\" : \"#ffe5c5\""],
+								{
+									"set": {
+										"lampLight.intensity": "=late ? 1.31 : 0.68"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

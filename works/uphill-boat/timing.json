@@ -1,0 +1,108 @@
+{
+	"format": "film",
+	"needs": {
+		"./lengths.json": ["default as lengths"],
+		"./script": ["scenes"]
+	},
+	"gives": [
+		"fps",
+		"POSTER",
+		"beats",
+		"duration",
+		"chapters",
+		"on",
+		"off",
+		"beatAt",
+		"from",
+		"until"
+	],
+	"do": [
+		{
+			"note": "題のポスターと、最後の声のあと。水が管へ吸いこまれる6秒、出典の9秒、暗くなる2秒。"
+		},
+		{ "let": { "fps": 24, "POSTER": 5, "REST": 18 } },
+		{
+			"note": "行の間の、ひと息。黙って見る秒は、台本の before と after にある。声の長さが出て長すぎた分を、ここで一度に詰める。"
+		},
+		{ "let": { "BREATH": 0.3, "HOLD": 0.74 } },
+		{
+			"let": {
+				"frame": "=(seconds) => Math.ceil(seconds * fps - 1e-6) / fps",
+				"beats": [],
+				"starts": []
+			}
+		},
+		{ "let": { "cursor": "=POSTER", "said": 0 } },
+		{
+			"for": "[s, { name, lines }]",
+			"of": "=scenes.entries()",
+			"do": [
+				{ "let": { "from": "=s ? frame(Math.max(cursor, said + 0.5)) : 0" } },
+				{ "if": "s", "do": [{ "set": { "cursor": "=from" } }] },
+				{
+					"for": "[i, { text, who, before = 0, after = 0 }]",
+					"of": "=lines.entries()",
+					"do": [
+						{ "let": { "id": "=`${s + 1}-${i + 1}`" } },
+						{
+							"let": {
+								"take": "=lengths[id] ?? { seconds: 0.35 + text.length * 0.155 }"
+							}
+						},
+						{
+							"let": {
+								"start": "=frame(Math.max(cursor + before * HOLD, i === 0 && s ? said + 1.1 : 0))"
+							}
+						},
+						{ "set": { "said": "=start + take.seconds" } },
+						[
+							"beats.push",
+							{
+								"id": "=id",
+								"scene": "=s + 1",
+								"text": "=text",
+								"who": "=who",
+								"from": "=start",
+								"to": "=said",
+								"levels": "=take.levels",
+								"shapes": "=take.shapes"
+							}
+						],
+						{ "set": { "cursor": "=said + after * HOLD + BREATH" } }
+					]
+				},
+				["starts.push", { "scene": "=s + 1", "name": "=name", "from": "=from" }]
+			]
+		},
+		{ "let": { "spoken": "=said" } },
+		{ "let": { "duration": "=Math.ceil(spoken + REST)" } },
+		{
+			"let": {
+				"chapters": "=starts.map(({ scene, name, from }, i) => ({ name, from, to: starts[i + 1]?.from ?? duration, lines: beats.filter((it) => it.scene === scene).map(({ text, who, from, to }) => ({ text, from, to, ...(who && { who }) })) }))",
+				"byId": "=new Map(beats.map((it) => [it.id, it]))"
+			}
+		},
+		{
+			"def": "beat",
+			"takes": ["id"],
+			"do": [
+				{ "let": { "it": "=byId.get(id)" } },
+				{
+					"if": "!it",
+					"do": [{ "fail": "=new Error(`台本に行がありません ${id}`)" }]
+				},
+				{ "give": "=it" }
+			]
+		},
+		{ "note": "行の声が始まる秒と、終わる秒。場の始まりと終わりの秒。" },
+		{
+			"let": {
+				"on": "=(id) => beat(id).from",
+				"off": "=(id) => beat(id).to",
+				"beatAt": "=(time) => beats.findLast(({ from, to }) => from <= time && time < to + 0.12)",
+				"from": "=(scene) => chapters[scene - 1].from",
+				"until": "=(scene) => chapters[scene - 1].to"
+			}
+		}
+	]
+}

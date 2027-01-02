@@ -1,0 +1,514 @@
+{
+	"format": "film",
+	"needs": {
+		"./assets": ["cableRadius"],
+		"./rooms": ["interior"],
+		"three": ["* as T"],
+		"./telegraph": ["telegraph"],
+		"three/examples/jsm/utils/BufferGeometryUtils.js": ["mergeGeometries"],
+		"../../src/things/bollard": ["bollard"],
+		"../../src/parts/household/kinds": ["stuffNames"]
+	},
+	"gives": ["buildSet"],
+	"do": [
+		{
+			"let": {
+				"iron": "=0x253944",
+				"brass": "=0xb6874b",
+				"rope": "=0xb29469",
+				"wood": "=0x6b3826",
+				"cedar": "=0x975b36",
+				"half": "=Math.PI / 2"
+			}
+		},
+		{
+			"note": "実寸の船縁と、二つの通信室。静物は色を頂点に焼き、場所ごとに一度に描く。"
+		},
+		{
+			"def": "buildSet",
+			"takes": ["place", "m", "finish"],
+			"do": [
+				{
+					"let": {
+						"deck": "=place === \"deck\"",
+						"room": "=deck ? undefined : interior(place, m.furniture, finish, m.graphite)",
+						"root": "=new T.Group()",
+						"solids": []
+					}
+				},
+				{
+					"def": "add",
+					"takes": ["g", "color", "at", "rot"],
+					"do": [
+						{
+							"let": {
+								"rgb": "=new T.Color(color)",
+								"count": "=g.getAttribute(\"position\").count",
+								"colors": "=new Float32Array(count * 3)"
+							}
+						},
+						{
+							"for": "k",
+							"from": 0,
+							"below": "=count",
+							"do": [["rgb.toArray", "=colors", "=k * 3"]]
+						},
+						["g.setAttribute", "color", "=new T.BufferAttribute(colors, 3)"],
+						[
+							"g.applyMatrix4",
+							"=new T.Matrix4().makeRotationFromEuler(new T.Euler(...rot))"
+						],
+						["g.translate", "=...at"],
+						["solids.push", "=g"]
+					]
+				},
+				{
+					"def": "box",
+					"takes": ["at", "size", "color", "rot = [0, 0, 0]"],
+					"do": [
+						["add", "=new T.BoxGeometry(...size)", "=color", "=at", "=rot"]
+					]
+				},
+				{
+					"def": "object",
+					"takes": ["shape", "at", "size", "tint", "yaw = 0"],
+					"do": [
+						{
+							"let": {
+								"g": "=new T.BufferGeometry()"
+							}
+						},
+						{
+							"note": "通信室二つで同じ原本を使う。拡大と位置合わせは設置する側の複製だけに行う。"
+						},
+						[
+							"g.setAttribute",
+							"position",
+							"=new T.Float32BufferAttribute(shape.position, 3)"
+						],
+						[
+							"g.setAttribute",
+							"normal",
+							"=new T.Float32BufferAttribute(shape.normal, 3)"
+						],
+						[
+							"g.setAttribute",
+							"uv",
+							"=new T.BufferAttribute(new Float32Array(shape.position.length / 3 * 2), 2)"
+						],
+						["g.setIndex", "=new T.Uint32BufferAttribute(shape.index, 1)"],
+						["g.scale", "=...size"],
+						["add", "=g", "=tint", "=at", [0, "=yaw", 0]]
+					]
+				},
+				{
+					"def": "rod",
+					"takes": ["at", "r", "len", "color", "rot = [0, 0, 0]"],
+					"do": [
+						[
+							"add",
+							"=new T.CylinderGeometry(r, r, len, 18)",
+							"=color",
+							"=at",
+							"=rot"
+						]
+					]
+				},
+				{
+					"def": "line",
+					"takes": ["points", "r", "color"],
+					"do": [
+						[
+							"add",
+							"=new T.TubeGeometry(new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p))), points.length * 5, r, 8)",
+							"=color",
+							[0, 0, 0],
+							[0, 0, 0]
+						]
+					]
+				},
+				{
+					"def": "prop",
+					"takes": ["name", "at", "s", "yaw = 0"],
+					"do": [
+						{
+							"let": {
+								"piece": "=m.prop(name)"
+							}
+						},
+						["piece.position.set", "=...at"],
+						{
+							"set": {
+								"piece.rotation.y": "=yaw"
+							}
+						},
+						["piece.scale.setScalar", "=s"],
+						["root.add", "=piece"],
+						{
+							"give": "=piece"
+						}
+					]
+				},
+				{
+					"let": {
+						"lampAt": "=deck ? [1.04, 1.07, 0.76] : [0.74, 1, 0.71]",
+						"flame": "=new T.PointLight(0xffaa55, 1.1, 3.3, 1.8)"
+					}
+				},
+				[
+					"flame.position.set",
+					"=lampAt[0]",
+					"=lampAt[1] + 0.31",
+					"=lampAt[2] - 0.095"
+				],
+				["root.add", "=flame"],
+				{
+					"let": {
+						"lamp": "=prop(\"lamp\", lampAt, 0.3, 0.28)",
+						"glassGlow": {
+							"$": [
+								"new T.MeshBasicMaterial",
+								{
+									"color": "=0xffe79f"
+								}
+							]
+						},
+						"lampGlass": "=new T.SphereGeometry(0.244, 20, 16)",
+						"wick": "=new T.Mesh(lampGlass, glassGlow)"
+					}
+				},
+				{
+					"set": {
+						"wick.position.y": 1.027,
+						"wick.scale.y": 1.083
+					}
+				},
+				["lamp.add", "=wick"],
+				{
+					"let": {
+						"sender": "=undefined",
+						"cable": "=undefined",
+						"bindings": [],
+						"twine": "=new T.CylinderGeometry(cableRadius + 0.0015, cableRadius + 0.0015, 0.032, 10)",
+						"tar": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x54382b"
+								}
+							]
+						},
+						"upright": "=new T.Vector3(0, 1, 0)",
+						"wheel": "=undefined",
+						"dot": "=undefined",
+						"glow": {
+							"$": [
+								"new T.MeshBasicMaterial",
+								{
+									"color": "=0xfffbc1"
+								}
+							]
+						},
+						"glass": "=new T.SphereGeometry(0.023, 12, 8)"
+					}
+				},
+				{
+					"if": "!room",
+					"do": [
+						["root.add", "=m.deck"],
+						["box", [1.04, 1.055, 0.76], [0.29, 0.03, 0.29], "=brass"],
+						{
+							"let": {
+								"post": {
+									"$": [
+										"bollard",
+										{
+											"kind": "iron",
+											"wide": 0.35,
+											"high": 0.6
+										}
+									]
+								}
+							}
+						},
+						{
+							"for": "x",
+							"of": [-3.4, -1.7],
+							"do": [
+								{
+									"for": "part",
+									"of": "=post.parts",
+									"do": [
+										[
+											"object",
+											"=part.shape",
+											["=x", 0, -1.54],
+											[1, 1, 1],
+											"=iron"
+										]
+									]
+								},
+								{
+									"for": "j",
+									"from": 0,
+									"below": 7,
+									"do": [
+										[
+											"add",
+											"=new T.TorusGeometry(0.15 - j * 0.0025, 0.024, 8, 24)",
+											"=rope",
+											["=x", "=0.086 + j * 0.05", -1.54],
+											["=half", 0, 0]
+										]
+									]
+								}
+							]
+						},
+						{
+							"let": {
+								"base": "=prop(\"sheave\", [1.87, 0.516, 0.34], 0.8)"
+							}
+						},
+						{
+							"set": {
+								"wheel": "=base.getObjectByName(\"wheel\")"
+							}
+						},
+						{
+							"let": {
+								"path": [
+									[-10, 0.055, 0.16],
+									[-6.4, 0.055, 0.16],
+									[-4, 0.055, 0.16],
+									[-2.7, 0.055, 0.16],
+									[-1.8, 0.155, 0.19],
+									[1.36, 0.867, 0.335],
+									[1.84, 0.92, 0.34],
+									[2.18, 0.91, 0.34],
+									[6, 0.63, 0.34]
+								]
+							}
+						},
+						{
+							"set": {
+								"cable": "=new T.CatmullRomCurve3(path.map((pt) => new T.Vector3(...pt)))"
+							}
+						},
+						["line", "=path", "=cableRadius", "=0xc18847"],
+						{
+							"for": "i",
+							"from": 0,
+							"below": 28,
+							"do": [
+								{
+									"let": {
+										"band": "=new T.Mesh(twine, tar)"
+									}
+								},
+								["bindings.push", "=band"],
+								["root.add", "=band"]
+							]
+						},
+						{
+							"for": "x",
+							"of": [-8.2, -6.4, -4.3, -2.75],
+							"do": [
+								[
+									"rod",
+									["=x", 0.021, 0.16],
+									0.02,
+									0.25,
+									"=iron",
+									["=half", 0, 0]
+								]
+							]
+						}
+					],
+					"else": [
+						["root.add", "=room.group"],
+						["prop", "bookcase", [-1.32, 0, -1.115], 0.985, "=Math.PI"],
+						["prop", "scale", [0.03, 1.231, 1.021], 0.25, "=Math.PI"],
+						{
+							"let": {
+								"meter": "=prop(\"meter\", [-0.579, 1.24, 0.75], 0.285, 0.42)"
+							}
+						},
+						["meter.updateMatrix"],
+						{
+							"set": {
+								"sender": "=telegraph(prop(\"key\", [0.425, 1.0576, 0.487], 0.18, 1.16))"
+							}
+						},
+						{
+							"note": "木製の糸巻きを銅線の巻き枠に転用。ほどけた糸の代わりに下の導線を計器へつなぐ。"
+						},
+						{
+							"for": "part",
+							"of": "=m.furniture.reel.parts",
+							"do": [
+								{
+									"if": "!part.names.includes(\"reel\")",
+									"do": ["continue"]
+								},
+								{
+									"let": {
+										"color": "=stuffNames[part.stuff] === \"spool-thread\" ? 0xa55431 : cedar"
+									}
+								},
+								{
+									"for": "x",
+									"of": [-0.97, 1.02],
+									"do": [
+										[
+											"object",
+											"=part",
+											["=x", 1, 0.94],
+											[5.4, 5, 5.4],
+											"=color"
+										]
+									]
+								}
+							]
+						},
+						{
+							"let": {
+								"leadRadius": 0.0025
+							}
+						},
+						{
+							"for": "side",
+							"of": [-1, 1],
+							"do": [
+								{
+									"let": {
+										"terminal": "=new T.Vector3(side * 0.536, -0.51, 0.25).applyMatrix4(meter.matrix).toArray()"
+									}
+								},
+								[
+									"line",
+									[
+										["=-0.97 + side * 0.026", 1.11, 0.89],
+										["=-0.9 + side * 0.032", 1.025, 0.73],
+										"=...side === 1 ? [[-0.73, 1.008, 0.534], [-0.46, 1.013, 0.55]] : []",
+										["=terminal[0] - 0.024", 1.06, "=terminal[2] - 0.076"],
+										"=terminal"
+									],
+									"=leadRadius",
+									"=iron"
+								],
+								[
+									"line",
+									[
+										"=sender.terminal(side, 0)",
+										"=sender.terminal(side, 0.27)",
+										["=0.3 + side * 0.08", 1.017, "=0.34 - side * 0.05"],
+										[0.51, 1.006, "=0.24 + side * 0.022"],
+										[0.91, 1.006, "=0.34 + side * 0.026"],
+										["=1.02 + side * 0.023", 1.12, 0.91]
+									],
+									"=leadRadius",
+									"=wood"
+								]
+							]
+						},
+						{
+							"set": {
+								"dot": "=new T.Mesh(glass, glow)"
+							}
+						},
+						["root.add", "=dot"]
+					]
+				},
+				{
+					"let": {
+						"g": "=mergeGeometries(solids)",
+						"mat": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"vertexColors": true,
+									"roughness": 0.82
+								}
+							]
+						}
+					}
+				},
+				["root.add", "=new T.Mesh(g, mat)"],
+				{
+					"for": "a",
+					"of": "=solids",
+					"do": [["a.dispose"]]
+				},
+				{
+					"give": {
+						"root": "=root",
+						"sender": "=sender",
+						"update": {
+							"$fn": ["t", "night", "reversing", "signal"],
+							"do": [
+								{
+									"set": {
+										"lamp.visible": "=night || !deck",
+										"flame.intensity": "=lamp.visible ? (deck ? 2.5 : 1.12) + 0.06 * Math.sin(13 * t) : 0"
+									}
+								},
+								{
+									"if": "wheel && cable",
+									"do": [
+										{
+											"let": {
+												"phase": "=t * (reversing ? -1.42 : 1.42)"
+											}
+										},
+										{
+											"set": {
+												"wheel.rotation.z": "=-phase"
+											}
+										},
+										{
+											"for": "[i, band]",
+											"of": "=bindings.entries()",
+											"do": [
+												{
+													"let": {
+														"u": "=(1 + (i / bindings.length + phase * 0.405 / cable.getLength()) % 1) % 1"
+													}
+												},
+												["cable.getPointAt", "=u", "=band.position"],
+												[
+													"band.quaternion.setFromUnitVectors",
+													"=upright",
+													"=cable.getTangentAt(u)"
+												]
+											]
+										}
+									]
+								},
+								{
+									"if": "dot",
+									"do": [["dot.position.set", "=0.03 + signal", 1.21, 0.982]]
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["room?.dispose"],
+								["g.dispose"],
+								["twine.dispose"],
+								["tar.dispose"],
+								["mat.dispose"],
+								["glassGlow.dispose"],
+								["lampGlass.dispose"],
+								["glass.dispose"],
+								["glow.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

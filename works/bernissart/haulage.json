@@ -1,0 +1,375 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/iguanodon/kit": ["bake", "box", "group", "rod", "rand"],
+		"../../film/mine/frame": ["beam"],
+		"../../film/mine/section": ["checkLoad"],
+		"../../film/mine/surface": ["Surface"]
+	},
+	"gives": ["wagon"],
+	"do": [
+		{
+			"def": "parcel",
+			"takes": ["parent", "map", "x", "z", "seed"],
+			"do": [
+				{
+					"let": {
+						"g": "=group(parent, x, 1.027, z)",
+						"outline": "=new T.Shape()",
+						"pts": [
+							[-0.485, -0.137],
+							[-0.46, 0.032],
+							[-0.377, 0.193],
+							[-0.161, 0.292],
+							[0.105, 0.331],
+							[0.311, 0.259],
+							[0.42, 0.148],
+							[0.473, -0.085],
+							[0.415, -0.151]
+						]
+					}
+				},
+				{
+					"for": "[i, [u, v]]",
+					"of": "=pts.entries()",
+					"do": [
+						{
+							"let": {
+								"a": "=u + 0.029 * rand(i + seed)",
+								"b": "=v + 0.05 * rand(3 * i + seed + 1)"
+							}
+						},
+						{
+							"if": "!i",
+							"do": [["outline.moveTo", "=a", "=b"]],
+							"else": [["outline.lineTo", "=a", "=b"]]
+						}
+					]
+				},
+				["outline.closePath"],
+				{
+					"let": {
+						"geo": {
+							"$": [
+								"new T.ExtrudeGeometry",
+								"=outline",
+								{
+									"depth": 0.573,
+									"bevelSegments": 3,
+									"bevelSize": 0.027,
+									"bevelThickness": 0.053
+								}
+							]
+						}
+					}
+				},
+				["geo.translate", 0, 0, -0.2865],
+				{
+					"let": {
+						"plaster": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0xf7e4c5",
+									"roughness": 0.97,
+									"map": "=map",
+									"bumpMap": "=map",
+									"bumpScale": 0.003
+								}
+							]
+						}
+					}
+				},
+				["g.add", "=new T.Mesh(geo, plaster)"],
+				{
+					"for": "offset",
+					"of": [-0.26, 0.23],
+					"do": [
+						{
+							"let": {
+								"from": "=new T.Vector3(offset, 1, 0)",
+								"probe": "=new T.Raycaster(from, new T.Vector3(0, -1, 0))",
+								"h": "=probe.intersectObject(g)[0].point.y - 0.042"
+							}
+						},
+						[
+							"rod",
+							"=g",
+							"=0x817053",
+							["=offset", 0.01, 0.354],
+							["=offset", "=h", 0.354],
+							0.015
+						],
+						[
+							"rod",
+							"=g",
+							"=0x817053",
+							["=offset", "=h", 0.354],
+							["=offset", "=h + 0.054", 0.301],
+							0.015
+						],
+						[
+							"rod",
+							"=g",
+							"=0x817053",
+							["=offset", "=h + 0.054", 0.301],
+							["=offset", "=h + 0.054", -0.33],
+							0.015
+						]
+					]
+				},
+				{
+					"set": {
+						"g.rotation.y": "=(rand(seed + 75) - 0.5) * 0.076"
+					}
+				}
+			]
+		},
+		{
+			"def": "wagon",
+			"takes": ["parent", "p", "m"],
+			"do": [
+				{
+					"let": {
+						"g": "=group(parent)",
+						"timber": "=new Surface()",
+						"oak": "=new T.Color(0x955b37)",
+						"iron": "=group(g)",
+						"wheels": [],
+						"r": 0.19
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 4,
+					"do": [
+						{
+							"let": {
+								"h": "=0.53 + i * 0.151"
+							}
+						},
+						{
+							"for": "side",
+							"of": [-1, 1],
+							"do": [
+								[
+									"beam",
+									"=timber",
+									0,
+									[0, "=h", "=side * 0.697"],
+									[1.79, 0.148, 0.072],
+									"=oak",
+									"=0.91 + 0.17 * rand(i + 1)"
+								],
+								[
+									"beam",
+									"=timber",
+									2,
+									["=side * 0.86", "=h", 0],
+									[0.068, 0.148, 1.33],
+									"=oak",
+									"=0.92 + 0.2 * rand(i + 7)"
+								]
+							]
+						}
+					]
+				},
+				{
+					"for": "side",
+					"of": [-1, 1],
+					"do": [
+						[
+							"beam",
+							"=timber",
+							2,
+							["=side * 0.44", 0.404, 0],
+							[0.19, 0.11, 1.48],
+							"=oak",
+							0.61
+						],
+						{
+							"let": {
+								"z": "=side * 0.46"
+							}
+						},
+						[
+							"rod",
+							"=iron",
+							"=0x483e37",
+							["=-p.track / 2 - 0.095", "=p.rail + r", "=z"],
+							["=p.track / 2 + 0.095", "=p.rail + r", "=z"],
+							0.045
+						],
+						{
+							"let": {
+								"axle": "=group(g, 0, p.rail + r, z)"
+							}
+						},
+						["wheels.push", "=axle"],
+						{
+							"for": "dir",
+							"of": [-1, 1],
+							"do": [
+								{
+									"let": {
+										"x": "=dir * p.track / 2"
+									}
+								},
+								[
+									"rod",
+									"=axle",
+									"=0x484445",
+									["=x - 0.064", 0, 0],
+									["=x + 0.064", 0, 0],
+									"=r",
+									"=r",
+									24
+								],
+								[
+									"rod",
+									"=axle",
+									"=0x786a58",
+									["=x - 0.084", 0, 0],
+									["=x + 0.084", 0, 0],
+									0.064,
+									0.064,
+									16
+								],
+								{
+									"for": "j",
+									"from": 0,
+									"below": 6,
+									"do": [
+										{
+											"let": {
+												"a": "=j * Math.PI / 3"
+											}
+										},
+										[
+											"rod",
+											"=axle",
+											"=0x655952",
+											["=x + dir * 0.063", 0, 0],
+											[
+												"=x + dir * 0.063",
+												"=0.154 * Math.sin(a)",
+												"=0.154 * Math.cos(a)"
+											],
+											0.018
+										]
+									]
+								},
+								{
+									"let": {
+										"sx": "=dir * 0.701"
+									}
+								},
+								[
+									"box",
+									"=iron",
+									"=0x48413e",
+									"=sx",
+									0.754,
+									"=side * 0.744",
+									0.094,
+									0.634,
+									0.023
+								],
+								{
+									"for": "h",
+									"of": [0.52, 0.67, 0.822, 0.982],
+									"do": [
+										[
+											"rod",
+											"=iron",
+											"=0x94836e",
+											["=sx", "=h", "=side * 0.748"],
+											["=sx", "=h", "=side * 0.769"],
+											0.017
+										]
+									]
+								}
+							]
+						},
+						["bake", "=axle"],
+						[
+							"box",
+							"=iron",
+							"=0x464041",
+							0,
+							0.405,
+							"=side * 0.747",
+							1.75,
+							0.116,
+							0.084
+						],
+						[
+							"box",
+							"=iron",
+							"=0x3c3731",
+							0,
+							0.395,
+							"=side * 0.838",
+							0.372,
+							0.115,
+							0.12
+						]
+					]
+				},
+				["bake", "=iron"],
+				["g.add", "=new T.Mesh(timber.geometry(), m.wood)"],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 4,
+					"do": [
+						[
+							"parcel",
+							"=g",
+							"=m.rock.map",
+							"=(i % 2 - 0.5) * 0.976",
+							"=(Math.floor(i / 2) - 0.5) * 0.683",
+							"=i + 301"
+						]
+					]
+				},
+				{
+					"let": {
+						"b": "=new T.Box3().setFromObject(g, true)",
+						"space": "=checkLoad(p, 2 * Math.max(-b.min.x, b.max.x), b.max.y)"
+					}
+				},
+				{
+					"give": {
+						"g": "=g",
+						"space": "=space",
+						"move": {
+							"$fn": ["distance"],
+							"do": [
+								{
+									"set": {
+										"g.position.z": "=-3.04 + distance"
+									}
+								},
+								{
+									"for": "wheel",
+									"of": "=wheels",
+									"do": [
+										{
+											"set": {
+												"wheel.rotation.x": "=distance / r"
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

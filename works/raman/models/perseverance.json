@@ -1,0 +1,40 @@
+{
+	"format": "film",
+	"needs": { "three/examples/jsm/loaders/GLTFLoader.js": ["GLTFLoader"] },
+	"gives": ["loadPerseverance"],
+	"do": [
+		{
+			"async": "loadPerseverance",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"loader": "=new GLTFLoader()",
+						"file": { "$asset": "./perseverance.glb" },
+						"data": "=await loader.loadAsync(file.href)"
+					}
+				},
+				[
+					"data.scene.traverse",
+					{
+						"$fn": ["part"],
+						"do": [
+							{
+								"if": "part.isMesh",
+								"do": [
+									{
+										"set": {
+											"part.castShadow": true,
+											"part.receiveShadow": true
+										}
+									}
+								]
+							}
+						]
+					}
+				],
+				{ "give": "=data.scene" }
+			]
+		}
+	]
+}

@@ -1,0 +1,73 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"]
+	},
+	"gives": ["pinch", "grasp"],
+	"do": [
+		{
+			"note": "物を持つ手。`+z` を向いた人の、体の前。"
+		},
+		{
+			"let": {
+				"v": "=(x, y, z) => new T.Vector3(x, y, z)"
+			}
+		},
+		{
+			"note": "両手で、小さな物の左右をつまむ。`apart` は、まん中からの手の遠さ。"
+		},
+		{
+			"let": {
+				"pinch": {
+					"$fn": ["[x, y, z]", "apart", "power = 1", "turned = 0"],
+					"give": {
+						"$": [
+							"[1, -1].map",
+							{
+								"$fn": ["s"],
+								"give": {
+									"side": "=s > 0 ? \"left\" : \"right\"",
+									"to": "=v(x + s * apart, y - 0.018, z - 0.01)",
+									"fingers": "=v(-s * (0.62 - turned * 0.5), 0.18 + turned * 0.35, 0.78)",
+									"palm": "=v(-s * 0.55, 0.82, -0.05)",
+									"elbow": "=v(s * 0.75, -1, -0.2)",
+									"curl": 0.42,
+									"power": "=power"
+								}
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "右手で、立てた棒をにぎる。"
+		},
+		{
+			"let": {
+				"grasp": {
+					"$fn": ["to", "yaw", "power = 1", "side = \"right\""],
+					"do": [
+						{
+							"let": {
+								"s": "=side === \"left\" ? 1 : -1",
+								"turn": "=new T.Quaternion().setFromAxisAngle(v(0, 1, 0), yaw)"
+							}
+						},
+						{
+							"give": {
+								"side": "=side",
+								"to": "=to.clone().add(v(s * 0.028, 0, -0.012).applyQuaternion(turn))",
+								"fingers": "=v(-s * 0.35, 0.05, 0.94).applyQuaternion(turn)",
+								"palm": "=v(-s * 0.94, 0, -0.35).applyQuaternion(turn)",
+								"elbow": "=v(s * 0.35, -1, -0.3).applyQuaternion(turn)",
+								"curl": 0.86,
+								"power": "=power"
+							}
+						}
+					]
+				}
+			}
+		}
+	]
+}

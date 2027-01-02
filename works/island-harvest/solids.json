@@ -1,0 +1,314 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/algorithms/random": ["randomOf"],
+		"../../src/algorithms/vector": ["smooth as ease"]
+	},
+	"gives": [
+		"G",
+		"B",
+		"C",
+		"R",
+		"L",
+		"Q",
+		"A",
+		"V",
+		"jitter",
+		"ease",
+		"form",
+		"clearKit",
+		"geometry",
+		"maps",
+		"materials"
+	],
+	"do": [
+		{
+			"note": " 長さはメートル。原点を台の天面に置く。材質と形は全場面で共有する。"
+		},
+		{
+			"let": {
+				"V": "=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)"
+			}
+		},
+		{
+			"let": {
+				"jitter": "=(seed)=>randomOf(30101,seed)"
+			}
+		},
+		{
+			"let": {
+				"materials": "=new Map()"
+			}
+		},
+		{
+			"let": {
+				"geo": "=new Map()"
+			}
+		},
+		{
+			"let": {
+				"maps": "=[]"
+			}
+		},
+		{
+			"def": "geometry",
+			"takes": ["id", "create"],
+			"do": [
+				{
+					"if": "!geo.has(id)",
+					"do": [
+						{
+							"run": "=geo.set(id,create())"
+						}
+					]
+				},
+				{
+					"give": "=geo.get(id)"
+				}
+			]
+		},
+		{
+			"def": "material",
+			"takes": ["color"],
+			"do": [
+				{
+					"if": "color.isMaterial",
+					"do": [
+						{
+							"give": "=color"
+						}
+					]
+				},
+				{
+					"if": "!materials.has(color)",
+					"do": [
+						{
+							"run": "=materials.set(color,new T.MeshStandardMaterial({color,roughness:.86,flatShading:false,side:T.DoubleSide}))"
+						}
+					]
+				},
+				{
+					"give": "=materials.get(color)"
+				}
+			]
+		},
+		{
+			"def": "move",
+			"takes": ["g", "p", "x", "y", "z", "rx=0", "ry=0", "rz=0"],
+			"do": [
+				{
+					"run": "=g.position.set(x,y,z)"
+				},
+				{
+					"run": "=g.rotation.set(rx,ry,rz)"
+				},
+				{
+					"run": "=p.add(g)"
+				},
+				{
+					"give": "=g"
+				}
+			]
+		},
+		{
+			"def": "G",
+			"takes": ["p", "x=0", "y=0", "z=0", "rx=0", "ry=0", "rz=0"],
+			"do": [
+				{
+					"give": "=move(new T.Group(),p,x,y,z,rx,ry,rz)"
+				}
+			]
+		},
+		{
+			"def": "form",
+			"takes": [
+				"p",
+				"shape",
+				"color",
+				"x",
+				"y",
+				"z",
+				"w=1",
+				"h=1",
+				"d=1",
+				"rx=0",
+				"ry=0",
+				"rz=0"
+			],
+			"do": [
+				{
+					"let": {
+						"mesh": "=new T.Mesh(shape,material(color))"
+					}
+				},
+				{
+					"run": "=mesh.scale.set(w,h,d)"
+				},
+				{
+					"give": "=move(mesh,p,x,y,z,rx,ry,rz)"
+				}
+			]
+		},
+		{
+			"def": "B",
+			"takes": ["p", "x", "y", "z", "w", "h", "d", "c", "rx=0", "ry=0", "rz=0"],
+			"do": [
+				{
+					"give": "=form(p,geometry('box',()=>new T.BoxGeometry()),c,x,y,z,w,h,d,rx,ry,rz)"
+				}
+			]
+		},
+		{
+			"def": "C",
+			"takes": [
+				"p",
+				"x",
+				"y",
+				"z",
+				"r",
+				"b",
+				"h",
+				"c",
+				"rx=0",
+				"ry=0",
+				"rz=0",
+				"n=20"
+			],
+			"do": [
+				{
+					"let": {
+						"ratio": "=r/b"
+					}
+				},
+				{
+					"give": "=form(p,geometry('cyl'+ratio+'-'+n,()=>new T.CylinderGeometry(ratio,1,1,n)),c,x,y,z,b,h,b,rx,ry,rz)"
+				}
+			]
+		},
+		{
+			"def": "R",
+			"takes": [
+				"p",
+				"x",
+				"y",
+				"z",
+				"r",
+				"tube",
+				"c",
+				"rx=1.570796",
+				"ry=0",
+				"rz=0"
+			],
+			"do": [
+				{
+					"let": {
+						"f": "=tube/r"
+					}
+				},
+				{
+					"give": "=form(p,geometry('ring'+f,()=>new T.TorusGeometry(1,f,7,40)),c,x,y,z,r,r,r,rx,ry,rz)"
+				}
+			]
+		},
+		{
+			"def": "L",
+			"takes": ["p", "a", "b", "r", "c", "r2=r"],
+			"do": [
+				{
+					"let": {
+						"f": "=V(...a)"
+					}
+				},
+				{
+					"let": {
+						"to": "=V(...b)"
+					}
+				},
+				{
+					"let": {
+						"delta": "=to.clone().sub(f)"
+					}
+				},
+				{
+					"let": {
+						"mid": "=f.lerp(to,.5)"
+					}
+				},
+				{
+					"let": {
+						"stem": "=C(p,mid.x,mid.y,mid.z,r2,r,delta.length(),c,0,0,0,8)"
+					}
+				},
+				{
+					"run": "=stem.quaternion.setFromUnitVectors(V(0,1,0),delta.normalize())"
+				},
+				{
+					"give": "=stem"
+				}
+			]
+		},
+		{
+			"def": "Q",
+			"takes": ["p", "points", "r", "c"],
+			"do": [
+				{
+					"let": {
+						"line": "=new T.CatmullRomCurve3(points.map(a=>V(...a)))"
+					}
+				},
+				{
+					"let": {
+						"shape": "=new T.TubeGeometry(line,Math.max(12,points.length*4),r,6)"
+					}
+				},
+				{
+					"run": "=maps.push(shape)"
+				},
+				{
+					"give": "=form(p,shape,c,0,0,0)"
+				}
+			]
+		},
+		{
+			"def": "A",
+			"takes": ["p", "x", "y", "z", "profile", "c", "sweep=6.2831853"],
+			"do": [
+				{
+					"let": {
+						"shape": "=geometry(JSON.stringify(profile)+sweep,()=>new T.LatheGeometry(profile.map(pair=>new T.Vector2(...pair)),40,0,sweep))"
+					}
+				},
+				{
+					"give": "=form(p,shape,c,x,y,z)"
+				}
+			]
+		},
+		{
+			"def": "clearKit",
+			"takes": [],
+			"do": [
+				{
+					"run": "=geo.forEach(g=>g.dispose())"
+				},
+				{
+					"run": "=materials.forEach(m=>m.dispose())"
+				},
+				{
+					"run": "=maps.forEach(m=>m.dispose())"
+				},
+				{
+					"run": "=geo.clear()"
+				},
+				{
+					"run": "=materials.clear()"
+				},
+				{
+					"set": {
+						"maps.length": "=0"
+					}
+				}
+			]
+		}
+	]
+}

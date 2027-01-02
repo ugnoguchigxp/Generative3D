@@ -1,0 +1,173 @@
+{
+	"format": "film",
+	"needs": {
+		"./subtitles": ["splitAt"],
+		"./lengths": ["speech"],
+		"../../film/caption": ["drawDialogue"],
+		"./episode": ["lines"],
+		"./stage": ["ease"]
+	},
+	"gives": ["words", "titles"],
+	"do": [
+		{
+			"let": {
+				"labels": [
+					[34.4, 38.86, "テオドール・ジェリコー　《エプソムのダービー》"],
+					[
+						65,
+						70.9,
+						"1870年代　アメリカ、カリフォルニア\n写真技師による実験の再現"
+					],
+					[71.1, 76, "初めの実験の再現　速歩（はやあし）"],
+					[
+						122,
+						128.8,
+						"パロアルト　スタンフォードの牧場\nマイブリッジ　1882年の講演より"
+					],
+					[136, 140.9, "1878年6月19日"],
+					[189, 192, "シャッターの仕組み（再現）"],
+					[214, 218.9, "サリー・ガードナーの連続写真"],
+					[229, 232.96, "写真をもとにした再現"],
+					[271, 274.8, "写真をもとにした再現"],
+					[336, 339.9, "紙で実験"],
+					[398, 403.9, "ロンドン　1882年　マイブリッジの講演"],
+					[423, 428.78, "走る馬の絵について　マイブリッジの講演より"]
+				]
+			}
+		},
+		{
+			"def": "words",
+			"takes": ["t"],
+			"do": [
+				{
+					"let": {
+						"i": "=lines.findIndex((x) => t >= x.from && t < x.to)",
+						"line": "=lines[i]"
+					}
+				},
+				{
+					"if": "!line",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"let": {
+						"{ text, from, to }": "=line",
+						"k": "=splitAt(text)"
+					}
+				},
+				{
+					"if": "!k",
+					"do": [
+						{
+							"give": "=text"
+						}
+					]
+				},
+				{
+					"let": {
+						"pause": "=speech[i]?.[2] ?? from + (to - from) * k / text.length"
+					}
+				},
+				{
+					"give": "=t < pause ? text.slice(0, k) : text.slice(k)"
+				}
+			]
+		},
+		{
+			"def": "titles",
+			"takes": ["ctx", "t"],
+			"do": [
+				["ctx.save"],
+				["ctx.scale", "=ctx.canvas.width / 1920", "=ctx.canvas.height / 1080"],
+				{
+					"let": {
+						"say": "=words(t)"
+					}
+				},
+				{
+					"if": "say",
+					"do": [["drawDialogue", "=ctx", "=say"]]
+				},
+				{
+					"set": {
+						"ctx.fillStyle": "#fff4db",
+						"ctx.shadowColor": "#100911",
+						"ctx.shadowBlur": 10,
+						"ctx.shadowOffsetY": 3
+					}
+				},
+				{
+					"def": "text",
+					"takes": ["line", "x", "y", "size"],
+					"do": [
+						{
+							"set": {
+								"ctx.font": "=\"600 \" + size + \"px \\\"Hiragino Mincho ProN\\\",\\\"Yu Mincho\\\",serif\"",
+								"ctx.lineWidth": 3,
+								"ctx.strokeStyle": "rgba(34,20,15,.45)"
+							}
+						},
+						["ctx.strokeText", "=line", "=x", "=y"],
+						["ctx.fillText", "=line", "=x", "=y"]
+					]
+				},
+				{
+					"for": "[from, to, label]",
+					"of": "=labels",
+					"do": [
+						{
+							"if": "t >= from && t < to",
+							"do": [
+								{
+									"set": {
+										"ctx.globalAlpha": "=ease(t, from, from + 0.38) * (1 - ease(t, to - 0.39, to))"
+									}
+								},
+								[
+									"label.split(\"\\n\").forEach",
+									"=(s, i) => text(s, 99, 109 + i * 59, 41)"
+								]
+							]
+						}
+					]
+				},
+				{
+					"set": {
+						"ctx.textAlign": "center"
+					}
+				},
+				{
+					"if": "t >= 517",
+					"do": [
+						{
+							"set": {
+								"ctx.globalAlpha": "=ease(t, 517, 517.64) * (1 - ease(t, 522.72, 523.62))"
+							}
+						},
+						[
+							"text",
+							"ジェリコーの絵と、マイブリッジの写真や講演をもとに、",
+							960,
+							793,
+							43
+						],
+						["text", "紙の実験と草原の場面を加えました。", 960, 865, 43]
+					]
+				},
+				{
+					"set": {
+						"ctx.shadowBlur": 0,
+						"ctx.globalAlpha": "=Math.max(ease(t, 522.9, 524), 0.89 * ease(t, 422.15, 423) * (t < 423 ? 1 : 0))",
+						"ctx.fillStyle": "#0d0b14"
+					}
+				},
+				["ctx.fillRect", 0, 0, 1920, 1080],
+				["ctx.restore"]
+			]
+		}
+	]
+}

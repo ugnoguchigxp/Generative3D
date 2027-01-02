@@ -1,0 +1,913 @@
+{
+	"format": "film",
+	"needs": {
+		"three": [
+			"AdditiveBlending",
+			"BoxGeometry",
+			"BufferAttribute",
+			"BufferGeometry",
+			"CanvasTexture",
+			"Color",
+			"CylinderGeometry",
+			"Euler",
+			"Group",
+			"InstancedMesh",
+			"LatheGeometry",
+			"Matrix4",
+			"Mesh",
+			"MeshBasicMaterial",
+			"PlaneGeometry",
+			"Quaternion",
+			"SphereGeometry",
+			"SRGBColorSpace",
+			"TubeGeometry",
+			"CatmullRomCurve3",
+			"Vector2",
+			"Vector3"
+		],
+		"three/examples/jsm/utils/BufferGeometryUtils.js": ["mergeGeometries"],
+		"../../../src/props/cel": ["celledPieces"]
+	},
+	"gives": [
+		"whole",
+		"box",
+		"rod",
+		"ball",
+		"turned",
+		"wire",
+		"standing",
+		"haze",
+		"glowing",
+		"along",
+		"flowing",
+		"LATIN"
+	],
+	"do": [
+		{
+			"note": "What the things of this work are put together from: shapes in colours, clear glass, and what gives light by itself."
+		},
+		{
+			"note": "Glow: What of a thing is seen by its own light: it is drawn after all else, and lies where the thing does.\nset: From 0, dark, on; and which second of the film it is."
+		},
+		{
+			"note": "Stood: What the stage has to know of a thing, as of any prop; `glow`: what of it shines; `turns`: how far a part of it is moved."
+		},
+		{
+			"let": {
+				"placed": "=(at = [0, 0, 0], turn = [0, 0, 0], size = 1) => new Matrix4().compose(new Vector3(...at), new Quaternion().setFromEuler(new Euler(...turn)), typeof size === \"number\" ? new Vector3().setScalar(size) : new Vector3(...size))"
+			}
+		},
+		{
+			"note": "All of it as one piece, each part in a colour of its own; its foot is where 0 is."
+		},
+		{
+			"def": "whole",
+			"takes": ["parts"],
+			"do": [
+				{
+					"let": {
+						"all": {
+							"$": [
+								"parts.map",
+								{
+									"$fn": ["{ shape, colour, at, turn, size }"],
+									"do": [
+										{
+											"let": {
+												"flat": "=shape.index ? shape.toNonIndexed() : shape.clone()"
+											}
+										},
+										{
+											"for": "name",
+											"of": "=Object.keys(flat.attributes)",
+											"do": [
+												{
+													"if": "!/position|normal/.test(name)",
+													"do": [["flat.deleteAttribute", "=name"]]
+												}
+											]
+										},
+										["flat.applyMatrix4", "=placed(at, turn, size)"],
+										{
+											"let": {
+												"many": "=flat.getAttribute(\"position\").count",
+												"rgb": "=new Color(colour).toArray()"
+											}
+										},
+										[
+											"flat.setAttribute",
+											"color",
+											{
+												"$": [
+													"new BufferAttribute",
+													{
+														"$": [
+															"Float32Array.from",
+															{
+																"length": "=many * 3"
+															},
+															"=(_, i) => rgb[i % 3]"
+														]
+													},
+													3
+												]
+											}
+										],
+										["shape.dispose"],
+										{
+											"give": "=flat"
+										}
+									]
+								}
+							]
+						},
+						"one": "=mergeGeometries(all)"
+					}
+				},
+				{
+					"for": "it",
+					"of": "=all",
+					"do": [["it.dispose"]]
+				},
+				{
+					"give": "=one"
+				}
+			]
+		},
+		{
+			"let": {
+				"box": "=(wide, high, deep) => new BoxGeometry(wide, high, deep)",
+				"rod": "=(round, high, sides = 20, top = round) => new CylinderGeometry(top, round, high, sides)",
+				"ball": "=(round, sides = 20) => new SphereGeometry(round, sides, Math.ceil(sides * 0.7))"
+			}
+		},
+		{
+			"note": "Turned on a lathe: by pairs of how far out and how high."
+		},
+		{
+			"let": {
+				"turned": "=(line, sides = 32) => new LatheGeometry(line.map((p) => new Vector2(...p)), sides)",
+				"wire": "=(points, round, many = 40) => new TubeGeometry(new CatmullRomCurve3(points.map((p) => new Vector3(...p))), many, round, 7)"
+			}
+		},
+		{
+			"note": "Extra\nglass: Clear, as glass is.\nmoving: A part that turns by itself or by hand: about where it is, and how.\nturn: What `turns` or the seconds since it began make of it."
+		},
+		{
+			"note": "Picture\nfine: Pixels along its longer side."
+		},
+		{
+			"def": "pictured",
+			"takes": ["{ wide, high, at, turn, paint, fine = 1024 }"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement(\"canvas\")",
+						"scale": "=fine / Math.max(wide, high)"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=Math.round(wide * scale)",
+						"canvas.height": "=Math.round(high * scale)"
+					}
+				},
+				[
+					"paint",
+					"=canvas.getContext(\"2d\")",
+					"=canvas.width",
+					"=canvas.height"
+				],
+				{
+					"let": {
+						"map": "=new CanvasTexture(canvas)"
+					}
+				},
+				{
+					"set": {
+						"map.colorSpace": "=SRGBColorSpace",
+						"map.anisotropy": 8
+					}
+				},
+				{
+					"let": {
+						"geometry": "=new PlaneGeometry(wide, high).applyMatrix4(placed(at, turn))",
+						"many": "=geometry.getAttribute(\"position\").count"
+					}
+				},
+				[
+					"geometry.setAttribute",
+					"color",
+					"=new BufferAttribute(new Float32Array(many * 3).fill(1), 3)"
+				],
+				{
+					"give": {
+						"geometry": "=geometry",
+						"colour": "=new Color(0.74, 0.74, 0.74)",
+						"metal": 0,
+						"map": "=map"
+					}
+				}
+			]
+		},
+		{
+			"note": "A thing as a stage has it."
+		},
+		{
+			"def": "standing",
+			"takes": ["parts", "extra = {  }"],
+			"do": [
+				{
+					"let": {
+						"{ metal, glass, bulks = [], glow, moving, pictures = [] }": "=extra",
+						"white": "=new Color(1, 1, 1)",
+						"{ object, dispose }": {
+							"$": [
+								"celledPieces",
+								[
+									{
+										"$...": {
+											"$if": "parts.length",
+											"then": [
+												{
+													"geometry": "=whole(parts)",
+													"colour": "=white",
+													"metal": 0
+												}
+											],
+											"else": []
+										}
+									},
+									{
+										"$...": {
+											"$if": "metal",
+											"then": [
+												{
+													"geometry": "=whole(metal)",
+													"colour": "=white",
+													"metal": 0.8
+												}
+											],
+											"else": []
+										}
+									},
+									{
+										"$...": {
+											"$if": "glass",
+											"then": [
+												{
+													"geometry": "=whole(glass)",
+													"colour": "=white",
+													"metal": 0,
+													"clear": true
+												}
+											],
+											"else": []
+										}
+									},
+									"=...pictures.map(pictured)"
+								]
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"object.matrixAutoUpdate": false
+					}
+				},
+				{
+					"let": {
+						"moved": {
+							"$&&": [
+								"=moving",
+								{
+									"$": [
+										"celledPieces",
+										[
+											{
+												"geometry": "=whole(moving.parts)",
+												"colour": "=white",
+												"metal": "=moving.metal ? 0.8 : 0"
+											}
+										]
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"if": "moving && moved",
+					"do": [
+						["moved.object.position.set", "=...moving.at"],
+						["object.add", "=moved.object"]
+					]
+				},
+				{
+					"let": {
+						"move": {
+							"$fn": ["much"],
+							"do": [
+								{
+									"if": "moving && moved",
+									"do": [["moving.turn", "=moved.object", "=much"]]
+								}
+							]
+						}
+					}
+				},
+				["move", 0],
+				{
+					"give": {
+						"object": "=object",
+						"lies": 0,
+						"bulks": "=() => bulks",
+						"...": {
+							"$&&": [
+								"=glow",
+								{
+									"glow": "=glow"
+								}
+							]
+						},
+						"...1": {
+							"$&&": [
+								"=moving",
+								{
+									"$if": "moving.runs",
+									"then": {
+										"runs": "=move"
+									},
+									"else": {
+										"turns": "=move"
+									}
+								}
+							]
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["dispose"], ["moved?.dispose"], ["glow?.dispose"]],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "Spark: Where light is: a small bright body, and the shine round it that is always turned to the eye.\nround: Metres of the body, and of the shine.\nfrom: Which part of the power has it lit; without it, all have."
+		},
+		{
+			"let": {
+				"soft": "=undefined"
+			}
+		},
+		{
+			"note": "Brightest in the middle, and nothing at its rim."
+		},
+		{
+			"def": "haze",
+			"takes": [],
+			"do": [
+				{
+					"if": "soft",
+					"do": [
+						{
+							"give": "=soft"
+						}
+					]
+				},
+				{
+					"let": {
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.height": 128,
+						"canvas.width": 128
+					}
+				},
+				{
+					"let": {
+						"c": "=canvas.getContext(\"2d\")",
+						"g": "=c.createRadialGradient(64, 64, 0, 64, 64, 64)"
+					}
+				},
+				["g.addColorStop", 0, "rgba(255,255,255,1)"],
+				["g.addColorStop", 0.18, "rgba(255,255,255,.5)"],
+				["g.addColorStop", 0.45, "rgba(255,255,255,.14)"],
+				["g.addColorStop", 1, "rgba(255,255,255,0)"],
+				{
+					"set": {
+						"c.fillStyle": "=g"
+					}
+				},
+				["c.fillRect", 0, 0, 128, 128],
+				{
+					"give": "=soft = new CanvasTexture(canvas)"
+				}
+			]
+		},
+		{
+			"let": {
+				"facing": "=`\n\tvec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);\n\tfloat wide = length((modelMatrix * instanceMatrix)[0].xyz);\n\tmvPosition.xy += position.xy * wide;\n\tmvPosition.z += wide * 0.18;\n\tgl_Position = projectionMatrix * mvPosition;`"
+			}
+		},
+		{
+			"note": "glsl"
+		},
+		{
+			"note": "Lit\nlines: Lines of light, as a filament is: they are lit with all of it.\nstrong: How strong the shine is.\nquick: How far apart, as a part of the power, the first of a spark's light and all of it are.\nbody: What is lit is a window, so wide and high for its `round`; or there are too many of them for more than a point of light each."
+		},
+		{
+			"note": "All sparks of a thing in two draws, however many there are."
+		},
+		{
+			"def": "glowing",
+			"takes": ["sparks", "lit = {  }"],
+			"do": [
+				{
+					"let": {
+						"{ colour = \"#ffc987\", lines = [], strong = 0.8, quick = 0.03, body = \"ball\" }": "=lit",
+						"object": "=new Group()"
+					}
+				},
+				{
+					"set": {
+						"object.matrixAutoUpdate": false
+					}
+				},
+				{
+					"let": {
+						"hue": "=new Color(colour)",
+						"cores": {
+							"$": [
+								"new MeshBasicMaterial",
+								{
+									"color": "=0xffffff"
+								}
+							]
+						},
+						"halos": {
+							"$": [
+								"new MeshBasicMaterial",
+								{
+									"map": "=haze()",
+									"transparent": true,
+									"blending": "=AdditiveBlending",
+									"depthWrite": false
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"halos.onBeforeCompile": {
+							"$fn": ["shader"],
+							"do": [
+								{
+									"set": {
+										"shader.vertexShader": "=shader.vertexShader.replace(\"#include <project_vertex>\", facing)"
+									}
+								}
+							]
+						},
+						"halos.customProgramCacheKey": "=() => \"current-of-light-halo\""
+					}
+				},
+				{
+					"let": {
+						"gone": ["=cores", "=halos"],
+						"many": "=Math.max(1, sparks.length)",
+						"core": "=new InstancedMesh(body === \"pane\" ? new BoxGeometry(1.5, 2.3, 1.5) : new SphereGeometry(1, 10, 7), cores, body === \"none\" ? 1 : many)",
+						"halo": "=new InstancedMesh(new PlaneGeometry(2, 2), halos, many)"
+					}
+				},
+				{
+					"for": "it",
+					"of": ["=core", "=halo"],
+					"do": [
+						{
+							"set": {
+								"it.frustumCulled": false
+							}
+						},
+						["gone.push", "=it.geometry", "=it"]
+					]
+				},
+				{
+					"for": "[i, { at, round, halo: far }]",
+					"of": "=sparks.entries()",
+					"do": [
+						{
+							"if": "body !== \"none\"",
+							"do": [
+								["core.setMatrixAt", "=i", "=placed(at, undefined, round)"]
+							]
+						},
+						["halo.setMatrixAt", "=i", "=placed(at, undefined, far)"]
+					]
+				},
+				{
+					"let": {
+						"threads": {
+							"$": [
+								"new MeshBasicMaterial",
+								{
+									"color": "=0xffffff"
+								}
+							]
+						}
+					}
+				},
+				["gone.push", "=threads"],
+				{
+					"let": {
+						"strands": {
+							"$": [
+								"lines.map",
+								{
+									"$fn": ["shape"],
+									"do": [
+										["gone.push", "=shape"],
+										{
+											"give": "=new Mesh(shape, threads)"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"if": "sparks.length",
+					"do": [
+						["object.add", "=...body === \"none\" ? [halo] : [core, halo]"]
+					]
+				},
+				{
+					"if": "strands.length",
+					"do": [["object.add", "=...strands"]]
+				},
+				{
+					"let": {
+						"[now, dark]": ["=new Color()", "=new Color(\"#4a3a2c\")"],
+						"last": -1
+					}
+				},
+				{
+					"give": {
+						"object": "=object",
+						"set": {
+							"$fn": ["power"],
+							"do": [
+								{
+									"if": "power === last",
+									"do": [
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"set": {
+										"last": "=power"
+									}
+								},
+								{
+									"for": "[i, { from = 0 }]",
+									"of": "=sparks.entries()",
+									"do": [
+										{
+											"let": {
+												"on": "=Math.min(1, Math.max(0, (power - from) / quick)) * (from ? 1 : Math.min(1.6, power))",
+												"much": "=from ? on : power"
+											}
+										},
+										[
+											"now.copy(dark).lerp",
+											"=new Color(\"#fff0cf\")",
+											"=Math.min(1, much * 1.4)"
+										],
+										{
+											"if": "body !== \"none\"",
+											"do": [["core.setColorAt", "=i", "=now"]]
+										},
+										[
+											"halo.setColorAt",
+											"=i",
+											"=now.copy(hue).multiplyScalar(strong * much)"
+										]
+									]
+								},
+								{
+									"if": "core.instanceColor",
+									"do": [
+										{
+											"set": {
+												"core.instanceColor.needsUpdate": true
+											}
+										}
+									]
+								},
+								{
+									"if": "halo.instanceColor",
+									"do": [
+										{
+											"set": {
+												"halo.instanceColor.needsUpdate": true
+											}
+										}
+									]
+								},
+								[
+									"threads.color.set(\"#241a14\").lerp",
+									"=new Color(\"#fff3d6\")",
+									"=Math.min(1, power * 1.3)"
+								],
+								{
+									"set": {
+										"halo.visible": "=power > 0.001"
+									}
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "it",
+									"of": "=gone",
+									"do": [["it.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "How far along a line of places a way of so many metres is; its ends are its ends."
+		},
+		{
+			"def": "along",
+			"takes": ["points"],
+			"do": [
+				{
+					"let": {
+						"upTo": [0]
+					}
+				},
+				{
+					"for": "i",
+					"from": 1,
+					"below": "=points.length",
+					"do": [
+						[
+							"upTo.push",
+							"=upTo[i - 1] + Math.hypot(...[0, 1, 2].map((k) => points[i][k] - points[i - 1][k]))"
+						]
+					]
+				},
+				{
+					"let": {
+						"long": "=upTo.at(-1)"
+					}
+				},
+				{
+					"give": {
+						"long": "=long",
+						"at": {
+							"$fn": ["metres", "into"],
+							"do": [
+								{
+									"let": {
+										"m": "=Math.min(long, Math.max(0, metres))",
+										"n": "=Math.max(1, upTo.findIndex((far) => far >= m))",
+										"u": "=(m - upTo[n - 1]) / (upTo[n] - upTo[n - 1] || 1)"
+									}
+								},
+								{
+									"give": "=into.set(...points[n - 1]).lerp(new Vector3(...points[n]), u)"
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "Flow\napart: Metres from one to the next, and how large each is.\npace: Metres a second, all one way; or, `sways`, metres that they go to either side, `beats` times a second.\nleft: How much of their light is left at the far end, 0 to 1."
+		},
+		{
+			"note": "Electricity on its way, as beads of light on a wire: all one way, or to and fro. (What really goes in a wire goes far\nslower and sways far faster.) `power`: how far along the way they have come, 0 to 1."
+		},
+		{
+			"def": "flowing",
+			"takes": [
+				"ways",
+				"{ apart = 0.12, round = 0.016, pace = 0.5, sways = 0, beats = 0.9, left = 1, colour = \"#ffc987\" } = {  }"
+			],
+			"do": [
+				{
+					"let": {
+						"object": "=new Group()"
+					}
+				},
+				{
+					"set": {
+						"object.matrixAutoUpdate": false
+					}
+				},
+				{
+					"let": {
+						"cores": {
+							"$": [
+								"new MeshBasicMaterial",
+								{
+									"color": "=0xffffff"
+								}
+							]
+						},
+						"halos": {
+							"$": [
+								"new MeshBasicMaterial",
+								{
+									"map": "=haze()",
+									"transparent": true,
+									"blending": "=AdditiveBlending",
+									"depthWrite": false
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"halos.onBeforeCompile": {
+							"$fn": ["shader"],
+							"do": [
+								{
+									"set": {
+										"shader.vertexShader": "=shader.vertexShader.replace(\"#include <project_vertex>\", facing)"
+									}
+								}
+							]
+						},
+						"halos.customProgramCacheKey": "=() => \"current-of-light-halo\""
+					}
+				},
+				{
+					"let": {
+						"all": "=ways.map(along)",
+						"many": "=all.map(({ long }) => Math.ceil(long / apart) + 2)",
+						"sum": "=many.reduce((a, b) => a + b, 0)",
+						"core": "=new InstancedMesh(new SphereGeometry(1, 10, 7), cores, sum)",
+						"halo": "=new InstancedMesh(new PlaneGeometry(2, 2), halos, sum)"
+					}
+				},
+				{
+					"set": {
+						"halo.frustumCulled": false,
+						"core.frustumCulled": false
+					}
+				},
+				["object.add", "=core", "=halo"],
+				{
+					"let": {
+						"[hue, now, white]": [
+							"=new Color(colour)",
+							"=new Color()",
+							"=new Color(\"#fff4dc\")"
+						],
+						"[spot, still, size]": [
+							"=new Vector3()",
+							"=new Quaternion()",
+							"=new Vector3()"
+						],
+						"matrix": "=new Matrix4()"
+					}
+				},
+				{
+					"give": {
+						"object": "=object",
+						"set": {
+							"$fn": ["power", "second"],
+							"do": [
+								{
+									"set": {
+										"object.visible": "=power > 0"
+									}
+								},
+								{
+									"if": "!object.visible",
+									"do": [
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"let": {
+										"gone": "=sways ? sways * Math.sin(second * beats * Math.PI * 2) : pace * second % apart",
+										"i": 0
+									}
+								},
+								{
+									"for": "[n, { long, at }]",
+									"of": "=all.entries()",
+									"do": [
+										{
+											"loop": "let k = 0",
+											"while": "k < many[n]",
+											"then": "(k++, i++)",
+											"do": [
+												{
+													"let": {
+														"m": "=k * apart + gone",
+														"on": "=m >= 0 && m <= long && m <= power * long * 1.0001"
+													}
+												},
+												["at", "=m", "=spot"],
+												{
+													"let": {
+														"much": "=on ? 1 + (left - 1) * (m / long) : 0",
+														"[near, far]": [
+															"=round * Math.sqrt(much)",
+															"=round * 4.2"
+														]
+													}
+												},
+												[
+													"core.setMatrixAt",
+													"=i",
+													"=matrix.compose(spot, still, size.setScalar(Math.max(1e-5, near)))"
+												],
+												[
+													"core.setColorAt",
+													"=i",
+													"=now.copy(hue).lerp(white, 0.75 * much)"
+												],
+												[
+													"halo.setMatrixAt",
+													"=i",
+													"=matrix.compose(spot, still, size.setScalar(far))"
+												],
+												[
+													"halo.setColorAt",
+													"=i",
+													"=now.copy(hue).multiplyScalar(0.75 * much * much)"
+												]
+											]
+										}
+									]
+								},
+								{
+									"for": "it",
+									"of": ["=core", "=halo"],
+									"do": [
+										{
+											"set": {
+												"it.instanceMatrix.needsUpdate": true,
+												"it.instanceColor.needsUpdate": true
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "it",
+									"of": [
+										"=cores",
+										"=halos",
+										"=core",
+										"=halo",
+										"=core.geometry",
+										"=halo.geometry"
+									],
+									"do": [["it.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"LATIN": "\"Times New Roman\",\"Georgia\",serif"
+			}
+		}
+	]
+}

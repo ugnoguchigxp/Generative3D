@@ -1,0 +1,252 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./forest": ["rocks"],
+		"./kit": ["G", "jitter", "blob"],
+		"./timber": ["wood"],
+		"../../src/algorithms/works": ["works", "tube"],
+		"./solids": ["maps", "geometry"]
+	},
+	"gives": ["stoneHearth", "masonry"],
+	"do": [
+		{
+			"note": " 共用の花崗岩を上下二段。上の石の平らな天端が直接鍋底に触れる。手前には焚き口を空ける。"
+		},
+		{
+			"def": "masonry",
+			"takes": ["p", "n", "x", "y", "z", "wide", "high", "deep", "yaw"],
+			"do": [
+				{
+					"let": {
+						"ring": "=G(p,x,y,z,0,yaw+(n%2)*Math.PI)"
+					}
+				},
+				{
+					"let": {
+						"group": "=rocks(ring,[[0,0,0,wide,.98]],n)"
+					}
+				},
+				{
+					"let": {
+						"mesh": "=group.children[0]"
+					}
+				},
+				{
+					"let": {
+						"g": "=mesh.geometry"
+					}
+				},
+				{
+					"run": "=g.computeBoundingBox()"
+				},
+				{
+					"let": {
+						"box": "=g.boundingBox"
+					}
+				},
+				{
+					"let": {
+						"center": "=box.getCenter(new T.Vector3())"
+					}
+				},
+				{
+					"let": {
+						"size": "=box.getSize(new T.Vector3())"
+					}
+				},
+				{
+					"let": {
+						"v": "=g.attributes.position"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=v.count",
+					"do": [
+						{
+							"let": {
+								"a": "=(v.getX(i)-center.x)/size.x"
+							}
+						},
+						{
+							"let": {
+								"b": "=Math.min(1,Math.max(0,(v.getY(i)-center.y)/size.y*1.42+.5))"
+							}
+						},
+						{
+							"let": {
+								"c": "=(v.getZ(i)-center.z)/size.z"
+							}
+						},
+						{
+							"let": {
+								"shift": "=.038*Math.sin(n*6.6+a*7+b*3)"
+							}
+						},
+						{
+							"run": "=v.setXYZ(i,a*wide*(1+shift),b*high,c*deep*(1-shift))"
+						}
+					]
+				},
+				{
+					"run": "=g.computeBoundingBox()"
+				},
+				{
+					"run": "=g.computeBoundingSphere()"
+				},
+				{
+					"run": "=g.computeVertexNormals()"
+				}
+			]
+		},
+		{
+			"def": "stoneHearth",
+			"takes": ["p", "jobs"],
+			"do": [
+				{
+					"run": "=blob(p,0,.003,0,.848,.79,.84)"
+				},
+				{
+					"let": {
+						"r": "=jitter(374)"
+					}
+				},
+				{
+					"for": "level",
+					"from": 0,
+					"below": "=2",
+					"do": [
+						{
+							"let": {
+								"count": "=level?6:7"
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=count",
+							"do": [
+								{
+									"let": {
+										"t": "=i/(count-1)"
+									}
+								},
+								{
+									"let": {
+										"a": "=(level?.79:.73)+t*(level?4.7:4.82)"
+									}
+								},
+								{
+									"let": {
+										"d": "=level?.196:.219"
+									}
+								},
+								{
+									"let": {
+										"width": "=(level?.222:.201)*(.93+r()*.12)"
+									}
+								},
+								{
+									"run": "=masonry(p,i+level*7,d*Math.sin(a),level?.117:-.019,d*Math.cos(a),width,level?.135:.146,.183+.043*r(),a)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"pile": "=works()"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=6",
+					"do": [
+						{
+							"let": {
+								"x": "=(i%3-1)*.051+.007*Math.sin(i*1.6)"
+							}
+						},
+						{
+							"let": {
+								"y": "=.019+.041*Math.floor(i/3)"
+							}
+						},
+						{
+							"let": {
+								"s": "=i<3?.26:.174"
+							}
+						},
+						{
+							"run": "=tube(pile,[[[x,y,-.101],.024],[[x+.01,y,.066],.026],[[x+.024*Math.cos(i*36),y+.008,s+.031*Math.sin(i)],.019]],{sides:18,stuff:'plank',lump:.094,shade:.43,seed:i+9})"
+						}
+					]
+				},
+				{
+					"run": "=wood(p,pile)"
+				},
+				{
+					"let": {
+						"light": "=new T.PointLight(0xff8839,.17,.72,1.78)"
+					}
+				},
+				{
+					"run": "=light.position.set(0,.137,.067)"
+				},
+				{
+					"run": "=p.add(light)"
+				},
+				{
+					"let": {
+						"clock": "={value:0}"
+					}
+				},
+				{
+					"let": {
+						"mat": "=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,uniforms:{clock},vertexShader:\"varying vec2 v; void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}\",fragmentShader:\"varying vec2 v;uniform float clock;void main(){float y=v.y;float t=clock*3.7;float x=2.*v.x-1.+.153*y*sin(10.*y-2.3*t);float f=0.;for(int i=0;i<5;i++){float b=float(i);float h=.52+.28*sin(4.*b+t)+.106*cos(15.*b+t*2.5);float a=x-(b-2.)*.31-(sin(9.*y-t+b*4.)+.6*sin(26.*y-2.*t+2.*b))*.091*(y+.3);float k=h-y-.88*abs(a)-2.*a*a;f=max(f,k);}f=max(f,(.39-y)*.83-x*x*.58);float mask=smoothstep(.0,.18,f)*smoothstep(.0,.14,y);vec3 c=mix(vec3(.98,.18,.014),vec3(1.,.855,.21),smoothstep(.054,.5,f));gl_FragColor=vec4(c,mask*.86);\\n#include <colorspace_fragment>\\n}\"})"
+					}
+				},
+				{
+					"run": "=maps.push(mat)"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=3",
+					"do": [
+						{
+							"let": {
+								"flames": "=new T.Mesh(geometry('wood-fire',()=>new T.PlaneGeometry(.274,.223)),mat)"
+							}
+						},
+						{
+							"run": "=flames.position.set(0,.147,.013+.056*i)"
+						},
+						{
+							"set": {
+								"flames.rotation.y": "=(i-1)*1.08"
+							}
+						},
+						{
+							"set": {
+								"flames.renderOrder": "=i"
+							}
+						},
+						{
+							"run": "=p.add(flames)"
+						}
+					]
+				},
+				{
+					"run": "=jobs.push(f=>clock.value=f.t)"
+				},
+				{
+					"run": "=jobs.push(f=>light.intensity=.168+.03*Math.sin(f.t*16)+.014*Math.sin(f.t*32.84))"
+				}
+			]
+		}
+	]
+}

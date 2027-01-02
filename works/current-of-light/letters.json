@@ -1,0 +1,342 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/caption": ["drawDialogue"],
+		"./timing": ["ease", "spoken"]
+	},
+	"gives": ["subtitles", "letters"],
+	"do": [
+		{
+			"note": "All that is written over the picture: what is said, and now and then a card with a name, a number or where a picture is only an example."
+		},
+		{
+			"let": {
+				"SANS": "\"Hiragino Sans\",\"Yu Gothic\",sans-serif",
+				"MINCHO": "\"Hiragino Mincho ProN\",\"Yu Mincho\",serif",
+				"[INK, PAPER]": ["#2f3a3d", "#f3ead6"],
+				"LONGEST": 25
+			}
+		},
+		{
+			"note": "Into pieces for one row each: rather after a mark than after a word, and never within one that is small."
+		},
+		{
+			"def": "phrases",
+			"takes": ["text"],
+			"do": [
+				{
+					"let": {
+						"cost": [0],
+						"stops": [0]
+					}
+				},
+				{
+					"for": "i",
+					"from": 1,
+					"to": "=text.length",
+					"do": [
+						{
+							"let": {
+								"[best, start]": ["=Infinity", 0]
+							}
+						},
+						{
+							"for": "j",
+							"from": "=Math.max(0, i - LONGEST)",
+							"below": "=i",
+							"do": [
+								{
+									"if": "/[、。？！　・ぁぃぅぇぉゃゅょっるれー」』…]/.test(text[j])",
+									"do": ["continue"]
+								},
+								{
+									"let": {
+										"last": "=text[j - 1] ?? \"\"",
+										"here": "=j === 0 || /[。？！　]/.test(last) ? 0 : /[、」…]/.test(last) ? 4 : /[のをがはにともでて]/.test(last) ? 24 : 90",
+										"n": "=i - j",
+										"score": "=cost[j] + here + 7 + ((n - 18) / 5) ** 2 + (n < 6 ? 14 : 0)"
+									}
+								},
+								{
+									"if": "score < best",
+									"do": [
+										{
+											"set": {
+												"[best, start]": ["=score", "=j"]
+											}
+										}
+									]
+								}
+							]
+						},
+						["stops.push", "=start"],
+						["cost.push", "=best"]
+					]
+				},
+				{
+					"let": {
+						"pieces": []
+					}
+				},
+				{
+					"loop": "let i = text.length",
+					"while": "i > 0",
+					"then": "i = stops[i]",
+					"do": [
+						{
+							"let": {
+								"from": "=stops[i]"
+							}
+						},
+						[
+							"pieces.unshift",
+							{
+								"words": "=text.slice(from, i)",
+								"from": "=from"
+							}
+						]
+					]
+				},
+				{
+					"give": "=pieces"
+				}
+			]
+		},
+		{
+			"def": "subtitles",
+			"takes": ["{ beats }"],
+			"do": [
+				{
+					"let": {
+						"pages": {
+							"$": [
+								"beats.flatMap",
+								{
+									"$fn": ["{ speech, text, role }"],
+									"do": [
+										{
+											"if": "!speech",
+											"do": [
+												{
+													"give": []
+												}
+											]
+										},
+										{
+											"let": {
+												"{ start, take }": "=speech",
+												"when": "=spoken(text, take)",
+												"all": {
+													"$": [
+														"phrases(text).map",
+														{
+															"$fn": ["{ words, from }"],
+															"give": {
+																"words": "=words.trim()",
+																"role": "=role",
+																"at": "=start + when(from)",
+																"till": "=start + take.seconds + 0.35"
+															}
+														}
+													]
+												}
+											}
+										},
+										{
+											"give": {
+												"$": [
+													"all.map",
+													{
+														"$fn": ["page", "i"],
+														"give": {
+															"...": "=page",
+															"till": "=all[i + 1]?.at ?? page.till"
+														}
+													}
+												]
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"$fn": ["time"],
+						"do": [
+							{
+								"let": {
+									"page": "=pages.findLast(({ at }) => at <= time + 0.04)"
+								}
+							},
+							{
+								"give": "=page && time < page.till ? page : undefined"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "Card: A card with words on it. `above`: how the first of them is read; `x` and `y`: its middle, on a picture of 1920 by 1080.\nplain: It is about all of the picture, and not a name: smaller, in a corner."
+		},
+		{
+			"def": "letters",
+			"takes": ["c", "clock", "cards"],
+			"do": [
+				{
+					"let": {
+						"{ width, height }": "=c.canvas",
+						"said": "=subtitles(clock)"
+					}
+				},
+				{
+					"def": "card",
+					"takes": ["{ from, till, rows, above, x, y, size, plain }", "time"],
+					"do": [
+						{
+							"let": {
+								"u": "=Math.min(ease(time, from, from + 0.35), 1 - ease(time, till - 0.3, till))"
+							}
+						},
+						{
+							"if": "u <= 0",
+							"do": [
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"let": {
+								"big": "=size ?? (plain ? 42 : 56)"
+							}
+						},
+						["c.save"],
+						{
+							"set": {
+								"c.font": "=`600 ${big}px ${plain ? SANS : MINCHO}`"
+							}
+						},
+						{
+							"let": {
+								"wide": "=Math.max(...rows.map((row) => c.measureText(row).width)) + big * 1.3",
+								"top": "=above ? big * 0.62 : 0",
+								"high": "=rows.length * big * 1.36 + big * 0.5 + top",
+								"[cx, cy]": [
+									"=x ?? (plain ? 70 + wide / 2 : 960)",
+									"=y ?? (plain ? 50 + high / 2 : 150)"
+								]
+							}
+						},
+						{
+							"set": {
+								"c.globalAlpha": "=u"
+							}
+						},
+						["c.translate", "=cx", "=cy + (1 - u) * 14"],
+						{
+							"set": {
+								"c.shadowColor": "rgba(15,20,22,.45)",
+								"c.shadowBlur": 22,
+								"c.shadowOffsetY": 7,
+								"c.fillStyle": "=PAPER"
+							}
+						},
+						["c.beginPath"],
+						["c.roundRect", "=-wide / 2", "=-high / 2", "=wide", "=high", 7],
+						["c.fill"],
+						{
+							"set": {
+								"c.shadowColor": "transparent",
+								"c.strokeStyle": "rgba(47,58,61,.38)",
+								"c.lineWidth": 2
+							}
+						},
+						["c.beginPath"],
+						[
+							"c.roundRect",
+							"=-wide / 2 + 7",
+							"=-high / 2 + 7",
+							"=wide - 14",
+							"=high - 14",
+							4
+						],
+						["c.stroke"],
+						{
+							"set": {
+								"c.fillStyle": "=INK",
+								"c.textAlign": "center",
+								"c.textBaseline": "middle"
+							}
+						},
+						{
+							"for": "[i, row]",
+							"of": "=rows.entries()",
+							"do": [
+								[
+									"c.fillText",
+									"=row",
+									0,
+									"=-high / 2 + top + big * (0.93 + 1.36 * i)"
+								]
+							]
+						},
+						{
+							"if": "above",
+							"do": [
+								{
+									"set": {
+										"c.font": "=`600 ${big * 0.4}px ${SANS}`"
+									}
+								},
+								["c.fillText", "=above", 0, "=-high / 2 + big * 0.52"]
+							]
+						},
+						["c.restore"]
+					]
+				},
+				{
+					"give": {
+						"$fn": ["time"],
+						"do": [
+							["c.save"],
+							["c.setTransform", "=width / 1920", 0, 0, "=height / 1080", 0, 0],
+							{
+								"for": "one",
+								"of": "=cards",
+								"do": [
+									{
+										"if": "time >= one.from && time < one.till",
+										"do": [["card", "=one", "=time"]]
+									}
+								]
+							},
+							{
+								"let": {
+									"page": "=said(time)"
+								}
+							},
+							{
+								"if": "page",
+								"do": [
+									[
+										"drawDialogue",
+										"=c",
+										"=page.words",
+										{
+											"speaker": "=page.role"
+										}
+									]
+								]
+							},
+							["c.restore"]
+						]
+					}
+				}
+			]
+		}
+	]
+}

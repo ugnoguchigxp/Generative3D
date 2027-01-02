@@ -1,0 +1,1122 @@
+{
+	"format": "film",
+	"needs": {
+		"./chart": ["chip", "light", "small"],
+		"./cuts-d": ["nightly"],
+		"./cuts-e": ["paged"],
+		"./coast": ["LIGHT"],
+		"./kit": ["arrow", "dolly", "edge", "faded", "tag", "tones"],
+		"./moves": ["drop", "front", "lifted", "stood", "swell", "table"],
+		"./timing": ["clamp", "ease", "mix", "off", "on", "ramp"]
+	},
+	"gives": [
+		"HEART_IN",
+		"FIRST",
+		"EVERY",
+		"LAMP",
+		"FASTER",
+		"FULL",
+		"RATE",
+		"COUNTED",
+		"PULSE_IN",
+		"WIND_IN",
+		"turns",
+		"cored",
+		"sixth"
+	],
+	"do": [
+		{
+			"note": "第6場の後半。まんなかから届く、点滅する電波。"
+		},
+		{
+			"let": {
+				"BURST": "=on(\"6-13\") - 0.4",
+				"HEART": "=off(\"6-13\") + 0.3",
+				"HEART_IN": "=HEART + 0.8",
+				"RADIO": "=on(\"6-14\") - 0.5",
+				"DARK": "=off(\"6-14\") + 0.3"
+			}
+		},
+		{
+			"note": "電波の、一つ目のプ。ゆっくりの間は、同じ秒おき。"
+		},
+		{
+			"let": {
+				"FIRST": "=DARK + 0.7",
+				"EVERY": 1.2,
+				"LAMP": "=off(\"6-15\") + 2.2"
+			}
+		},
+		{
+			"note": "速くなり始める秒と、一秒に三十回になる秒。"
+		},
+		{
+			"let": {
+				"FASTER": "=off(\"6-16\") + 0.3",
+				"FULL": "=FASTER + 3.2",
+				"RATE": 30,
+				"GROWS": "=Math.log(RATE * EVERY) / (FULL - FASTER)"
+			}
+		},
+		{
+			"note": "光を受ける人の画と、灯台へもどる秒。"
+		},
+		{
+			"let": {
+				"LIT": "=mix(on(\"6-16\"), off(\"6-16\"), 0.4)",
+				"AWAY": "=mix(on(\"6-16\"), off(\"6-16\"), 0.8)"
+			}
+		},
+		{
+			"note": "岩の上の、その人の足もと。灯台を向いている。"
+		},
+		{
+			"let": {
+				"SHORE": [22, 4, 42],
+				"COUNTED": "=off(\"6-17\") + 1.3",
+				"PULSE_IN": "=COUNTED + 0.9",
+				"SPIN": "=on(\"6-18\") - 0.4",
+				"LINK": "=on(\"6-19\") - 0.3",
+				"CORE": "=on(\"6-20\") - 0.3",
+				"WIND": "=on(\"6-21\") - 1.2",
+				"BLOWN": "=off(\"6-21\") + 0.3",
+				"WIND_IN": "=BLOWN + 0.8",
+				"PAGE": "=on(\"6-22\") - 0.6"
+			}
+		},
+		{
+			"note": "灯台が回った数。整数のたびに、こちらを向く。"
+		},
+		{
+			"def": "turns",
+			"takes": ["t"],
+			"do": [
+				{
+					"let": {
+						"slow": "=(Math.min(t, FASTER) - FIRST) / EVERY"
+					}
+				},
+				{
+					"if": "t <= FASTER",
+					"do": [
+						{
+							"give": "=slow"
+						}
+					]
+				},
+				{
+					"let": {
+						"s": "=Math.min(t, FULL) - FASTER"
+					}
+				},
+				{
+					"give": "=slow + (Math.exp(GROWS * s) - 1) / (GROWS * EVERY) + Math.max(0, t - FULL) * RATE"
+				}
+			]
+		},
+		{
+			"let": {
+				"rateAt": "=(t) => Math.exp(GROWS * clamp(t - FASTER, 0, FULL - FASTER)) / EVERY",
+				"beatOf": {
+					"$fn": ["t"],
+					"do": [
+						{
+							"let": {
+								"k": "=((t - FIRST) % EVERY + EVERY) % EVERY"
+							}
+						},
+						{
+							"give": "=t < FIRST ? 0 : Math.max(0, 1 - k / 0.34)"
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "右の端で書かれ、左へ流れていく、電波の強さの線。山と山の間は、いつも同じ。"
+		},
+		{
+			"def": "paperOf",
+			"takes": ["c", "t"],
+			"do": [
+				{
+					"let": {
+						"[left, right, y, wide]": [330, 1590, 742, 190],
+						"shown": "=ease(t, DARK, DARK + 0.5)"
+					}
+				},
+				["small", "=c", "電波の、強さ", "=shown"],
+				["c.save"],
+				{
+					"set": {
+						"c.globalAlpha *": "=shown",
+						"c.lineWidth": 4,
+						"c.lineJoin": "round"
+					}
+				},
+				{
+					"let": {
+						"fade": "=c.createLinearGradient(left, 0, right, 0)"
+					}
+				},
+				["fade.addColorStop", 0, "rgba(170,204,232,0)"],
+				["fade.addColorStop", 0.2, "rgba(170,204,232,.9)"],
+				["fade.addColorStop", 1, "rgba(206,228,246,1)"],
+				{
+					"set": {
+						"c.strokeStyle": "=fade"
+					}
+				},
+				["c.beginPath"],
+				{
+					"loop": "let x = left",
+					"while": "x <= right",
+					"then": "x += 3",
+					"do": [
+						{
+							"let": {
+								"at": "=t - (right - x) / wide",
+								"k": "=((at - FIRST + 0.1) % EVERY + EVERY) % EVERY",
+								"high": "=at < FIRST - 0.1 ? 0 : Math.exp(-(((k - 0.1) / 0.035) ** 2))"
+							}
+						},
+						[
+							"c.lineTo",
+							"=x",
+							"=y - 118 * high + 2.4 * Math.sin(at * 41) * Math.sin(at * 17)"
+						]
+					]
+				},
+				["c.stroke"],
+				{
+					"set": {
+						"c.fillStyle": "#e6f1fa"
+					}
+				},
+				["c.beginPath"],
+				{
+					"let": {
+						"now": "=((t - FIRST + 0.1) % EVERY + EVERY) % EVERY"
+					}
+				},
+				[
+					"c.arc",
+					"=right",
+					"=y - (t < FIRST - 0.1 ? 0 : 118 * Math.exp(-(((now - 0.1) / 0.035) ** 2)))",
+					7,
+					0,
+					7
+				],
+				["c.fill"],
+				["c.restore"]
+			]
+		},
+		{
+			"note": "色のついた雲と、まんなかの芯。`beat` は、芯の光の強さ。"
+		},
+		{
+			"def": "cored",
+			"takes": [
+				"kit",
+				"t",
+				"{ at = [960, 440], radius = 430, beat = 0.6, wind = 0, alpha = 1 } = {  }"
+			],
+			"do": [
+				{
+					"let": {
+						"{ c }": "=kit"
+					}
+				},
+				[
+					"kit.at.crab.paint",
+					"=c",
+					{
+						"at": "=at",
+						"radius": "=radius",
+						"colour": 1,
+						"alpha": "=alpha",
+						"wind": "=wind",
+						"second": "=t",
+						"power": 1.05
+					}
+				],
+				[
+					"light",
+					"=c",
+					"=at",
+					"=7 + 5 * beat",
+					"206,226,255",
+					"=(0.6 + 0.4 * beat) * alpha"
+				]
+			]
+		},
+		{
+			"note": "灯台が回る。だんだん速くなって、一枚の光になる。"
+		},
+		{
+			"def": "turning",
+			"takes": ["kit", "t"],
+			"do": [
+				{
+					"let": {
+						"s": "=t - LAMP",
+						"rate": "=rateAt(t)"
+					}
+				},
+				[
+					"kit.at.shore.night",
+					"=kit.c",
+					"=kit.lens",
+					{
+						"$": [
+							"dolly",
+							{
+								"eye": [38, 7, 70],
+								"to": [0, 13, 0],
+								"fov": 40
+							},
+							{
+								"eye": [30, 7, 56],
+								"to": [0, 13.5, 0],
+								"fov": 40
+							},
+							"=ease(s, 0, 16)"
+						]
+					},
+					{
+						"t": "=t",
+						"turn": "=turns(t)",
+						"seen": "=ease(s, 0, 2)",
+						"blur": "=ramp(rate, 1.6, 4.5)"
+					}
+				],
+				["edge", "=kit.c", 0.3],
+				[
+					"tag",
+					"=kit.c",
+					"一秒に　三十回",
+					[960, 130],
+					"=ease(t, on(\"6-17\"), on(\"6-17\") + 0.3)",
+					{
+						"size": 72,
+						"align": "center",
+						"colour": "#f3cf83"
+					}
+				]
+			]
+		},
+		{
+			"let": {
+				"sixth": [
+					{
+						"at": "=BURST",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "はじける星。外がわは飛びちり、まんなかは、ちぢむ。"
+								},
+								{
+									"let": {
+										"{ c }": "=kit",
+										"[a, b]": ["=on(\"6-13\")", "=off(\"6-13\")"],
+										"part": "=(u) => mix(a, b, u)"
+									}
+								},
+								["nightly", "=c", 0.8],
+								["small", "=c", "説明の図", 1],
+								{
+									"let": {
+										"at": [960, 430],
+										"go": "=ease(t, part(0.2), part(0.42))",
+										"flash": "=swell(t, part(0.19), part(0.36), 0.25)"
+									}
+								},
+								{
+									"if": "go > 0",
+									"do": [
+										[
+											"kit.at.crab.paint",
+											"=c",
+											{
+												"at": "=at",
+												"radius": "=mix(90, 400, go)",
+												"colour": 1,
+												"heat": "=0.3 * (1 - go)",
+												"alpha": 0.9
+											}
+										]
+									]
+								},
+								{
+									"let": {
+										"squeeze": "=ease(t, part(0.44), part(0.6))",
+										"round": "=mix(mix(120, 74, go), 13, squeeze)",
+										"ask": "=ease(t, part(0.72), part(0.78))"
+									}
+								},
+								[
+									"faded",
+									"=c",
+									"=1 - ask",
+									{
+										"$fn": [],
+										"do": [
+											{
+												"let": {
+													"g": "=c.createRadialGradient(...at, 0, ...at, round)"
+												}
+											},
+											["g.addColorStop", 0, "#fff3d8"],
+											[
+												"g.addColorStop",
+												0.7,
+												"=squeeze > 0.6 ? \"#dbe8fb\" : \"#f0b878\""
+											],
+											[
+												"g.addColorStop",
+												1,
+												"=squeeze > 0.6 ? \"#a9c2e4\" : \"#c9744a\""
+											],
+											{
+												"set": {
+													"c.fillStyle": "=g"
+												}
+											},
+											["c.beginPath"],
+											["c.arc", "=...at", "=round", 0, 7],
+											["c.fill"],
+											[
+												"light",
+												"=c",
+												"=at",
+												"=round * 0.62",
+												"255,226,190",
+												"=0.4 + 0.5 * flash"
+											]
+										]
+									}
+								],
+								{
+									"let": {
+										"press": "=swell(t, part(0.42), part(0.62), 0.3)"
+									}
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": 4,
+									"do": [
+										{
+											"let": {
+												"w": "=Math.PI * (0.25 + i * 0.5)",
+												"r": "=mix(150, 60, squeeze)"
+											}
+										},
+										[
+											"arrow",
+											"=c",
+											[
+												"=at[0] + Math.cos(w) * (r + 74)",
+												"=at[1] + Math.sin(w) * (r + 74)"
+											],
+											["=at[0] + Math.cos(w) * r", "=at[1] + Math.sin(w) * r"],
+											"=press",
+											"#f6dfab",
+											6
+										]
+									]
+								},
+								[
+									"tag",
+									"=c",
+									"雲",
+									[1330, 250],
+									"=swell(t, part(0.32), part(0.7))",
+									{
+										"size": 58
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"芯",
+									["=at[0] + 48", "=at[1] - 50"],
+									"=swell(t, part(0.58), part(0.74))",
+									{
+										"size": 58
+									}
+								],
+								[
+									"faded",
+									"=c",
+									"=ask",
+									{
+										"$fn": [],
+										"do": [
+											{
+												"set": {
+													"c.strokeStyle": "#f4eedf",
+													"c.lineWidth": 4
+												}
+											},
+											["c.setLineDash", [10, 10]],
+											["c.beginPath"],
+											["c.arc", "=...at", 40, 0, 7],
+											["c.stroke"],
+											["c.setLineDash", []],
+											[
+												"tag",
+												"=c",
+												"？",
+												["=at[0]", "=at[1] + 3"],
+												1,
+												{
+													"size": 56,
+													"align": "center"
+												}
+											]
+										]
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=HEART",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								[
+									"table",
+									"=kit",
+									"=front(1)",
+									{
+										"$fn": ["it"],
+										"do": [
+											{
+												"let": {
+													"at": "=lifted(0, 1)"
+												}
+											},
+											{
+												"if": "t < HEART_IN",
+												"do": [["it.show", "heart", "=at"]],
+												"else": [
+													[
+														"drop",
+														"=it",
+														"heart",
+														"yellow",
+														"=at",
+														"=t - HEART_IN"
+													]
+												]
+											}
+										]
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=RADIO",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"{ c }": "=kit"
+									}
+								},
+								{
+									"set": {
+										"c.fillStyle": "#070a12"
+									}
+								},
+								["c.fillRect", 0, 0, 1920, 1080],
+								{
+									"let": {
+										"u": "=ease(t, RADIO, off(\"6-14\"))"
+									}
+								},
+								[
+									"kit.at.crab.paint",
+									"=c",
+									{
+										"at": [960, 440],
+										"radius": "=mix(430, 1250, u)",
+										"colour": 1,
+										"power": 1.05
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"1968年",
+									[110, 116],
+									"=ease(t, RADIO + 0.2, RADIO + 0.6)",
+									{
+										"size": 58
+									}
+								],
+								{
+									"let": {
+										"ring": "=swell(t, on(\"6-14\") + 2.2, off(\"6-14\") - 0.2)"
+									}
+								},
+								[
+									"faded",
+									"=c",
+									"=ring",
+									{
+										"$fn": [],
+										"do": [
+											{
+												"set": {
+													"c.strokeStyle": "#f3cf83",
+													"c.lineWidth": 5
+												}
+											},
+											["c.beginPath"],
+											["c.arc", 960, 440, 62, 0, 7],
+											["c.stroke"]
+										]
+									}
+								],
+								{
+									"let": {
+										"dark": "=ease(t, off(\"6-14\") - 0.6, DARK)"
+									}
+								},
+								{
+									"set": {
+										"c.fillStyle": "=`rgba(2,3,6,${dark})`"
+									}
+								},
+								["c.fillRect", 0, 0, 1920, 1080]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=DARK",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "まっ暗。電波の来るときだけ、点がともる。"
+								},
+								{
+									"let": {
+										"{ c }": "=kit"
+									}
+								},
+								{
+									"set": {
+										"c.fillStyle": "#020306"
+									}
+								},
+								["c.fillRect", 0, 0, 1920, 1080],
+								{
+									"let": {
+										"beat": "=beatOf(t)"
+									}
+								},
+								[
+									"kit.at.crab.paint",
+									"=c",
+									{
+										"at": [960, 440],
+										"radius": 1250,
+										"colour": 1,
+										"alpha": "=0.05 + 0.05 * beat"
+									}
+								],
+								[
+									"light",
+									"=c",
+									[960, 440],
+									10,
+									"190,216,255",
+									"=0.1 + 0.85 * beat"
+								],
+								["paperOf", "=c", "=t"]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=LAMP",
+						"draw": "=turning"
+					},
+					{
+						"at": "=LIT",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "一回まわるたびに、一回。光は、見ている人の顔にとどく。"
+								},
+								{
+									"let": {
+										"s": "=t - LIT",
+										"{ shore }": "=kit.at"
+									}
+								},
+								{
+									"if": "kit.people.holder.parent !== shore.scene",
+									"do": [["shore.scene.add", "=kit.people.holder"]]
+								},
+								{
+									"let": {
+										"far": "=Math.hypot(SHORE[0], SHORE[2])",
+										"to": ["=-SHORE[0] / far", "=-SHORE[2] / far"],
+										"p": "=(ahead, side, high) => [SHORE[0] + to[0] * ahead - to[1] * side, SHORE[1] + high, SHORE[2] + to[1] * ahead + to[0] * side]"
+									}
+								},
+								[
+									"kit.people.pose",
+									"visitor",
+									{
+										"at": ["=SHORE[0]", "=SHORE[2]"],
+										"ground": "=SHORE[1]",
+										"yaw": "=Math.atan2(to[0], to[1])",
+										"look": ["=LIGHT[0]", "=LIGHT[1] - 4", "=LIGHT[2]"]
+									},
+									"=s",
+									"=t"
+								],
+								[
+									"shore.night",
+									"=kit.c",
+									"=kit.lens",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": "=p(1.25, 0.52, 1.52)",
+												"to": "=p(0, -0.14, 1.46)",
+												"fov": 34
+											},
+											{
+												"eye": "=p(1.1, 0.46, 1.52)",
+												"to": "=p(0, -0.12, 1.47)",
+												"fov": 34
+											},
+											"=ease(s, 0, 5)"
+										]
+									},
+									{
+										"t": "=t",
+										"turn": "=turns(t)",
+										"face": "=p(1.3, -0.5, 1.95)"
+									}
+								],
+								["edge", "=kit.c", 0.3]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=AWAY",
+						"draw": "=turning"
+					},
+					{
+						"at": "=COUNTED",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								[
+									"table",
+									"=kit",
+									"=front(1)",
+									{
+										"$fn": ["it"],
+										"do": [
+											{
+												"let": {
+													"at": "=lifted(0, 1)"
+												}
+											},
+											{
+												"if": "t < PULSE_IN",
+												"do": [["it.show", "pulse", "=at"]],
+												"else": [
+													[
+														"drop",
+														"=it",
+														"pulse",
+														"blue",
+														"=at",
+														"=t - PULSE_IN"
+													]
+												]
+											}
+										]
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=SPIN",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "同じ速さで回す。大きな星だけが、ちぎれる。"
+								},
+								{
+									"let": {
+										"s": "=t - SPIN",
+										"{ space }": "=kit.at",
+										"half": "=mix(on(\"6-18\"), off(\"6-18\"), 0.2)",
+										"turn": "=0.9 * s"
+									}
+								},
+								["space.clear"],
+								[
+									"space.spin",
+									[-2.1, 0.15, 0],
+									"=turn",
+									"=ramp(t, half, off(\"6-18\") - 1.2)"
+								],
+								["space.core", [2.3, 0.15, 0], "=turn", 1.1],
+								[
+									"kit.lens.shoot",
+									"=kit.c",
+									"=space",
+									{
+										"eye": [0, 1.2, 9],
+										"to": [0, -0.25, 0],
+										"fov": 38
+									}
+								],
+								["small", "=kit.c", "説明の図", 1],
+								{
+									"let": {
+										"names": "=ease(s, 0.4, 0.9)"
+									}
+								},
+								[
+									"tag",
+									"=kit.c",
+									"大きな星",
+									[540, 150],
+									"=names * (1 - ease(t, half + 2, half + 3))",
+									{
+										"size": 50,
+										"align": "center"
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"小さな芯",
+									[1440, 300],
+									"=names",
+									{
+										"size": 50,
+										"align": "center"
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=LINK",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "見たことから、考えたことへ、線が一本つながる。"
+								},
+								[
+									"table",
+									"=kit",
+									"=front(1)",
+									{
+										"$fn": ["it"],
+										"do": [
+											["it.show", "pulse", "=stood(-0.235, 0.17)"],
+											["it.show", "heart", "=stood(0.235, 0.17)"]
+										]
+									}
+								],
+								{
+									"let": {
+										"u": "=ease(t, on(\"6-19\") + 0.5, on(\"6-19\") + 1.7)",
+										"[a, b]": [
+											"=kit.lens.spot([-0.14, 0.045, 0.18])",
+											"=kit.lens.spot([0.14, 0.045, 0.18])"
+										]
+									}
+								},
+								[
+									"arrow",
+									"=kit.c",
+									"=a",
+									["=mix(a[0], b[0], u)", "=mix(a[1], b[1], u)"],
+									"=ease(t, on(\"6-19\") + 0.4, on(\"6-19\") + 0.6)",
+									"#e8806c",
+									11
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=CORE",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"{ c }": "=kit"
+									}
+								},
+								["nightly", "=c", 0.7],
+								[
+									"cored",
+									"=kit",
+									"=t",
+									{
+										"radius": "=mix(360, 400, ease(t, CORE, WIND))",
+										"beat": "=0.5 + 0.5 * Math.sin(t * 7)"
+									}
+								],
+								{
+									"let": {
+										"ask": "=ease(t, on(\"6-20\") + 1.8, on(\"6-20\") + 2.4)"
+									}
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": 6,
+									"do": [
+										{
+											"let": {
+												"w": "=i / 6 * Math.PI * 2 + 0.3"
+											}
+										},
+										[
+											"arrow",
+											"=c",
+											["=960 + Math.cos(w) * 60", "=440 + Math.sin(w) * 50"],
+											[
+												"=960 + Math.cos(w) * mix(60, 170, ask)",
+												"=440 + Math.sin(w) * mix(50, 130, ask)"
+											],
+											"=ask",
+											"#f6dfab",
+											6
+										]
+									]
+								},
+								[
+									"tag",
+									"=c",
+									"？",
+									[1430, 210],
+									"=ask",
+									{
+										"size": 110,
+										"align": "center"
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=WIND",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "芯からの風が、内がわから押す。一歩が、長くなっていく。"
+								},
+								{
+									"let": {
+										"{ c }": "=kit"
+									}
+								},
+								["nightly", "=c", 0.7],
+								{
+									"let": {
+										"u": "=ramp(t, WIND + 0.6, off(\"6-21\") + 0.2)",
+										"radius": "=mix(300, 420, u ** 1.3)"
+									}
+								},
+								[
+									"cored",
+									"=kit",
+									"=t",
+									{
+										"radius": "=radius",
+										"beat": "=0.5 + 0.5 * Math.sin(t * 7)",
+										"wind": "=ease(t, WIND + 0.4, WIND + 1.6)"
+									}
+								],
+								["small", "=c", "考えられていること", 1],
+								{
+									"let": {
+										"n": "=9 * u",
+										"x": 0
+									}
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": "=n",
+									"do": [
+										{
+											"let": {
+												"step": "=34 + 13 * i",
+												"k": "=Math.min(1, n - i)",
+												"y": 770
+											}
+										},
+										{
+											"set": {
+												"c.strokeStyle": "=tones.step",
+												"c.lineWidth": 8,
+												"c.lineCap": "round"
+											}
+										},
+										["c.beginPath"],
+										["c.moveTo", "=590 + x", "=y"],
+										[
+											"c.quadraticCurveTo",
+											"=590 + x + step * k / 2",
+											"=y - 14 - step * 0.9 * k",
+											"=590 + x + step * k",
+											"=y"
+										],
+										["c.stroke"],
+										{
+											"set": {
+												"x +": "=step"
+											}
+										}
+									]
+								},
+								[
+									"tag",
+									"=c",
+									"一歩",
+									[556, 752],
+									"=ease(t, WIND + 0.9, WIND + 1.3)",
+									{
+										"size": 42,
+										"align": "right",
+										"colour": "#f0927e"
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=BLOWN",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								[
+									"table",
+									"=kit",
+									"=front(1)",
+									{
+										"$fn": ["it"],
+										"do": [
+											{
+												"let": {
+													"at": "=lifted(0, 1)"
+												}
+											},
+											{
+												"if": "t < WIND_IN",
+												"do": [["it.show", "wind", "=at"]],
+												"else": [
+													[
+														"drop",
+														"=it",
+														"wind",
+														"yellow",
+														"=at",
+														"=t - WIND_IN"
+													]
+												]
+											}
+										]
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=PAGE",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "二十六年前の、消さなかった二行のとなりへ。"
+								},
+								{
+									"let": {
+										"s": "=t - PAGE"
+									}
+								},
+								["paged", "=kit", "=0.75 + 0.25 * ease(s, 0, 6)"],
+								[
+									"tag",
+									"=kit.c",
+									"1942年",
+									[110, 116],
+									"=1 - ease(t, on(\"6-22\") + 2, on(\"6-22\") + 2.5)",
+									{
+										"size": 58
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"1968年",
+									[110, 116],
+									"=ease(t, on(\"6-22\") + 2.3, on(\"6-22\") + 2.8)",
+									{
+										"size": 58
+									}
+								],
+								{
+									"let": {
+										"u": "=ease(t, on(\"6-22\") + 2.6, on(\"6-22\") + 3.6)"
+									}
+								},
+								[
+									"chip",
+									"=kit.c",
+									"一秒に三十回の、\n電波",
+									["=mix(2150, 1610, u)", 330],
+									{
+										"alpha": "=u",
+										"size": 40,
+										"wide": 400
+									}
+								]
+							],
+							"method": true
+						}
+					}
+				]
+			}
+		}
+	]
+}

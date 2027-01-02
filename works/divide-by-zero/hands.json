@@ -1,0 +1,53 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["Vector3"],
+		"../../film/arm/place": ["place"]
+	},
+	"gives": ["touch"],
+	"do": [
+		{
+			"note": "指先や、つまんだ所を、狙った点へ運ぶ。字を書く手には使わない（書く手は film/writing.ts の共有の「書く」だけ）。"
+		},
+		{
+			"note": "Touch\nat: `by` の所が来る点。\nby: 人さし指の腹、親指と人さし指のあいだ、手のひら。\nfingers: 指の向く方と、手のひらの向く方。\npose: 指の形。二つを混ぜる時は、`to` へ `much` だけ。"
+		},
+		{
+			"let": {
+				"v": "=(p) => new Vector3(...p)"
+			}
+		},
+		{
+			"def": "touch",
+			"takes": ["root", "how"],
+			"do": [
+				{
+					"let": {
+						"{ at, by = \"tip\", pose = \"point\", to = pose, much = 0, elbow }": "=how"
+					}
+				},
+				[
+					"place",
+					"=root",
+					{
+						"side": "=how.side",
+						"at": "=v(at)",
+						"by": "=by === \"tip\" ? \"index\" : by",
+						"shape": ["=pose", "=to", "=much"],
+						"fingers": "=v(how.fingers)",
+						"palm": "=v(how.palm)",
+						"...": {
+							"$&&": [
+								"=elbow",
+								{
+									"elbow": "=v(elbow)"
+								}
+							]
+						},
+						"power": "=how.power ?? 1"
+					}
+				]
+			]
+		}
+	]
+}

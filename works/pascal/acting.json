@@ -1,0 +1,1677 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/strata/set": ["setOf", "airs"],
+		"../../film/writing": ["writer"],
+		"three": [
+			"DirectionalLight",
+			"Group",
+			"Matrix4",
+			"PerspectiveCamera",
+			"Vector3"
+		],
+		"../../film/cast": ["cast"],
+		"../../film/poster": ["aside"],
+		"../../src/play": ["stepAt"],
+		"../../src/play/ways": ["nearest"],
+		"./cast.json": ["default as asked"],
+		"./scenery": ["scenery"],
+		"./levels": ["height", "level", "smooth"],
+		"./timing": ["departWalk"]
+	},
+	"gives": ["acting"],
+	"do": [
+		{
+			"let": {
+				"assistants": ["bannier", "mosnier", "laville", "begon", "laporte"],
+				"perier": [-0.73, 0.14],
+				"chastin": [0.74, 0.14],
+				"toward": "=(from, to) => Math.atan2(to[0] - from[0], to[1] - from[1])",
+				"interp": "=(a, b, t) => a + (b - a) * t",
+				"look": {
+					"$fn": ["at", "before", "how = 1"],
+					"give": {
+						"at": "=at",
+						"before": "=before",
+						"how": "=how"
+					}
+				},
+				"ease": "=(t, a, b) => smooth((t - a) / (b - a))"
+			}
+		},
+		{
+			"def": "walker",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"paths": "=new Map()"
+					}
+				},
+				{
+					"give": {
+						"$fn": ["from", "to", "seconds", "since", "now"],
+						"do": [
+							{
+								"let": {
+									"start": "=Math.round((now - since) * 100000) / 100000",
+									"key": "=[from, to, seconds, start].join(\":\")",
+									"yaw": "=toward(from, to)",
+									"way": "=paths.get(key)"
+								}
+							},
+							{
+								"if": "!way",
+								"do": [
+									{
+										"let": {
+											"met": "=Math.hypot(to[0] - from[0], to[1] - from[1])",
+											"coast": "=Math.min(0.3, seconds / 3)",
+											"pace": "=met / (seconds - coast)",
+											"before": "=pace * coast / 2",
+											"keys": [
+												[0, 0, 0],
+												["=coast", "=before", "=pace"],
+												["=seconds - coast", "=met - before", "=pace"],
+												["=seconds", "=met", 0]
+											]
+										}
+									},
+									{
+										"set": {
+											"way": {
+												"$": [
+													"keys.map",
+													{
+														"$fn": ["[time, gone, speed]"],
+														"give": {
+															"when": "=start + time",
+															"gone": "=gone",
+															"pace": "=speed",
+															"yaw": "=yaw",
+															"at": [
+																"=interp(from[0], to[0], gone / met)",
+																"=interp(from[1], to[1], gone / met)"
+															]
+														}
+													}
+												]
+											}
+										}
+									},
+									["paths.set", "=key", "=way"]
+								]
+							},
+							{
+								"let": {
+									"step": "=stepAt(way, now)"
+								}
+							},
+							{
+								"give": {
+									"at": "=step.at",
+									"yaw": "=yaw",
+									"...": {
+										"$&&": [
+											"=since > 0 && since < seconds",
+											{
+												"walk": {
+													"gone": "=step.gone",
+													"pace": "=step.pace",
+													"way": "=way",
+													"mood": "calm"
+												}
+											}
+										]
+									}
+								}
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"async": "acting",
+			"takes": ["renderer", "aspect"],
+			"do": [
+				{
+					"let": {
+						"stage": "=await scenery()",
+						"writing": "=writer(stage.quill, stage.letter)"
+					}
+				},
+				{
+					"note": "The writer's default sheet is 2 mm high. The folded GLB is only 0.4 mm high in its centre."
+				},
+				{
+					"let": {
+						"paper": {
+							"...": "=stage.letter",
+							"high": "=stage.letter.high - 0.0016"
+						},
+						"walking": "=walker()",
+						"place": "=setOf(airs.day)",
+						"{ scene }": "=place",
+						"screen": "=new PerspectiveCamera(42, aspect, 0.025, 1800)",
+						"shadows": "=renderer.shadowMap.enabled"
+					}
+				},
+				{
+					"set": {
+						"renderer.shadowMap.enabled": true
+					}
+				},
+				{
+					"let": {
+						"bounce": "=new DirectionalLight(\"#e2e6d3\", 0.8)"
+					}
+				},
+				["bounce.position.set", 4.4, 2.1, 0.2],
+				["scene.add", "=stage.garden", "=stage.hill", "=stage.room", "=bounce"],
+				{
+					"let": {
+						"castOne": "=await cast()",
+						"roles": "=Object.fromEntries(Object.entries(asked).map(([name, role]) => [name, castOne(role)]))"
+					}
+				},
+				{
+					"for": "{ actor }",
+					"of": "=Object.values(roles)",
+					"do": [["scene.add", "=actor.object"]]
+				},
+				{
+					"let": {
+						"apparatus": "=new Group()"
+					}
+				},
+				["scene.add", "=apparatus"],
+				{
+					"let": {
+						"left": "=stage.tube()",
+						"right": "=stage.tube()",
+						"ordinary": "=stage.basin(0, 0)"
+					}
+				},
+				["ordinary.scale.set", 1.45, 1, 1.18],
+				{
+					"let": {
+						"portable": "=stage.basin(0.37, 0)",
+						"standL": "=new Group()",
+						"standR": "=new Group()",
+						"leftX": -0.173,
+						"rightX": 0.173,
+						"base": "=stage.basinTop",
+						"silverY": "=base + level(height.garden)"
+					}
+				},
+				["stage.support", "=standL", "=leftX", "=base", 0],
+				["stage.support", "=standR", "=rightX", "=base", 0],
+				[
+					"apparatus.add",
+					"=left.frame",
+					"=right.frame",
+					"=standL",
+					"=standR",
+					"=ordinary",
+					"=portable",
+					"=stage.chalk",
+					"=stage.quill"
+				],
+				{
+					"let": {
+						"otherVessel": "=stage.box(apparatus, stage.beam, -0.42, 0.83, -0.02, 0.3, 0.09, 0.3)"
+					}
+				},
+				{
+					"for": "part",
+					"of": ["=stage.chalk", "=stage.quill", "=right.frame"],
+					"do": [
+						{
+							"set": {
+								"part.matrixAutoUpdate": false
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"glassAt": "=new Matrix4()",
+						"markAt": "=new Matrix4().makeTranslation(leftX, silverY, 0.029)",
+						"held": "=new Matrix4()",
+						"gl": {
+							"object": "=right.frame",
+							"lies": 0,
+							"floats": 0,
+							"bulks": "=() => []",
+							"dispose": {
+								"$fn": [],
+								"do": [],
+								"method": true
+							},
+							"grips": {
+								"right": {
+									"palm": [0, 0.4, 0.024],
+									"into": [0, 0, -1],
+									"along": [1, 0, 0],
+									"about": 0.046
+								}
+							}
+						},
+						"props": {
+							"glass": "=gl",
+							"mark": {
+								"object": "=left.frame",
+								"lies": 0,
+								"floats": 0,
+								"bulks": "=() => []",
+								"dispose": {
+									"$fn": [],
+									"do": [],
+									"method": true
+								},
+								"grips": {},
+								"works": {
+									"$fn": ["much"],
+									"give": {
+										"palm": ["=-0.016 + 0.031 * much", 0, 0.006],
+										"into": [0, 0, -1],
+										"along": [1, 0, 0],
+										"tips": true
+									}
+								}
+							}
+						},
+						"locations": {
+							"glass": "=glassAt",
+							"mark": "=markAt"
+						},
+						"lying": {
+							"at": [0, 0],
+							"yaw": 0,
+							"afloat": false
+						},
+						"grounds": {
+							"prop": "=(name) => props[name]",
+							"lying": "=(name) => locations[name].clone()"
+						},
+						"marks": {
+							"...": {
+								"$": [
+									"writing.seen",
+									{
+										"...": "=paper",
+										"since": 0
+									}
+								]
+							},
+							"mark": "=new Vector3(leftX, silverY, 0.025)",
+							"right": "=new Vector3(rightX, silverY, 0.025)",
+							"left": "=new Vector3(leftX, silverY, 0.025)",
+							"perier": "=new Vector3(perier[0], 1.64, perier[1])",
+							"chastin": "=new Vector3(chastin[0], 1.64, chastin[1])",
+							"exit": "=new Vector3(-3.5, 1.55, 1)",
+							"summit": "=new Vector3(0, 3, -10)",
+							"friend": "=new Vector3(0.62, 2.7, -6.75)"
+						},
+						"visible": "=new Set()"
+					}
+				},
+				{
+					"def": "show",
+					"takes": ["role", "pose", "time", "onHill", "item"],
+					"do": [
+						{
+							"let": {
+								"player": "=roles[role]"
+							}
+						},
+						{
+							"set": {
+								"player.actor.object.visible": true
+							}
+						},
+						["visible.add", "=role"],
+						[
+							"player.pose",
+							"=pose",
+							"=time",
+							"=marks",
+							{
+								"...": "=grounds",
+								"...1": "=role === \"pascal\" && writing.around",
+								"groundAt": "=onHill ? stage.groundAt : () => 0"
+							}
+						],
+						{
+							"if": "item",
+							"do": [
+								{
+									"let": {
+										"object": "=props[item].object"
+									}
+								},
+								["object.matrix.copy", "=player.actor.hands(held)"],
+								{
+									"set": {
+										"object.matrixWorldNeedsUpdate": true,
+										"object.visible": true
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"def": "camera",
+					"takes": ["from", "at", "lens", "push"],
+					"do": [
+						[
+							"screen.position.set",
+							"=interp(from[0], at[0], push)",
+							"=interp(from[1], at[1], push * 0.25)",
+							"=interp(from[2], at[2], push)"
+						],
+						{
+							"set": {
+								"screen.fov": "=lens"
+							}
+						},
+						["screen.lookAt", "=...at"],
+						["screen.updateProjectionMatrix"]
+					]
+				},
+				{
+					"def": "kit",
+					"takes": [
+						"fixed",
+						"travel",
+						"marked",
+						"rightValue = height.garden",
+						"y = 0"
+					],
+					"do": [
+						["apparatus.position.set", 0, "=y", 0],
+						{
+							"set": {
+								"ordinary.visible": true,
+								"portable.visible": false,
+								"otherVessel.visible": false,
+								"standL.visible": "=left.frame.visible = fixed",
+								"standR.visible": "=right.frame.visible = travel"
+							}
+						},
+						["left.frame.position.set", "=leftX", "=base", 0],
+						["left.set", "=level(height.garden)", "=marked"],
+						["right.set", "=level(rightValue)"],
+						["right.frame.matrix.makeTranslation", "=rightX", "=base", 0],
+						{
+							"set": {
+								"right.frame.matrixWorldNeedsUpdate": true,
+								"stage.quill.visible": false,
+								"stage.chalk.visible": false
+							}
+						}
+					]
+				},
+				{
+					"def": "valleyLight",
+					"takes": ["wet", "late", "hill"],
+					"do": [
+						{
+							"let": {
+								"haze": "=hill ? 0.0036 : stage.garden.visible ? 0.033 : 0"
+							}
+						},
+						[
+							"place.air",
+							{
+								"low": "=wet ? \"#b4c0c3\" : late ? \"#dfc8aa\" : \"#d1d9d7\"",
+								"high": "=wet ? \"#64798c\" : \"#5687b0\"",
+								"cloud": "=wet ? 1 : 0.73",
+								"from": "=late ? [4.5, 3.9, 4.5] : [-3.8, 6.2, 4.5]",
+								"sun": "=wet ? \"#e1ebee\" : late ? \"#f7c596\" : \"#ffe7be\"",
+								"power": "=wet ? 0.72 : late ? 2.35 : 2.6",
+								"above": "#e8eff0",
+								"below": "#aaa18b",
+								"soft": "=wet ? 1.84 : 1.37",
+								"fog": "=wet ? haze * 1.45 : haze"
+							}
+						],
+						["place.focus", "=hill ? [0, 1, -4] : [0, 1, -2]", 12]
+					]
+				},
+				{
+					"def": "garden",
+					"takes": ["f"],
+					"do": [
+						{
+							"let": {
+								"{ view, local: t, time }": "=f",
+								"late": {
+									"$then": [
+										[
+											"footsteps",
+											"return",
+											"retest",
+											"retestVessel",
+											"ending",
+											"credit"
+										],
+										[".includes", "=view"]
+									]
+								},
+								"wet": "=[\"rainWatch\", \"rainAnswer\"].includes(view)"
+							}
+						},
+						["valleyLight", "=wet", "=late", false],
+						{
+							"let": {
+								"mark": {
+									"$then": [
+										[
+											"mark",
+											"entrust",
+											"depart",
+											"watch",
+											"rainWatch",
+											"footsteps",
+											"return",
+											"rainAnswer",
+											"retest",
+											"retestVessel",
+											"ending",
+											"credit"
+										],
+										[".includes", "=view"]
+									]
+								}
+							}
+						},
+						[
+							"kit",
+							"=view !== \"firstTube\"",
+							{
+								"$!": [
+									{
+										"$then": [
+											[
+												"watch",
+												"rainWatch",
+												"rainAnswer",
+												"footsteps",
+												"return"
+											],
+											[".includes", "=view"]
+										]
+									}
+								]
+							},
+							"=mark"
+						],
+						{
+							"let": {
+								"p": {
+									"at": "=perier",
+									"yaw": "=toward(perier, chastin)",
+									"looks": "=look(\"right\")"
+								},
+								"c": {
+									"at": "=chastin",
+									"yaw": "=toward(chastin, perier)",
+									"looks": "=look(\"mark\")"
+								},
+								"hasP": true,
+								"hasC": "=mark",
+								"object": "=undefined",
+								"stamp": "=time",
+								"bow": {
+									"$fn": ["by"],
+									"give": {
+										"sign": "stoop",
+										"bent": "=by * 0.71",
+										"up": 0,
+										"foot": [-7, 0.14]
+									}
+								}
+							}
+						},
+						{
+							"note": "A shallow bend at the waist, with the look aimed along the glass."
+						},
+						{
+							"let": {
+								"settle": {
+									"$fn": ["where"],
+									"give": {
+										"at": "=where",
+										"yaw": "=toward(where, [0, 0])"
+									}
+								}
+							}
+						},
+						{
+							"choose": "view",
+							"cases": [
+								{
+									"is": "title",
+									"do": [
+										{
+											"do": [
+												{
+													"set": {
+														"hasC": false,
+														"hasP": false
+													}
+												},
+												[
+													"aside",
+													"=screen",
+													{
+														"eye": [0.5, 1.5, 2.3],
+														"to": [0, 1.32, 0],
+														"fov": 38
+													},
+													"=t / 5"
+												],
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "arrival",
+									"do": [
+										{
+											"do": [
+												{
+													"set": {
+														"p": "=walking([-3.3, -0.85], perier, 3.8, t, time)"
+													}
+												},
+												{
+													"for": "[i, name]",
+													"of": "=assistants.entries()",
+													"do": [
+														{
+															"let": {
+																"place": [
+																	"=-1.25 + i * 0.62",
+																	"=-0.85 - i % 2 * 0.5"
+																],
+																"move": "=walking([-4.5 - i * 0.6, -0.45 - i % 2 * 0.55], place, 4.65, t, time)"
+															}
+														},
+														[
+															"show",
+															"=name",
+															"=move.walk ? move : settle(place)",
+															"=time",
+															false
+														]
+													]
+												},
+												[
+													"camera",
+													[-4.8, 1.75, 2.55],
+													["=-0.65 + 0.5 * ease(t, 0, 4.3)", 1.29, -0.35],
+													45,
+													"=0.08 * ease(t, 0, 5)"
+												],
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "firstTube",
+									"do": []
+								},
+								{
+									"is": "paired",
+									"do": [
+										{
+											"do": [
+												{
+													"let": {
+														"viewBoth": "=view === \"paired\"",
+														"span": "=t % 1.4 / 1.4",
+														"measure": "=viewBoth ? 1 - 0.25 * Math.sin(Math.PI * span) * (t < 4.2 ? 1 : 0) : interp(1.18, 1, ease(t, 0.5, 1.44))"
+													}
+												},
+												["right.set", "=level(height.garden) * measure"],
+												{
+													"if": "viewBoth",
+													"do": [
+														["left.set", "=level(height.garden) * measure"]
+													]
+												},
+												{
+													"set": {
+														"p.looks": "=look(viewBoth ? \"left\" : \"right\")"
+													}
+												},
+												{
+													"if": "viewBoth",
+													"do": [
+														[
+															"show",
+															"mosnier",
+															{
+																"...": "=settle([0.08, -0.82])",
+																"looks": "=look(\"left\")"
+															},
+															"=time",
+															false
+														]
+													]
+												},
+												[
+													"camera",
+													"=viewBoth ? [-0.17, 1.52, 1.61] : [-1.24, 1.51, 1.49]",
+													["=viewBoth ? 0 : -0.16", 1.49, 0],
+													"=viewBoth ? 32 : 35",
+													"=0.09 * ease(t, 0, 5)"
+												],
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "mark",
+									"do": [
+										{
+											"do": [
+												{
+													"let": {
+														"focused": "=t < 2.5"
+													}
+												},
+												{
+													"set": {
+														"left.tick.visible": "=t >= 1.12",
+														"p": {
+															"...": "=p",
+															"looks": "=look(\"chastin\", \"mark\", ease(t, 2, 2.8))"
+														}
+													}
+												},
+												{
+													"if": "focused",
+													"do": [
+														{
+															"let": {
+																"markMotion": "=ease(t, 0.38, 1.13)"
+															}
+														},
+														{
+															"set": {
+																"p.use": {
+																	"how": "turn-on",
+																	"what": "mark",
+																	"since": "=t",
+																	"long": 2.4,
+																	"lies": "=lying",
+																	"much": "=markMotion"
+																}
+															}
+														},
+														{
+															"if": "t > 0.82 && t < 1.46",
+															"do": [
+																{
+																	"set": {
+																		"stage.chalk.visible": true
+																	}
+																},
+																[
+																	"stage.chalk.matrix.makeRotationY(-Math.PI / 2).setPosition",
+																	"=leftX - 0.012 + markMotion * 0.032",
+																	"=silverY",
+																	0.035
+																],
+																{
+																	"set": {
+																		"stage.chalk.matrixWorldNeedsUpdate": true
+																	}
+																}
+															]
+														}
+													]
+												},
+												{
+													"set": {
+														"c.looks": "=look(\"mark\", \"perier\", ease(t, 1.3, 2.1))"
+													}
+												},
+												{
+													"if": "focused",
+													"do": [
+														[
+															"camera",
+															[-0.295, 1.68, 1.01],
+															[-0.37, "=silverY + 0.07", 0.01],
+															34,
+															"=0.1 * ease(t, 0, 2.2)"
+														]
+													],
+													"else": [
+														{
+															"if": "t < 7.1",
+															"do": [
+																[
+																	"camera",
+																	[1.05, 1.57, 1.02],
+																	[-0.59, 1.56, 0.09],
+																	38,
+																	"=0.08 * ease(t, 2.5, 7)"
+																]
+															],
+															"else": [
+																[
+																	"camera",
+																	[-0.31, 1.65, 0.98],
+																	[0.64, 1.66, 0.09],
+																	35,
+																	"=0.07 * ease(t, 7.1, 11)"
+																]
+															]
+														}
+													]
+												},
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "entrust",
+									"do": [
+										{
+											"do": [
+												{
+													"let": {
+														"acknowledged": "=ease(t, 2.2, 3.35)"
+													}
+												},
+												{
+													"set": {
+														"p.looks": "=look(\"mark\", \"chastin\", ease(t, 0.5, 1.2))",
+														"p.gesture": {
+															"how": "point",
+															"to": "mark",
+															"since": "=t - 0.23",
+															"long": 2.9
+														},
+														"c.looks": "=look(\"mark\", \"perier\", ease(t, 0.83, 1.52))",
+														"c.nods": "=acknowledged",
+														"c.asks": "=bow(ease(t, 2.45, 3.4) * 0.7)"
+													}
+												},
+												{
+													"if": "t < 2.45",
+													"do": [
+														[
+															"camera",
+															[0.95, "=silverY", 0.89],
+															[-0.43, "=silverY", 0.02],
+															40,
+															0.05
+														]
+													],
+													"else": [
+														[
+															"camera",
+															[-0.88, "=silverY", 0.88],
+															[0.51, "=silverY", 0.12],
+															38,
+															"=0.08 * acknowledged"
+														]
+													]
+												},
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "depart",
+									"do": [
+										{
+											"do": [
+												{
+													"let": {
+														"p0": [-0.31, 0.78],
+														"exit": [-3.65, 0.92],
+														"atGlass": "=toward(p0, [rightX, 0])",
+														"turn": "=ease(t, 1.9, departWalk)"
+													}
+												},
+												{
+													"set": {
+														"p": {
+															"$if": "t < departWalk",
+															"then": {
+																"at": "=p0",
+																"yaw": "=interp(atGlass, nearest(toward(p0, exit), atGlass), turn)",
+																"looks": "=look(\"exit\", \"right\", turn)"
+															},
+															"else": "=walking(p0, exit, 3.4, t - departWalk, time)"
+														}
+													}
+												},
+												["glassAt.makeTranslation", "=rightX", "=base", 0],
+												{
+													"let": {
+														"grasp": 0.5,
+														"how": "=Math.min(1, Math.max(0, (t - 0.1) / 1.8))"
+													}
+												},
+												{
+													"if": "how < 1",
+													"do": [
+														{
+															"set": {
+																"p.lift": {
+																	"act": "pickUp",
+																	"what": "glass",
+																	"how": "=how",
+																	"grasp": "=grasp",
+																	"lies": "=lying"
+																}
+															}
+														}
+													]
+												},
+												{
+													"if": "how >= grasp",
+													"do": [
+														{
+															"set": {
+																"p.holds": "glass",
+																"object": "glass"
+															}
+														},
+														["right.set", 0]
+													]
+												},
+												{
+													"if": "t > 0.72",
+													"do": [
+														{
+															"set": {
+																"standR.visible": false
+															}
+														}
+													]
+												},
+												{
+													"set": {
+														"otherVessel.visible": "=t < departWalk",
+														"c.looks": "=look(\"mark\", \"exit\", ease(t, 2.28, 3.24))"
+													}
+												},
+												[
+													"camera",
+													[-1.8, 1.6, 2.47],
+													["=-0.1 - 0.98 * ease(t, 1.4, 4)", 1.26, 0.06],
+													47,
+													0
+												],
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "watch",
+									"do": []
+								},
+								{
+									"is": "rainWatch",
+									"do": [
+										{
+											"do": [
+												{
+													"set": {
+														"hasP": false
+													}
+												},
+												{
+													"let": {
+														"intent": "=ease(t, 0.18, 1.35)"
+													}
+												},
+												{
+													"set": {
+														"c.asks": "=bow(intent)",
+														"c.looks": "=look(\"mark\", \"exit\", intent)"
+													}
+												},
+												{
+													"note": "The result is held back in rainWatch; the reverse angle is in rainAnswer."
+												},
+												{
+													"if": "view === \"rainWatch\"",
+													"do": [
+														{
+															"set": {
+																"left.frame.visible": "=standL.visible = ordinary.visible = false"
+															}
+														}
+													],
+													"else": [
+														[
+															"camera",
+															[0.02, 1.71, 1.25],
+															[0.36, 1.62, 0.06],
+															29,
+															"=0.08 * intent"
+														]
+													]
+												},
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "footsteps",
+									"do": [
+										{
+											"do": [
+												{
+													"note": "The way back from the summit. Chastin hears the party approach"
+												},
+												{
+													"note": "and looks away from the one tube left in the courtyard."
+												},
+												{
+													"set": {
+														"hasP": false,
+														"c.looks": "=look(\"exit\", \"mark\", ease(t, 0.13, 0.86))"
+													}
+												},
+												[
+													"camera",
+													[-0.12, 1.59, 1.77],
+													[0.32, 1.49, 0.04],
+													34,
+													0
+												],
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "return",
+									"do": [
+										{
+											"do": [
+												{
+													"set": {
+														"p": {
+															"$if": "t < 2.05",
+															"then": "=walking([-2.25, 0.87], perier, 2.05, t, time)",
+															"else": {
+																"...": "=p",
+																"looks": "=look(\"mark\", \"chastin\", ease(t, 2.35, 3))"
+															}
+														},
+														"p.holds": "glass",
+														"object": "glass"
+													}
+												},
+												["right.set", 0],
+												{
+													"set": {
+														"c.looks": "=look(\"perier\", \"exit\", ease(t, 0.8, 1.85))",
+														"c.nods": "=ease(t, 2.6, 3.5)"
+													}
+												},
+												{
+													"if": "t > 3.2",
+													"do": [
+														{
+															"set": {
+																"c.gesture": {
+																	"how": "point",
+																	"to": "mark",
+																	"since": "=t - 3.2",
+																	"long": 2.25
+																},
+																"c.looks": "=look(\"mark\", \"perier\", ease(t, 3.2, 3.95))"
+															}
+														}
+													]
+												},
+												{
+													"if": "t < 2.75",
+													"do": [
+														[
+															"camera",
+															[-1.55, 1.62, 2.2],
+															[0.03, 1.45, 0],
+															43,
+															"=0.07 * ease(t, 0, 2.7)"
+														]
+													],
+													"else": [
+														[
+															"camera",
+															[0.96, 1.62, 0.91],
+															[-0.26, 1.51, 0],
+															37,
+															0.05
+														]
+													]
+												},
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "rainAnswer",
+									"do": [
+										{
+											"do": [
+												{
+													"set": {
+														"hasP": false
+													}
+												},
+												{
+													"if": "t >= 2.8",
+													"do": [["valleyLight", false, false, false]]
+												},
+												{
+													"set": {
+														"c.asks": "=bow(0.82 + 0.18 * ease(t % 2.8, 0.02, 0.9))",
+														"c.looks": "=look(\"mark\")"
+													}
+												},
+												[
+													"camera",
+													"=t < 2.8 ? [-0.04, 1.67, 1.48] : [0.13, 1.62, 1.35]",
+													[0.26, "=silverY + 0.1", 0.035],
+													36,
+													0.06
+												],
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "retest",
+									"do": []
+								},
+								{
+									"is": "retestVessel",
+									"do": [
+										{
+											"do": [
+												{
+													"let": {
+														"second": "=view === \"retestVessel\"",
+														"at": "=second ? 0.37 : rightX"
+													}
+												},
+												{
+													"set": {
+														"p": {
+															"...": "=p",
+															"looks": "=look(\"right\")"
+														},
+														"c.looks": "=look(\"right\")"
+													}
+												},
+												[
+													"right.set",
+													"=level(height.garden) * interp(0.73, 1, ease(f.time - f.start, 0.43, 2.25))"
+												],
+												[
+													"right.frame.matrix.makeTranslation",
+													"=at",
+													"=base",
+													0
+												],
+												{
+													"set": {
+														"portable.visible": "=second",
+														"standR.visible": "=!second"
+													}
+												},
+												[
+													"camera",
+													"=second ? [1.16, 1.7, 1.48] : [-0.6, 1.53, 1.64]",
+													["=second ? 0.28 : -0.04", 1.48, 0],
+													35,
+													0.09
+												],
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "ending",
+									"do": []
+								},
+								{
+									"is": "credit",
+									"do": [
+										{
+											"do": [
+												{
+													"set": {
+														"c.looks": "=look(\"perier\")",
+														"p.looks": "=look(\"chastin\")",
+														"c.nods": "=ease(t, 0.5, 1.6)",
+														"p.feels": {
+															"mood": "relieved",
+															"before": "calm",
+															"how": "=ease(t, 0, 1.7) * 0.52"
+														}
+													}
+												},
+												{
+													"let": {
+														"hold": "=Math.min(t, 4)"
+													}
+												},
+												{
+													"set": {
+														"stamp": "=view === \"credit\" ? f.start - 1 / 24 : f.start + hold"
+													}
+												},
+												{
+													"if": "view === \"credit\"",
+													"do": [
+														{
+															"set": {
+																"c.nods": 1,
+																"p.feels.how": 0.52
+															}
+														}
+													]
+												},
+												[
+													"camera",
+													[-0.07, 1.58, 2.32],
+													[0, 1.45, 0],
+													35,
+													"=0.11 * ease(view === \"credit\" ? 4 : t, 0, 4)"
+												],
+												"break"
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"if": "hasP",
+							"do": [["show", "perier", "=p", "=stamp", false, "=object"]]
+						},
+						{
+							"if": "hasC",
+							"do": [["show", "chastin", "=c", "=stamp", false]]
+						},
+						{
+							"if": "view === \"rainWatch\"",
+							"do": [
+								{
+									"let": {
+										"[x, y, z]": "=roles.chastin.actor.head().at"
+									}
+								},
+								[
+									"camera",
+									["=x - 0.61", "=y + 0.05", "=z + 0.74"],
+									["=x - 0.095", "=y - 0.056", "=z"],
+									31,
+									"=0.07 * ease(t, 0.4, 2)"
+								]
+							]
+						}
+					]
+				},
+				{
+					"def": "mountains",
+					"takes": ["f"],
+					"do": [
+						{
+							"let": {
+								"{ view, local: t, time }": "=f"
+							}
+						},
+						["valleyLight", "=view === \"summitRepeat\"", false, true],
+						{
+							"let": {
+								"baseAt": -6.5,
+								"ground": "=stage.groundAt(0, baseAt)",
+								"amid": "=view === \"slopeAsk\" || view === \"slopeTest\"",
+								"climb": "=view === \"climb\"",
+								"z": "=amid ? -0.1 : baseAt",
+								"placeHeight": "=stage.groundAt(0, z)"
+							}
+						},
+						[
+							"kit",
+							false,
+							"=!climb",
+							false,
+							"=amid ? height.slope : height.summit",
+							"=placeHeight"
+						],
+						{
+							"if": "view === \"summitAsk\" || view === \"slopeAsk\"",
+							"do": [["right.set", 0]]
+						},
+						{
+							"set": {
+								"apparatus.position.z": "=z",
+								"ordinary.position.x": "=rightX"
+							}
+						},
+						{
+							"if": "!climb",
+							"do": [["worktop.position.set", 0, "=placeHeight", "=z"]]
+						},
+						{
+							"set": {
+								"worktop.visible": "=!climb"
+							}
+						},
+						{
+							"if": "climb",
+							"do": [
+								{
+									"let": {
+										"p": "=walking([-0.13, 3.1], [-0.31, 0.44], 2.65, t, time)"
+									}
+								},
+								[
+									"show",
+									"perier",
+									{
+										"...": "=p",
+										"holds": "glass"
+									},
+									"=time",
+									true,
+									"glass"
+								],
+								{
+									"for": "[i, name]",
+									"of": "=assistants.entries()",
+									"do": [
+										{
+											"let": {
+												"x": "=i % 2 ? 0.66 : -0.63",
+												"behind": "=0.81 + i * 0.55"
+											}
+										},
+										[
+											"show",
+											"=name",
+											"=walking([x, 3.1 + behind], [x - 0.09, 0.44 + behind], 2.65, t - 0.11 * i, time)",
+											"=time",
+											true
+										]
+									]
+								},
+								["apparatus.position.set", 0, 0, 0],
+								{
+									"set": {
+										"ordinary.visible": false
+									}
+								},
+								["right.set", 0],
+								{
+									"let": {
+										"[x, pz]": "=p.at",
+										"y": "=stage.groundAt(x, pz)"
+									}
+								},
+								[
+									"camera",
+									[1.08, "=y + 1.26", "=pz + 1.75"],
+									["=x - 0.02", "=y + 1.17", "=pz - 0.82"],
+									54,
+									0
+								],
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"let": {
+								"p": [-0.69, "=z + 0.14"],
+								"cmp": [0.73, "=z - 0.01"]
+							}
+						},
+						[
+							"marks.right.set",
+							"=rightX",
+							"=placeHeight + base + level(amid ? height.slope : height.summit)",
+							"=z"
+						],
+						["marks.friend.set", "=cmp[0]", "=placeHeight + 1.65", "=cmp[1]"],
+						{
+							"let": {
+								"faces": "=view === \"summitFaces\"",
+								"rerun": "=view === \"slopeTest\" && t > 1.5"
+							}
+						},
+						[
+							"show",
+							"perier",
+							{
+								"at": "=p",
+								"yaw": "=toward(p, cmp)",
+								"looks": "=look(faces ? \"friend\" : \"right\", \"right\", faces ? ease(t, 0.2, 1.4) : 1)",
+								"feels": {
+									"mood": "=faces ? \"surprised\" : \"grave\"",
+									"before": "calm",
+									"how": "=faces ? 0.66 : 0.41"
+								},
+								"...": {
+									"$&&": [
+										"=view === \"summitRepeat\"",
+										{
+											"gesture": {
+												"how": "point",
+												"since": "=t % 1.8",
+												"long": 1.65,
+												"to": "right"
+											}
+										}
+									]
+								}
+							},
+							"=time",
+							true
+						],
+						[
+							"show",
+							"mosnier",
+							{
+								"at": "=cmp",
+								"yaw": "=toward(cmp, p)",
+								"looks": "=look(\"right\")",
+								"nods": "=faces ? ease(t, 0.9, 1.9) : 0",
+								"...": {
+									"$&&": [
+										"=rerun",
+										{
+											"gesture": {
+												"how": "point",
+												"since": "=t - 1.45",
+												"long": 2,
+												"to": "right"
+											}
+										}
+									]
+								}
+							},
+							"=time",
+							true
+						],
+						{
+							"if": "!amid",
+							"do": [
+								{
+									"for": "[i, name]",
+									"of": "=assistants.filter((role) => role !== \"mosnier\").entries()",
+									"do": [
+										{
+											"let": {
+												"at": ["=-1.42 + i * 0.98", "=z - 0.8 - i % 2 * 0.55"]
+											}
+										},
+										[
+											"show",
+											"=name",
+											{
+												"at": "=at",
+												"yaw": "=toward(at, [0, z])",
+												"looks": "=look(\"right\")"
+											},
+											"=time",
+											true
+										]
+									]
+								}
+							]
+						},
+						{
+							"if": "faces",
+							"do": [
+								[
+									"camera",
+									[0.87, "=ground + 1.72", "=z + 0.98"],
+									[-0.64, "=ground + 1.61", "=z + 0.12"],
+									36,
+									"=ease(t, 0, 4) * 0.12"
+								]
+							],
+							"else": [
+								{
+									"if": "view === \"summitRepeat\" && t % 2.8 > 1.35",
+									"do": [
+										[
+											"camera",
+											[-0.42, "=ground + 1.34", "=z + 1.13"],
+											[0.17, "=ground + 1.51", "=z"],
+											32,
+											0
+										]
+									],
+									"else": [
+										[
+											"camera",
+											[
+												"=amid ? 1.43 : -1.87",
+												"=placeHeight + 1.62",
+												"=z + 2.33"
+											],
+											[0.04, "=placeHeight + 1.47", "=z"],
+											"=amid ? 39 : 47",
+											"=ease(t, 0, 3) * 0.12"
+										]
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"worktop": "=new Group()"
+					}
+				},
+				["stage.hill.add", "=worktop"],
+				["stage.box", "=worktop", "=stage.oak", 0, 0.745, 0, 1.28, 0.09, 0.53],
+				{
+					"for": "x",
+					"of": [-0.53, 0.53],
+					"do": [
+						{
+							"for": "z",
+							"of": [-0.2, 0.2],
+							"do": [
+								[
+									"stage.box",
+									"=worktop",
+									"=stage.beam",
+									"=x",
+									0.35,
+									"=z",
+									0.08,
+									0.7,
+									0.08
+								]
+							]
+						}
+					]
+				},
+				{
+					"def": "draw",
+					"takes": ["f"],
+					"do": [
+						{
+							"let": {
+								"{ view, time, local }": "=f"
+							}
+						},
+						{
+							"for": "{ actor }",
+							"of": "=Object.values(roles)",
+							"do": [
+								{
+									"set": {
+										"actor.object.visible": false
+									}
+								}
+							]
+						},
+						{
+							"set": {
+								"visible": "=new Set()"
+							}
+						},
+						{
+							"let": {
+								"hill": "=view.startsWith(\"summit\") || view.startsWith(\"slope\") || view === \"climb\"",
+								"study": "=view === \"pascal\" || view === \"letter\""
+							}
+						},
+						{
+							"set": {
+								"stage.garden.visible": "=!hill && !study",
+								"stage.hill.visible": "=hill",
+								"stage.room.visible": "=study"
+							}
+						},
+						["apparatus.position.set", 0, 0, 0],
+						{
+							"set": {
+								"apparatus.visible": "=!study",
+								"ordinary.position.x": 0
+							}
+						},
+						["marks.right.set", "=rightX", "=silverY", 0.025],
+						{
+							"if": "hill",
+							"do": [["mountains", "=f"]],
+							"else": [
+								{
+									"if": "study",
+									"do": [
+										["valleyLight", false, true, false],
+										["kit", false, false, false],
+										{
+											"set": {
+												"apparatus.visible": true,
+												"ordinary.visible": false
+											}
+										},
+										{
+											"let": {
+												"page": {
+													"...": "=paper",
+													"since": "=0.95 + local * (view === \"letter\" ? 0.312 : 0.56)"
+												}
+											}
+										},
+										["stage.write", "=page"],
+										[
+											"show",
+											"pascal",
+											{
+												"at": [0.23, -0.56],
+												"yaw": -0.22,
+												"looks": "=look(\"page\")",
+												"sits": {
+													"on": "chair",
+													"kind": "chair",
+													"high": 0.45,
+													"back": 0.39,
+													"how": 1,
+													"draws": 0,
+													"drawn": 0
+												},
+												"...": "=writing.now(page)"
+											},
+											"=time",
+											false
+										],
+										["writing.held", "=roles.pascal.actor"],
+										[
+											"camera",
+											"=view === \"letter\" ? [-0.51, 1.54, 0.74] : [1.28, 1.57, 1.39]",
+											"=view === \"letter\" ? [0.06, 0.83, -0.09] : [0.1, 1.14, -0.34]",
+											"=view === \"letter\" ? 27 : 34",
+											"=0.12 * ease(local, 0, 5)"
+										]
+									],
+									"else": [["garden", "=f"]]
+								}
+							]
+						},
+						["place.dome.position.copy", "=screen.position"],
+						["renderer.render", "=scene", "=screen"]
+					]
+				},
+				{
+					"give": {
+						"draw": "=draw",
+						"inspect": {
+							"$fn": [],
+							"do": [
+								{
+									"give": {
+										"camera": "=screen.position.toArray()",
+										"heads": "=Object.fromEntries([...visible].map((role) => [role, roles[role].actor.head().at]))",
+										"actors": "=Object.fromEntries([...visible].map((role) => [role, roles[role].face(screen)]))",
+										"redMark": "=left.tick.visible"
+									}
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "{ actor }",
+									"of": "=Object.values(roles)",
+									"do": [["actor.dispose"]]
+								},
+								["writing.dispose"],
+								{
+									"set": {
+										"renderer.shadowMap.enabled": "=shadows"
+									}
+								},
+								["place.key.shadow.dispose"],
+								["place.dome.geometry.dispose"],
+								["place.dome.material.dispose"],
+								["place.stars.geometry.dispose"],
+								["place.stars.material.dispose"],
+								["stage.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

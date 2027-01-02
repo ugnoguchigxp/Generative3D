@@ -1,0 +1,280 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["PCFShadowMap"],
+		"../../film/caption": ["drawCaption", "drawDialogue"],
+		"../../film/poster": ["poster"],
+		"./early": ["early"],
+		"./late": ["late"],
+		"./ink": ["drawings"],
+		"./cast.json": ["default as roles"],
+		"./script": ["announced", "credit"],
+		"./stage": ["openStage"],
+		"./timing": ["duration", "fps", "starts"],
+		"./cuts": ["shotAt"],
+		"./lens": ["lens"],
+		"./track": ["track"]
+	},
+	"do": [],
+	"film": {
+		"fps": "=fps",
+		"size": [1920, 1080],
+		"seed": 1860,
+		"duration": "=duration",
+		"create": {
+			"$async": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=width",
+						"canvas.height": "=height"
+					}
+				},
+				{
+					"let": {
+						"c": {
+							"$": [
+								"canvas.getContext",
+								"2d",
+								{
+									"alpha": false
+								}
+							]
+						}
+					}
+				},
+				["c.scale", "=width / 1920", "=height / 1080"],
+				{
+					"let": {
+						"before": {
+							"on": "=renderer.shadowMap.enabled",
+							"type": "=renderer.shadowMap.type"
+						}
+					}
+				},
+				{
+					"set": {
+						"renderer.shadowMap.enabled": true,
+						"renderer.shadowMap.type": "=PCFShadowMap"
+					}
+				},
+				{
+					"let": {
+						"s": "=await openStage()",
+						"camera": "=lens(renderer, width, height)",
+						"ink": "=drawings(c)",
+						"front": {
+							"$await": {
+								"$": [
+									"poster",
+									"=renderer",
+									{
+										"...": "=announced",
+										"who": "=roles.scott"
+									}
+								]
+							}
+						},
+						"shot": "=shotAt(0)"
+					}
+				},
+				{
+					"give": {
+						"canvas": "=canvas",
+						"audio": "=track()",
+						"draw": {
+							"$fn": ["{ frame, time }"],
+							"do": [
+								{
+									"set": {
+										"shot": "=shotAt(frame)"
+									}
+								},
+								{
+									"let": {
+										"{ angle, voice, text, speech }": "=shot"
+									}
+								},
+								{
+									"if": "!ink.diagram(shot)",
+									"do": [
+										{
+											"let": {
+												"still": "=time < starts.holdEnd ? shot : shotAt(Math.round(starts.holdEnd * fps) - 1)"
+											}
+										},
+										{
+											"choose": "angle",
+											"cases": [
+												{
+													"is": "walk",
+													"do": []
+												},
+												{
+													"is": "two",
+													"do": []
+												},
+												{
+													"is": "keeper",
+													"do": []
+												},
+												{
+													"is": "engineer",
+													"do": []
+												},
+												{
+													"is": "listening",
+													"do": []
+												},
+												{
+													"is": "across",
+													"do": []
+												},
+												{
+													"is": "hand",
+													"do": []
+												},
+												{
+													"is": "scan",
+													"do": []
+												},
+												{
+													"is": "beam",
+													"do": []
+												},
+												{
+													"is": "paperLab",
+													"do": []
+												},
+												{
+													"is": "margin",
+													"do": []
+												},
+												{
+													"is": "words",
+													"do": []
+												},
+												{
+													"is": "correction",
+													"do": []
+												},
+												{
+													"is": "signature",
+													"do": []
+												},
+												{
+													"is": "screen",
+													"do": []
+												},
+												{
+													"is": "play",
+													"do": []
+												},
+												{
+													"is": "cone",
+													"do": []
+												},
+												{
+													"is": "fork",
+													"do": []
+												},
+												{
+													"is": "tip",
+													"do": []
+												},
+												{
+													"is": "clock",
+													"do": []
+												},
+												{
+													"is": "press",
+													"do": []
+												},
+												{
+													"is": "printRun",
+													"do": [["late", "=s", "=still"], "break"]
+												},
+												{
+													"do": [["early", "=s", "=still"]]
+												}
+											]
+										},
+										["s.ready"],
+										["camera.draw", "=s.scene", "=s.camera"],
+										["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080],
+										["ink.over", "=shot", "=s"],
+										{
+											"if": "angle === \"title\"",
+											"do": [["front.over", "=c", "=time", "=shot.k"]]
+										}
+									],
+									"else": [["s.people.away"]]
+								},
+								{
+									"if": "speech && time < speech.start + speech.take.seconds + 0.12",
+									"do": [
+										[
+											"drawDialogue",
+											"=c",
+											"=voice ? `「${text}」` : text",
+											{
+												"speaker": "=voice"
+											}
+										]
+									]
+								},
+								{
+									"if": "time >= starts.notice",
+									"do": [["drawCaption", "=c", "=credit.split(/(?<=、)/)"]]
+								},
+								{
+									"if": "time >= starts.fadeEnd",
+									"do": [
+										{
+											"set": {
+												"c.fillStyle": "=`rgba(0,0,0,${Math.min(1, (time - starts.fadeEnd) / 1.92)})`"
+											}
+										},
+										["c.fillRect", 0, 0, 1920, 1080]
+									]
+								}
+							],
+							"method": true
+						},
+						"inspect": {
+							"$fn": [],
+							"give": {
+								"view": "=shot.view",
+								"angle": "=shot.angle",
+								"from": "=shot.from",
+								"to": "=shot.to",
+								"faces": "=s.people.inspect(s.camera)"
+							}
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["s.dispose"],
+								["camera.dispose"],
+								["front.dispose"],
+								{
+									"set": {
+										"renderer.shadowMap.enabled": "=before.on",
+										"renderer.shadowMap.type": "=before.type"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

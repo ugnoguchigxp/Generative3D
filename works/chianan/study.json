@@ -1,0 +1,221 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/workshop": ["group"],
+		"./light": ["board"],
+		"../../film/writing": ["writer"],
+		"../../film/tabletop": ["nib", "pointed", "release"],
+		"./paper": ["register"],
+		"./diagrams": ["diagram"]
+	},
+	"gives": ["author"],
+	"do": [
+		{
+			"note": "署名と反論の静止画。共通の writer で指と万年筆、もう一方の手を一度だけ紙に合わせる。宛名や中身が不明な反論は裏面。"
+		},
+		{
+			"async": "author",
+			"takes": ["w"],
+			"do": [
+				{
+					"let": {
+						"pen": "=await nib()",
+						"cap": "=pen.getObjectByName('cap')"
+					}
+				},
+				{
+					"if": "cap",
+					"do": [
+						{
+							"set": {
+								"cap.visible": false
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"grip": "=new T.Group()",
+						"tip": "=pointed(pen,.148,.138)"
+					}
+				},
+				{
+					"set": {
+						"tip.position.z": 0.1
+					}
+				},
+				{
+					"run": "=grip.add(tip)"
+				},
+				{
+					"let": {
+						"tool": "=writer(grip,{wide:.39,deep:.26})",
+						"sheets": "=new Map()"
+					}
+				},
+				{
+					"def": "picture",
+					"takes": ["room", "player", "who", "doc", "pose"],
+					"do": [
+						{
+							"let": {
+								"person": "=player(who)",
+								"holder": "=group(room.scene,-.069,1.036,.409)"
+							}
+						},
+						{
+							"set": {
+								"holder.rotation.y": "=Math.PI"
+							}
+						},
+						{
+							"if": "!sheets.has(doc)",
+							"do": [
+								{
+									"let": {
+										"paper": "=doc==='plan'?diagram('plan'):register(doc)",
+										"surface": "=board(w,holder,paper,0,0,0,.39,.26,true)"
+									}
+								},
+								{
+									"run": "=sheets.set(doc,surface)"
+								}
+							]
+						},
+						{
+							"run": "=holder.add(sheets.get(doc))"
+						},
+						{
+							"let": {
+								"page": "={at:[-.069,.409],high:1.036,since:4.47,mark:doc==='plan'?[-.003,0,.012]:doc==='memorial'?[.088,0,-.077]:[.074,0,-.069]}",
+								"mood": "=doc==='application'?'calm':'grave'"
+							}
+						},
+						{
+							"run": "=room.scene.add(person.actor.object,tool.object)"
+						},
+						{
+							"run": "=person.pose({at:[0,0],yaw:0,looks:{at:'page',before:'page',how:1},feels:{mood,how:1,before:mood,since:1},...tool.now(page)},0,tool.seen(page),{still:true,...tool.around})"
+						},
+						{
+							"run": "=person.actor.object.updateMatrixWorld(true)"
+						},
+						{
+							"run": "=tool.held(person.actor)"
+						},
+						{
+							"if": "pose==='shoulder'&&doc==='application'",
+							"do": [
+								{
+									"run": "=room.view([-.369,1.7,.163],[-.067,1.054,.416],33)"
+								}
+							],
+							"else": [
+								{
+									"if": "pose==='shoulder'",
+									"do": [
+										{
+											"run": "=room.view([-.281,1.607,-.086],[-.08,1.09,.369],37)"
+										}
+									],
+									"else": [
+										{
+											"if": "pose==='ink'&&doc!=='memorial'",
+											"do": [
+												{
+													"run": "=room.view([.006,1.484,.27],[.006,1.036,.394],26)"
+												}
+											],
+											"else": [
+												{
+													"if": "pose==='ink'",
+													"do": [
+														{
+															"run": "=room.view([.126,1.376,.148],[-.025,1.031,.389],30)"
+														}
+													],
+													"else": [
+														{
+															"if": "pose==='lamp'",
+															"do": [
+																{
+																	"run": "=room.view([-.574,1.431,1.581],[-.111,1.316,.223],33)"
+																}
+															],
+															"else": [
+																{
+																	"if": "doc==='chen'||doc==='article'",
+																	"do": [
+																		{
+																			"run": "=room.view([1.28,1.626,1.849],[-.031,1.379,.13],33)"
+																		}
+																	],
+																	"else": [
+																		{
+																			"run": "=room.view([.842,1.36,1.473],[-.028,1.319,.176],31)"
+																		}
+																	]
+																}
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"let": {
+								"near": "=room.cam.near"
+							}
+						},
+						{
+							"if": "pose==='ink'",
+							"do": [
+								{
+									"set": {
+										"room.cam.near": "=doc==='memorial'?.194:.291"
+									}
+								},
+								["room.cam.updateProjectionMatrix"]
+							]
+						},
+						{
+							"def": "remove",
+							"takes": [],
+							"do": [
+								{
+									"set": {
+										"room.cam.near": "=near"
+									}
+								},
+								["room.cam.updateProjectionMatrix"],
+								["holder.removeFromParent"],
+								["tool.object.removeFromParent"]
+							]
+						},
+						{
+							"give": "={person,remove}"
+						}
+					]
+				},
+				{
+					"def": "dispose",
+					"takes": [],
+					"do": [
+						["tool.dispose"],
+						{
+							"run": "=release(pen)"
+						}
+					]
+				},
+				{
+					"give": "={picture,dispose}"
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,400 @@
+{
+	"format": "film",
+	"needs": {
+		"./ink": ["gold", "ice", "white", "faint", "rng", "sat", "smooth", "blend"],
+		"./spectrum": ["factor", "ruler", "peak"]
+	},
+	"gives": ["oxygen", "atoms"],
+	"do": [
+		{
+			"let": {
+				"green": "#8ad6af",
+				"pos": "=w=>178+272*w"
+			}
+		},
+		{
+			"def": "atoms",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement('canvas')"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": 300,
+						"canvas.height": 300
+					}
+				},
+				{
+					"let": {
+						"c": "=canvas.getContext('2d')"
+					}
+				},
+				{
+					"set": {
+						"c.fillStyle": "=ice"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 100,
+					"do": [
+						{
+							"for": "j",
+							"from": 0,
+							"below": 100,
+							"do": [
+								{
+									"run": "=c.fillRect(i*3,j*3,2,2)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=canvas"
+				}
+			]
+		},
+		{
+			"def": "outside",
+			"takes": ["p", "q"],
+			"do": [
+				{
+					"let": {
+						"{c,box,text,dot,line,frame,shine,label,source}": "=p",
+						"k": "=q<2?factor:1+(factor-1)*smooth(3,3.66,q)",
+						"end": "=pos(0.5008*factor)",
+						"x": "=pos(0.5008*k)"
+					}
+				},
+				{
+					"run": "=label(q>=8?'2024年　タイガー・シャオらの研究':'銀河のガスに含まれる酸素',q>=8?'ガスの温度を求め、水素の光とも比較':'酸素が出す光　／　高さは模式図')"
+				},
+				{
+					"run": "=text('近赤外線分光器　NIRSpec',177,385,35,ice,'left')"
+				},
+				{
+					"run": "=ruler(p,525)"
+				},
+				{
+					"run": "=peak(p,pos(0.4364*factor),525,93,green,7)"
+				},
+				{
+					"run": "=text('4.87',pos(0.4364*factor),377,29,green)"
+				},
+				{
+					"run": "=line(pos(5.3),366,pos(5.3),557,white,3)"
+				},
+				{
+					"run": "=text('5.3',pos(5.3)-1,635,27,white)"
+				},
+				{
+					"if": "q>=2",
+					"do": [
+						{
+							"run": "=line(x,208,x,505,green,4)"
+						},
+						{
+							"run": "=box(x,209,82,44,green,5)"
+						},
+						{
+							"run": "=text((0.5008*k).toFixed(2)+' µm',x,163,31,green)"
+						},
+						{
+							"run": "=text('波長　× '+k.toFixed(k>11?3:1),964,231,41,gold)"
+						},
+						{
+							"if": "q>=3.72&&q<6",
+							"do": [
+								{
+									"run": "=frame(end,523,119,75,green)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"if": "q>=6.63",
+					"do": [
+						{
+							"run": "=text('中間赤外線観測装置　MIRI',941,734,35,gold)"
+						},
+						{
+							"run": "=ruler(p,779,4.9,6,gold)"
+						},
+						{
+							"if": "q>=7",
+							"do": [
+								{
+									"run": "=peak(p,end,779,165*smooth(7,7.18,q),green,10)"
+								},
+								{
+									"run": "=line(end,505,end,607,green+'88',3)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"if": "q>=8",
+					"do": [
+						{
+							"run": "=text('Hsiao et al. (2024)　／　高さは模式図',178,820,24,faint,'left')"
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "nova",
+			"takes": ["p", "q", "t", "stage"],
+			"do": [
+				{
+					"let": {
+						"{c,text,dot,shine,line,label,source}": "=p",
+						"blast": "=smooth(11.16,11.94,q)",
+						"r": "=215-151*blast",
+						"x": 954,
+						"y": 479
+					}
+				},
+				{
+					"run": "=label('星が作る酸素','星の一生の一例　／　説明図')"
+				},
+				{
+					"run": "=shine(x,y,r*2.6,'#f09a52',0.62)"
+				},
+				{
+					"run": "=shine(x,y,r*1.82,'#ffb564',0.83)"
+				},
+				{
+					"run": "=c.drawImage(stage.disc,x-r,y-r,2*r,2*r)"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 786,
+					"do": [
+						{
+							"let": {
+								"theta": "=i*2.4+t*0.009",
+								"s": "=rng(56+i)",
+								"d": "=r*(0.05+0.24*Math.sqrt(s))+blast*(157+386*s)*(1+0.36*Math.cos(5*theta))",
+								"X": "=x+d*Math.cos(theta)*1.24",
+								"Y": "=y+d*Math.sin(theta)*0.74"
+							}
+						},
+						{
+							"run": "=shine(X,Y,12+57*rng(673+i),i%4?'#66b7cf':'#f1a456',smooth(0,0.31,blast)*(0.13+0.19*blast))"
+						},
+						{
+							"if": "i%13===0&&blast>0.06",
+							"do": [
+								{
+									"run": "=dot(X,Y,4,green)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"run": "=source('時間と大きさを変えて表示')"
+				}
+			]
+		},
+		{
+			"def": "oxygen",
+			"takes": ["p", "at", "im", "stage"],
+			"do": [
+				{
+					"let": {
+						"{c,box,dot,shine,line,text,label,source,star,frame,fit}": "=p",
+						"{t,scene:s,q,local,b,left,ch}": "=at"
+					}
+				},
+				{
+					"if": "q>=8&&q<8.68",
+					"do": [
+						{
+							"run": "=label('2024年　ガスに含まれる酸素','近赤外線と中間赤外線の測定　／　説明図')"
+						},
+						{
+							"run": "=c.drawImage(im.investigator,144,55,544,505,1149,202,529,492)"
+						},
+						{
+							"run": "=text('タイガー・シャオ',1412,762,43)"
+						},
+						{
+							"run": "=line(213,632,995,632,faint,3)"
+						},
+						{
+							"run": "=peak(p,397,632,101,green,18)"
+						},
+						{
+							"run": "=peak(p,817,632,299,green,18)"
+						},
+						{
+							"run": "=text('NIRSpec',397,718,42,white)"
+						},
+						{
+							"run": "=text('MIRI',817,718,42,white)"
+						},
+						{
+							"run": "=text('4.87 µm',397,454,39,green)"
+						},
+						{
+							"run": "=text('5.59 µm',817,283,39,green)"
+						},
+						{
+							"run": "=source('SAPPHIRES   /   Hsiao et al. (2024)')"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "q<9",
+					"do": [
+						{
+							"if": "q>=6&&q<6.63",
+							"do": [
+								{
+									"run": "=stage.jw(t,20,[-9+7*(q-6),9,-12],[0,6,0],-0.07)"
+								},
+								{
+									"run": "=label('ウェッブ　主鏡の裏側','光を調べる装置')"
+								},
+								{
+									"run": "=source('模型で再現')"
+								},
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"run": "=outside(p,q)"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "q<10",
+					"do": [
+						{
+							"run": "=label('銀河のガス','原子の数の比')"
+						},
+						{
+							"run": "=text('水素　10万個',809,213,52,ice)"
+						},
+						{
+							"run": "=text('1万個　×　10',803,789,38,ice)"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 10,
+							"do": [
+								{
+									"if": "i<22*(q-9)+1",
+									"do": [
+										{
+											"run": "=c.drawImage(im.atoms,208+246*(i%5),293+226*Math.floor(i/5),205,205)"
+										}
+									]
+								}
+							]
+						},
+						{
+							"if": "q>9.51",
+							"do": [
+								{
+									"run": "=text('酸素',1638,213,52,green)"
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": 6,
+									"do": [
+										{
+											"if": "q-9.5>i/20",
+											"do": [
+												{
+													"run": "=dot(1571+(i%2)*127,367+Math.floor(i/2)*132,24,green)"
+												},
+												{
+													"run": "=shine(1571+(i%2)*127,367+Math.floor(i/2)*132,57,green,0.61)"
+												}
+											]
+										}
+									]
+								},
+								{
+									"if": "q>9.72",
+									"do": [
+										{
+											"run": "=text('約 6 個',1631,789,42,green)"
+										}
+									]
+								}
+							]
+						},
+						{
+							"run": "=source('Hsiao et al. (2024)')"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "q<11",
+					"do": [
+						{
+							"run": "=label('誕生して間もない宇宙','主な元素　／　説明図')"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 188,
+							"do": [
+								{
+									"let": {
+										"x": "=143+rng(i+452)*1626",
+										"y": "=209+rng(i+721)*543",
+										"he": "=i%13===0"
+									}
+								},
+								{
+									"run": "=shine(x,y,he?33:24,he?gold:ice,0.4)"
+								},
+								{
+									"run": "=dot(x,y,he?12:6,he?gold:ice)"
+								}
+							]
+						},
+						{
+							"run": "=text('水素',731,822,38,ice)"
+						},
+						{
+							"run": "=text('ヘリウム',1188,822,38,gold)"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"run": "=nova(p,q,t,stage)"
+				}
+			]
+		}
+	]
+}

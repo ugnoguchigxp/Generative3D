@@ -1,0 +1,916 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["Matrix4", "PerspectiveCamera", "Scene", "Vector3"],
+		"../../film/cast": ["cast"],
+		"../../film/portrait": ["portrait"],
+		"../../src/algorithms/vector": ["mix", "smooth"],
+		"../../src/play/ways": ["nearest", "stepAt", "walked"],
+		"./lettering": ["desk", "lettering"],
+		"./cast.json": ["default as roles"],
+		"./script": ["kai", "shino"],
+		"./timing": ["beats", "startOf"]
+	},
+	"gives": ["paths", "mood", "company", "frame"],
+	"do": [
+		{
+			"note": "同じ卓を三か所使う。カイは常にシノの左。先に歩き出す人の後に相手が続く。"
+		},
+		{
+			"let": {
+				"changes": [
+					["follow", 0, -2.45],
+					["rewind", -2.45, 0],
+					["post", 0, 2.45],
+					["return", 2.45, 0]
+				],
+				"paths": {
+					"$": [
+						"[0, 1].map",
+						{
+							"$fn": ["i"],
+							"do": [
+								{
+									"let": {
+										"side": "=i ? 1 : -1",
+										"standing": "=-side * 0.88",
+										"pace": {
+											"speed": 1.08,
+											"quickening": 2.2,
+											"turning": 4.2
+										},
+										"path": {
+											"$fn": ["a", "b", "departure"],
+											"do": [
+												{
+													"let": {
+														"heading": "=nearest(Math.sign(b - a) * Math.PI / 2, standing)",
+														"turn": "=Math.abs(heading - standing) / pace.turning"
+													}
+												},
+												{
+													"give": "=walked([[a + side * 0.66, -0.34], [b + side * 0.66, -0.34]], departure - turn, standing, standing, pace)"
+												}
+											]
+										}
+									}
+								},
+								{
+									"give": [
+										"=...!i ? [path(-2.1, 0, startOf.first - 0.24)] : []",
+										"=...changes.map(([view, a, b]) => path(a, b, startOf[view] + (Math.sign(b - a) === side ? 0 : 0.37)))"
+									]
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "話す人の気持ちと動作、受ける人の気持ち。無言の行はカイの反応を先に書く。"
+		},
+		{
+			"let": {
+				"cues": {
+					"first": ["glad"],
+					"pitch": ["glad", "=undefined", "smirk"],
+					"point": ["smirk", "=undefined", "troubled"],
+					"guess": ["glad", "point"],
+					"wait": ["grave"],
+					"miss": ["surprised", "=undefined", "smirk"],
+					"ouch": ["troubled", "shrug", "laughing"],
+					"electron": ["calm", "point"],
+					"screen": ["troubled", "think"],
+					"many": ["glad", "so-big", "smirk"],
+					"report": ["calm", "=undefined", "troubled"],
+					"gather": ["glad", "point"],
+					"rush": ["surprised"],
+					"stripes": ["surprised", "point", "glad"],
+					"grains": ["grave"],
+					"push": ["troubled", "own-hands", "troubled"],
+					"source": ["calm", "point"],
+					"flight": ["grave", "=undefined", "surprised"],
+					"late": ["troubled", "shake-head", "glad"],
+					"wire": ["troubled", "point"],
+					"plates": ["calm", "so-big"],
+					"puzzle": ["troubled", "think"],
+					"louis": ["calm", "=undefined", "troubled"],
+					"erwin": ["calm", "count"],
+					"meaning": ["troubled", "so-big"],
+					"max": ["glad", "point"],
+					"chance": ["glad", "=undefined", "glad"],
+					"birth": ["glad"],
+					"both": ["calm", "point"],
+					"cross": ["surprised"],
+					"peaks": ["smirk", "=undefined", "glad"],
+					"tall": ["glad", "so-big"],
+					"trough": ["calm", "point", "troubled"],
+					"flat": ["surprised"],
+					"gone": ["surprised", "=undefined", "glad"],
+					"rule": ["glad", "=undefined", "glad"],
+					"frames": ["glad", "raise-hand", "surprised"],
+					"which": ["calm", "point"],
+					"choose": ["glad"],
+					"think": ["grave"],
+					"choice": ["glad", "point"],
+					"count": ["calm", "count", "grave"],
+					"winner": ["glad", "fist-pump", "smirk"],
+					"edge": ["calm", "point"],
+					"bands": ["relieved"],
+					"again": ["smirk", "=undefined", "troubled"],
+					"cheat": ["smirk", "so-big", "troubled"],
+					"tooBig": ["laughing", "=undefined", "troubled"],
+					"small": ["smirk", "point"],
+					"hold": ["grave"],
+					"hit": ["surprised"],
+					"justOne": ["glad", "point", "glad"],
+					"repeat": ["calm", "=undefined", "troubled"],
+					"luck": ["troubled", "shake-head", "grave"],
+					"record": ["grave"],
+					"machine": ["troubled", "think", "surprised"],
+					"post": ["grave"],
+					"august": ["calm", "point"],
+					"powder": ["surprised", "point", "grave"],
+					"blast": ["grave", "=undefined", "troubled"],
+					"reply": ["calm", "point"],
+					"paperCat": ["surprised"],
+					"real": ["calm"],
+					"box": ["calm", "so-big"],
+					"clock": ["grave"],
+					"safe": ["troubled", "=undefined", "grave"],
+					"risk": ["grave", "=undefined", "sad"],
+					"linked": ["surprised", "own-hands", "grave"],
+					"sum": ["grave", "=undefined", "troubled"],
+					"unknown": ["troubled", "think"],
+					"remember": ["calm"],
+					"different": ["surprised", "shake-head"],
+					"ask": ["grave", "=undefined", "grave"],
+					"why": ["grave", "=undefined", "grave"],
+					"trace": ["calm", "=undefined", "troubled"],
+					"open": ["grave", "=undefined", "troubled"],
+					"debate": ["calm", "=undefined", "glad"],
+					"return": ["glad"],
+					"meToo": ["glad", "=undefined", "glad"],
+					"promise": ["troubled", "=undefined", "grave"],
+					"flip": ["grave"],
+					"bet": ["glad", "point"],
+					"second": ["glad"],
+					"compare": ["glad", "=undefined", "glad"],
+					"newName": ["glad", "=undefined", "smirk"],
+					"write": ["glad"],
+					"welcome": ["glad", "=undefined", "glad"],
+					"answer": ["glad", "=undefined", "glad"]
+				},
+				"atBench": {
+					"$": [
+						"new Set",
+						[
+							"guess",
+							"wait",
+							"miss",
+							"electron",
+							"many",
+							"gather",
+							"rush",
+							"stripes",
+							"close",
+							"grains",
+							"source",
+							"flight",
+							"wire",
+							"plates",
+							"louis",
+							"erwin",
+							"max",
+							"both",
+							"cross",
+							"model",
+							"tall",
+							"trough",
+							"flat",
+							"pattern",
+							"frames",
+							"which",
+							"think",
+							"choice",
+							"count",
+							"winner",
+							"edge",
+							"bands",
+							"cheat",
+							"small",
+							"hold",
+							"hit",
+							"justOne",
+							"flip",
+							"write",
+							"record",
+							"august",
+							"powder",
+							"reply",
+							"paperCat",
+							"box",
+							"clock",
+							"sum",
+							"bet",
+							"second",
+							"compare"
+						]
+					]
+				},
+				"previous": "=new Map(beats.map((b, i) => [b.view, beats[i - 1]?.view]))"
+			}
+		},
+		{
+			"def": "mood",
+			"takes": ["view", "lead"],
+			"do": [
+				{
+					"let": {
+						"c": "=view && cues[view]"
+					}
+				},
+				{
+					"give": "=(lead ? c?.[0] : c?.[2]) ?? \"calm\""
+				}
+			]
+		},
+		{
+			"note": "相手の言葉に反応して変わる顔は、台詞の頭から作らない。"
+		},
+		{
+			"def": "response",
+			"takes": ["s", "lead", "before", "after"],
+			"do": [
+				{
+					"let": {
+						"reply": "=s.next && (s.view === \"machine\" || s.view === \"risk\") && !lead",
+						"since": "=reply ? s.time - s.next.at - 0.12 : s.view === \"repeat\" && !lead ? s.local - 1.58 : s.local"
+					}
+				},
+				{
+					"if": "s.view === \"winner\" && lead && s.next && s.time >= s.next.at - 0.28",
+					"do": [
+						{
+							"let": {
+								"late": "=s.time - s.next.at + 0.28"
+							}
+						},
+						{
+							"give": {
+								"before": "glad",
+								"mood": "surprised",
+								"how": "=smooth(0, 0.47, late)",
+								"since": "=late"
+							}
+						}
+					]
+				},
+				{
+					"give": {
+						"before": "=before",
+						"mood": "=after",
+						"how": "=smooth(0.08, 0.65, since)",
+						"since": "=Math.max(0, since)"
+					}
+				}
+			]
+		},
+		{
+			"async": "company",
+			"takes": ["scene", "renderer"],
+			"do": [
+				{
+					"let": {
+						"player": "=await cast()"
+					}
+				},
+				{
+					"note": "The sender is printed on the still letter insert. Only the two curators act."
+				},
+				{
+					"let": {
+						"size": {
+							"width": 400,
+							"height": 496,
+							"background": "=0xb0aeaa"
+						},
+						"senders": {
+							"einstein": {
+								"$": [
+									"portrait",
+									"=renderer",
+									"=player",
+									"=roles.einstein",
+									{
+										"...": "=size",
+										"yaw": 0.27
+									}
+								]
+							},
+							"schrodinger": {
+								"$": [
+									"portrait",
+									"=renderer",
+									"=player",
+									"=roles.schrodinger",
+									{
+										"...": "=size",
+										"yaw": -0.3
+									}
+								]
+							}
+						},
+						"actors": ["=player(roles.kai)", "=player(roles.shino)"],
+						"eyes": {
+							"$": [
+								"actors.map",
+								{
+									"$fn": ["a", "i"],
+									"do": [
+										["scene.add", "=a.actor.object"],
+										[
+											"a.pose",
+											{
+												"at": ["=i ? 0.66 : -0.66", -0.34],
+												"yaw": 0
+											},
+											0,
+											{}
+										],
+										["a.actor.object.updateMatrixWorld", true],
+										{
+											"give": "=a.actor.head().at[1]"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"def": "act",
+					"takes": ["s", "sign", "pen"],
+					"do": [
+						{
+							"let": {
+								"walking": "=paths.map((list) => list.findLast((p) => p[0].when <= s.time))",
+								"steps": "=walking.map((p) => p && stepAt(p, s.time))",
+								"x": "=steps.map((step, i) => step?.at[0] ?? (i ? 0.66 : -0.66))",
+								"centre": "=(x[0] + x[1]) / 2",
+								"before": "=previous.get(s.view)",
+								"last": "=beats.find((b) => b.view === before)"
+							}
+						},
+						{
+							"for": "[i, a]",
+							"of": "=actors.entries()",
+							"do": [
+								{
+									"let": {
+										"name": "=i ? shino : kai",
+										"signum": "=i ? -1 : 1",
+										"lead": "=(s.voice || kai) === name",
+										"path": "=walking[i]",
+										"step": "=steps[i]",
+										"moving": "=path && step && s.time < path.at(-1).when",
+										"focus": "=atBench.has(s.view)",
+										"was": "=before && atBench.has(before)",
+										"turn": "=smooth(lead ? 0.08 : 0.27, lead ? 0.71 : 0.95, s.local)",
+										"shift": "=mix(was ? 1 : 0, focus ? 1 : 0, turn)",
+										"feeling": "=mood(s.view, lead)",
+										"now": {
+											"at": ["=x[i]", -0.34],
+											"yaw": "=signum * (1.06 - 0.46 * shift)",
+											"looks": {
+												"before": "=was ? \"object\" : \"other\"",
+												"at": "=focus ? \"object\" : \"other\"",
+												"how": "=turn"
+											},
+											"feels": "=response(s, lead, before === \"winner\" && !i ? \"surprised\" : mood(before, (last?.voice || kai) === name), feeling)"
+										}
+									}
+								},
+								{
+									"note": "「もし」の言いさしで箱へ目を落とす。返事を待ってからシノを見る。"
+								},
+								{
+									"if": "!i && s.view === \"safe\" && s.next && s.time >= s.next.at",
+									"do": [
+										{
+											"set": {
+												"now.looks": {
+													"before": "other",
+													"at": "object",
+													"how": "=smooth(0, 0.7, s.time - s.next.at)"
+												}
+											}
+										}
+									]
+								},
+								{
+									"if": "!i && s.view === \"risk\"",
+									"do": [
+										{
+											"set": {
+												"now.looks": {
+													"before": "object",
+													"at": "other",
+													"how": "=smooth(0.35, 1.05, s.local)"
+												}
+											}
+										}
+									]
+								},
+								{
+									"let": {
+										"target": "=centre > 1.6 ? s.view === \"safe\" || s.view === \"risk\" ? new Vector3(1.74, 0.95, 0.64) : new Vector3(2.44, 0.85, 0.49) : centre < -1.6 ? s.view === \"wire\" || s.view === \"plates\" ? new Vector3(-2.045, 0.975, 0.416) : new Vector3(-2.58, 1.12, 0.413) : new Vector3(0, 1.05, 0.31)",
+										"other": "=new Vector3(x[1 - i], eyes[1 - i], -0.34)",
+										"span": "=s.end - s.start"
+									}
+								},
+								{
+									"if": "moving",
+									"do": [
+										{
+											"set": {
+												"now.walk": {
+													"way": "=path",
+													"pace": "=step.pace",
+													"gone": "=step.gone",
+													"mood": "=feeling"
+												},
+												"now.yaw": "=step.yaw",
+												"now.looks": "=undefined"
+											}
+										}
+									],
+									"else": [
+										{
+											"if": "lead",
+											"do": [
+												{
+													"let": {
+														"g": "=cues[s.view]?.[1]",
+														"since": "=s.local - 0.27",
+														"long": "=Math.min(3.15, span - 0.55)"
+													}
+												},
+												{
+													"if": "g && since >= 0 && since < long",
+													"do": [
+														{
+															"set": {
+																"now.gesture": {
+																	"how": "=g",
+																	"since": "=since",
+																	"long": "=long",
+																	"to": "=g === \"point\" ? \"object\" : undefined"
+																}
+															}
+														}
+													]
+												}
+											],
+											"else": [
+												{
+													"if": {
+														"$then": [
+															["chance", "rule", "bands", "linked", "why"],
+															[".includes", "=s.view"]
+														]
+													},
+													"do": [
+														{
+															"set": {
+																"now.nods": "=smooth(1.1, 2.2, s.local)"
+															}
+														}
+													]
+												}
+											]
+										}
+									]
+								},
+								{
+									"if": "s.voice === name && s.saying",
+									"do": [
+										{
+											"set": {
+												"now.says": "=s.saying"
+											}
+										}
+									]
+								},
+								{
+									"if": "s.view === \"promise\" || s.view === \"newName\" || s.view === \"flip\"",
+									"do": [
+										{
+											"let": {
+												"down": "=s.view === \"flip\" ? 1 : smooth(0, 0.72, s.local - span * 0.59)"
+											}
+										},
+										["target.set", -0.86, 0.91, 0.61],
+										{
+											"set": {
+												"now.looks": {
+													"before": "other",
+													"at": "object",
+													"how": "=down"
+												}
+											}
+										}
+									]
+								},
+								{
+									"if": "s.view === \"welcome\"",
+									"do": [
+										["target.set", 0, 1.31, 2.8],
+										{
+											"set": {
+												"now.yaw": "=signum * 0.18",
+												"now.looks": {
+													"before": "object",
+													"at": "object",
+													"how": 1
+												}
+											}
+										},
+										{
+											"if": "i",
+											"do": [
+												{
+													"set": {
+														"now.nods": "=smooth(0.2, 1.42, s.local)"
+													}
+												}
+											]
+										}
+									]
+								},
+								{
+									"let": {
+										"carrying": "=!i && (s.view === \"first\" || s.view === \"pitch\" || s.view === \"flip\" || s.view === \"welcome\")"
+									}
+								},
+								{
+									"if": "carrying",
+									"do": [
+										{
+											"let": {
+												"raised": "=s.view === \"flip\" || s.view === \"welcome\""
+											}
+										},
+										{
+											"if": "s.view === \"flip\"",
+											"do": [
+												{
+													"set": {
+														"now.yaw": 0.1
+													}
+												}
+											]
+										},
+										{
+											"set": {
+												"now.holds": "sign",
+												"now.turned": true
+											}
+										},
+										{
+											"if": "!moving",
+											"do": [
+												{
+													"set": {
+														"now.use": {
+															"what": "sign",
+															"how": "show",
+															"since": "=s.local + (raised ? 1 : 0)",
+															"long": "=span + (raised ? 2 : 0)"
+														}
+													}
+												}
+											]
+										}
+									]
+								},
+								{
+									"if": "!i && s.view === \"write\"",
+									"do": [
+										{
+											"let": {
+												"{ x, y, z }": "=lettering(s.local)"
+											}
+										},
+										["target.set", "=x", "=y", "=z"],
+										{
+											"set": {
+												"now.at": [-0.7, -0.17],
+												"now.yaw": 0,
+												"now.holds": "pen",
+												"now.grip": "tripod"
+											}
+										},
+										{
+											"note": "固定した一筆の握り方を使い、ペン先の行き先だけを字の筆順で送る。"
+										},
+										{
+											"set": {
+												"now.use": {
+													"what": "pen",
+													"how": "write",
+													"grip": "tripod",
+													"since": 2,
+													"long": 4,
+													"lies": {
+														"at": ["=x", "=z"],
+														"high": "=y",
+														"afloat": false,
+														"yaw": 0
+													}
+												}
+											}
+										},
+										[
+											"a.pose",
+											"=now",
+											"=s.time",
+											{
+												"other": "=other",
+												"object": "=target",
+												"pen": "=target"
+											},
+											{
+												"prop": "=() => pen",
+												"lying": "=() => new Matrix4().makeTranslation(x - 0.05, y - 0.0006, z + 0.021)"
+											}
+										],
+										{
+											"let": {
+												"nib": "=a.actor.hands(new Matrix4())",
+												"offset": "=target.clone().sub(new Vector3().setFromMatrixPosition(nib))"
+											}
+										},
+										["a.actor.object.position.add", "=offset"],
+										[
+											"nib.setPosition(target).decompose",
+											"=pen.object.position",
+											"=pen.object.quaternion",
+											"=pen.object.scale"
+										],
+										["pen.object.rotateX", "=-Math.PI / 2"],
+										["pen.object.scale.setScalar", 0.32]
+									],
+									"else": [
+										[
+											"a.pose",
+											"=now",
+											"=s.time",
+											{
+												"other": "=other",
+												"object": "=target"
+											},
+											{
+												"$if": "carrying",
+												"then": {
+													"prop": "=() => sign"
+												},
+												"else": "=undefined"
+											}
+										],
+										{
+											"if": "carrying",
+											"do": [
+												[
+													"a.actor.hands(new Matrix4()).decompose",
+													"=sign.object.position",
+													"=sign.object.quaternion",
+													"=sign.object.scale"
+												]
+											]
+										}
+									]
+								},
+								["a.actor.object.updateMatrixWorld", true]
+							]
+						},
+						{
+							"give": {
+								"centre": "=centre",
+								"eyes": "=eyes",
+								"held": "=sign.object.position",
+								"spread": "=x[1] - x[0]"
+							}
+						}
+					]
+				},
+				{
+					"give": {
+						"senders": "=senders",
+						"act": "=act",
+						"visible": {
+							"$fn": ["value"],
+							"do": [
+								{
+									"for": "a",
+									"of": "=actors",
+									"do": [
+										{
+											"set": {
+												"a.actor.object.visible": "=value"
+											}
+										}
+									]
+								}
+							]
+						},
+						"faces": "=(camera) => actors.map((a) => a.face(camera))",
+						"dispose": "=() => actors.forEach((a) => a.actor.dispose())"
+					}
+				}
+			]
+		},
+		{
+			"def": "frame",
+			"takes": ["c", "s", "{ centre: x, held, eyes, spread }"],
+			"do": [
+				{
+					"let": {
+						"{ lens, u }": "=s",
+						"high": "=(eyes[0] + eyes[1]) / 2",
+						"shot": {
+							"$fn": ["ex", "ey", "ez", "tx", "ty", "tz", "fov"],
+							"do": [
+								["c.position.set", "=x + ex", "=ey", "=ez"],
+								["c.lookAt", "=x + tx", "=ty", "=tz"],
+								{
+									"set": {
+										"c.fov": "=fov"
+									}
+								},
+								["c.updateProjectionMatrix"],
+								["c.updateMatrixWorld"]
+							]
+						}
+					}
+				},
+				["c.up.set", 0, 1, 0],
+				{
+					"set": {
+						"c.near": "=lens === \"write\" ? 0.19 : 0.03"
+					}
+				},
+				{
+					"if": "lens === \"flip\"",
+					"do": [
+						[
+							"shot",
+							"=held.x + 0.06",
+							"=held.y + 0.09",
+							"=held.z + 0.87",
+							"=held.x",
+							"=held.y - 0.012",
+							"=held.z",
+							22
+						]
+					],
+					"else": [
+						{
+							"if": "lens === \"write\"",
+							"do": [
+								["c.up.set", 0, 0, 1],
+								[
+									"shot",
+									"=desk.x + 0.045",
+									1.27,
+									"=desk.z + 0.102",
+									"=desk.x - 0.026",
+									"=desk.y",
+									"=desk.z",
+									31
+								]
+							],
+							"else": [
+								{
+									"if": "lens === \"door\"",
+									"do": [
+										["shot", 0.06, 1.32, "=3.16 - 0.56 * u", 0, 1.39, -0.19, 32]
+									],
+									"else": [
+										{
+											"if": "lens === \"wide\"",
+											"do": [
+												[
+													"shot",
+													"=-1.28 + 0.34 * u",
+													1.94,
+													2.87,
+													0,
+													1.19,
+													-0.12,
+													34
+												]
+											],
+											"else": [
+												{
+													"if": "lens === \"track\"",
+													"do": [
+														[
+															"shot",
+															"=0.36 - 0.65 * u",
+															1.88,
+															"=2.53 + Math.max(0, spread - 1.32)",
+															0,
+															1.29,
+															-0.34,
+															32
+														]
+													],
+													"else": [
+														{
+															"if": "lens === \"pair\"",
+															"do": [
+																[
+																	"shot",
+																	"=-0.14 + 0.25 * u",
+																	1.71,
+																	2.15,
+																	0,
+																	"=high - 0.165",
+																	-0.34,
+																	28
+																]
+															],
+															"else": [
+																{
+																	"if": "lens === \"behind\"",
+																	"do": [
+																		[
+																			"shot",
+																			"=0.08 - 0.16 * u",
+																			1.83,
+																			-1.95,
+																			0,
+																			1.3,
+																			0.32,
+																			31
+																		]
+																	],
+																	"else": [
+																		{
+																			"note": "相手の肩越しとアップは会話の軸の同じ側から。顔の内側に視線の余白を残す。"
+																		},
+																		{
+																			"let": {
+																				"k": "=lens === \"kai\" || lens === \"nearK\" || lens === \"overS\"",
+																				"side": "=k ? 1 : -1",
+																				"y": "=eyes[k ? 0 : 1]",
+																				"near": "=lens === \"nearK\" || lens === \"nearS\""
+																			}
+																		},
+																		{
+																			"if": "lens === \"overK\" || lens === \"overS\"",
+																			"do": [
+																				[
+																					"shot",
+																					"=side * 1.04",
+																					"=high + 0.056",
+																					0.11,
+																					"=-side * 0.4",
+																					"=y - 0.13",
+																					-0.34,
+																					25
+																				]
+																			],
+																			"else": [
+																				[
+																					"shot",
+																					"=side * (near ? 0.025 : 0.23)",
+																					"=y + 0.038",
+																					"=0.5 - 0.08 * u",
+																					"=-side * (near ? 0.594 : 0.545)",
+																					"=y - (near ? 0.045 : s.view === \"pitch\" ? 0.236 : 0.138)",
+																					-0.34,
+																					"=near ? 25 : s.view === \"pitch\" ? 42 : 33"
+																				]
+																			]
+																		}
+																	]
+																}
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				}
+			]
+		}
+	]
+}

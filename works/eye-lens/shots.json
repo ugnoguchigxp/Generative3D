@@ -1,0 +1,180 @@
+{
+	"format": "film",
+	"needs": {
+		"./timing": ["beats", "fps"]
+	},
+	"gives": ["cuts", "framing", "smooth"],
+	"do": [
+		{
+			"note": "語りが次の字幕に切り替わる最初のコマに合わせる。"
+		},
+		{
+			"def": "cue",
+			"takes": ["view", "part"],
+			"do": [
+				{
+					"let": {
+						"beat": "=beats.find((b) => b.view === view)",
+						"{ start, take }": "=beat.speech",
+						"time": "=start + take.parts[part][1]"
+					}
+				},
+				{
+					"give": "=(Math.ceil(time * fps) / fps - beat.start) / (beat.end - beat.start)"
+				}
+			]
+		},
+		{
+			"note": "切り返しでも患者は左、技師は右。数は声と間を含めた行中での切り替え位置。"
+		},
+		{
+			"let": {
+				"angles": {
+					"test": ["pair"],
+					"cannot": ["reader"],
+					"blurOpen": ["mist", 0.39, "eyes", 0.69, "cloud"],
+					"removeCloudy": ["extract", 0.63, "hazeLift"],
+					"aphakicBlur": ["blur", 0.32, "empty", 0.76, "behind"],
+					"askWhere": ["reader", 0.49, "glassSide"],
+					"title": ["title"],
+					"thickGlasses": ["glasses", 0.51, "glassSide"],
+					"outerRays": ["glassFace", 0.41, "enlarged"],
+					"unevenView": ["double", 0.68, "eyes"],
+					"wishInside": ["pair", 0.47, "socket"],
+					"hospitalDesk": ["hospital", 0.62, "ledger"],
+					"studentNote": ["student", 0.46, "desk", 0.73, "intern"],
+					"askReject": ["tray", 0.58, "intern"],
+					"waitReject": ["student"],
+					"ruleForeign": ["metal", 0.51, "desk", 0.79, "window"],
+					"warPlane": ["sky", 0.36, "bank", 0.69, "canopy"],
+					"canopyName": ["cockpit", 0.58, "sample"],
+					"trayObserve": ["bank", 0.28, "tray", 0.67, "sample"],
+					"trayCompare": ["window", 0.43, "cockpit", 0.73, "sample"],
+					"notShard": ["tray", 0.45, "stock"],
+					"teamWork": ["workbench", 0.35, "tool", 0.73, "optician"],
+					"latheTurn": ["spin", 0.36, "case", 0.72, "edge"],
+					"date1949": ["first", 0.34, "calendar", 0.7, "extract"],
+					"date1950": ["ledger", 0.42, "calendar", 0.73, "implant"],
+					"calmResult": ["profile", 0.55, "pastEyes"],
+					"notClearYet": ["first", 0.45, "oldBlur", 0.8, "pastEyes"],
+					"strongMyopia": ["near", 0.45, "profile"],
+					"compare": ["optician", 0.46, "overlap"],
+					"sameShapeAsk": ["rack", 0.43, "shoulder", 0.78, "reader"],
+					"waitWhyBlur": ["edge"],
+					"mediumBlocks": ["beam", 0.44, "rack", 0.72, "fluid"],
+					"indexCompare": [
+						"indices",
+						"=cue(\"indexCompare\", 2)",
+						"difference",
+						0.72,
+						"refraction"
+					],
+					"focusEarly": ["early", 0.5, "spread", 0.8, "blur"],
+					"thought": ["reader"],
+					"askCurve": ["shoulder", 0.41, "early"],
+					"waitCurve": ["optician"],
+					"flattenLens": ["change", 0.41, "correct"],
+					"focusMatch": ["retina", 0.57, "eyes"],
+					"read": ["clear"],
+					"clearChart": ["reader", 0.42, "matched"],
+					"lecture1951": [
+						"lectern",
+						0.43,
+						"paper",
+						"=cue(\"lecture1951\", 0)",
+						"shoulder"
+					],
+					"cautionFair": [
+						"slip",
+						"=cue(\"cautionFair\", 0)",
+						"pair",
+						0.73,
+						"reader"
+					],
+					"laterImprove": ["rack", 0.31, "support", 0.57, "lensToReader"],
+					"modernStand": ["modernSide", 0.37, "support", 0.71, "modern"],
+					"modernScale": ["scale", 0.56, "matched"],
+					"modernReach": ["pair", 0.49, "optician", 0.77, "reader"],
+					"recapLink": ["sky", 0.4, "cockpit", 0.73, "modernSide"],
+					"recapTwo": ["sample", 0.33, "correct", 0.76, "readRow"],
+					"smaller": ["optician"],
+					"answer": ["reveal", 0.43, "reader"],
+					"closingAdvice": ["smile", 0.44, "pair", 0.74, "depart"],
+					"breath": ["horizon"],
+					"notice": ["horizon"],
+					"holdEnd": ["horizon"],
+					"fadeEnd": ["horizon"]
+				},
+				"cuts": {
+					"$": [
+						"beats.flatMap",
+						{
+							"$fn": ["{ view, start, end }"],
+							"do": [
+								{
+									"let": {
+										"list": "=angles[view]",
+										"when": "=(part) => Math.round((start + (end - start) * part) * fps)",
+										"row": []
+									}
+								},
+								{
+									"loop": "let i = 0",
+									"while": "i < list.length",
+									"then": "i += 2",
+									"do": [
+										[
+											"row.push",
+											{
+												"angle": "=list[i]",
+												"view": "=view",
+												"from": "=when(i === 0 ? 0 : Number(list[i - 1]))",
+												"until": "=when(Number(list[i + 1] ?? 1))"
+											}
+										]
+									]
+								},
+								{
+									"give": "=row"
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"def": "framing",
+			"takes": ["b"],
+			"do": [
+				{
+					"let": {
+						"n": "=Math.round(b.time * fps)",
+						"cut": "=cuts.find((x) => n < x.until) ?? cuts.at(-1)"
+					}
+				},
+				{
+					"give": {
+						"...": "=cut",
+						"elapsed": "=(n - cut.from) / fps",
+						"u": "=smooth((n - cut.from) / (cut.until - cut.from))"
+					}
+				}
+			]
+		},
+		{
+			"def": "smooth",
+			"takes": ["x"],
+			"do": [
+				{
+					"let": {
+						"u": "=Math.max(0, Math.min(1, x))"
+					}
+				},
+				{
+					"give": "=u * u * (3 - 2 * u)"
+				}
+			]
+		}
+	]
+}

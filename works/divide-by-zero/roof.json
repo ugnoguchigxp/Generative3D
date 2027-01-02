@@ -1,0 +1,501 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/counting/dust": ["dustTable"],
+		"../../film/counting/kit": ["built", "released"],
+		"../../film/counting/sky": ["numberSky"],
+		"../../film/writing": ["writer"],
+		"../../src/parts/trees/street": ["streetTrees"],
+		"../../src/things/card": ["card"],
+		"./set": ["airs", "box", "halo", "mesh", "placeOf"]
+	},
+	"gives": ["STOOL", "SAND", "EAST", "roof"],
+	"do": [
+		{
+			"note": "ブラーマグプタが、砂の板に向かう屋上。場所も、しぐさも、想像。数の星空が、頭の上に広がる。"
+		},
+		{
+			"note": "低い台の上の高さ。砂の面は、その少し上。"
+		},
+		{
+			"let": {
+				"STOOL": 0.2,
+				"SAND": "=STOOL + 0.076",
+				"WIDE": 7.4,
+				"DEEP": 5.6
+			}
+		},
+		{
+			"note": "家なみ。平らな屋根が、暗やみの下に重なる。"
+		},
+		{
+			"def": "town",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"walls": {
+							"$": [
+								"[\"#9a8468\", \"#8c775e\", \"#a48e72\"].map",
+								{
+									"$fn": ["color"],
+									"give": {
+										"$": [
+											"new T.MeshStandardMaterial",
+											{
+												"color": "=color",
+												"roughness": 0.95
+											}
+										]
+									}
+								}
+							]
+						},
+						"trees": []
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 190,
+					"do": [
+						{
+							"let": {
+								"a": "=i * 2.399963 % (Math.PI * 2)",
+								"far": "=13 + 0.62 * i",
+								"[w, h, d]": [
+									"=5.5 + i * 7 % 5",
+									"=3.1 + i * 5 % 4 * 0.62",
+									"=5.5 + i * 3 % 4"
+								],
+								"at": [
+									"=far * Math.sin(a)",
+									"=-6 + h / 2",
+									"=-far * Math.cos(a)"
+								]
+							}
+						},
+						{
+							"if": "i % 4 === 1",
+							"do": [
+								[
+									"trees.push",
+									{
+										"kind": "=i % 8 === 1 ? \"coconut\" : \"shade\"",
+										"x": "=at[0] + 5.6",
+										"y": -6,
+										"z": "=at[2] + 4.4",
+										"height": "=i % 8 === 1 ? 8.6 + i % 3 : 6 + i % 3 * 0.7",
+										"turn": "=i"
+									}
+								]
+							]
+						},
+						{
+							"let": {
+								"own": "=mesh(box(w, h, d), walls[i % 3], at, [0, i % 5 * 0.05, 0])",
+								"rim": "=mesh(box(w + 0.16, 0.22, d + 0.16), walls[(i + 1) % 3], [at[0], -6 + h, at[2]], [0, i % 5 * 0.05, 0])"
+							}
+						},
+						{
+							"set": {
+								"rim.castShadow": false,
+								"own.castShadow": false
+							}
+						},
+						["root.add", "=own", "=rim"]
+					]
+				},
+				{
+					"let": {
+						"ground": "=mesh(new T.PlaneGeometry(700, 700).rotateX(-Math.PI / 2), \"#6f6350\", [0, -6, 0])"
+					}
+				},
+				{
+					"set": {
+						"ground.castShadow": false
+					}
+				},
+				["root.add", "=ground", "=streetTrees(trees)"],
+				{
+					"give": "=root"
+				}
+			]
+		},
+		{
+			"note": "RoofNow\nsand: 砂の字と、どこまで書いたか。\nturned: 板を、向こう向きに置く。こちらを向いて話す時。\nsun: のぼる日の高さ。0で地平線、1でのぼり切る。無ければ、まだ出ない。\ncard: 敷物の上の、白い札。"
+		},
+		{
+			"note": "日ののぼる向き。"
+		},
+		{
+			"let": {
+				"EAST": [0.16, 0, -1]
+			}
+		},
+		{
+			"def": "roof",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"place": "=placeOf(airs.night)",
+						"{ scene }": "=place",
+						"plaster": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "#a8957a",
+									"roughness": 0.96
+								}
+							]
+						},
+						"edge": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "#b8a68b",
+									"roughness": 0.96
+								}
+							]
+						},
+						"floor": "=mesh(box(WIDE + 0.6, 0.24, DEEP + 0.6), plaster, [0, -0.12, 0])"
+					}
+				},
+				["scene.add", "=floor", "=town()"],
+				{
+					"for": "[w, d, x, z]",
+					"of": [
+						["=WIDE + 0.6", 0.26, 0, "=-DEEP / 2 - 0.15"],
+						["=WIDE + 0.6", 0.26, 0, "=DEEP / 2 + 0.15"],
+						[0.26, "=DEEP", "=-WIDE / 2 - 0.15", 0],
+						[0.26, "=DEEP", "=WIDE / 2 + 0.15", 0]
+					],
+					"do": [
+						[
+							"scene.add",
+							"=mesh(box(w, 0.42, d), plaster, [x, 0.21, z])",
+							"=mesh(box(w + 0.08, 0.07, d + 0.08), edge, [x, 0.455, z])"
+						]
+					]
+				},
+				{
+					"note": "敷物と、低い台。"
+				},
+				{
+					"let": {
+						"rug": "=mesh(new T.PlaneGeometry(1.7, 1.9).rotateX(-Math.PI / 2), \"#7d5648\", [0, 0.006, 0.28])"
+					}
+				},
+				{
+					"set": {
+						"rug.castShadow": false
+					}
+				},
+				{
+					"let": {
+						"stool": "=new T.Group()"
+					}
+				},
+				[
+					"stool.add",
+					"=mesh(box(0.72, 0.035, 0.5), \"#6b4b35\", [0, STOOL - 0.0175, 0])",
+					"=...[-1, 1].map((x) => mesh(box(0.05, STOOL - 0.035, 0.44), \"#5b3f2d\", [x * 0.29, (STOOL - 0.035) / 2, 0]))"
+				],
+				{
+					"let": {
+						"dust": "=dustTable()"
+					}
+				},
+				{
+					"set": {
+						"dust.root.position.y": "=STOOL"
+					}
+				},
+				["stool.add", "=dust.root"],
+				{
+					"note": "油の灯り。小さな皿と、火。"
+				},
+				{
+					"let": {
+						"lamp": "=new T.Group()"
+					}
+				},
+				["lamp.position.set", -0.6, 0, -0.08],
+				{
+					"let": {
+						"bowl": {
+							"$": [
+								"mesh",
+								{
+									"$": [
+										"new T.LatheGeometry",
+										{
+											"$then": [
+												[
+													[0.001, 0.2],
+													[0.05, 0.204],
+													[0.062, 0.232],
+													[0.056, 0.232],
+													[0.045, 0.212],
+													[0.001, 0.208]
+												],
+												[".map", "=([x, y]) => new T.Vector2(x, y)"]
+											]
+										},
+										24
+									]
+								},
+								"#8d6a3f"
+							]
+						},
+						"post": "=mesh(new T.CylinderGeometry(0.014, 0.05, 0.2, 16).translate(0, 0.1, 0), \"#7c5c37\")",
+						"flame": {
+							"$": [
+								"mesh",
+								"=new T.SphereGeometry(0.011, 12, 10).scale(1, 2.2, 1).translate(0.045, 0.252, 0)",
+								{
+									"$": [
+										"new T.MeshBasicMaterial",
+										{
+											"color": "#ffd58c"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"flame.castShadow": false
+					}
+				},
+				{
+					"let": {
+						"near": "=new T.PointLight(\"#ffbf78\", 0, 6, 1.5)"
+					}
+				},
+				["near.position.set", 0.045, 0.34, 0],
+				{
+					"let": {
+						"glow": "=halo(\"#ffb566\", 0.5)"
+					}
+				},
+				["glow.position.set", 0.045, 0.255, 0],
+				["lamp.add", "=bowl", "=post", "=flame", "=near", "=glow"],
+				{
+					"let": {
+						"blank": {
+							"$": [
+								"built",
+								{
+									"$": [
+										"card",
+										{
+											"stands": "propped",
+											"wide": 0.24,
+											"tall": 0.165
+										}
+									]
+								}
+							]
+						},
+						"heaven": {
+							"$": [
+								"numberSky",
+								{
+									"up": 30
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "のぼる日。空と一緒に、目のまわりを動く。"
+				},
+				{
+					"let": {
+						"sun": "=new T.Group()",
+						"disc": {
+							"$": [
+								"new T.Mesh",
+								"=new T.CircleGeometry(15, 48)",
+								{
+									"$": [
+										"new T.MeshBasicMaterial",
+										{
+											"color": "#ffe9c2",
+											"fog": false,
+											"depthWrite": false
+										}
+									]
+								}
+							]
+						},
+						"shine": "=halo(\"#ffb871\", 260)"
+					}
+				},
+				{
+					"set": {
+						"shine.position.z": 1,
+						"disc.renderOrder": -8,
+						"shine.renderOrder": -7
+					}
+				},
+				["sun.add", "=disc", "=shine"],
+				{
+					"note": "字を書く、細い竹の軸。先が z = 0.1。"
+				},
+				{
+					"let": {
+						"shaft": "=new T.Group()",
+						"stick": "=mesh(new T.CylinderGeometry(0.0042, 0.0022, 0.2, 10).rotateX(-Math.PI / 2), \"#b79a62\")"
+					}
+				},
+				{
+					"set": {
+						"stick.position.z": 0
+					}
+				},
+				["shaft.add", "=stick"],
+				{
+					"let": {
+						"pen": {
+							"$": [
+								"writer",
+								"=shaft",
+								{
+									"wide": "=dust.face.wide",
+									"deep": "=dust.face.deep"
+								}
+							]
+						}
+					}
+				},
+				[
+					"scene.add",
+					"=blank",
+					"=rug",
+					"=stool",
+					"=lamp",
+					"=heaven.root",
+					"=sun",
+					"=shaft"
+				],
+				{
+					"let": {
+						"rises": "=new T.Vector3()"
+					}
+				},
+				{
+					"give": {
+						"...": "=place",
+						"heaven": "=heaven",
+						"pen": "=pen",
+						"follow": {
+							"$fn": ["eye"],
+							"do": [
+								{
+									"note": "星空と日は、カメラと一緒に動く。"
+								},
+								["heaven.root.position.set", "=...eye"],
+								["sun.position.set(...eye).add", "=rises"],
+								["sun.lookAt", "=...eye"]
+							],
+							"method": true
+						},
+						"dust": "=dust",
+						"set": {
+							"$fn": ["now"],
+							"do": [
+								{
+									"note": "返すのは、今の筆先。板のまんなかから見た所。"
+								},
+								["place.air", "=now.air ?? airs.night"],
+								{
+									"set": {
+										"stool.rotation.y": "=now.turned ? Math.PI : 0",
+										"lamp.position.x": "=now.turned ? 0.62 : -0.6"
+									}
+								},
+								{
+									"let": {
+										"tip": "=dust.set(now.sand ?? [], now.by ?? 1)",
+										"lit": "=now.lamp ?? 1"
+									}
+								},
+								{
+									"set": {
+										"near.intensity": "=0.5 * lit",
+										"flame.visible": "=lit > 0.02",
+										"glow.material.opacity": "=0.7 * lit",
+										"heaven.root.visible": "=! !now.sky",
+										"place.dome.visible": "=!now.sky"
+									}
+								},
+								{
+									"if": "now.sky",
+									"do": [["heaven.set", "=now.sky"]]
+								},
+								{
+									"set": {
+										"sun.visible": "=now.sun !== undefined"
+									}
+								},
+								{
+									"if": "now.sun !== undefined",
+									"do": [
+										[
+											"rises.set",
+											"=EAST[0]",
+											"=-0.045 + 0.17 * now.sun",
+											"=EAST[2]"
+										],
+										["rises.multiplyScalar", 560]
+									]
+								},
+								{
+									"set": {
+										"blank.visible": "=! !now.card"
+									}
+								},
+								{
+									"if": "now.card",
+									"do": [
+										["blank.position.set", "=...now.card.at"],
+										{
+											"set": {
+												"blank.rotation.y": "=now.card.turn ?? 0"
+											}
+										}
+									]
+								},
+								{
+									"set": {
+										"shaft.visible": false
+									}
+								},
+								{
+									"give": "=tip"
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["heaven.dispose"],
+								["pen.dispose"],
+								["released", "=scene"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

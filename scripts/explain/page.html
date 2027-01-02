@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="ja">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta
+			http-equiv="Content-Security-Policy"
+			content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+		/>
+		<title>chat</title>
+		<style>
+			/*style*/
+		</style>
+	</head>
+	<body class="DEMO_MODE">
+		<img hidden id="globeMap" alt="" src="data:image/webp;base64,/*earth*/" />
+		<header>
+			<button id="explore" class="brand" title="自由に質問に戻る">
+				<svg viewBox="0 0 32 32" aria-hidden="true">
+					<path fill="#a89bff" d="M14 2a4 4 0 0 1 4 0l10 5.6L16 14.5 4 7.6Z" />
+					<path
+						fill="#7865ef"
+						d="m2.7 9.6 12.1 7V31l-10-5.7a4 4 0 0 1-2.1-3.5Z"
+					/>
+					<path
+						fill="#5038c7"
+						d="M29.3 9.6v12.2a4 4 0 0 1-2.1 3.5L17.2 31V16.6Z"
+					/>
+				</svg>
+				<span>chat</span>
+			</button>
+			<nav class="seg switch" aria-label="表示形式">
+				<button data-mode="artifact" aria-label="Artifact" title="会話と並べる">
+					<i data-icon="split"></i><span>Artifact</span>
+				</button>
+				<button data-mode="canvas" aria-label="Canvas" title="回答内に表示">
+					<i data-icon="chat"></i><span>Canvas</span>
+				</button>
+			</nav>
+			<button id="newChat" aria-label="新しいチャット" title="新しいチャット">
+				<i data-icon="write"></i><span>新しいチャット</span>
+			</button>
+		</header>
+		<main>
+			<section class="dialogue" aria-label="会話">
+				<div id="thread" tabindex="0">
+					<div id="messages">
+						<div id="turns" role="log" aria-label="メッセージ"></div>
+					</div>
+				</div>
+				<div id="compose">
+					<div id="welcome">
+						<svg viewBox="0 0 160 114" aria-hidden="true">
+							<defs>
+								<linearGradient id="top" x1="0" x2=".8" y1="0" y2="1">
+									<stop stop-color="#e0eaff" />
+									<stop offset=".55" stop-color="#b9aaff" />
+									<stop offset="1" stop-color="#9076ff" />
+								</linearGradient>
+								<linearGradient id="left">
+									<stop stop-color="#8060fa" />
+									<stop offset="1" stop-color="#b493ff" />
+								</linearGradient>
+								<linearGradient id="right">
+									<stop stop-color="#4831c0" />
+									<stop offset="1" stop-color="#7760f7" />
+								</linearGradient>
+								<radialGradient id="shade">
+									<stop stop-color="#6a4de9" stop-opacity=".29" />
+									<stop offset="1" stop-color="#aa94ff" stop-opacity="0" />
+								</radialGradient>
+								<g id="layer">
+									<path
+										fill="url(#left)"
+										d="M42 26v10q0 3 4 5l30 16q2 1 4 1V46Z"
+									/>
+									<path
+										fill="url(#right)"
+										d="M118 26v10q0 3-4 5L84 57q-2 1-4 1V46Z"
+									/>
+									<path
+										fill="url(#top)"
+										d="M45 22q-6 4 0 8l30 16q5 2.5 10 0l30-16q6-4 0-8L85 6q-5-2.5-10 0Z"
+									/>
+									<path
+										stroke="white"
+										stroke-opacity=".65"
+										fill="none"
+										d="m44 29 31 17q5 2.5 10 0l31-17"
+									/>
+								</g>
+								<path
+									id="glint"
+									d="M0-10Q1-1 9 0Q1 1 0 10Q-1 1-9 0Q-1-1 0-10Z"
+								/>
+							</defs>
+							<ellipse cx="80" cy="100" rx="55" ry="12" fill="url(#shade)" />
+							<use href="#layer" y="42" />
+							<use href="#layer" y="21" opacity=".92" />
+							<use href="#layer" />
+							<use href="#glint" transform="translate(130 16)" fill="#8b73f7" />
+							<use
+								href="#glint"
+								transform="translate(25 58) scale(.75)"
+								fill="#aa93fb"
+							/>
+							<circle cx="37" cy="19" r="2.5" fill="#c0b1ff" />
+							<circle cx="131" cy="64" r="3" fill="#bfadff" />
+						</svg>
+						<h1>何をつくりましょうか？</h1>
+					</div>
+					<button id="reopen" class="saved" hidden>
+						<i data-icon="cube"></i>直前の表示を開く
+					</button>
+					<div id="suggest"></div>
+					<div id="notice" role="status" hidden></div>
+					<form>
+						<textarea
+							aria-label="質問"
+							rows="1"
+							maxlength="400"
+							placeholder="メッセージを入力…"
+						></textarea>
+						<div class="toolbar">
+							<button
+								id="tools"
+								type="button"
+								popovertarget="picker"
+								title="シーンや実験を開く"
+							>
+								<i data-icon="plus"></i>ツール
+							</button>
+							<label id="autoLabel" hidden
+								><input
+									id="auto"
+									type="checkbox"
+								/>今回だけ自動選択（初期条件）</label
+							>
+							<span id="engine"></span>
+							<button id="send" type="submit" aria-label="送信">
+								<i data-icon="send"></i>
+							</button>
+						</div>
+					</form>
+					<div id="examples">
+						<button type="button" id="sample" title="入力欄に入れる">
+							<i data-icon="spark"></i>
+							<span
+								>若手の男性弁護士は、証人に対して矛盾を突きつけて、裁判所の全員が驚く、証人はひどく取り乱すシーン</span
+							>
+							<i data-icon="insert"></i>
+						</button>
+					</div>
+				</div>
+			</section>
+			<aside id="rail" aria-label="Artifact"></aside>
+		</main>
+		<nav popover id="picker" aria-label="ツール">
+			<button id="freeChat"><i data-icon="chat"></i>自由に質問</button>
+			<div id="recent"></div>
+			<div id="sets">
+				<strong>シーン</strong>
+				<!--templates-->
+				<button id="savedScenes">保存した組み合わせ</button>
+			</div>
+			<div class="topics">
+				<strong>実験</strong>
+				<button data-topic="sky"><i data-icon="world"></i>地軸と季節</button>
+				<button data-topic="town"><i data-icon="bridge"></i>七つの橋</button>
+				<button data-topic="gears">
+					<i data-icon="gear"></i>歯車と繰り上がり
+				</button>
+			</div>
+		</nav>
+		<section id="panel" aria-label="動かせる模型">
+			<div class="bar">
+				<h1><i data-icon="cube"></i><span id="subject"></span></h1>
+				<button
+					id="adjust"
+					aria-controls="sunControls townControls gearControls"
+					aria-expanded="false"
+				>
+					条件
+				</button>
+				<button id="undo" title="一つ戻す" aria-label="一つ戻す">
+					<i data-icon="undo"></i>
+				</button>
+				<button id="reset" title="初期条件に戻す" aria-label="初期条件に戻す">
+					<i data-icon="reset"></i>
+				</button>
+				<button id="compare"><i data-icon="compare"></i>比較</button>
+				<button
+					id="json"
+					title="操作のJSONを表示"
+					aria-label="操作のJSONを表示"
+				>
+					<i data-icon="code"></i>
+				</button>
+			</div>
+			<div id="stage">
+				<canvas id="model" role="img" aria-label="模型"></canvas>
+				<div id="views" class="seg">
+					<button id="globe">宇宙から</button
+					><button id="ground">地上から</button>
+				</div>
+				<div id="stamp"></div>
+			</div>
+			<div id="summary" aria-live="polite"></div>
+			<div class="timeline">
+				<button id="play" aria-label="再生"></button>
+				<span id="time"></span>
+				<input
+					type="range"
+					id="seek"
+					min="0"
+					max="24"
+					step=".05"
+					aria-label="再生位置"
+				/>
+				<span id="end"></span>
+			</div>
+			<div class="settings" id="sunControls">
+				<div class="phases">
+					<span>季節</span>
+					<div class="seg" id="quarters">
+						<button>春分</button><button>夏至</button><button>秋分</button
+						><button>冬至</button>
+					</div>
+				</div>
+				<div class="ranges">
+					<label
+						>地軸の傾き<output id="angle"></output
+						><input
+							aria-label="地軸の傾き"
+							id="tilt"
+							type="range"
+							min="0"
+							max="30"
+							step=".01"
+					/></label>
+					<label
+						>観測地点<output id="location"></output
+						><input
+							aria-label="緯度"
+							id="lat"
+							type="range"
+							min="-60"
+							max="60"
+							step="1"
+					/></label>
+				</div>
+			</div>
+			<div class="settings" id="townControls">
+				<div class="group">
+					<label>橋を選択<select id="edge"></select></label
+					><button id="remove">この橋を外す</button>
+				</div>
+				<div class="group">
+					<label>仮の橋<select id="ends"></select></label
+					><button id="add">一本増やす</button>
+				</div>
+				<label>出発地点<select id="start"></select></label>
+			</div>
+			<div class="settings" id="gearControls" hidden>
+				<div class="phases">
+					<span>繰り上げの爪</span>
+					<div class="seg">
+						<button id="clawOn">あり</button><button id="clawOff">なし</button>
+					</div>
+				</div>
+				<div class="gearStart">
+					<label
+						>最初の数<input
+							id="number"
+							type="number"
+							min="0"
+							max="999"
+							step="1"
+					/></label>
+					<div id="samples">
+						<button>8</button><button>19</button><button>199</button
+						><button>999</button>
+					</div>
+				</div>
+			</div>
+			<div id="note"></div>
+		</section>
+		<section id="lab" aria-label="質問から組み立てた解説" hidden>
+			<div id="scene" hidden>
+				<div class="bar">
+					<h1><i data-icon="cube"></i><span id="sceneTitle"></span></h1>
+					<button id="back" aria-label="一つ戻す" title="一つ戻す">
+						<i data-icon="undo"></i>
+					</button>
+					<button id="pairView">比較</button>
+					<button id="inspect" aria-label="シナリオのJSON">
+						<i data-icon="code"></i>
+					</button>
+					<button id="fold" aria-label="模型を閉じる">
+						<i data-icon="close"></i>
+					</button>
+				</div>
+				<div id="surface">
+					<canvas role="img" id="flat"></canvas>
+					<canvas
+						role="img"
+						id="space"
+						tabindex="0"
+						aria-describedby="cameraHelp"
+						hidden
+					></canvas>
+					<div id="cameraTools" role="group" aria-label="カメラ操作">
+						<span id="cameraHelp">
+							<span>ドラッグで回転　Shift＋ドラッグで移動</span>
+							<span>クリック後にホイールでズーム</span>
+						</span>
+						<button id="touchLook" aria-pressed="false">
+							<i data-icon="orbit"></i><span id="touchLabel">カメラ操作</span>
+						</button>
+						<div id="cameraScale">
+							<button id="zoomOut" title="縮小（−）" aria-label="縮小">
+								−
+							</button>
+							<span id="magnification">100%</span>
+							<button id="zoomIn" title="拡大（＋）" aria-label="拡大">
+								＋
+							</button>
+							<button
+								id="resetView"
+								title="視点を戻す（0）"
+								aria-label="視点を戻す"
+							>
+								<i data-icon="reset"></i>
+							</button>
+						</div>
+					</div>
+					<div id="status3d" role="status" hidden></div>
+				</div>
+				<div id="readings"></div>
+				<div id="motion" class="timeline">
+					<button id="startMotion" aria-label="再生"></button>
+					<span id="moment"></span
+					><input
+						type="range"
+						aria-label="模型の再生位置"
+						id="scrub"
+						step="0.001"
+						min="0"
+						max="1"
+					/><span id="length"></span>
+				</div>
+				<div id="actions"></div>
+			</div>
+		</section>
+		<dialog>
+			<div class="bar">
+				<strong>模型に渡した JSON</strong
+				><button id="close" aria-label="閉じる">
+					<i data-icon="close"></i>
+				</button>
+			</div>
+			<pre></pre>
+		</dialog>
+		<script>
+			/*bundle*/
+		</script>
+	</body>
+</html>

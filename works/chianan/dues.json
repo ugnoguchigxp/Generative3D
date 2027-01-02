@@ -1,0 +1,192 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/workshop": ["group"],
+		"./light": ["board", "canvasOf", "scuff", "shadow"],
+		"./paper": ["vertical"]
+	},
+	"gives": ["packages"],
+	"do": [
+		{
+			"note": "手元の二つの包み。通常の費用と水租を分け、役場で戻る行き先を見せる。楊の納付では水租の包みだけが消え、机上に楊の名を残す。"
+		},
+		{
+			"def": "packages",
+			"takes": ["w", "desk"],
+			"do": [
+				{
+					"let": {
+						"g": "=group(desk)",
+						"packets": "=[]",
+						"tags": "=[]",
+						"coin": 12095817
+					}
+				},
+				{
+					"for": "[i,labels]",
+					"of": "=[['土地の税','州の税','整理費','農会費'],['水租','特別水租']].entries()",
+					"do": [
+						{
+							"let": {
+								"p": "=group(g,i===0?-.99:1.06,0,0)"
+							}
+						},
+						{
+							"run": "=packets.push(p)"
+						},
+						{
+							"run": "=shadow(w,p,.076,.027,.049,1.39,1.05,.87)"
+						},
+						{
+							"run": "=w.box(p,0xbb8b58,0,.058,0,1.806,.08,1.44)"
+						},
+						{
+							"run": "=w.box(p,0xe8bd88,0,.108,0,1.82,.03,1.432)"
+						},
+						{
+							"let": {
+								"edge": "=w.box(p,0xc3a16c,0,.126,-.37,1.79,.025,.65)"
+							}
+						},
+						{
+							"set": {
+								"edge.rotation.y": 0.019
+							}
+						},
+						{
+							"run": "=w.box(p,w.dark,0,.143,.423,1.841,.025,.027)"
+						},
+						{
+							"run": "=w.box(p,w.dark,.74,.147,0,.032,.025,1.464)"
+						},
+						{
+							"loop": "let j=0",
+							"while": "j<13",
+							"then": "j++",
+							"do": [
+								{
+									"run": "=w.disc(p,coin,.69,.166+j*.025,.49,.136,.023)"
+								}
+							]
+						},
+						{
+							"set": {
+								"w.hoop(p,w.brass,.69,.489,.49,.097,.008).rotation.x": "=Math.PI/2"
+							}
+						},
+						{
+							"for": "[j,label]",
+							"of": "=labels.entries()",
+							"do": [
+								{
+									"let": {
+										"tab": "=canvasOf(180,560)",
+										"ctx": "=tab.getContext('2d')"
+									}
+								},
+								{
+									"set": {
+										"ctx.fillStyle": "#f4e7c8"
+									}
+								},
+								{
+									"run": "=ctx.fillRect(0,0,180,560)"
+								},
+								{
+									"set": {
+										"ctx.lineWidth": 4,
+										"ctx.strokeStyle": "#ac6b4a"
+									}
+								},
+								{
+									"run": "=ctx.strokeRect(9,10,162,540)"
+								},
+								{
+									"run": "=vertical(ctx,label,90,59,83)"
+								},
+								{
+									"run": "=scuff(ctx,180,560,j)"
+								},
+								{
+									"let": {
+										"tag": "=board(w,p,tab,(labels.length===4?.422:.194)-j*.361,.193,0,.346,1.17,true)"
+									}
+								},
+								{
+									"set": {
+										"tag.rotation.z": "=(1.4-j)*.018"
+									}
+								},
+								{
+									"if": "i===0",
+									"do": [
+										{
+											"run": "=tags.push(tag)"
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"[left,right]": "=packets"
+					}
+				},
+				{
+					"def": "move",
+					"takes": ["mode", "u"],
+					"do": [
+						{
+							"let": {
+								"start": "=mode==='items'",
+								"out": "=mode==='pay'",
+								"back": "=mode==='return'",
+								"paid": "=mode==='paid'"
+							}
+						},
+						{
+							"set": {
+								"g.visible": "=start||out||back||paid||mode==='hold'"
+							}
+						},
+						{
+							"if": "!g.visible",
+							"do": [
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"set": {
+								"left.visible": "=!paid",
+								"right.visible": "=!out&&!back",
+								"left.position.x": "=out||back?0:-.99",
+								"left.position.z": "=out?.57-u*1.31:back?-.74+u*1.31:start?.67-u*.96:-.295",
+								"right.position.z": "=paid?.13-3.41*u:.566",
+								"right.position.x": "=paid?0:1.06",
+								"right.position.y": "=paid?.138+.18*Math.sin(u*Math.PI):0"
+							}
+						},
+						{
+							"for": "[i,tag]",
+							"of": "=tags.entries()",
+							"do": [
+								{
+									"set": {
+										"tag.visible": "=!start||i*.164<=u"
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=move"
+				}
+			]
+		}
+	]
+}

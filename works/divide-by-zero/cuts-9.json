@@ -1,0 +1,620 @@
+{
+	"format": "film",
+	"needs": {
+		"./acts": ["along", "holding", "resting"],
+		"./cuts-5": ["speaking", "terrace", "facing"],
+		"./ink": ["note"],
+		"./kinds": ["once", "shoot"],
+		"./set": ["airs", "between", "dolly", "mix3"],
+		"./supper": ["FAR", "NEAR", "supper", "TABLE"],
+		"./timing": ["ease", "mix", "off", "on", "opens", "ramp", "STILL", "word"]
+	},
+	"gives": ["evening", "GIVES", "SHOWS", "PUTS", "TILTS", "HANDS", "ninth"],
+	"do": [
+		{
+			"note": "第9場。今夜の食卓で、手品をやってみる。種明かしまで。そして、屋上の朝。"
+		},
+		{
+			"let": {
+				"evening": "=once((it) => supper(it))"
+			}
+		},
+		{
+			"note": "札を、向かいの人の前へ置く秒。"
+		},
+		{
+			"let": {
+				"GIVES": "=opens(9) + 1.7"
+			}
+		},
+		{
+			"note": "「0÷0」の紙を出す秒。問題は、数を決めてもらってから。"
+		},
+		{
+			"let": {
+				"SHOWS": "=word(\"9-1\", \"問題は\") + 0.7"
+			}
+		},
+		{
+			"note": "かごを二つ、置く秒。"
+		},
+		{
+			"let": {
+				"PUTS": ["=off(\"9-1\") + 0.9", "=off(\"9-1\") + 1.7"]
+			}
+		},
+		{
+			"note": "かごを手に取り、かたむけて、両手をひらく秒。"
+		},
+		{
+			"let": {
+				"TILTS": "=off(\"9-1\") + 2.9",
+				"HANDS": "=off(\"9-1\") + 5.5",
+				"CARD": [0.02, "=TABLE", -0.2],
+				"PAPER": [0.25, "=TABLE", 0.06]
+			}
+		},
+		{
+			"note": "紙は、机のふちの下から出す。"
+		},
+		{
+			"let": {
+				"HIDDEN": [0.3, "=TABLE", 0.5],
+				"onPaper": "=([x, y, z]) => [x + 0.06, y + 0.012, z + 0.05]",
+				"BASKETS": [
+					[-0.18, "=TABLE", -0.07],
+					[-0.4, "=TABLE", 0.02]
+				],
+				"SMALL": 0.1
+			}
+		},
+		{
+			"def": "meal",
+			"takes": ["kit", "t", "view"],
+			"do": [
+				{
+					"let": {
+						"it": "=evening(kit.models)"
+					}
+				},
+				{
+					"note": "見ている人の手。札を押し出し、あとで、かごを二つ置く。"
+				},
+				{
+					"let": {
+						"gives": "=ease(t, GIVES - 0.9, GIVES)",
+						"card": "=mix3([0.12, TABLE, 0.2], CARD, gives)",
+						"sheet": "=mix3(HIDDEN, PAPER, ease(t, SHOWS - 0.8, SHOWS))",
+						"carried": {
+							"$": [
+								"PUTS.map",
+								{
+									"$fn": ["at", "i"],
+									"do": [
+										{
+											"let": {
+												"u": "=ease(t, at - 0.7, at)"
+											}
+										},
+										{
+											"give": "=mix3([0.3, TABLE + 0.16, 0.3], BASKETS[i], u)"
+										}
+									]
+								}
+							]
+						},
+						"holds": "=PUTS.findLastIndex((at) => t >= at - 0.8)",
+						"right": {
+							"$if": "holds < 0",
+							"then": {
+								"$": [
+									"along",
+									[
+										[
+											"=GIVES",
+											["=card[0] + 0.055", "=TABLE + 0.012", "=card[2] + 0.045"]
+										],
+										["=GIVES + 0.8", [0.24, "=TABLE + 0.034", 0.3]],
+										["=SHOWS - 1.3", [0.24, "=TABLE + 0.034", 0.3]],
+										["=SHOWS - 0.8", "=onPaper(sheet)"],
+										["=SHOWS", "=onPaper(PAPER)"],
+										["=SHOWS + 0.6", [0.27, "=TABLE + 0.034", 0.32]]
+									],
+									"=t"
+								]
+							},
+							"else": {
+								"$run": {
+									"$fn": [],
+									"do": [
+										{
+											"let": {
+												"[x, y, z]": "=carried[holds]",
+												"back": "=ease(t, PUTS[holds] + 0.05, PUTS[holds] + 0.3)"
+											}
+										},
+										{
+											"give": [
+												"=x + 0.075 + 0.1 * back",
+												"=y + 0.085 + 0.05 * back",
+												"=z + 0.06 + 0.1 * back"
+											]
+										}
+									]
+								},
+								"with": []
+							}
+						},
+						"near": {
+							"$if": "holds < 0",
+							"then": {
+								"side": "right",
+								"at": "=right",
+								"by": "=t < GIVES + 0.8 || t > SHOWS - 1.3 && t < SHOWS + 0.6 ? \"tip\" : \"palm\"",
+								"fingers": [-0.15, -0.3, -0.9],
+								"palm": [0, -1, 0.2],
+								"pose": "rest"
+							},
+							"else": "=holding(\"right\", right)"
+						}
+					}
+				},
+				{
+					"note": "向かいの人。札の前で手が止まり、かごを取って中を見て、両手をひらく。"
+				},
+				{
+					"let": {
+						"take": "=ease(t, TILTS - 0.7, TILTS)",
+						"lean": "=ease(t, TILTS + 0.1, TILTS + 0.9)"
+					}
+				},
+				{
+					"note": "かごを机にもどしてから、手をはなす。"
+				},
+				{
+					"let": {
+						"down": "=ease(t, HANDS - 1.3, HANDS - 0.7)",
+						"free": "=ease(t, HANDS - 0.68, HANDS - 0.35)",
+						"wide": "=ease(t, HANDS - 0.12, HANDS + 0.14)",
+						"[bx, by, bz]": "=BASKETS[0]"
+					}
+				},
+				{
+					"note": "もどす所は、その人の手が届く、手前。"
+				},
+				{
+					"let": {
+						"rest": ["=bx + 0.03", "=by", "=bz - 0.19"],
+						"lifted": "=mix3(mix3(BASKETS[0], [bx + 0.07, by + 0.13, bz - 0.24], lean), rest, down)",
+						"tilt": "=-1.05 * lean * (1 - down)",
+						"tap": "=t < TILTS - 1 ? 0.007 * Math.max(0, Math.sin(t * 5.5)) : 0",
+						"own": {
+							"$fn": ["side"],
+							"do": [
+								{
+									"note": "向こう側にすわるので、右手は画面の左。"
+								},
+								{
+									"let": {
+										"s": "=side === \"right\" ? -1 : 1",
+										"idle": [
+											"=0.02 + s * 0.17",
+											"=TABLE + 0.034 + (s < 0 ? tap : 0)",
+											-0.33
+										]
+									}
+								},
+								{
+									"note": "ふちは、かごと一緒に傾く。"
+								},
+								{
+									"let": {
+										"[high, deep]": [0.08, -0.02],
+										"rim": [
+											"=lifted[0] + s * SMALL",
+											"=lifted[1] + high * Math.cos(tilt) - deep * Math.sin(tilt)",
+											"=lifted[2] + high * Math.sin(tilt) + deep * Math.cos(tilt)"
+										],
+										"up": ["=0.0 + s * 0.27", "=TABLE + 0.24", -0.34]
+									}
+								},
+								{
+									"note": "ふちをはなした手は、かごの外へよけてから、ひらく。"
+								},
+								{
+									"let": {
+										"aside": [
+											"=rest[0] + s * 0.19",
+											"=TABLE + 0.13",
+											"=rest[2] - 0.05"
+										]
+									}
+								},
+								{
+									"if": "free > 0",
+									"do": [
+										{
+											"give": {
+												"side": "=side",
+												"at": "=mix3(mix3(rim, aside, free), up, wide)",
+												"by": "pinch",
+												"fingers": "=mix3([-s * 0.3, -0.55, 0.75], [s * 0.5, 0.62, 0.6], wide)",
+												"palm": "=mix3([-s * 0.8, -0.3, 0], [0, 0.55, 0.8], wide)",
+												"pose": "=wide > 0 ? \"rest\" : \"rim\"",
+												"to": "=wide > 0 ? \"open\" : \"rest\"",
+												"much": "=wide > 0 ? wide : free"
+											}
+										}
+									]
+								},
+								{
+									"give": {
+										"$if": "take > 0.02",
+										"then": {
+											"side": "=side",
+											"at": "=mix3([idle[0], idle[1] + 0.05, idle[2]], rim, take)",
+											"by": "pinch",
+											"fingers": ["=-s * 0.3", -0.55, 0.75],
+											"palm": ["=-s * 0.8", -0.3, 0],
+											"pose": "rest",
+											"to": "rim",
+											"much": "=take"
+										},
+										"else": {
+											"side": "=side",
+											"at": "=idle",
+											"by": "palm",
+											"fingers": ["=-s * 0.3", -0.12, 1],
+											"palm": [0, -1, 0],
+											"pose": "rest"
+										}
+									}
+								}
+							]
+						}
+					}
+				},
+				[
+					"it.set",
+					{
+						"card": {
+							"at": "=card"
+						},
+						"...": {
+							"$&&": [
+								"=t > SHOWS - 0.8",
+								{
+									"paper": {
+										"at": "=sheet",
+										"turn": 0.1
+									}
+								}
+							]
+						},
+						"baskets": {
+							"$": [
+								"carried.flatMap",
+								{
+									"$fn": ["at", "i"],
+									"give": {
+										"$if": "t < PUTS[i] - 0.7",
+										"then": [],
+										"else": {
+											"$if": "i === 0 && take > 0",
+											"then": [
+												{
+													"at": "=lifted",
+													"lean": "=tilt"
+												}
+											],
+											"else": [
+												{
+													"at": "=at"
+												}
+											]
+										}
+									}
+								}
+							]
+						}
+					}
+				],
+				{
+					"let": {
+						"people": {
+							"you": {
+								"at": ["=NEAR.at[0]", "=NEAR.at[1] - 0.06"],
+								"yaw": "=NEAR.yaw",
+								"look": [0, "=TABLE", -0.4],
+								"sits": "=NEAR.sits",
+								"tilt": "=0.16 + 0.14 * ease(t, PUTS[0] - 0.8, PUTS[0]) * (1 - ease(t, PUTS[1] + 0.2, PUTS[1] + 0.9))",
+								"still": true,
+								"eyes": true,
+								"touches": [
+									"=near",
+									"=resting(\"left\", [-0.22, TABLE + 0.034, 0.32])"
+								]
+							},
+							"guest": {
+								"at": ["=FAR.at[0]", "=FAR.at[1] + 0.06"],
+								"yaw": "=FAR.yaw",
+								"look": [0, "=TABLE", 0.2],
+								"sits": "=FAR.sits",
+								"tilt": "=0.14 + Math.max(0.2 * take * (1 - lean), 0.08 * down * (1 - free))",
+								"still": true,
+								"touches": ["=own(\"left\")", "=own(\"right\")"]
+							}
+						}
+					}
+				},
+				{
+					"note": "取る時と、もどす時は、前へのり出す。"
+				},
+				[
+					"shoot",
+					"=kit",
+					"=it",
+					"=view",
+					"=people",
+					0,
+					"=t",
+					[[0, "=TABLE", 0], 1.2]
+				]
+			]
+		},
+		{
+			"note": "数を決めてもらってから、紙を出す。"
+		},
+		{
+			"let": {
+				"ninth": [
+					{
+						"at": "=opens(9)",
+						"fade": 0.7,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"give": {
+								"$": [
+									"meal",
+									"=kit",
+									"=t",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [0.98, 1.44, 0.66],
+												"to": [0.06, 0.74, -0.16],
+												"fov": 31
+											},
+											{
+												"eye": [0.86, 1.36, 0.58],
+												"to": [0.06, 0.74, -0.18],
+												"fov": 31
+											},
+											"=ease(t, opens(9), off(\"9-1\"))"
+										]
+									}
+								]
+							}
+						}
+					},
+					{
+						"at": "=word(\"9-1\", \"問題は\") - 0.4",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"give": {
+								"$": [
+									"meal",
+									"=kit",
+									"=t",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [0.6, 1.2, 0.52],
+												"to": [0.17, 0.72, -0.02],
+												"fov": 34
+											},
+											{
+												"eye": [0.54, 1.16, 0.46],
+												"to": [0.16, 0.72, -0.04],
+												"fov": 34
+											},
+											"=ramp(t, word(\"9-1\", \"問題は\") - 0.4, PUTS[0] - 1)"
+										]
+									}
+								]
+							}
+						}
+					},
+					{
+						"at": "=PUTS[0] - 1.0",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"give": {
+								"$": [
+									"meal",
+									"=kit",
+									"=t",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [0.46, 1.24, 0.62],
+												"to": [-0.02, 0.75, -0.2],
+												"fov": 38
+											},
+											{
+												"eye": [0.3, 1.16, 0.66],
+												"to": [-0.02, 0.785, -0.24],
+												"fov": 38
+											},
+											"=ramp(t, PUTS[0] - 1, HANDS)"
+										]
+									}
+								]
+							}
+						}
+					},
+					{
+						"at": "=on(\"9-2\") - 0.2",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"give": {
+								"$": [
+									"meal",
+									"=kit",
+									"=t",
+									{
+										"eye": [-1.15, 1.32, 0.42],
+										"to": [0.02, 0.8, -0.12],
+										"fov": 32
+									}
+								]
+							}
+						}
+					},
+					{
+						"at": "=on(\"9-3\") - 1.35",
+						"fade": 0.6,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "屋上の朝。書きおえた人が、顔を上げて、こちらを見る。"
+								},
+								{
+									"let": {
+										"from": "=on(\"9-3\") - 1.35"
+									}
+								},
+								[
+									"speaking",
+									"=kit",
+									"=t",
+									"=t - from",
+									{
+										"dawn": "=0.35 + 0.3 * ramp(t, from, on(\"9-4\"))",
+										"sun": "=0.2 * ramp(t, from, on(\"9-4\"))",
+										"view": {
+											"$": [
+												"dolly",
+												{
+													"eye": [0.62, 1.2, 1.7],
+													"to": [0.05, 0.96, -0.6],
+													"fov": 30
+												},
+												{
+													"eye": [0.52, 1.18, 1.4],
+													"to": [0.04, 0.98, -0.6],
+													"fov": 29
+												},
+												"=ramp(t, from, on(\"9-4\") - 0.5)"
+											]
+										},
+										"act": {
+											"from": [0, 0.3, 0],
+											"turn": "=on(\"9-3\") - from"
+										}
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=on(\"9-4\") - 0.5",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"from": "=on(\"9-4\") - 0.5"
+									}
+								},
+								[
+									"speaking",
+									"=kit",
+									"=t",
+									"=t - from",
+									{
+										"dawn": "=0.65 + 0.2 * ramp(t, from, off(\"9-4\"))",
+										"sun": "=0.2 + 0.2 * ramp(t, from, off(\"9-4\"))",
+										"view": {
+											"eye": [-0.3, 1.15, 0.78],
+											"to": [0.02, 1.04, -0.6],
+											"fov": 26
+										},
+										"act": {
+											"feel": "glad",
+											"react": 0.6
+										}
+									}
+								],
+								[
+									"note",
+									"=kit.c",
+									["本の言葉を、意訳"],
+									"=ease(t, on(\"9-4\"), on(\"9-4\") + 0.4)"
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=off(\"9-4\") + 0.3",
+						"fade": 0.4,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "星が消え、空に、太陽が一つ。ここで止まる。"
+								},
+								{
+									"let": {
+										"it": "=terrace(0)",
+										"u": "=ease(t, off(\"9-4\") + 0.3, STILL)"
+									}
+								},
+								[
+									"it.set",
+									{
+										"air": "=between(airs.early, airs.sunrise, 0.85 + 0.15 * u)",
+										"sky": {
+											"t": "=t",
+											"named": 0,
+											"dawn": "=0.85 + 0.15 * u",
+											"bright": "=(_, { size }) => (1 - ease(u, 0.1 + 0.3 * size, 0.45 + 0.3 * size)) * 0.8"
+										},
+										"sun": "=mix(0.45, 1, u)",
+										"lamp": 0
+									}
+								],
+								[
+									"shoot",
+									"=kit",
+									"=it",
+									{
+										"eye": [-0.95, 1.5, 3.1],
+										"to": [0.45, 1.95, -4],
+										"fov": 37
+									},
+									{
+										"brahmagupta": {
+											"...": "=facing",
+											"look": [1.6, 1.8, -9]
+										}
+									},
+									0,
+									"=t",
+									[[0, 0.4, 0], 3.4]
+								]
+							],
+							"method": true
+						}
+					}
+				]
+			}
+		}
+	]
+}

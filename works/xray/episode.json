@@ -1,0 +1,49 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/episode": ["scenesOf"],
+		"./script": ["title"],
+		"./timing": ["beats", "chapters"]
+	},
+	"gives": ["episode"],
+	"do": [
+		{
+			"note": "音声をシークした時刻が場面の直前に戻らないよう、目次だけを音声時計の精度にそろえる。"
+		},
+		{
+			"let": {
+				"cue": "=(time) => Math.round(time * 1_000_000) / 1_000_000",
+				"episode": {
+					"title": "=title",
+					"props": [],
+					"titleAt": "=beats.find(({ view }) => view === \"title\").start + 2.6",
+					"scenes": {
+						"$": [
+							"scenesOf(chapters, beats).map",
+							{
+								"$fn": ["{ name, from, to, lines }"],
+								"give": {
+									"name": "=name",
+									"from": "=cue(from)",
+									"to": "=cue(to)",
+									"lines": {
+										"$": [
+											"lines.map",
+											{
+												"$fn": ["line"],
+												"give": {
+													"...": "=line",
+													"from": "=cue(line.from)"
+												}
+											}
+										]
+									}
+								}
+							}
+						]
+					}
+				}
+			}
+		}
+	]
+}

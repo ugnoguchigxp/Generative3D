@@ -1,0 +1,379 @@
+{
+	"format": "film",
+	"needs": { "three": ["* as T"], "./paint": ["tau", "sheet", "Pen", "dice"] },
+	"gives": ["moduleBody", "shields", "wire", "mesh", "metalSky"],
+	"do": [
+		{
+			"note": "ウーメラの回収写真を基準に、銀の裾の半径を1とする。+Y が写真で見える面、+Z が手前。"
+		},
+		{
+			"def": "mesh",
+			"takes": ["parent", "geometry", "material", "x=0", "y=0", "z=0"],
+			"do": [
+				{ "let": { "part": "=new T.Mesh(geometry,material)" } },
+				["part.position.set", "=x", "=y", "=z"],
+				["parent.add", "=part"],
+				{ "set": { "part.castShadow": true, "part.receiveShadow": true } },
+				{ "give": "=part" }
+			]
+		},
+		{
+			"def": "wire",
+			"takes": ["group", "material", "radius", "points", "steps=32"],
+			"do": [
+				{
+					"let": {
+						"curve": "=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)))"
+					}
+				},
+				{
+					"give": "=mesh(group,new T.TubeGeometry(curve,steps,radius,6),material)"
+				}
+			]
+		},
+		{
+			"def": "turn",
+			"takes": ["group", "material", "profile"],
+			"do": [
+				{
+					"give": "=mesh(group,new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),96),material)"
+				}
+			]
+		},
+		{
+			"def": "metalSky",
+			"takes": [],
+			"do": [
+				{ "note": "磨いた金属に映る空、地平線、赤土。" },
+				{ "let": { "p": "=new Pen(sheet(512,256))" } },
+				[
+					"p.box",
+					0,
+					0,
+					512,
+					128,
+					"=p.gradient(0,0,0,128,'#6488ac','#bcdbf5','#fcf9ed')"
+				],
+				[
+					"p.box",
+					0,
+					128,
+					512,
+					128,
+					"=p.gradient(0,128,0,256,'#443731','#cf9470','#654236')"
+				],
+				["p.box", 250, 28, 76, 99, "#fffdf8"],
+				["p.box", 68, 93, 98, 36, "#425572"],
+				{ "let": { "sky": "=new T.CanvasTexture(p.c.canvas)" } },
+				{
+					"set": {
+						"sky.mapping": "=T.EquirectangularReflectionMapping",
+						"sky.colorSpace": "=T.SRGBColorSpace"
+					}
+				},
+				{ "give": "=sky" }
+			]
+		},
+		{
+			"def": "moduleBody",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"body": "=new T.Group()",
+						"metal": "=(color,roughness=0.28)=>new T.MeshStandardMaterial({color,metalness:0.78,roughness,side:T.DoubleSide})",
+						"silver": "=metal(0xd0dbe4,0.21)",
+						"chrome": "=metal(0xf5f4e8,0.15)",
+						"seal": "=metal(0x322f35,0.45)",
+						"inside": "=metal(0x9f7343)",
+						"dark": "=metal(0x584b43)",
+						"cap": "=metal(0xb0936c,0.42)",
+						"ring": "=(radius,thick,y,m)=>mesh(body,new T.TorusGeometry(radius,thick,8,96),m,0,y,0).rotateX(Math.PI/2)"
+					}
+				},
+				{
+					"note": "写真の下側にのぞく黒いアブレータと、収納部の縁が外へ広がる薄いアルミの皿。"
+				},
+				[
+					"turn",
+					"=body",
+					"=seal",
+					[
+						[0, 0],
+						[0.25, 0],
+						[0.36, 0.13],
+						[0.53, 0.15],
+						[0.6, 0.21],
+						[0.6, 0.3],
+						[0, 0.3]
+					]
+				],
+				["ring", 0.563, 0.034, 0.215, "=inside"],
+				[
+					"turn",
+					"=body",
+					"=silver",
+					[
+						[0.58, 0.275],
+						[0.65, 0.3],
+						[0.985, 0.38],
+						[1, 0.4],
+						[0.992, 0.417],
+						[0.77, 0.565],
+						[0.735, 0.58],
+						[0.58, 0.58]
+					]
+				],
+				["ring", 0.992, 0.009, 0.404, "=chrome"],
+				["ring", 0.713, 0.012, 0.578, "=silver"],
+				{
+					"note": "中央の機器箱は手前と奥の二辺が平ら。上板の周囲に小ねじを並べる。"
+				},
+				{
+					"def": "housing",
+					"takes": ["r", "front", "y", "height", "material"],
+					"do": [
+						{
+							"let": { "shape": "=new T.Shape()", "a": "=Math.asin(front/r)" }
+						},
+						["shape.absarc", 0, 0, "=r", "=-a", "=a", false],
+						["shape.absarc", 0, 0, "=r", "=Math.PI-a", "=Math.PI+a", false],
+						["shape.closePath"],
+						{
+							"let": {
+								"geo": "=new T.ExtrudeGeometry(shape,{depth:height,curveSegments:22,bevelSegments:2,bevelSize:0.012,bevelThickness:0.01})"
+							}
+						},
+						["geo.rotateX", "=-Math.PI/2"],
+						["mesh", "=body", "=geo", "=material", 0, "=y", 0]
+					]
+				},
+				["housing", 0.66, 0.485, 0.246, 0.47, "=silver"],
+				["housing", 0.657, 0.484, 0.728, 0.02, "=seal"],
+				["housing", 0.651, 0.48, 0.752, 0.036, "=dark"],
+				[
+					"turn",
+					"=body",
+					"=cap",
+					[
+						[0, 0.79],
+						[0.407, 0.79],
+						[0.388, 0.801],
+						[0.052, 0.805],
+						[0.045, 0.813],
+						[0, 0.813]
+					]
+				],
+				["ring", 0.39, 0.005, 0.799, "=inside"],
+				{
+					"let": {
+						"bolt": "=new T.CylinderGeometry(0.014,0.018,0.013,8)",
+						"seat": "=new T.CylinderGeometry(0.024,0.023,0.008,12)"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 36,
+					"do": [
+						{
+							"let": {
+								"a": "=(i+0.5)*tau/36",
+								"x": "=Math.cos(a)",
+								"z": "=Math.sin(a)",
+								"d": "=Math.min(0.61,0.441/Math.abs(z))"
+							}
+						},
+						["mesh", "=body", "=seat", "=inside", "=d*x", 0.799, "=d*z"],
+						["mesh", "=body", "=bolt", "=chrome", "=d*x", 0.809, "=d*z"],
+						{
+							"if": "i%3===0",
+							"do": [
+								[
+									"mesh",
+									"=body",
+									"=bolt",
+									"=chrome",
+									"=0.782*x",
+									0.558,
+									"=0.782*z"
+								],
+								[
+									"wire",
+									"=body",
+									"=chrome",
+									0.005,
+									[
+										["=0.78*x", 0.567, "=0.78*z"],
+										["=0.865*x", 0.509, "=0.865*z"],
+										["=0.983*x", 0.427, "=0.983*z"]
+									],
+									4
+								]
+							]
+						}
+					]
+				},
+				{
+					"for": "sign",
+					"of": [-1, 1],
+					"do": [
+						[
+							"mesh",
+							"=body",
+							"=new T.BoxGeometry(0.08,0.117,0.166)",
+							"=seal",
+							"=sign*0.4",
+							0.64,
+							0.544
+						],
+						{
+							"for": "i",
+							"from": -3,
+							"to": 3,
+							"do": [
+								{
+									"set": {
+										"mesh(body,bolt,dark,i*0.101,0.675,sign*0.502).rotation.x": "=Math.PI/2"
+									}
+								}
+							]
+						},
+						[
+							"mesh",
+							"=body",
+							"=new T.BoxGeometry(0.061,0.175,0.015)",
+							"=inside",
+							"=sign*0.334",
+							0.419,
+							0.5
+						]
+					]
+				},
+				[
+					"mesh",
+					"=body",
+					"=new T.CylinderGeometry(0.042,0.042,0.03,24)",
+					"=inside",
+					0,
+					0.82,
+					0
+				],
+				{ "give": "=body" }
+			]
+		},
+		{
+			"def": "shields",
+			"takes": ["burnt=false"],
+			"do": [
+				{
+					"note": "大気圏に入る前の蒸着フィルムの継ぎ目と、再突入で炭化した二枚の覆い。直径と高さの比は2対1。"
+				},
+				{
+					"let": {
+						"fore": "=new T.Group()",
+						"aft": "=new T.Group()",
+						"p": "=new Pen(sheet(1024,256))",
+						"r": "=dice(5103)",
+						"rim": "=new T.MeshStandardMaterial({color:0x373234,metalness:0.42,roughness:0.48})"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 32,
+					"do": [
+						[
+							"p.box",
+							"=32*i",
+							0,
+							32,
+							256,
+							"=burnt ? '#4b413c' : p.gradient(32*i,0,32*i+32,0,'#c59a53','#eab866','#e4b359')"
+						],
+						[
+							"p.fade",
+							"=r()*0.35",
+							"=()=>p.box(32*i,0,32,256,burnt?'#251f26':'#fff6c1')"
+						],
+						["p.box", "=32*i", 0, 1.7, 256, "=burnt?'#956036':'#9a6f38'"]
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 8000,
+					"do": [
+						{ "let": { "x": "=1024*r()", "y": "=256*r()" } },
+						[
+							"p.line",
+							["=x", "=y", "=x+6*r()-3", "=y+r()*12"],
+							"=i%2?'#ffdaa333':'#2e201620'",
+							1
+						]
+					]
+				},
+				{
+					"let": {
+						"map": "=new T.CanvasTexture(p.c.canvas)",
+						"foil": "=new T.MeshStandardMaterial({map,metalness:burnt?0.12:0.43,roughness:burnt?0.87:0.38,side:T.DoubleSide})"
+					}
+				},
+				{ "set": { "map.colorSpace": "=T.SRGBColorSpace" } },
+				[
+					"turn",
+					"=fore",
+					"=foil",
+					[
+						[0, -0.604],
+						[0.158, -0.596],
+						[0.285, -0.571],
+						[0.42, -0.513],
+						[0.55, -0.429],
+						[0.985, -0.027],
+						[1, -0.004]
+					]
+				],
+				[
+					"turn",
+					"=fore",
+					"=rim",
+					[
+						[0, -0.018],
+						[1, -0.018],
+						[1, 0.019],
+						[0.93, 0.021],
+						[0, 0.018]
+					]
+				],
+				[
+					"turn",
+					"=aft",
+					"=foil",
+					[
+						[0, 0.02],
+						[0.993, 0.02],
+						[0.977, 0.051],
+						[0.61, 0.373],
+						[0.586, 0.383],
+						[0.245, 0.383],
+						[0.19, 0.394],
+						[0, 0.396]
+					]
+				],
+				[
+					"turn",
+					"=aft",
+					"=rim",
+					[
+						[0.901, 0.115],
+						[0.917, 0.119],
+						[0.893, 0.14],
+						[0.881, 0.14]
+					]
+				],
+				{ "give": { "fore": "=fore", "aft": "=aft" } }
+			]
+		}
+	]
+}

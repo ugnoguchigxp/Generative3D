@@ -1,0 +1,1008 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/glassware": ["glassware"],
+		"../../film/glassware/materials": [
+			"glassMaterial",
+			"corkMaterial",
+			"liquidMaterial"
+		],
+		"../../film/glassware/printing": ["printing"],
+		"../../src/things/kit/glassware": ["glassShape"],
+		"./kit": [
+			"add",
+			"chance",
+			"clamp",
+			"glass",
+			"group",
+			"halo",
+			"liquid",
+			"manage",
+			"matte",
+			"metal",
+			"mix",
+			"post",
+			"sway",
+			"tube",
+			"turned"
+		]
+	},
+	"gives": [
+		"vial",
+		"flask",
+		"distantVial",
+		"vialRows",
+		"hangingBottle",
+		"syringe",
+		"drip"
+	],
+	"do": [
+		{
+			"note": "外から見た、ガラスの入れ物。小びん、注射器、点滴の管、大きなびん。"
+		},
+		{
+			"note": "実験台の道具は元の高さと幅に合わせる。内径と体積はどの大きさでも同じ断面から取る。"
+		},
+		{
+			"let": {
+				"sample": {
+					"vial": {
+						"$": [
+							"glassShape",
+							{
+								"kind": "vial"
+							}
+						]
+					},
+					"bottle": {
+						"$": [
+							"glassShape",
+							{
+								"kind": "bottle"
+							}
+						]
+					},
+					"beaker": {
+						"$": [
+							"glassShape",
+							{
+								"kind": "beaker"
+							}
+						]
+					},
+					"flask": {
+						"$": [
+							"glassShape",
+							{
+								"kind": "flask"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "底の縁から外へぼかす接地影。天板よりわずかに上で、ガラスの奥に描く。"
+		},
+		{
+			"def": "contact",
+			"takes": ["root", "radius"],
+			"do": [
+				{
+					"let": {
+						"layer": "=new T.RingGeometry(0, 1.4, 48, 12)",
+						"p": "=layer.getAttribute(\"position\")",
+						"color": "=new T.BufferAttribute(new Float32Array(p.count * 4), 4)"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=p.count",
+					"do": [
+						{
+							"let": {
+								"r": "=Math.hypot(p.getX(i), p.getY(i))",
+								"alpha": "=0.22 * Math.exp(-((r - 0.81) ** 2) / 0.058) + 0.07 * clamp(1 - r)"
+							}
+						},
+						["color.setXYZW", "=i", 1, 1, 1, "=alpha"]
+					]
+				},
+				["layer.setAttribute", "color", "=color"],
+				{
+					"let": {
+						"material": {
+							"$": [
+								"new T.MeshBasicMaterial",
+								{
+									"color": "=0x281f17",
+									"vertexColors": true,
+									"transparent": true,
+									"depthWrite": false,
+									"polygonOffset": true,
+									"polygonOffsetFactor": -1,
+									"polygonOffsetUnits": -1
+								}
+							]
+						},
+						"shadow": "=add(root, layer.rotateX(-Math.PI / 2), material, [0, 0.00006, 0])"
+					}
+				},
+				["shadow.scale.setScalar", "=radius"],
+				{
+					"set": {
+						"shadow.renderOrder": -1
+					}
+				},
+				{
+					"give": "=material"
+				}
+			]
+		},
+		{
+			"def": "vessel",
+			"takes": [
+				"kind",
+				"size",
+				"wide",
+				"color",
+				"opacity",
+				"many",
+				"stoppered",
+				"graduations"
+			],
+			"do": [
+				{
+					"let": {
+						"ref": "=sample[kind]",
+						"target": "=ref.capacityMl * (size / ref.height) * (wide / ref.radius) ** 2",
+						"unit": "=target < 500 ? 50 : target < 2500 ? 250 : 500",
+						"capacityMl": "=Math.round(target / unit) * unit",
+						"body": {
+							"$": [
+								"manage",
+								{
+									"$": [
+										"glassware",
+										"=kind",
+										{
+											"capacityMl": "=capacityMl",
+											"stoppered": "=stoppered",
+											"graduations": "=graduations"
+										}
+									]
+								}
+							]
+						},
+						"root": "=new T.Group()"
+					}
+				},
+				["root.add", "=body.root"],
+				{
+					"let": {
+						"sy": "=size / body.height"
+					}
+				},
+				{
+					"note": "横の倍率の二乗と縦の倍率の積を1に保つ。目盛りのmLと中の体積が一致する。"
+				},
+				{
+					"let": {
+						"sx": "=1 / Math.sqrt(sy)"
+					}
+				},
+				["body.root.scale.set", "=sx", "=sy", "=sx"],
+				{
+					"let": {
+						"radius": "=body.radius * sx",
+						"bottom": "=body.heightAt(0) * sy",
+						"shade": "=contact(root, radius)"
+					}
+				},
+				{
+					"if": "body.stopper",
+					"do": [
+						{
+							"set": {
+								"body.stopper.castShadow": true
+							}
+						}
+					]
+				},
+				{
+					"if": "kind === \"vial\"",
+					"do": [
+						{
+							"set": {
+								"root.rotation.y": -0.36
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"water": {
+							"color": "=new T.Color(color)",
+							"opacity": "=opacity"
+						},
+						"next": "=chance(many + 11)",
+						"specks": {
+							"$": [
+								"Array.from",
+								{
+									"length": "=many"
+								},
+								{
+									"$fn": [],
+									"do": [
+										{
+											"let": {
+												"it": "=halo(0xf0cf86, radius * (kind === \"vial\" ? 0.42 : 0.3), 0.9)"
+											}
+										},
+										{
+											"set": {
+												"it.renderOrder": 2
+											}
+										},
+										["root.add", "=it"],
+										{
+											"give": {
+												"it": "=it",
+												"far": "=Math.sqrt(next())",
+												"a": "=next() * Math.PI * 2",
+												"up": "=next()",
+												"seed": "=next() * 100"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"def": "radiusAt",
+					"takes": ["y"],
+					"do": [
+						{
+							"let": {
+								"h": "=clamp(y / size * ref.height, ref.measure.bottom, ref.measure.top)"
+							}
+						},
+						{
+							"give": "=ref.measure.section(h).radius * radius / ref.radius"
+						}
+					]
+				},
+				{
+					"def": "fill",
+					"takes": ["ml", "t", "bright = 1", "share = 1"],
+					"do": [
+						{
+							"let": {
+								"high": "=body.set(ml, water) * sy"
+							}
+						},
+						{
+							"for": "[i, { it, far, a, up, seed }]",
+							"of": "=specks.entries()",
+							"do": [
+								{
+									"set": {
+										"it.visible": "=i < many * share && ml > 0"
+									}
+								},
+								{
+									"if": "!it.visible",
+									"do": ["continue"]
+								},
+								{
+									"let": {
+										"y": "=mix(bottom, high, clamp(up + 0.07 * sway(t, seed, 0.7), 0.05, 0.95))",
+										"r": "=radiusAt(y) * 0.82 * far",
+										"turn": "=a + 0.4 * sway(t, seed + 5, 0.4)"
+									}
+								},
+								[
+									"it.position.set",
+									"=r * Math.cos(turn)",
+									"=y",
+									"=r * Math.sin(turn)"
+								],
+								{
+									"set": {
+										"it.material.opacity": "=bright * (0.62 + 0.3 * Math.sin(t * 1.7 + seed * 6))"
+									}
+								}
+							]
+						},
+						{
+							"give": "=high"
+						}
+					]
+				},
+				{
+					"give": {
+						"root": "=root",
+						"water": "=water",
+						"radius": "=radius",
+						"radiusAt": "=radiusAt",
+						"bottom": "=bottom",
+						"body": "=body",
+						"sy": "=sy",
+						"fill": "=fill",
+						"shade": "=shade"
+					}
+				}
+			]
+		},
+		{
+			"note": "枕もとの小びん。残量は最後の目盛りを1とする。"
+		},
+		{
+			"def": "vial",
+			"takes": ["specks = 26", "stoppered = true"],
+			"do": [
+				{
+					"let": {
+						"{ height, radius }": "=sample.vial",
+						"{ root, body, fill, shade }": "=vessel(\"vial\", height, radius, 0xb98a4c, 0.5, specks, stoppered, true)"
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"shade": "=shade",
+						"stopper": "=body.stopper",
+						"set": {
+							"$fn": ["fraction", "t", "bright = 1", "share = 1"],
+							"do": [
+								{
+									"give": "=fill(clamp(fraction) * body.capacityMl, t, bright, share)"
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "台の器は液面の高さで指定する。流れ・泡・氷には、実際に描いた高さを返す。"
+		},
+		{
+			"def": "flask",
+			"takes": [
+				"kind",
+				"size",
+				"color",
+				"share",
+				"specks = 0",
+				"opacity = 0.62",
+				"{ stoppered = false, graduations = true } = {  }"
+			],
+			"do": [
+				{
+					"let": {
+						"type": {
+							"jar": "bottle",
+							"cone": "flask",
+							"beaker": "beaker"
+						},
+						"width": {
+							"$then": [
+								{
+									"jar": 0.34,
+									"cone": 0.42,
+									"beaker": 0.37
+								},
+								"[kind]"
+							]
+						},
+						"{ root, radius, radiusAt, bottom, body, water, sy, fill }": "=vessel(type[kind], size, size * width, color, opacity, specks, stoppered, graduations)",
+						"top": "=body.heightAt(body.capacityMl)"
+					}
+				},
+				{
+					"def": "set",
+					"takes": ["y", "t", "bright = 1"],
+					"do": [
+						{
+							"let": {
+								"ml": "=body.volumeAt(clamp(y / sy, body.heightAt(0), top))"
+							}
+						},
+						{
+							"give": "=fill(clamp(ml, 0, body.capacityMl), t, bright)"
+						}
+					]
+				},
+				["set", "=size * share", 0],
+				{
+					"give": {
+						"root": "=root",
+						"water": "=water",
+						"bottom": "=bottom",
+						"radius": "=radius",
+						"radiusAt": "=radiusAt",
+						"share": "=share",
+						"size": "=size",
+						"set": "=set"
+					}
+				}
+			]
+		},
+		{
+			"note": "工場の遠景。小びんの回転体の正のX軸側の断面から、誤差0.5 mm以内で点を省く。"
+		},
+		{
+			"def": "distantVial",
+			"takes": ["fraction"],
+			"do": [
+				{
+					"let": {
+						"{ glass, outerVertices, cork, measure, inner, capacityMl }": "=sample.vial"
+					}
+				},
+				{
+					"def": "profile",
+					"takes": ["points", "count = points.length / 3"],
+					"do": [
+						{
+							"let": {
+								"rows": []
+							}
+						},
+						{
+							"loop": "let i = 0",
+							"while": "i < count * 3",
+							"then": "i += 3",
+							"do": [
+								{
+									"let": {
+										"x": "=points[i]",
+										"y": "=points[i + 1]"
+									}
+								},
+								{
+									"if": "x < 0 || points[i + 2] !== 0 || x === 0 && rows.at(-1)?.x === 0 && rows.at(-1)?.y === y",
+									"do": ["continue"]
+								},
+								["rows.push", "=new T.Vector3(x, y, 0)"]
+							]
+						},
+						{
+							"give": "=reduced(rows)"
+						}
+					]
+				},
+				{
+					"def": "reduced",
+					"takes": ["rows"],
+					"do": [
+						{
+							"let": {
+								"section": []
+							}
+						},
+						{
+							"def": "band",
+							"takes": ["a", "b"],
+							"do": [
+								{
+									"let": {
+										"edge": "=new T.Line3(rows[a], rows[b])",
+										"peak": -1,
+										"error": 0.0005,
+										"near": "=new T.Vector3()"
+									}
+								},
+								{
+									"for": "i",
+									"from": "=a + 1",
+									"below": "=b",
+									"do": [
+										{
+											"let": {
+												"p": "=rows[i]",
+												"d": "=edge.closestPointToPoint(p, true, near).distanceTo(p)"
+											}
+										},
+										{
+											"if": "d > error",
+											"do": [
+												{
+													"set": {
+														"peak": "=i",
+														"error": "=d"
+													}
+												}
+											]
+										}
+									]
+								},
+								{
+									"if": "peak >= 0",
+									"do": [
+										["band", "=a", "=peak"],
+										["band", "=peak", "=b"]
+									],
+									"else": [["section.push", ["=rows[a].x", "=rows[a].y"]]]
+								}
+							]
+						},
+						["band", 0, "=rows.length - 1"],
+						{
+							"let": {
+								"last": "=rows.at(-1)"
+							}
+						},
+						["section.push", ["=last.x", "=last.y"]],
+						{
+							"give": "=section"
+						}
+					]
+				},
+				{
+					"let": {
+						"y": "=measure.heightAt(fraction * capacityMl)",
+						"r": "=measure.section(y).radius",
+						"wall": "=turned(profile(glass.position, outerVertices), 20)"
+					}
+				},
+				[
+					"wall.setAttribute",
+					"surface",
+					"=new T.BufferAttribute(new Uint8Array(wall.getAttribute(\"position\").count).fill(1), 1)"
+				],
+				{
+					"note": "水平な面と側面の頂点を分け、液面の縁を丸めない。"
+				},
+				{
+					"let": {
+						"side": "=reduced([new T.Vector3(0, measure.bottom, 0), ...inner.filter(([, h]) => h < y).map(([x, h]) => new T.Vector3(x, h, 0)), new T.Vector3(r, y, 0)])",
+						"water": "=turned([...side, [r, y], [0, y]], 20)",
+						"face": "=new Uint8Array(water.getAttribute(\"position\").count)"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=face.length",
+					"do": [
+						{
+							"if": "i % (side.length + 2) >= side.length",
+							"do": [
+								{
+									"set": {
+										"face[i]": 1
+									}
+								}
+							]
+						}
+					]
+				},
+				["water.setAttribute", "surface", "=new T.BufferAttribute(face, 1)"],
+				{
+					"give": {
+						"wall": "=wall",
+						"stopper": "=turned(profile(cork.position), 16)",
+						"water": "=water",
+						"y": "=y"
+					}
+				}
+			]
+		},
+		{
+			"note": "奥から順に並べる。近くの一本と同じ目盛り・材質を使い、遠くでは外面だけを描く。"
+		},
+		{
+			"def": "vialRows",
+			"takes": ["count", "fraction"],
+			"do": [
+				{
+					"let": {
+						"shape": "=sample.vial",
+						"marks": "=printing(shape)",
+						"glass": "=glassMaterial(shape, true, false, marks)"
+					}
+				},
+				{
+					"set": {
+						"glass.side": "=T.FrontSide"
+					}
+				},
+				["glass.addEventListener", "dispose", "=() => marks.dispose()"],
+				{
+					"let": {
+						"{ wall, stopper, water, y }": "=distantVial(fraction)",
+						"liquid": "=liquidMaterial()"
+					}
+				},
+				{
+					"set": {
+						"liquid.side": "=T.FrontSide",
+						"liquid.depthWrite": true
+					}
+				},
+				{
+					"let": {
+						"u": "=liquid.uniforms"
+					}
+				},
+				["u.tint.value.set", "=0xb98a4c"],
+				{
+					"set": {
+						"u.strength.value": 0.72,
+						"u.radius.value": "=shape.radius",
+						"u.level.value": "=y"
+					}
+				},
+				{
+					"let": {
+						"amber": "=new T.InstancedMesh(water, liquid, count)",
+						"shell": "=new T.InstancedMesh(wall, glass, count)",
+						"plug": "=new T.InstancedMesh(stopper, corkMaterial(shape.mm, shape.height), count)"
+					}
+				},
+				{
+					"set": {
+						"amber.renderOrder": -1,
+						"shell.renderOrder": 1,
+						"plug.castShadow": true,
+						"amber.castShadow": true
+					}
+				},
+				{
+					"give": ["=amber", "=shell", "=plug"]
+				}
+			]
+		},
+		{
+			"note": "点滴・抽出機は口を下に固定。反転前の内壁を液面から首までたどる。"
+		},
+		{
+			"def": "hangingBottle",
+			"takes": ["height", "radius", "air", "color", "opacity"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"body": {
+							"$": [
+								"manage",
+								{
+									"$": [
+										"glassware",
+										"vial",
+										{
+											"stoppered": false,
+											"graduations": false
+										}
+									]
+								}
+							]
+						},
+						"{ inner, measure }": "=sample.vial",
+						"cut": "=air / height * body.height",
+						"r": "=measure.section(cut).radius",
+						"water": "=add(root, turned([[0, cut], [r, cut], ...inner.filter(([, y]) => y > cut).map(([x, y]) => [x, y]), [0, measure.top]]), liquid(color, opacity))"
+					}
+				},
+				["root.add", "=body.root"],
+				{
+					"set": {
+						"water.material.side": "=T.DoubleSide"
+					}
+				},
+				{
+					"let": {
+						"neck": "=inner.at(-1)[0]"
+					}
+				},
+				[
+					"add",
+					"=root",
+					"=post(neck, neck, 0.004)",
+					"=matte(0x725246)",
+					[0, "=measure.top + 0.002", 0]
+				],
+				{
+					"set": {
+						"root.rotation.z": "=Math.PI"
+					}
+				},
+				[
+					"root.scale.set",
+					"=radius / body.radius",
+					"=height / body.height",
+					"=radius / body.radius"
+				],
+				{
+					"give": "=root"
+				}
+			]
+		},
+		{
+			"note": "注射器。針の先が原点で、上へのびる。長さ 0.16。"
+		},
+		{
+			"def": "syringe",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"steel": "=metal(0xa9adae, 0.28)"
+					}
+				},
+				[
+					"add",
+					"=root",
+					"=post(0.0007, 0.0007, 0.045, 10)",
+					"=steel",
+					[0, 0.0225, 0]
+				],
+				[
+					"add",
+					"=root",
+					"=post(0.004, 0.0022, 0.009, 20)",
+					"=steel",
+					[0, 0.0485, 0]
+				],
+				{
+					"let": {
+						"inner": "=add(root, post(0.0078, 0.0078, 1, 24), liquid(0xb98a4c, 0.6))",
+						"lights": {
+							"$": [
+								"Array.from",
+								{
+									"length": 5
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"it": "=halo(0xf0cf86, 0.012, 0.9)"
+											}
+										},
+										[
+											"it.position.set",
+											"=0.004 * Math.sin(i * 2.4)",
+											"=0.058 + 0.007 * i",
+											0.003
+										],
+										["root.add", "=it"],
+										{
+											"give": "=it"
+										}
+									]
+								}
+							]
+						},
+						"barrel": {
+							"$": [
+								"add",
+								"=root",
+								{
+									"$": [
+										"turned",
+										[
+											[0.003, 0.053],
+											[0.0088, 0.055],
+											[0.0088, 0.128],
+											[0.0125, 0.129],
+											[0.0125, 0.131]
+										]
+									]
+								},
+								"=glass(0xd6dedb, 0.8, 0.07)"
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"barrel.renderOrder": 3
+					}
+				},
+				{
+					"let": {
+						"rod": "=group(root)"
+					}
+				},
+				[
+					"add",
+					"=rod",
+					"=post(0.0077, 0.0077, 0.006, 24)",
+					"=metal(0x8d9092, 0.4)",
+					[0, 0, 0]
+				],
+				[
+					"add",
+					"=rod",
+					"=post(0.0022, 0.0022, 0.08, 14)",
+					"=steel",
+					[0, 0.042, 0]
+				],
+				[
+					"add",
+					"=rod",
+					"=post(0.0095, 0.0095, 0.003, 24)",
+					"=steel",
+					[0, 0.083, 0]
+				],
+				{
+					"give": {
+						"root": "=root",
+						"set": {
+							"$fn": ["full", "bright = 1"],
+							"do": [
+								{
+									"note": "`full` は、吸いこんだ量。"
+								},
+								{
+									"let": {
+										"high": "=0.0005 + 0.05 * full"
+									}
+								},
+								{
+									"set": {
+										"inner.scale.y": "=high",
+										"inner.position.y": "=0.056 + high / 2",
+										"inner.visible": "=full > 0.01",
+										"rod.position.y": "=0.0595 + high"
+									}
+								},
+								{
+									"for": "[i, it]",
+									"of": "=lights.entries()",
+									"do": [
+										{
+											"set": {
+												"it.visible": "=it.position.y < 0.056 + high - 0.002 && bright > i / 9"
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "点滴の台、上のガラスびん、下へのびる細い管。管の中を、光がおりる。"
+		},
+		{
+			"def": "drip",
+			"takes": ["path", "hang"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"steel": "=metal(0x9a9c99, 0.35)",
+						"[x, y, z]": "=hang"
+					}
+				},
+				[
+					"add",
+					"=root",
+					"=post(0.011, 0.011, y + 0.16, 16)",
+					"=steel",
+					["=x + 0.09", "=(y + 0.16) / 2", "=z"]
+				],
+				[
+					"add",
+					"=root",
+					"=post(0.17, 0.19, 0.03, 28)",
+					"=matte(0x6d6f6c)",
+					["=x + 0.09", 0.015, "=z"]
+				],
+				[
+					"add",
+					"=root",
+					"=tube([[x + 0.09, y + 0.15, z], [x + 0.05, y + 0.18, z], [x, y + 0.14, z]], 0.006)",
+					"=steel"
+				],
+				{
+					"let": {
+						"jar": "=hangingBottle(0.255, 0.052, 0.105, 0xc9cdbd, 0.36)"
+					}
+				},
+				["jar.position.set", "=x", "=y + 0.125", "=z"],
+				["root.add", "=jar"],
+				[
+					"add",
+					"=root",
+					"=post(0.008, 0.008, 0.019)",
+					"=steel",
+					["=x", "=y + 0.132", "=z"]
+				],
+				{
+					"let": {
+						"line": "=new T.CatmullRomCurve3(path.map((p) => new T.Vector3(...p)))",
+						"pipe": "=add(root, new T.TubeGeometry(line, 90, 0.0042, 10), liquid(0xc4a888, 0.75))"
+					}
+				},
+				{
+					"set": {
+						"pipe.renderOrder": 1
+					}
+				},
+				{
+					"let": {
+						"lights": {
+							"$": [
+								"Array.from",
+								{
+									"length": 9
+								},
+								{
+									"$fn": [],
+									"do": [
+										{
+											"let": {
+												"it": "=halo(0xf3d28a, 0.05, 1)"
+											}
+										},
+										{
+											"set": {
+												"it.renderOrder": 4,
+												"it.visible": false
+											}
+										},
+										["root.add", "=it"],
+										{
+											"give": "=it"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"line": "=line",
+						"flow": {
+							"$fn": ["k", "many = 9"],
+							"do": [
+								{
+									"note": "光の群れの先頭が、管のどこまで来たか。0 から 1.3。"
+								},
+								{
+									"for": "[i, it]",
+									"of": "=lights.entries()",
+									"do": [
+										{
+											"let": {
+												"at": "=k - i * 0.032 - 0.006 * Math.sin(i * 5)"
+											}
+										},
+										{
+											"set": {
+												"it.visible": "=i < many && at > 0 && at < 1"
+											}
+										},
+										{
+											"if": "it.visible",
+											"do": [["it.position.copy", "=line.getPointAt(at)"]]
+										}
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

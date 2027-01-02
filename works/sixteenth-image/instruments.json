@@ -1,0 +1,462 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./ink": ["smooth"],
+		"../../src/parts/rockets/three": ["controlRocket", "disposeRocket"],
+		"../../film/rockets/hubble": ["hubblePose"],
+		"../../film/rockets/webb": ["webbPose"],
+		"../../film/workbench/hand": ["hands"],
+		"../../film/solar/model": ["loadSun"],
+		"../../film/solar/disc": ["discOf"],
+		"./knitting": ["knitting"],
+		"./wrap": ["wrapped"],
+		"./mirage": ["avenue"]
+	},
+	"gives": ["instruments"],
+	"do": [
+		{
+			"note": "説明図の物も本編と同じ立体で撮る。左上を原点とする1920×1080の図に投影する。文字と光路は撮影後に重ねる。"
+		},
+		{
+			"async": "instruments",
+			"takes": ["renderer", "c", "env", "stars", "h", "build"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement('canvas')",
+						"road": "={image:avenue(renderer,h),canvas,ctx:canvas.getContext('2d')}"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": 1920,
+						"canvas.height": 1080
+					}
+				},
+				{
+					"let": {
+						"palm": "=await hands()",
+						"open": "=palm.hand('open',{seed:61,sex:1,age:40,costume:'today.office',body:{},look:{skin:0.28},wear:{over:'none',topColour:'#64705f',watch:'none'}})",
+						"fabric": "=await knitting(renderer)",
+						"sun": "=await loadSun()",
+						"disc": "=discOf(renderer,sun,640)",
+						"scene": "=new T.Scene()",
+						"camera": "=new T.OrthographicCamera(-960,960,540,-540,1,8500)",
+						"key": "=new T.DirectionalLight(0xffefd4,3.4)",
+						"rim": "=new T.DirectionalLight(0xc1dcff,2.16)",
+						"scope": "=build('jwst')",
+						"early": "=build('hubble')",
+						"mirror": "=new T.Group()",
+						"tiles": "=[]",
+						"covers": "=[wrapped(h,scope),wrapped(h,scope)]"
+					}
+				},
+				{
+					"run": "=sun.dispose()"
+				},
+				{
+					"run": "=key.position.set(-0.62,0.74,0.88)"
+				},
+				{
+					"run": "=rim.position.set(0.74,0.21,-0.38)"
+				},
+				{
+					"run": "=scene.add(key,rim,new T.HemisphereLight(0xffefdb,0x738eb2,1.31))"
+				},
+				{
+					"set": {
+						"scene.background": "=stars",
+						"scene.environment": "=env",
+						"scene.environmentIntensity": 0.89,
+						"camera.position.z": 4000
+					}
+				},
+				{
+					"run": "=controlRocket(scope).pose(webbPose(20))"
+				},
+				{
+					"run": "=controlRocket(early).pose(hubblePose(12))"
+				},
+				{
+					"run": "=scope.updateMatrixWorld(true)"
+				},
+				{
+					"note": "主鏡は18枚の実際の分割鏡を取り出し、台座と六角板の厚さ・中心の穴を保つ。選んだ1枚と試験星の変位を同じ量で駆動する。"
+				},
+				{
+					"for": "partName",
+					"of": ["backplane", "wing-left", "wing-right"],
+					"do": [
+						{
+							"let": {
+								"source": "=scope.getObjectByName('jwst-'+partName)",
+								"frame": "=source.clone(false)"
+							}
+						},
+						{
+							"for": "piece",
+							"of": "=source.children",
+							"do": [
+								{
+									"if": "piece.isMesh",
+									"do": [
+										{
+											"run": "=frame.add(piece.clone())"
+										}
+									]
+								}
+							]
+						},
+						{
+							"run": "=source.getWorldPosition(frame.position)"
+						},
+						{
+							"run": "=frame.position.setY(frame.position.y-7.2)"
+						},
+						{
+							"run": "=mirror.add(frame)"
+						}
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 5,
+					"do": [
+						{
+							"for": "j",
+							"from": 0,
+							"below": 5,
+							"do": [
+								{
+									"let": {
+										"part": "=scope.getObjectByName('jwst-segment-'+(i+1)+'-'+(j+1))"
+									}
+								},
+								{
+									"if": "part",
+									"do": [
+										{
+											"let": {
+												"node": "=part.clone()",
+												"face": "=node.children.find(o=>o.material.name==='gold')",
+												"metal": "=face.material.clone()"
+											}
+										},
+										{
+											"set": {
+												"face.material": "=metal"
+											}
+										},
+										{
+											"run": "=part.getWorldPosition(node.position)"
+										},
+										{
+											"run": "=node.position.setY(node.position.y-7.2)"
+										},
+										{
+											"run": "=tiles.push({node,metal,base:metal.color.clone()})"
+										},
+										{
+											"run": "=mirror.add(node)"
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"def": "mount",
+					"takes": ["model", "offset"],
+					"do": [
+						{
+							"let": {
+								"group": "=new T.Group()"
+							}
+						},
+						{
+							"run": "=group.add(model)"
+						},
+						{
+							"run": "=model.position.set(0,-offset,0)"
+						},
+						{
+							"run": "=scene.add(group)"
+						},
+						{
+							"give": "=group"
+						}
+					]
+				},
+				{
+					"def": "blank",
+					"takes": ["glass"],
+					"do": [
+						{
+							"let": {
+								"piece": "=tiles[8].node.clone()"
+							}
+						},
+						{
+							"for": "node",
+							"of": "=piece.children",
+							"do": [
+								{
+									"let": {
+										"paint": "=node.material.clone()"
+									}
+								},
+								{
+									"set": {
+										"node.material": "=paint"
+									}
+								},
+								{
+									"if": "glass",
+									"do": [
+										{
+											"run": "=paint.color.set(paint.name==='gold'?0xb4def2:paint.name==='tile'?0x5c869c:0x455769)"
+										},
+										{
+											"set": {
+												"paint.roughness": 0.21,
+												"paint.metalness": 0.41
+											}
+										}
+									]
+								}
+							]
+						},
+						{
+							"run": "=piece.position.set(0,0,0)"
+						},
+						{
+							"give": "=mount(piece,0)"
+						}
+					]
+				},
+				{
+					"let": {
+						"jw": "=mount(scope,4.9)",
+						"hst": "=mount(early,6.6)",
+						"hand": "=mount(open.root,0.73)",
+						"primary": "=mount(mirror,0)",
+						"cases": "=covers.map(item=>mount(item.root,0))",
+						"specimens": "=[blank(true),blank(false)]",
+						"items": "=[jw,hst,hand,primary,...cases,...specimens]"
+					}
+				},
+				{
+					"def": "start",
+					"takes": [],
+					"do": [
+						{
+							"run": "=items.forEach(it=>it.visible=false)"
+						}
+					]
+				},
+				{
+					"def": "place",
+					"takes": ["group", "x", "y", "scale", "rx", "ry", "rz"],
+					"do": [
+						{
+							"set": {
+								"group.visible": true
+							}
+						},
+						{
+							"run": "=group.position.set(x-960,540-y,0)"
+						},
+						{
+							"run": "=group.rotation.set(rx,ry,rz,'ZXY')"
+						},
+						{
+							"run": "=group.scale.setScalar(scale)"
+						}
+					]
+				},
+				{
+					"def": "shoot",
+					"takes": [],
+					"do": [
+						{
+							"set": {
+								"renderer.shadowMap.enabled": false
+							}
+						},
+						{
+							"run": "=renderer.render(scene,camera)"
+						},
+						{
+							"run": "=c.drawImage(renderer.domElement,0,0,1920,1080)"
+						}
+					]
+				},
+				{
+					"def": "telescope",
+					"takes": ["kind", "x", "y", "scale"],
+					"do": [
+						{
+							"run": "=start()"
+						},
+						{
+							"if": "kind==='hst'",
+							"do": [
+								{
+									"run": "=place(hst,x,y,scale,0.12,0.46,-1.51)"
+								}
+							]
+						},
+						{
+							"if": "kind==='jw'",
+							"do": [
+								{
+									"run": "=place(jw,x,y,scale,0.22,-0.52,-0.13)"
+								}
+							]
+						},
+						{
+							"run": "=shoot()"
+						}
+					]
+				},
+				{
+					"def": "warm",
+					"takes": ["q"],
+					"do": [
+						{
+							"run": "=start()"
+						},
+						{
+							"run": "=open.bend('open','cup',0.12+0.22*smooth(6.1,6.93,q))"
+						},
+						{
+							"run": "=place(hand,1407,452,196,0.23,0.58+0.37*smooth(6.03,6.69,q),0.29)"
+						},
+						{
+							"run": "=shoot()"
+						}
+					]
+				},
+				{
+					"def": "facets",
+					"takes": ["q", "shift"],
+					"do": [
+						{
+							"run": "=start()"
+						},
+						{
+							"run": "=place(primary,1458,469,108,0.19,-0.56+0.18*smooth(3.5,5,q),-0.055)"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=tiles.length",
+							"do": [
+								{
+									"let": {
+										"{node,metal,base}": "=tiles[i]",
+										"chosen": "=i===14&&q>=5",
+										"lit": "=i<=Math.floor((q-3.53)*34)"
+									}
+								},
+								{
+									"run": "=metal.color.copy(base).multiplyScalar(lit?1.1:0.34)"
+								},
+								{
+									"run": "=metal.emissive.set(chosen?0x267788:lit?0x5b310b:0x180b04)"
+								},
+								{
+									"if": "chosen",
+									"do": [
+										{
+											"run": "=metal.color.set(0x91e3f6)"
+										}
+									]
+								},
+								{
+									"run": "=node.rotation.set(chosen?0.12*shift:0,chosen?-0.32*shift:0,0)"
+								}
+							]
+						},
+						{
+							"run": "=shoot()"
+						}
+					]
+				},
+				{
+					"def": "trial",
+					"takes": [],
+					"do": [
+						{
+							"run": "=start()"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 2,
+							"do": [
+								{
+									"run": "=place(specimens[i],556+i*820,342,217,-0.84,0.28,-0.1)"
+								}
+							]
+						},
+						{
+							"run": "=shoot()"
+						}
+					]
+				},
+				{
+					"def": "sheet",
+					"takes": ["rows"],
+					"do": [
+						{
+							"run": "=start()"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=rows.length",
+							"do": [
+								{
+									"let": {
+										"[x,y,s,amount]": "=rows[i]"
+									}
+								},
+								{
+									"run": "=covers[i].roll(amount)"
+								},
+								{
+									"run": "=place(cases[i],x,y,s,0.13,-0.12,0)"
+								}
+							]
+						},
+						{
+							"run": "=shoot()"
+						}
+					]
+				},
+				{
+					"def": "dispose",
+					"takes": [],
+					"do": [
+						{
+							"run": "=hand.remove(open.root)"
+						},
+						{
+							"run": "=palm.dispose()"
+						},
+						{
+							"run": "=disposeRocket(scene)"
+						}
+					]
+				},
+				{
+					"give": "={road,fabric,disc,telescope,warm,trial,facets,sheet,dispose}"
+				}
+			]
+		}
+	]
+}

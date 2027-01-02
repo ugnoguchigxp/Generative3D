@@ -1,0 +1,157 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/caption": ["drawCaption", "drawDialogue"],
+		"./cuts": ["cuts"],
+		"./kit": ["dark", "faded"],
+		"./lens": ["lensOf"],
+		"./places": ["placesOf"],
+		"./script": ["credit"],
+		"./timing": ["beatAt", "clamp", "duration", "ease", "fps", "POSTER"],
+		"./title": ["title"]
+	},
+	"do": [],
+	"film": {
+		"size": [1920, 1080],
+		"fps": "=fps",
+		"duration": "=duration",
+		"seed": 463,
+		"create": {
+			"$async": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"sheet": {
+							"$fn": [],
+							"do": [
+								{
+									"let": {
+										"canvas": "=document.createElement(\"canvas\")"
+									}
+								},
+								{
+									"set": {
+										"canvas.width": "=width",
+										"canvas.height": "=height"
+									}
+								},
+								{
+									"give": {
+										"canvas": "=canvas",
+										"c": "=canvas.getContext(\"2d\")"
+									}
+								}
+							]
+						},
+						"{ canvas, c }": "=sheet()",
+						"before": "=sheet()",
+						"lens": "=lensOf(renderer)",
+						"at": "=await placesOf(lens)",
+						"kit": {
+							"c": "=c",
+							"lens": "=lens",
+							"at": "=at"
+						},
+						"begin": "=() => c.setTransform(width / 1920, 0, 0, height / 1080, 0, 0)",
+						"shoot": {
+							"$fn": ["cut", "time"],
+							"do": [
+								["begin"],
+								["at.clear"],
+								["cut.draw", "=kit", "=time"],
+								["begin"]
+							]
+						}
+					}
+				},
+				{
+					"note": "場所は、初めて描く時に支度が要る。上映中に止まらないよう、先に一度ずつ描く。"
+				},
+				{
+					"for": "cut",
+					"of": "=cuts",
+					"do": [["shoot", "=cut", "=cut.at + 0.1"]]
+				},
+				{
+					"give": {
+						"canvas": "=canvas",
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								["begin"],
+								{
+									"if": "time < POSTER",
+									"do": [
+										["at.clear"],
+										["title", "=kit", "=time / POSTER"],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"let": {
+										"i": "=Math.max(0, cuts.findLastIndex((it) => it.at <= time + 1e-6))",
+										"cut": "=cuts[i]",
+										"u": "=cut.fade ? clamp((time - cut.at) / cut.fade) : 1"
+									}
+								},
+								{
+									"if": "u < 1",
+									"do": [
+										{
+											"if": "i",
+											"do": [["shoot", "=cuts[i - 1]", "=time"]],
+											"else": [["at.clear"], ["title", "=kit", 1]]
+										},
+										["before.c.drawImage", "=canvas", 0, 0]
+									]
+								},
+								["shoot", "=cut", "=time"],
+								{
+									"if": "u < 1",
+									"do": [
+										["c.resetTransform"],
+										[
+											"faded",
+											"=c",
+											"=1 - u * u * (3 - 2 * u)",
+											"=() => c.drawImage(before.canvas, 0, 0)"
+										],
+										["begin"]
+									]
+								},
+								{
+									"let": {
+										"line": "=beatAt(time)"
+									}
+								},
+								{
+									"if": "line",
+									"do": [["drawDialogue", "=c", "=line.text"]]
+								},
+								{
+									"if": "time > duration - 12.1 && time < duration - 2.1",
+									"do": [["drawCaption", "=c", "=credit"]]
+								},
+								[
+									"dark",
+									"=c",
+									"=ease(time, duration - 2, duration - 0.1)",
+									"0,0,0"
+								]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["at.dispose"]],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

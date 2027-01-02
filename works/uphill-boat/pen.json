@@ -1,0 +1,169 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/ease": ["clamp", "mix"],
+		"../../film/strata/kit": ["rolls", "rough"]
+	},
+	"gives": [
+		"SHEET",
+		"INK",
+		"BLUE",
+		"GOLD",
+		"FAINT",
+		"paper",
+		"traced",
+		"little"
+	],
+	"do": [
+		{
+			"note": "机に置く紙の絵。どれも 2048×1408。`u` などの進みだけで、同じ絵になる。"
+		},
+		{
+			"let": {
+				"SHEET": [2048, 1408],
+				"INK": "#33373c",
+				"BLUE": "#3f7796",
+				"GOLD": "#c08a22",
+				"FAINT": "rgba(51,55,60,.32)"
+			}
+		},
+		{
+			"def": "paper",
+			"takes": ["c", "tone = '#ece3cd'", "seed = 1"],
+			"do": [
+				{ "let": { "[w, h]": "=SHEET", "rnd": "=rolls(seed)" } },
+				{ "set": { "c.fillStyle": "=tone", "c.globalAlpha": 1 } },
+				["c.fillRect", 0, 0, "=w", "=h"],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 260,
+					"do": [
+						{
+							"set": {
+								"c.fillStyle": "=`rgba(120,92,50,${0.012 + 0.03 * rnd()})`"
+							}
+						},
+						[
+							"c.fillRect",
+							"=rnd() * w",
+							"=rnd() * h",
+							"=6 + 90 * rnd()",
+							"=1 + 2 * rnd()"
+						]
+					]
+				},
+				{
+					"let": {
+						"g": "=c.createRadialGradient(w / 2, h / 2, h * 0.4, w / 2, h / 2, w * 0.66)"
+					}
+				},
+				["g.addColorStop", 0, "rgba(120,86,40,0)"],
+				["g.addColorStop", 1, "rgba(120,86,40,.2)"],
+				{
+					"set": {
+						"c.fillStyle": "=g",
+						"c.lineCap": "round",
+						"c.lineJoin": "round"
+					}
+				},
+				["c.fillRect", 0, 0, "=w", "=h"]
+			]
+		},
+		{
+			"note": "折れ線を、長さの `u` まで引く。先の場所を返す。`shake` は、慣れない手のふるえ。"
+		},
+		{
+			"def": "traced",
+			"takes": [
+				"c",
+				"line",
+				"u = 1",
+				"{ tone = INK, wide = 5, shake = 0, dash } = {}"
+			],
+			"do": [
+				{
+					"let": {
+						"spans": "=line.slice(1).map((p, i) => Math.hypot(p[0] - line[i][0], p[1] - line[i][1]))"
+					}
+				},
+				{ "let": { "all": "=spans.reduce((a, b) => a + b, 0)" } },
+				{
+					"let": {
+						"left": "=all * clamp(u)",
+						"gone": 0,
+						"tip": "=[...line[0]]"
+					}
+				},
+				["c?.save"],
+				["c?.beginPath"],
+				["c?.moveTo", "=line[0][0]", "=line[0][1]"],
+				{
+					"for": "[i, span]",
+					"of": "=spans.entries()",
+					"do": [
+						{ "if": "left <= 0", "do": ["break"] },
+						{
+							"let": {
+								"part": "=Math.min(1, left / span)",
+								"[ax, ay]": "=line[i]",
+								"[bx, by]": "=line[i + 1]",
+								"steps": "=Math.max(1, Math.round((span * Math.min(1, left / span)) / 14))"
+							}
+						},
+						{
+							"for": "k",
+							"from": 1,
+							"to": "=steps",
+							"do": [
+								{ "let": { "q": "=(part * k) / steps" } },
+								{ "let": { "s": "=gone + span * q" } },
+								{
+									"set": {
+										"tip": "=[mix(ax, bx, q) + shake * (rough(s * 0.021, 3) - 0.5), mix(ay, by, q) + shake * (rough(s * 0.026, 9) - 0.5) * 1.6]"
+									}
+								},
+								["c?.lineTo", "=...tip"]
+							]
+						},
+						{ "set": { "gone": "=gone + span", "left": "=left - span" } }
+					]
+				},
+				{
+					"if": "c",
+					"do": [
+						{ "set": { "c.strokeStyle": "=tone", "c.lineWidth": "=wide" } },
+						{ "if": "dash", "do": [["c.setLineDash", "=dash"]] },
+						["c.stroke"],
+						["c.restore"]
+					]
+				},
+				{ "give": "=tip" }
+			]
+		},
+		{
+			"def": "little",
+			"takes": ["c", "x", "y", "s = 1", "tone = INK"],
+			"do": [
+				{ "note": "小さな家。" },
+				{
+					"set": {
+						"c.strokeStyle": "=tone",
+						"c.lineWidth": "=3.2 * Math.max(0.8, s)"
+					}
+				},
+				["c.beginPath"],
+				["c.moveTo", "=x - 34 * s", "=y - 34 * s"],
+				["c.lineTo", "=x", "=y - 60 * s"],
+				["c.lineTo", "=x + 34 * s", "=y - 34 * s"],
+				["c.closePath"],
+				["c.moveTo", "=x - 26 * s", "=y - 34 * s"],
+				["c.lineTo", "=x - 26 * s", "=y"],
+				["c.lineTo", "=x + 26 * s", "=y"],
+				["c.lineTo", "=x + 26 * s", "=y - 34 * s"],
+				["c.rect", "=x - 8 * s", "=y - 22 * s", "=16 * s", "=22 * s"],
+				["c.stroke"]
+			]
+		}
+	]
+}

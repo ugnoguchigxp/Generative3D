@@ -1,0 +1,1 @@
+ALTER TABLE `works` ADD `deleted_at` text;

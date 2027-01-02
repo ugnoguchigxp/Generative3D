@@ -1,0 +1,111 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/caption": ["drawCaption", "drawDialogue"],
+		"./front": ["front"],
+		"./kit": ["over"],
+		"./scenes": ["makers"],
+		"./script": ["credit"],
+		"./stage": ["stage"],
+		"./timing": ["at", "close", "cover", "duration", "fps"],
+		"./world": ["world"]
+	},
+	"do": [],
+	"film": {
+		"fps": "=fps",
+		"size": [1920, 1080],
+		"seed": 1942,
+		"duration": "=duration",
+		"create": {
+			"$async": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"s": "=stage(renderer, width, height)",
+						"w": "=await world(s)",
+						"scenes": "=makers.map((make) => make(w))",
+						"title": "=await front(renderer, w)",
+						"now": "=at(0)"
+					}
+				},
+				{
+					"give": {
+						"canvas": "=s.canvas",
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								{
+									"set": {
+										"now": "=at(time)"
+									}
+								},
+								{
+									"let": {
+										"{ beat, said, after }": "=now"
+									}
+								},
+								["s.borrow"],
+								{
+									"if": "time < cover",
+									"do": [
+										{
+											"give": "=title.draw(time)"
+										}
+									]
+								},
+								["w.clear"],
+								["scenes[beat.scene - 1]?.draw", "=now"],
+								["s.giveBack"],
+								["s.veil", "=over(time, close - 2, 2)"],
+								{
+									"if": "time >= close + 0.6",
+									"do": [["drawCaption", "=s.c", "=credit"]],
+									"else": [
+										{
+											"if": "said >= 0 && after < 0.12",
+											"do": [
+												[
+													"drawDialogue",
+													"=s.c",
+													"=beat.text",
+													{
+														"speaker": "=beat.voice"
+													}
+												]
+											]
+										}
+									]
+								},
+								["s.veil", "=over(time, duration - 1, 0.9)"]
+							],
+							"method": true
+						},
+						"inspect": {
+							"$fn": [],
+							"give": {
+								"id": "=now.id",
+								"scene": "=now.scene",
+								"since": "=now.since"
+							}
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "scene",
+									"of": "=scenes",
+									"do": [["scene.dispose?."]]
+								},
+								["title.dispose"],
+								["w.dispose"],
+								["s.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

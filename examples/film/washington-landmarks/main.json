@@ -1,0 +1,188 @@
+{
+	"format": "film",
+	"needs": {
+		"../../../src/stages/washington-landmarks": ["washingtonLandmarks"]
+	},
+	"gives": ["takes"],
+	"do": [
+		{
+			"note": "Four moving views repeated from exactly the same positions at three times of day."
+		},
+		{
+			"let": {
+				"times": ["day", "evening", "night"]
+			}
+		},
+		{
+			"def": "view",
+			"takes": ["t"],
+			"do": [
+				{
+					"let": {
+						"u": "=t % 4"
+					}
+				},
+				{
+					"if": "t < 4",
+					"do": [
+						{
+							"give": {
+								"eye": ["=4 - 1.64 * u", "=6.19 + 0.37 * u", "=65 - u * 0.69"],
+								"to": [0, 10.46, 0],
+								"fov": 40
+							}
+						}
+					]
+				},
+				{
+					"if": "t < 8",
+					"do": [
+						{
+							"give": {
+								"eye": ["=-23 + 2.94 * u", 3.36, -65],
+								"to": [0, 9.5, -5],
+								"fov": 38
+							}
+						}
+					]
+				},
+				{
+					"if": "t < 12",
+					"do": [
+						{
+							"give": {
+								"eye": ["=-93 + 16 * u", 572, 317],
+								"to": [0, 0, 20],
+								"fov": 47
+							}
+						}
+					]
+				},
+				{
+					"if": "t < 16",
+					"do": [
+						{
+							"give": {
+								"eye": ["=161 - 2.3 * u", 3.1, 215],
+								"to": ["=100 - 5 * u", 7.85, 191],
+								"fov": 46
+							}
+						}
+					]
+				},
+				{
+					"if": "t < 20",
+					"do": [
+						{
+							"give": {
+								"eye": ["=36 - 1.47 * u", 2.19, 222],
+								"to": [3, 8.8, 198],
+								"fov": 42
+							}
+						}
+					]
+				},
+				{
+					"give": {
+						"eye": ["=13 - u * 1.06", 5.25, 31],
+						"to": [1.2, 10.4, 17],
+						"fov": 55
+					}
+				}
+			]
+		},
+		{
+			"def": "sample",
+			"takes": ["time"],
+			"do": [
+				{
+					"give": {
+						"size": [1920, 1080],
+						"fps": 24,
+						"seed": 41,
+						"duration": 72,
+						"create": {
+							"$async": ["{ renderer, width, height }"],
+							"do": [
+								{
+									"let": {
+										"house": {
+											"$": [
+												"washingtonLandmarks",
+												"=renderer",
+												{
+													"seed": 41
+												}
+											]
+										},
+										"pentagon": {
+											"$": [
+												"washingtonLandmarks",
+												"=renderer",
+												{
+													"seed": 41,
+													"values": {
+														"building": "pentagon"
+													}
+												}
+											]
+										}
+									}
+								},
+								{
+									"for": "stage",
+									"of": ["=house", "=pentagon"],
+									"do": [
+										["stage.resize", "=width", "=height", 1],
+										["await stage.prepare"]
+									]
+								},
+								{
+									"give": {
+										"draw": {
+											"$fn": ["{ time: t }"],
+											"do": [
+												{
+													"let": {
+														"s": "=t % 24",
+														"stage": "=s < 8 || s >= 20 ? house : pentagon"
+													}
+												},
+												[
+													"stage.draw",
+													"=view(s)",
+													"=s",
+													{
+														"time": "=time ?? times[Math.min(2, Math.floor(t / 24))]",
+														"weather": "clear"
+													}
+												]
+											],
+											"method": true
+										},
+										"dispose": {
+											"$fn": [],
+											"do": [["house.dispose"], ["pentagon.dispose"]],
+											"method": true
+										}
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"takes": {
+					"day": "=sample(\"day\")",
+					"evening": "=sample(\"evening\")",
+					"night": "=sample(\"night\")"
+				}
+			}
+		}
+	],
+	"film": "=sample()"
+}

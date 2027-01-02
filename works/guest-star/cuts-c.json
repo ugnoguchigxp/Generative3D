@@ -1,0 +1,1241 @@
+{
+	"format": "film",
+	"needs": {
+		"./chart": [
+			"board",
+			"chip",
+			"from",
+			"line",
+			"NORTHWEST",
+			"photo",
+			"record",
+			"small",
+			"SOUTHEAST",
+			"words",
+			"years"
+		],
+		"./kit": ["arrow", "dolly", "faded", "pointer", "tag", "tones"],
+		"./moves": [
+			"drop",
+			"front",
+			"office",
+			"pinching",
+			"seated",
+			"swell",
+			"table",
+			"writing"
+		],
+		"./notes": ["list", "LISTED", "onDesk"],
+		"./rooms": ["plate", "set", "TOP", "viewer"],
+		"./set": ["airs"],
+		"./timing": ["clamp", "ease", "mix", "off", "on", "ramp"]
+	},
+	"gives": [
+		"BLINK",
+		"PERIOD",
+		"RULER",
+		"ONE",
+		"TWO",
+		"RUN",
+		"RAN",
+		"MOVED_IN",
+		"MIDDLE_IN",
+		"STUCK_IN",
+		"framed",
+		"track",
+		"strides",
+		"eyepiece",
+		"third"
+	],
+	"do": [
+		{
+			"note": "第4場。望遠鏡、二枚の写真、八十歩。"
+		},
+		{
+			"let": {
+				"TUBE": "=on(\"4-1\") - 3.3",
+				"ROUND": "=on(\"4-1\") - 1.3",
+				"HANDS": "=on(\"4-3\") - 2.9",
+				"BLINK": "=on(\"4-3\") - 0.3",
+				"PERIOD": 0.85,
+				"RULER": "=off(\"4-4\") + 0.3",
+				"WHOLE": "=on(\"4-5\") - 0.2",
+				"STEP": "=off(\"4-5\") + 0.4",
+				"ONE": "=STEP + 1.3",
+				"TWO": "=STEP + 3",
+				"SAME": "=on(\"4-6\") - 0.3"
+			}
+		},
+		{
+			"note": "八十歩の、走り出しと、着く秒。"
+		},
+		{
+			"let": {
+				"RUN": "=off(\"4-6\") + 0.9",
+				"RAN": "=RUN + 4.2",
+				"KEEP": "=on(\"4-7\") - 0.7",
+				"MOVED_IN": "=off(\"4-7\") + 0.3",
+				"MIDDLE_IN": "=off(\"4-7\") + 1.9",
+				"STUCK_IN": "=off(\"4-7\") + 3.5",
+				"SUM": "=off(\"4-7\") + 6.7",
+				"LIST": "=on(\"4-9\") - 4.4"
+			}
+		},
+		{
+			"note": "測る向きと、雲のふちまでの割合。"
+		},
+		{
+			"let": {
+				"RIM": 0.94,
+				"WAY": ["=Math.cos(-0.415)", "=Math.sin(-0.415)"]
+			}
+		},
+		{
+			"note": "画の中の雲。`z` 0 で全体、1 でふちに寄る。"
+		},
+		{
+			"def": "framed",
+			"takes": [
+				"z",
+				"wide = 370",
+				"big = 2300",
+				"whole = [960, 455]",
+				"close = [1010, 430]"
+			],
+			"do": [
+				{
+					"let": {
+						"radius": "=wide * (big / wide) ** z",
+						"e0": [
+							"=whole[0] + WAY[0] * wide * RIM",
+							"=whole[1] + WAY[1] * wide * RIM"
+						],
+						"k": "=ease(z, 0, 1)",
+						"end": ["=mix(e0[0], close[0], k)", "=mix(e0[1], close[1], k)"],
+						"rim": "=radius * RIM"
+					}
+				},
+				{
+					"give": {
+						"radius": "=radius",
+						"rim": "=rim",
+						"end": "=end",
+						"at": ["=end[0] - WAY[0] * rim", "=end[1] - WAY[1] * rim"]
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"along": "=([x, y], far, side = 0) => [x + WAY[0] * far - WAY[1] * side, y + WAY[1] * far + WAY[0] * side]"
+			}
+		},
+		{
+			"note": "雲のふちから、まんなかへの線。`steps` 歩ぶんを、短く区切る。"
+		},
+		{
+			"def": "track",
+			"takes": ["c", "at", "radius", "much", "colour = tones.step"],
+			"do": [
+				[
+					"line",
+					"=c",
+					"=along(at, radius)",
+					"=along(at, radius * (1 - much))",
+					"rgba(14,16,22,.6)",
+					13
+				],
+				[
+					"line",
+					"=c",
+					"=along(at, radius)",
+					"=along(at, radius * (1 - much))",
+					"=colour",
+					6
+				]
+			]
+		},
+		{
+			"let": {
+				"STRIDE": "=1 / 80"
+			}
+		},
+		{
+			"note": "何歩、戻ったか。だんだん速く走る。"
+		},
+		{
+			"let": {
+				"strides": "=(t) => 2 + 78 * ramp(t, RUN, RAN) ** 1.35"
+			}
+		},
+		{
+			"note": "望遠鏡の、まるい視野。"
+		},
+		{
+			"def": "eyepiece",
+			"takes": ["kit", "{ cloud, alpha, x = 960 }"],
+			"do": [
+				{
+					"let": {
+						"{ c }": "=kit",
+						"at": ["=x", 440],
+						"size": 330
+					}
+				},
+				{
+					"set": {
+						"c.fillStyle": "#04060b"
+					}
+				},
+				["c.fillRect", 0, 0, 1920, 1080],
+				["c.save"],
+				["c.beginPath"],
+				["c.arc", "=...at", 425, 0, 7],
+				["c.clip"],
+				{
+					"set": {
+						"c.fillStyle": "#121b2e"
+					}
+				},
+				["c.fillRect", 0, 0, 1920, 1080],
+				["dots", "=c", "=at"],
+				{
+					"let": {
+						"spot": "=from(at, size, NORTHWEST)"
+					}
+				},
+				[
+					"kit.at.crab.paint",
+					"=c",
+					{
+						"at": "=spot",
+						"radius": 62,
+						"alpha": "=0.55 * cloud",
+						"colour": 0.1,
+						"glow": 2.4,
+						"power": 0.8
+					}
+				],
+				["gate", "=c", "=at"],
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"give": {
+							"$": [
+								"record",
+								"=c",
+								"=at",
+								"=size",
+								{
+									"ink": "#f0dfb6",
+									"names": false,
+									"ways": false
+								}
+							]
+						}
+					}
+				],
+				["c.restore"],
+				{
+					"let": {
+						"g": "=c.createRadialGradient(...at, 380, ...at, 440)"
+					}
+				},
+				["g.addColorStop", 0, "rgba(4,6,11,0)"],
+				["g.addColorStop", 0.9, "rgba(4,6,11,.95)"],
+				{
+					"set": {
+						"c.fillStyle": "=g"
+					}
+				},
+				["c.beginPath"],
+				["c.arc", "=...at", 432, 0, 7],
+				["c.fill"],
+				{
+					"give": {
+						"at": "=at",
+						"size": "=size",
+						"spot": "=spot"
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"FIELD": [
+					[-0.72, -0.35, 3],
+					[0.55, 0.62, 4],
+					[-0.3, 0.86, 2.6],
+					[0.15, -0.85, 3.2],
+					[0.92, 0.12, 2.6],
+					[-0.95, 0.3, 2.4],
+					[0.3, 0.32, 2],
+					[-0.15, -0.42, 2.2],
+					[0.42, -0.2, 1.8],
+					[-0.55, 0.05, 1.8],
+					[0.05, 0.55, 2]
+				]
+			}
+		},
+		{
+			"def": "dots",
+			"takes": ["c", "[x, y]"],
+			"do": [
+				{
+					"set": {
+						"c.fillStyle": "#c6cfdf"
+					}
+				},
+				{
+					"for": "[a, b, r]",
+					"of": "=FIELD",
+					"do": [
+						["c.beginPath"],
+						["c.arc", "=x + a * 400", "=y + b * 400", "=r", 0, 7],
+						["c.fill"]
+					]
+				}
+			]
+		},
+		{
+			"def": "gate",
+			"takes": ["c", "[x, y]"],
+			"do": [
+				{
+					"set": {
+						"c.fillStyle": "#f2f5ff"
+					}
+				},
+				["c.beginPath"],
+				["c.arc", "=x", "=y", 11, 0, 7],
+				["c.fill"]
+			]
+		},
+		{
+			"let": {
+				"YEARS": {
+					"y": 690,
+					"from": 950,
+					"to": 1950
+				},
+				"third": [
+					{
+						"at": "=TUBE",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"s": "=t - TUBE",
+										"{ scope }": "=kit.at"
+									}
+								},
+								[
+									"scope.air",
+									{
+										"...": "=airs.night",
+										"power": 1.3,
+										"soft": 1.1
+									}
+								],
+								["scope.focus", [0, 1, 0], 4],
+								[
+									"kit.lens.shoot",
+									"=kit.c",
+									"=scope",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [2.1, 0.75, -3.1],
+												"to": [0, 1.75, 0.3],
+												"fov": 44
+											},
+											{
+												"eye": [1.4, 0.9, -2.6],
+												"to": [0, 1.75, 0.5],
+												"fov": 42
+											},
+											"=ease(s, 0, 2.6)"
+										]
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"およそ700年後",
+									[110, 116],
+									"=ease(s, 0.2, 0.6)",
+									{
+										"size": 58
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=ROUND",
+						"fade": 0.4,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"{ c }": "=kit",
+										"named": "=on(\"4-1\") + (off(\"4-1\") - on(\"4-1\")) * 0.62",
+										"map": "=ease(t, on(\"4-2\") + 0.4, on(\"4-2\") + 1)",
+										"{ at, spot, size }": {
+											"$": [
+												"eyepiece",
+												"=kit",
+												{
+													"cloud": "=ease(t, ROUND + 1.6, ROUND + 3)",
+													"alpha": "=map"
+												}
+											]
+										}
+									}
+								},
+								[
+									"tag",
+									"=c",
+									"天関",
+									["=at[0] - 26", "=at[1] - 46"],
+									1,
+									{
+										"size": 40,
+										"align": "right"
+									}
+								],
+								[
+									"faded",
+									"=c",
+									"=swell(t, on(\"4-1\") + 2.6, named, 0.4)",
+									{
+										"$fn": [],
+										"do": [
+											{
+												"set": {
+													"c.strokeStyle": "=tones.step",
+													"c.lineWidth": 5
+												}
+											},
+											["c.beginPath"],
+											["c.arc", "=...spot", 92, 0, 7],
+											["c.stroke"]
+										]
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"かに星雲",
+									["=spot[0] + 96", "=spot[1] - 70"],
+									"=ease(t, named, named + 0.4)",
+									{
+										"size": 52,
+										"colour": "#f3dba2"
+									}
+								],
+								{
+									"let": {
+										"mark": "=from(at, size, SOUTHEAST)"
+									}
+								},
+								[
+									"tag",
+									"=c",
+									"記録の星",
+									["=mark[0] - 60", "=mark[1] + 6"],
+									"=map",
+									{
+										"size": 44,
+										"align": "right",
+										"colour": "#f3dba2"
+									}
+								],
+								{
+									"let": {
+										"cross": "=ease(t, on(\"4-2\") + 2, on(\"4-2\") + 2.8)"
+									}
+								},
+								[
+									"faded",
+									"=c",
+									"=cross",
+									{
+										"$fn": [],
+										"do": [
+											[
+												"line",
+												"=c",
+												"=mark",
+												[
+													"=mix(mark[0], spot[0], cross)",
+													"=mix(mark[1], spot[1], cross)"
+												],
+												"=tones.step",
+												5,
+												[16, 14]
+											]
+										]
+									}
+								],
+								["small", "=c", "上が北、左が東", "=map"]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=HANDS",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "二枚目を、一枚目に重ねる手。"
+								},
+								{
+									"let": {
+										"s": "=t - HANDS",
+										"{ wilson }": "=kit.at",
+										"u": "=ease(s, 0.5, 1.9)"
+									}
+								},
+								[
+									"office",
+									"=kit",
+									"=wilson",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [0.42, 1.42, 0.7],
+												"to": [0.02, 0.84, -0.16],
+												"fov": 38
+											},
+											{
+												"eye": [0.3, 1.36, 0.5],
+												"to": [0.01, 0.86, -0.16],
+												"fov": 34
+											},
+											"=ease(s, 0, 3)"
+										]
+									},
+									{
+										"$fn": [],
+										"do": [
+											{
+												"set": {
+													"wilson.light.intensity": 1
+												}
+											},
+											{
+												"let": {
+													"box": "=wilson.lay(\"viewer\", viewer)"
+												}
+											},
+											["box.root.position.set", 0, "=TOP", -0.12],
+											{
+												"set": {
+													"box.root.rotation.y": "=Math.PI"
+												}
+											},
+											{
+												"let": {
+													"[a, b]": [
+														"=wilson.lay(\"first\", () => plate(kit.at.plates(1 - STRIDE)))",
+														"=wilson.lay(\"second\", () => plate(kit.at.plates(1)))"
+													]
+												}
+											},
+											["a.root.position.set", -0.02, "=TOP + 0.153", -0.12],
+											{
+												"let": {
+													"at": [
+														"=mix(0.2, -0.02, u)",
+														"=TOP + 0.158 + 0.07 * (1 - ease(s, 1.2, 2.2))",
+														"=mix(-0.22, -0.12, u)"
+													]
+												}
+											},
+											["b.root.position.set", "=...at"],
+											[
+												"b.root.rotation.set",
+												"=0.12 * (1 - u)",
+												0,
+												"=0.1 * (1 - u)"
+											],
+											[
+												"kit.people.pose",
+												"duncan",
+												{
+													"$": [
+														"seated",
+														[0, "=TOP + 0.1", -0.1],
+														{
+															"reaches": "=() => [pinching(\"left\", [at[0] + 0.1, at[1], at[2]]), pinching(\"right\", [at[0] - 0.1, at[1], at[2]])]"
+														}
+													]
+												},
+												"=s",
+												"=t"
+											]
+										]
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"1921年　アメリカ",
+									[110, 116],
+									"=ease(s, 0.2, 0.6)",
+									{
+										"size": 52
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"天文学者　ダンカン",
+									[110, 182],
+									"=ease(s, 0.4, 0.8)",
+									{
+										"size": 40
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=BLINK",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "二枚を、見くらべる。まわりの星は動かない。"
+								},
+								{
+									"let": {
+										"n": "=Math.floor((t - BLINK) / PERIOD)",
+										"{ c }": "=kit",
+										"said": "=ease(t, on(\"4-4\") - 0.1, on(\"4-4\") + 0.8)"
+									}
+								},
+								[
+									"photo",
+									"=c",
+									"=kit.at.crab",
+									{
+										"at": [960, 455],
+										"radius": 560,
+										"grown": "=n % 2 ? 1 : 1 - STRIDE"
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"=n % 2 ? \"二枚目　1921年\" : \"一枚目　1909年\"",
+									[110, 116],
+									1,
+									{
+										"size": 44
+									}
+								],
+								{
+									"let": {
+										"out": "=ease(t, on(\"4-4\") + 2, on(\"4-4\") + 2.7)"
+									}
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": 8,
+									"do": [
+										{
+											"let": {
+												"a": "=i / 8 * Math.PI * 2 + 0.2"
+											}
+										},
+										{
+											"note": "長い方は遠く、短い方は近い。"
+										},
+										{
+											"let": {
+												"far": "=560 / Math.hypot(Math.cos(a + 0.63), Math.sin(a + 0.63) / 0.68)",
+												"p": "=(k) => [960 + Math.cos(a) * far * k, 455 + Math.sin(a) * far * k]"
+											}
+										},
+										[
+											"arrow",
+											"=c",
+											"=p(0.98)",
+											"=p(0.98 + 0.13 * out)",
+											"=out * said",
+											"=tones.step",
+											6
+										]
+									]
+								}
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=RULER",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "ふちに寄って、動いたぶんを測る。"
+								},
+								{
+									"let": {
+										"s": "=t - RULER",
+										"{ c }": "=kit",
+										"z": "=1 - ease(t, WHOLE - 1.1, WHOLE + 0.1)",
+										"{ at, radius, rim, end }": "=framed(z)",
+										"seen": "=s < 0.7 ? 0 : 1"
+									}
+								},
+								[
+									"photo",
+									"=c",
+									"=kit.at.crab",
+									{
+										"at": "=at",
+										"radius": "=radius",
+										"grown": "=seen ? 1 : 1 - STRIDE",
+										"power": "=1 + 0.25 * z"
+									}
+								],
+								["ruler", "=c", "=end", "=ease(s, 0.1, 0.5) * z"],
+								{
+									"let": {
+										"old": "=along(at, rim * (1 - STRIDE))",
+										"mark": "=ease(s, 1.2, 1.5)"
+									}
+								},
+								[
+									"faded",
+									"=c",
+									"=mark",
+									{
+										"$fn": [],
+										"do": [
+											[
+												"line",
+												"=c",
+												"=old",
+												[
+													"=mix(old[0], end[0], mark)",
+													"=mix(old[1], end[1], mark)"
+												],
+												"rgba(14,16,22,.7)",
+												24
+											],
+											[
+												"line",
+												"=c",
+												"=old",
+												[
+													"=mix(old[0], end[0], mark)",
+													"=mix(old[1], end[1], mark)"
+												],
+												"#e0705c",
+												13
+											]
+										]
+									}
+								],
+								[
+									"faded",
+									"=c",
+									"=ease(s, 1.5, 1.9) * z",
+									{
+										"$fn": [],
+										"do": [
+											[
+												"pointer",
+												"=c",
+												["=end[0] - 260", "=end[1] - 200"],
+												["=end[0] - 20", "=end[1] - 22"],
+												1
+											],
+											[
+												"chip",
+												"=c",
+												"ふちが\n動いた長さ",
+												["=end[0] - 330", "=end[1] - 270"]
+											]
+										]
+									}
+								],
+								{
+									"let": {
+										"long": "=ease(t, WHOLE + 0.1, WHOLE + 1.1)"
+									}
+								},
+								{
+									"if": "long > 0",
+									"do": [["track", "=c", "=at", "=rim", "=long"]]
+								},
+								[
+									"faded",
+									"=c",
+									"=ease(t, WHOLE + 0.9, WHOLE + 1.3)",
+									{
+										"$fn": [],
+										"do": [
+											{
+												"let": {
+													"mid": "=along(at, radius * 0.5)"
+												}
+											},
+											[
+												"pointer",
+												"=c",
+												["=mid[0] + 190", "=mid[1] + 170"],
+												["=mid[0] + 8", "=mid[1] + 8"],
+												1
+											],
+											[
+												"chip",
+												"=c",
+												"まんなかまでの\n長さ",
+												["=mid[0] + 330", "=mid[1] + 225"],
+												{
+													"wide": 360
+												}
+											]
+										]
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=STEP",
+						"fade": 0.5,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "計算の図。一歩、もう一歩、そして走る。"
+								},
+								{
+									"let": {
+										"{ c }": "=kit",
+										"z": "=1 - ease(t, SAME - 0.6, SAME + 0.5)",
+										"near": "=ease(t, STEP, STEP + 1) * z",
+										"{ at, radius, rim }": "=framed(near)",
+										"n": "=t < RUN ? ease(t, ONE, ONE + 0.22) + ease(t, TWO, TWO + 0.22) : Math.floor(strides(t))"
+									}
+								},
+								["board", "=c"],
+								{
+									"note": "今の大きさの、うすい跡。"
+								},
+								[
+									"kit.at.crab.paint",
+									"=c",
+									{
+										"at": "=at",
+										"radius": "=radius",
+										"line": 1,
+										"alpha": 0.16
+									}
+								],
+								{
+									"let": {
+										"small_": "=Math.max(0, 1 - n * STRIDE)"
+									}
+								},
+								{
+									"if": "small_ > 0.012",
+									"do": [
+										[
+											"kit.at.crab.paint",
+											"=c",
+											{
+												"at": "=at",
+												"radius": "=radius * small_",
+												"line": 1,
+												"power": 1.1
+											}
+										]
+									]
+								},
+								[
+									"line",
+									"=c",
+									"=along(at, rim)",
+									"=at",
+									"rgba(224,112,92,.34)",
+									5
+								],
+								["track", "=c", "=at", "=rim", "=n * STRIDE", "#e0705c"],
+								{
+									"for": "i",
+									"from": 0,
+									"to": "=n",
+									"do": [
+										{
+											"let": {
+												"p": "=along(at, rim * (1 - i * STRIDE), -9)",
+												"q": "=along(at, rim * (1 - i * STRIDE), 9)"
+											}
+										},
+										["line", "=c", "=p", "=q", "#f4e4c4", 3]
+									]
+								},
+								{
+									"set": {
+										"c.fillStyle": "#f4e4c4"
+									}
+								},
+								["c.beginPath"],
+								["c.arc", "=...at", 9, 0, 7],
+								["c.fill"],
+								["small", "=c", "計算の図", 1],
+								{
+									"if": "t < SAME - 0.3",
+									"do": [
+										[
+											"words",
+											"=c",
+											"=n >= 1.5 ? \"23年\" : n >= 0.5 ? \"11年半\" : \"\"",
+											[1480, 330],
+											110,
+											{
+												"colour": "#f3cf83"
+											}
+										]
+									]
+								},
+								[
+									"chip",
+									"=c",
+									"ずっと、\n同じ速さ",
+									[420, 480],
+									{
+										"alpha": "=ease(t, on(\"4-6\") + 2.2, on(\"4-6\") + 2.7)"
+									}
+								],
+								{
+									"if": "t > RUN",
+									"do": [
+										[
+											"words",
+											"=c",
+											"=`${n}歩`",
+											[1500, 700],
+											"=n >= 80 ? 150 : 120",
+											{
+												"colour": "#f3cf83"
+											}
+										]
+									]
+								}
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=KEEP",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "三枚の札。三枚目だけが、入らない。"
+								},
+								{
+									"let": {
+										"u": "=ease(t, STUCK_IN - 0.4, STUCK_IN + 0.8)"
+									}
+								},
+								[
+									"table",
+									"=kit",
+									{
+										"$": [
+											"dolly",
+											"=front(0)",
+											{
+												"eye": [-0.12, 0.36, 0.72],
+												"to": [-0.13, 0.1, 0],
+												"fov": 35
+											},
+											"=u"
+										]
+									},
+									{
+										"$fn": ["it"],
+										"do": [
+											{
+												"let": {
+													"place": {
+														"$fn": ["x"],
+														"give": {
+															"at": ["=x", 0.0412, 0.215],
+															"lean": 0.1
+														}
+													}
+												}
+											},
+											[
+												"drop",
+												"=it",
+												"moved",
+												"blue",
+												"=place(-0.2)",
+												"=t - MOVED_IN"
+											],
+											[
+												"drop",
+												"=it",
+												"middle",
+												"blue",
+												"=place(0)",
+												"=t - MIDDLE_IN"
+											],
+											{
+												"if": "t < STUCK_IN",
+												"do": [["it.show", "steady", "=place(0.2)"]],
+												"else": [
+													[
+														"it.stuck",
+														"steady",
+														"=place(0.2)",
+														"=clamp((t - STUCK_IN) / 1.3)"
+													]
+												]
+											}
+										]
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=SUM",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"s": "=t - SUM",
+										"{ c }": "=kit"
+									}
+								},
+								["board", "=c"],
+								["small", "=c", "計算の図", 1],
+								[
+									"words",
+									"=c",
+									"11年半　×　80　＝　およそ900年",
+									[960, 330],
+									92,
+									{
+										"colour": "#f3e8cd"
+									}
+								],
+								{
+									"let": {
+										"now": "=mix(1921, 1001, ease(s, 1.1, 3))"
+									}
+								},
+								[
+									"years",
+									"=c",
+									"=YEARS",
+									{
+										"now": "=now",
+										"alpha": "=ease(s, 0.5, 0.9)",
+										"mark": "=s < 3 ? `${Math.round(now)}年` : \"1000年ごろ\""
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=LIST",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "一覧をたどる鉛筆が、一行で止まり、顔が上がる。"
+								},
+								{
+									"let": {
+										"s": "=t - LIST",
+										"{ wilson }": "=kit.at",
+										"up": "=on(\"4-9\") - LIST - 1.1",
+										"face": "=s > up"
+									}
+								},
+								[
+									"office",
+									"=kit",
+									"=wilson",
+									{
+										"$if": "face",
+										"then": {
+											"$": [
+												"dolly",
+												{
+													"eye": [0.34, 1.3, 0.72],
+													"to": [0, 1.16, -0.6],
+													"fov": 34
+												},
+												{
+													"eye": [0.28, 1.28, 0.56],
+													"to": [0, 1.18, -0.6],
+													"fov": 33
+												},
+												"=ease(s, up, up + 7)"
+											]
+										},
+										"else": {
+											"$": [
+												"dolly",
+												{
+													"eye": [0.03, "=TOP + 0.46", -0.3],
+													"to": [0, "=TOP", -0.12],
+													"fov": 40
+												},
+												{
+													"eye": [0.03, "=TOP + 0.4", -0.27],
+													"to": [0, "=TOP", -0.125],
+													"fov": 38
+												},
+												"=ease(s, 0, up)"
+											]
+										}
+									},
+									{
+										"$fn": [],
+										"do": [
+											{
+												"let": {
+													"page": "=wilson.lay(\"list\", list)"
+												}
+											},
+											["set", "=page", [0, -0.13]],
+											["page.set", 99],
+											{
+												"let": {
+													"v": "=LISTED",
+													"y": "=s < 1.1 ? v[0] : s < 2 ? mix(v[0], v[1], ease(s, 1.1, 1.5)) : mix(v[1], v[2], ease(s, 2, 2.4))",
+													"tip": "=onDesk(page, [mix(0.05, 0.078, ease(s % 1, 0, 0.8)), 0, (y - 0.5 + 0.012) * 0.28])"
+												}
+											},
+											[
+												"kit.people.pose",
+												"hubble",
+												{
+													"$": [
+														"seated",
+														"=face ? [0.5, 1.25, 1.4] : tip",
+														{
+															"from": "=tip",
+															"turn": "=up + 0.05",
+															"slow": 0.5,
+															"feel": "=face ? \"surprised\" : \"calm\"",
+															"react": "=up + 0.2",
+															"before": "calm",
+															"speaks": true,
+															"writes": "=writing(wilson.quill, [0, TOP, -0.13], tip, face ? s - up : 0)"
+														}
+													]
+												},
+												"=s",
+												"=t"
+											]
+										]
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"1928年",
+									[110, 116],
+									"=ease(s, 0.2, 0.6)",
+									{
+										"size": 52
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"天文学者　ハッブル",
+									[110, 182],
+									"=ease(s, up + 0.2, up + 0.7)",
+									{
+										"size": 40
+									}
+								]
+							],
+							"method": true
+						}
+					}
+				]
+			}
+		},
+		{
+			"note": "目盛りのある、物差し。ふちの線に沿わせる。"
+		},
+		{
+			"def": "ruler",
+			"takes": ["c", "[x, y]", "alpha"],
+			"do": [
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							["c.translate", "=x", "=y"],
+							["c.rotate", "=Math.atan2(WAY[1], WAY[0])"],
+							{
+								"set": {
+									"c.fillStyle": "rgba(196,174,128,.94)"
+								}
+							},
+							["c.fillRect", -620, 26, 1240, 92],
+							{
+								"set": {
+									"c.strokeStyle": "#3b342c"
+								}
+							},
+							{
+								"for": "i",
+								"from": -24,
+								"to": 24,
+								"do": [
+									{
+										"set": {
+											"c.lineWidth": "=i % 5 ? 2.5 : 4"
+										}
+									},
+									["c.beginPath"],
+									["c.moveTo", "=i * 25", 26],
+									["c.lineTo", "=i * 25", "=26 + (i % 5 ? 24 : 42)"],
+									["c.stroke"]
+								]
+							}
+						]
+					}
+				]
+			]
+		}
+	]
+}

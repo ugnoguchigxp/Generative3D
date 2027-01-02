@@ -1,0 +1,417 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/cast": ["cast"],
+		"../../src/play/ways": ["stepAt", "walked"],
+		"./cast.json": ["default as roles"],
+		"./kit": ["over"]
+	},
+	"gives": ["company"],
+	"do": [
+		{
+			"note": "人の立ち居。姿は cast.json、立つ所と身ぶりは、場面ごとの短い言葉から決まる。"
+		},
+		{
+			"note": "Act: 秒は、どれも、そのカットの始まりから。\nyaw: 0 で、こちら向き。正で、画面の右へ。\nlooked: その前に見ていた所と、目を移す時。\nsits: 腰かける高さ。\nsays: 話しはじめてからの秒と、話の長さ。"
+		},
+		{
+			"async": "company",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"player": "=await cast()",
+						"all": "=new Map()",
+						"holders": "=new Map()",
+						"ways": "=new Map()",
+						"of": {
+							"$fn": ["role"],
+							"do": [
+								{
+									"let": {
+										"known": "=all.get(role)"
+									}
+								},
+								{
+									"if": "known",
+									"do": [
+										{
+											"give": "=known"
+										}
+									]
+								},
+								{
+									"let": {
+										"made": "=player(roles[role])"
+									}
+								},
+								["all.set", "=role", "=made"],
+								{
+									"let": {
+										"holder": "=new T.Group()"
+									}
+								},
+								["holder.add", "=made.actor.object"],
+								["holders.set", "=role", "=holder"],
+								{
+									"give": "=made"
+								}
+							]
+						},
+						"placed": {
+							"$fn": ["scene", "role"],
+							"do": [
+								["of", "=role"],
+								{
+									"let": {
+										"holder": "=holders.get(role)"
+									}
+								},
+								{
+									"if": "holder.parent !== scene",
+									"do": [["scene.add", "=holder"]]
+								},
+								{
+									"set": {
+										"holder.visible": true
+									}
+								},
+								{
+									"give": "=holder"
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"away": {
+							"$fn": [],
+							"do": [
+								{
+									"note": "前のカットの人を、舞台から下ろす。"
+								},
+								{
+									"for": "holder",
+									"of": "=holders.values()",
+									"do": [
+										{
+											"set": {
+												"holder.visible": false
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						},
+						"act": {
+							"$fn": ["scene", "role", "act", "t"],
+							"do": [
+								{
+									"note": "立つ、歩く、腰かける。頭のある所を返す。"
+								},
+								{
+									"let": {
+										"one": "=of(role)",
+										"holder": "=placed(scene, role)"
+									}
+								},
+								["holder.position.set", 0, 0, 0],
+								["holder.quaternion.identity"],
+								{
+									"let": {
+										"at": ["=act.at[0]", "=act.at[1]"],
+										"yaw": "=act.yaw ?? 0",
+										"walk": "=undefined",
+										"{ mood = \"calm\", was = \"calm\", up = 0 }": "=act"
+									}
+								},
+								{
+									"if": "act.goes",
+									"do": [
+										{
+											"let": {
+												"{ to, when, pace = 1.1, ends }": "=act.goes",
+												"key": "=JSON.stringify([at, yaw, act.goes])",
+												"way": "=ways.get(key)"
+											}
+										},
+										{
+											"if": "!way",
+											"do": [
+												{
+													"let": {
+														"heading": "=Math.atan2(to[0] - at[0], to[1] - at[1])"
+													}
+												},
+												{
+													"set": {
+														"way": {
+															"$": [
+																"walked",
+																["=at", ["=to[0]", "=to[1]"]],
+																"=when",
+																"=yaw",
+																"=ends ?? heading",
+																{
+																	"speed": "=pace",
+																	"quickening": 1.4,
+																	"turning": 2.6
+																}
+															]
+														}
+													}
+												},
+												["ways.set", "=key", "=way"]
+											]
+										},
+										{
+											"let": {
+												"now": "=stepAt(way, t)"
+											}
+										},
+										{
+											"set": {
+												"at": ["=now.at[0]", "=now.at[1]"],
+												"yaw": "=now.yaw"
+											}
+										},
+										{
+											"if": "t > way[0].when && t < way.at(-1).when",
+											"do": [
+												{
+													"set": {
+														"walk": {
+															"gone": "=now.gone",
+															"pace": "=now.pace",
+															"way": "=way",
+															"mood": "=mood"
+														}
+													}
+												}
+											]
+										}
+									]
+								},
+								{
+									"let": {
+										"targets": {}
+									}
+								},
+								{
+									"for": "name",
+									"of": ["looks", "looked", "points"],
+									"do": [
+										{
+											"if": "act[name]",
+											"do": [
+												{
+													"set": {
+														"targets[name]": "=new T.Vector3(...act[name])"
+													}
+												}
+											]
+										}
+									]
+								},
+								{
+									"let": {
+										"since": "=t - (act.since ?? -2)",
+										"long": "=act.long ?? 60"
+									}
+								},
+								[
+									"one.pose",
+									{
+										"at": "=at",
+										"yaw": "=yaw",
+										"...": {
+											"$&&": [
+												"=walk",
+												{
+													"walk": "=walk"
+												}
+											]
+										},
+										"...1": {
+											"$&&": [
+												"=act.looks",
+												{
+													"looks": {
+														"at": "looks",
+														"how": "=act.turns === undefined ? 1 : over(t, act.turns, 0.5)",
+														"...": {
+															"$&&": [
+																"=act.looked",
+																{
+																	"before": "looked"
+																}
+															]
+														}
+													}
+												}
+											]
+										},
+										"feels": {
+											"mood": "=mood",
+											"before": "=was",
+											"how": "=act.feels === undefined ? 1 : over(t, act.feels, 0.6)",
+											"...": {
+												"$&&": [
+													"=act.feels !== undefined",
+													{
+														"since": "=Math.max(0, t - act.feels)"
+													}
+												]
+											}
+										},
+										"...2": {
+											"$&&": [
+												"=act.says && act.says.since >= 0 && act.says.since < act.says.long",
+												{
+													"says": "=act.says"
+												}
+											]
+										},
+										"...3": {
+											"$&&": [
+												"=act.does && since >= 0 && since < long",
+												{
+													"gesture": {
+														"how": "=act.does",
+														"since": "=since",
+														"long": "=long",
+														"...": {
+															"$&&": [
+																"=act.points",
+																{
+																	"to": "points"
+																}
+															]
+														}
+													}
+												}
+											]
+										},
+										"...4": {
+											"$&&": [
+												"=act.sits !== undefined",
+												{
+													"sits": {
+														"on": "seat",
+														"kind": "chair",
+														"high": "=act.sits",
+														"back": 0.32,
+														"how": 1,
+														"draws": 0,
+														"drawn": 0
+													}
+												}
+											]
+										}
+									},
+									"=t",
+									"=targets",
+									{
+										"groundAt": "=() => up"
+									}
+								],
+								["holder.updateMatrixWorld", true],
+								{
+									"let": {
+										"{ at: head }": "=one.actor.head()"
+									}
+								},
+								{
+									"give": ["=head[0]", "=head[1]", "=head[2]"]
+								}
+							],
+							"method": true
+						},
+						"palms": {
+							"$fn": ["role"],
+							"do": [
+								{
+									"note": "いまの、左右の手のひらの所。"
+								},
+								{
+									"let": {
+										"spot": "=new T.Vector3()",
+										"at": {
+											"$fn": ["name"],
+											"do": [
+												[
+													"of(role).actor.object.getObjectByName(name).getWorldPosition",
+													"=spot"
+												],
+												{
+													"give": ["=spot.x", "=spot.y", "=spot.z"]
+												}
+											]
+										}
+									}
+								},
+								{
+									"give": [
+										"=at(\"left_hand_middle_1\")",
+										"=at(\"right_hand_middle_1\")"
+									]
+								}
+							],
+							"method": true
+						},
+						"lies": {
+							"$fn": ["scene", "role", "feet", "mood", "t", "raised = 0.07"],
+							"do": [
+								{
+									"note": "あおむけに寝る。頭は画面の左、足が右。`feet` は、かかとの下の点。"
+								},
+								{
+									"let": {
+										"one": "=of(role)",
+										"holder": "=placed(scene, role)"
+									}
+								},
+								[
+									"one.pose",
+									{
+										"at": [0, 0],
+										"yaw": 0,
+										"feels": {
+											"mood": "=mood",
+											"before": "=mood",
+											"how": 1
+										}
+									},
+									"=t",
+									{}
+								],
+								["holder.position.set", "=...feet"],
+								[
+									"holder.quaternion.setFromRotationMatrix",
+									"=new T.Matrix4().makeBasis(new T.Vector3(0, 0, -1), new T.Vector3(-1, 0, 0), new T.Vector3(0, 1, 0))"
+								],
+								["holder.rotateX", "=raised"],
+								["holder.updateMatrixWorld", true]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "{ actor }",
+									"of": "=all.values()",
+									"do": [["actor.object.removeFromParent"], ["actor.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,84 @@
+{
+	"format": "film",
+	"needs": {
+		"./timing": ["duration", "opening"],
+		"./script": ["script", "title"],
+		"./lengths": ["speech"]
+	},
+	"gives": ["lines", "episode"],
+	"do": [
+		{
+			"let": {
+				"chapters": [
+					[0, "追いつける？"],
+					[62, "一歩のつづき"],
+					[122, "だれがシャッターを切る？"],
+					[214, "すきま"],
+					[268, "先に着くのは"],
+					[336, "ドムさんが、ぴょこん"],
+					[398, "一枚に描くなら"],
+					[457, "音のすきま"]
+				]
+			}
+		},
+		{
+			"note": "本編の時計で書いた台詞。"
+		},
+		{
+			"let": {
+				"lines": {
+					"$": [
+						"script.map",
+						{
+							"$fn": ["{ text, who, at }", "i"],
+							"give": {
+								"from": "=speech[i]?.[0] ?? at",
+								"to": "=speech[i]?.[1] ?? Math.min(at + text.length * 0.143 + 0.42, (script[i + 1]?.at ?? duration) - 0.27)",
+								"text": "=text",
+								"...": {
+									"$if": "who === \"語り\"",
+									"then": {},
+									"else": {
+										"who": "=who"
+									}
+								}
+							}
+						}
+					]
+				},
+				"episode": {
+					"title": "=title",
+					"about": "サリー・ガードナーとマイブリッジの連続写真",
+					"titleAt": 2.6,
+					"props": [],
+					"scenes": {
+						"$": [
+							"chapters.map",
+							{
+								"$fn": ["[from, name]", "i"],
+								"give": {
+									"from": "=i ? opening + from : 0",
+									"to": "=opening + (chapters[i + 1]?.[0] ?? duration)",
+									"name": "=name",
+									"lines": {
+										"$": [
+											"lines.filter((l) => l.from >= from && l.from < (chapters[i + 1]?.[0] ?? duration)).map",
+											{
+												"$fn": ["l"],
+												"give": {
+													"...": "=l",
+													"from": "=opening + l.from",
+													"to": "=opening + l.to"
+												}
+											}
+										]
+									}
+								}
+							}
+						]
+					}
+				}
+			}
+		}
+	]
+}

@@ -1,0 +1,143 @@
+{
+	"format": "film",
+	"needs": {
+		"../../src/parts/works/shape": ["beam", "tube", "turned", "works"],
+		"../../src/parts/works/standard": ["standardWorks"]
+	},
+	"gives": ["steelwork"],
+	"do": [
+		{
+			"note": "整備塔と発射台を共用の鋼材・配管・回転体で組む。部材を一本ずつ描画せず、射場ごとにまとめる。"
+		},
+		{
+			"def": "steelwork",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"out": "=works()",
+						"alloy": "={stuff:'steel',shade:1.18}",
+						"steel": "={stuff:'steel',shade:0.9}",
+						"dark": "={stuff:'steel',shade:0.48}",
+						"pale": "={stuff:'painted',shade:1.12}",
+						"red": "={stuff:'vermilion',shade:1.19}",
+						"char": "={stuff:'iron',shade:0.58}",
+						"stone": "={stuff:'concrete',shade:0.94}",
+						"plate": "=(x,y,z,w,h,d,m=steel)=>beam(out,[x-w/2,y,z],[x+w/2,y,z],[h,d],m)",
+						"strut": "=(a,b,w,m=steel)=>beam(out,a,b,[w,w],{...m,up:a[0]===b[0]&&a[2]===b[2]?[1,0,0]:[0,1,0]})",
+						"pipe": "=(points,r,m=alloy,sides=8)=>tube(out,points.map(p=>[p,r]),{...m,sides})",
+						"lathe": "=(at,rings,m=pale,sides=32)=>turned(out,at,rings,{...m,sides})",
+						"finish": "=()=>standardWorks(out)"
+					}
+				},
+				{
+					"def": "rail",
+					"takes": ["x", "y", "z", "dx", "dz", "m=alloy"],
+					"do": [
+						{ "let": { "n": "=Math.ceil(Math.hypot(dx,dz)/1.78)" } },
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=n+1",
+							"do": [
+								{ "let": { "a": "=x+dx*i/n", "b": "=z+dz*i/n" } },
+								{ "run": "=strut([a,y,b],[a,y+1.07,b],0.055,m)" }
+							]
+						},
+						{
+							"for": "h",
+							"of": [0.51, 1.05],
+							"do": [{ "run": "=strut([x,y+h,z],[x+dx,y+h,z+dz],0.058,m)" }]
+						}
+					]
+				},
+				{
+					"def": "deck",
+					"takes": ["x", "y", "z", "w", "d", "m=steel"],
+					"do": [
+						{ "run": "=plate(x,y-0.13,z,w,0.26,d,m)" },
+						{
+							"for": "side",
+							"of": [-1, 1],
+							"do": [
+								{ "run": "=plate(x,y-0.42,z+side*(d/2-0.2),w,0.35,0.19,dark)" },
+								{ "run": "=plate(x,y-0.59,z+side*(d/2-0.2),w,0.058,0.41,m)" },
+								{ "run": "=rail(x-w/2,y,z+side*d/2,w,0)" },
+								{ "run": "=rail(x+side*w/2,y,z-d/2,0,d)" }
+							]
+						}
+					]
+				},
+				{
+					"def": "truss",
+					"takes": ["x", "y", "z", "w", "d", "h", "b", "m=steel"],
+					"do": [
+						{
+							"for": "s",
+							"of": [-1, 1],
+							"do": [
+								{
+									"for": "u",
+									"of": [-1, 1],
+									"do": [
+										{ "run": "=strut([x+w*s,y,z+d*u],[x+w*s,y+h,z+d*u],b,m)" },
+										{
+											"run": "=strut([x+w*s,y,z+d*u],[x-w*s,y+h,z+d*u],b*0.48,m)"
+										},
+										{
+											"run": "=strut([x+w*u,y,z+d*s],[x+w*u,y+h,z-d*s],b*0.48,m)"
+										}
+									]
+								},
+								{ "run": "=plate(x,y+h,z+s*d,w*2+b,b,b,m)" },
+								{ "run": "=plate(x+s*w,y+h,z,b,b,d*2+b,m)" }
+							]
+						}
+					]
+				},
+				{
+					"def": "ladder",
+					"takes": ["x", "y", "z", "high"],
+					"do": [
+						{
+							"for": "s",
+							"of": [-1, 1],
+							"do": [
+								{ "run": "=strut([x+s*0.38,y,z],[x+s*0.38,y+high,z],0.075)" }
+							]
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=Math.floor(high/0.34)",
+							"do": [
+								{ "run": "=plate(x,y+0.18+0.34*i,z,0.78,0.044,0.06,alloy)" }
+							]
+						}
+					]
+				},
+				{
+					"def": "riser",
+					"takes": ["x", "z", "top", "r", "m"],
+					"do": [
+						{ "run": "=pipe([[x,-7.9,z],[x,top,z]],r,m,14)" },
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=Math.floor((top+7)/4.8)",
+							"do": [
+								{ "let": { "y": "=i*4.8-5" } },
+								{
+									"run": "=lathe([x,y,z],[[r,0],[r*1.26,0.015],[r*1.26,0.16],[r,0.18]],steel,14)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "={alloy,steel,dark,pale,red,char,stone,plate,strut,pipe,lathe,rail,deck,truss,ladder,riser,finish}"
+				}
+			]
+		}
+	]
+}

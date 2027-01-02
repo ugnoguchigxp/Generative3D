@@ -1,0 +1,195 @@
+{
+	"format": "film",
+	"needs": {
+		"./script": ["scenes"],
+		"./takes": ["takes"]
+	},
+	"gives": ["fps", "beats", "duration", "chapters", "starts", "at"],
+	"do": [
+		{
+			"let": {
+				"fps": 24,
+				"beats": [],
+				"frame": 0
+			}
+		},
+		{
+			"for": "[i, scene]",
+			"of": "=scenes.entries()",
+			"do": [
+				{
+					"for": "[j, line]",
+					"of": "=scene.lines.entries()",
+					"do": [
+						{
+							"let": {
+								"[view, text, voice = \"\", more = 0]": "=line",
+								"start": "=frame / fps",
+								"demos": [],
+								"take": "=view in takes ? takes[view] : undefined"
+							}
+						},
+						{
+							"if": "! !text !== ! !take",
+							"do": [
+								{
+									"fail": "=Error(\"録音と字幕が一致しません \" + view)"
+								}
+							]
+						},
+						{
+							"let": {
+								"speech": {
+									"$&&": [
+										"=take",
+										{
+											"start": "=(frame + 3) / fps",
+											"take": "=take"
+										}
+									]
+								}
+							}
+						},
+						{
+							"if": "speech",
+							"do": [
+								{
+									"set": {
+										"frame +": "=3 + Math.ceil(speech.take.seconds * fps)"
+									}
+								},
+								{
+									"let": {
+										"play": {
+											"$fn": ["rate"],
+											"do": [
+												{
+													"set": {
+														"frame +": 9
+													}
+												},
+												{
+													"let": {
+														"start": "=frame / fps",
+														"end": "=start + takes.sample.seconds / rate"
+													}
+												},
+												[
+													"demos.push",
+													{
+														"start": "=start",
+														"end": "=end",
+														"rate": "=rate"
+													}
+												],
+												{
+													"set": {
+														"frame": "=Math.ceil(end * fps)"
+													}
+												}
+											]
+										}
+									}
+								},
+								{
+									"if": "view === \"demoFast\" || view === \"halfSpeed\"",
+									"do": [["play", 2]]
+								},
+								{
+									"if": "view === \"demoSlow\" || view === \"halfSpeed\"",
+									"do": [["play", 1]]
+								},
+								{
+									"set": {
+										"frame +": "=Math.max(Math.round(more * fps), j === scene.lines.length - 1 ? fps : view === \"finale\" ? 23 : 9)"
+									}
+								},
+								{
+									"note": "Whole eighths of a second keep the encoded soundtrack and the film on the same boundary."
+								},
+								{
+									"if": "view === \"finale\"",
+									"do": [
+										{
+											"set": {
+												"frame": "=Math.ceil(frame / 3) * 3"
+											}
+										}
+									]
+								}
+							],
+							"else": [
+								{
+									"set": {
+										"frame +": "=Math.round(more * fps)"
+									}
+								}
+							]
+						},
+						[
+							"beats.push",
+							{
+								"id": "=`${i + 1}-${j + 1}`",
+								"scene": "=i + 1",
+								"start": "=start",
+								"end": "=frame / fps",
+								"view": "=view",
+								"text": "=text",
+								"voice": "=voice",
+								"speech": "=speech",
+								"demos": "=demos"
+							}
+						]
+					]
+				}
+			]
+		},
+		{
+			"let": {
+				"duration": "=frame / fps",
+				"chapters": {
+					"$": [
+						"scenes.map",
+						{
+							"$fn": ["{ name }", "i"],
+							"do": [
+								{
+									"let": {
+										"own": "=beats.filter((b) => b.scene === i + 1)"
+									}
+								},
+								{
+									"give": {
+										"name": "=name",
+										"scene": "=i + 1",
+										"start": "=own[0].start",
+										"end": "=own.at(-1).end"
+									}
+								}
+							]
+						}
+					]
+				},
+				"starts": "=Object.fromEntries(beats.map((b) => [b.view, b.start]))"
+			}
+		},
+		{
+			"def": "at",
+			"takes": ["time"],
+			"do": [
+				{
+					"let": {
+						"b": "=beats.find((b) => time < b.end) ?? beats.at(-1)"
+					}
+				},
+				{
+					"give": {
+						"...": "=b",
+						"time": "=time",
+						"local": "=Math.min(b.end, time) - b.start"
+					}
+				}
+			]
+		}
+	]
+}

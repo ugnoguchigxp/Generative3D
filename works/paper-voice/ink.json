@@ -1,0 +1,1008 @@
+{
+	"format": "film",
+	"needs": {
+		"./print": ["trace", "ticks"],
+		"./takes": ["envelope"],
+		"./small": ["ease2", "mix"],
+		"./timing": ["starts"],
+		"./script": ["sampleText"]
+	},
+	"gives": ["drawings"],
+	"do": [
+		{
+			"let": {
+				"gold": "#f2ca84",
+				"silver": "#f4eee0",
+				"blue": "#92d4da",
+				"muted": "#a4b9bd",
+				"serif": "\"Hiragino Mincho ProN\",\"Yu Mincho\",serif",
+				"sans": "\"Hiragino Sans\",\"Yu Gothic\",sans-serif",
+				"tau": "=2 * Math.PI"
+			}
+		},
+		{
+			"def": "drawings",
+			"takes": ["c"],
+			"do": [
+				{
+					"def": "text",
+					"takes": [
+						"value",
+						"x",
+						"y",
+						"size",
+						"of = silver",
+						"align = \"center\"",
+						"family = sans"
+					],
+					"do": [
+						["c.save"],
+						{
+							"set": {
+								"c.font": "=`600 ${size}px ${family}`",
+								"c.textAlign": "=align",
+								"c.textBaseline": "middle",
+								"c.fillStyle": "=of"
+							}
+						},
+						["c.fillText", "=value", "=x", "=y"],
+						["c.restore"]
+					]
+				},
+				{
+					"def": "line",
+					"takes": ["x", "y", "x2", "y2", "color", "w = 2"],
+					"do": [
+						["c.beginPath"],
+						["c.moveTo", "=x", "=y"],
+						["c.lineTo", "=x2", "=y2"],
+						{
+							"set": {
+								"c.strokeStyle": "=color",
+								"c.lineWidth": "=w"
+							}
+						},
+						["c.stroke"]
+					]
+				},
+				{
+					"def": "dot",
+					"takes": ["x", "y", "r", "color"],
+					"do": [
+						["c.save"],
+						{
+							"set": {
+								"c.fillStyle": "=c.shadowColor = color",
+								"c.shadowBlur": "=r * 1.6"
+							}
+						},
+						["c.beginPath"],
+						["c.arc", "=x", "=y", "=r", 0, "=tau"],
+						["c.fill"],
+						["c.restore"]
+					]
+				},
+				{
+					"def": "label",
+					"takes": ["a", "b", "x = 112", "y = 150"],
+					"do": [
+						["c.save"],
+						{
+							"let": {
+								"shade": "=c.createRadialGradient(x + 150, y + 16, 5, x + 150, y + 16, 450)"
+							}
+						},
+						["shade.addColorStop", 0, "#10171edb"],
+						["shade.addColorStop", 1, "#10171e00"],
+						{
+							"set": {
+								"c.fillStyle": "=shade"
+							}
+						},
+						["c.fillRect", 0, 0, 1920, 1080],
+						{
+							"set": {
+								"c.shadowBlur": 14,
+								"c.shadowColor": "#09101a"
+							}
+						},
+						["line", "=x", "=y + 29", "=x + 67", "=y + 29", "=gold", 4],
+						["text", "=a", "=x", "=y", 31, "=gold", "left"],
+						["text", "=b", "=x", "=y + 84", 54, "=silver", "left", "=serif"],
+						["c.restore"]
+					]
+				},
+				{
+					"def": "chart",
+					"takes": ["title", "note"],
+					"do": [
+						{
+							"let": {
+								"fill": "=c.createRadialGradient(800, 360, 50, 800, 360, 1280)"
+							}
+						},
+						["fill.addColorStop", 0, "#243b42"],
+						["fill.addColorStop", 1, "#0b151e"],
+						{
+							"set": {
+								"c.fillStyle": "=fill"
+							}
+						},
+						["c.fillRect", 0, 0, 1920, 1080],
+						{
+							"for": "i",
+							"from": 0,
+							"below": 48,
+							"do": [["line", "=i * 40", 0, "=i * 40", 1080, "#aac1d209", 1]]
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 27,
+							"do": [["line", 0, "=i * 40", 1920, "=i * 40", "#aac1d209", 1]]
+						},
+						["text", "=title", 118, 126, 62, "=silver", "left", "=serif"],
+						["text", "=note", 1790, 136, 30, "=muted", "right"],
+						["line", 122, 211, 1798, 211, "#a8c1ca60"]
+					]
+				},
+				{
+					"def": "wave",
+					"takes": ["y", "amp", "fn", "color", "p = 1", "x = 345", "w = 1400"],
+					"do": [
+						["line", "=x", "=y", "=x + w", "=y", "#cfdad34f"],
+						["c.beginPath"],
+						{
+							"for": "i",
+							"from": 0,
+							"to": "=Math.round(w * p)",
+							"do": [["c.lineTo", "=x + i", "=y - amp * fn(i / w)"]]
+						},
+						{
+							"set": {
+								"c.strokeStyle": "=color",
+								"c.lineWidth": 5
+							}
+						},
+						["c.stroke"]
+					]
+				},
+				{
+					"def": "diagram",
+					"takes": ["shot"],
+					"do": [
+						{
+							"let": {
+								"{ angle, view, k, u, time: t, demos }": "=shot"
+							}
+						},
+						{
+							"choose": "angle",
+							"cases": [
+								{
+									"is": "high",
+									"do": []
+								},
+								{
+									"is": "loud",
+									"do": [
+										{
+											"do": [
+												{
+													"let": {
+														"loud": "=angle === \"loud\""
+													}
+												},
+												[
+													"chart",
+													"=loud ? \"声の大きさと、波の高さ\" : \"声の高さと、波の数\"",
+													"同じ時間を比べる　／　模式図"
+												],
+												{
+													"for": "j",
+													"from": 0,
+													"below": 2,
+													"do": [
+														{
+															"let": {
+																"y": "=411 + 293 * j",
+																"amp": "=loud ? j ? 31 : 109 : 78",
+																"n": "=loud ? 6 : j ? 4 : 12",
+																"color": "=j ? blue : gold"
+															}
+														},
+														[
+															"text",
+															"=loud ? j ? \"小さな声\" : \"大きな声\" : j ? \"低い声\" : \"高い声\"",
+															205,
+															"=y",
+															45,
+															"=color"
+														],
+														{
+															"let": {
+																"p": "=ease2((u - j * 0.37) / 0.44)"
+															}
+														},
+														[
+															"wave",
+															"=y",
+															"=amp",
+															"=(x) => Math.sin(tau * n * x)",
+															"=color",
+															"=p",
+															400,
+															1340
+														],
+														[
+															"dot",
+															"=400 + p * 1340",
+															"=y - amp * Math.sin(tau * n * p)",
+															9,
+															"=color"
+														]
+													]
+												},
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "digit",
+									"do": []
+								},
+								{
+									"is": "needleLight",
+									"do": [
+										{
+											"do": [
+												["chart", "光で線をたどる", "仮想の針　／　模式図"],
+												{
+													"let": {
+														"x": "=196 + 1528 * u",
+														"y": "=525 - 166 * trace(u)"
+													}
+												},
+												["wave", 525, 166, "=trace", "#71838b", 1, 196, 1528],
+												["wave", 525, 166, "=trace", "=gold", "=u", 196, 1528],
+												["line", "=x", 278, "=x", 785, "=blue"],
+												["dot", "=x", "=y", 13, "=blue"],
+												{
+													"for": "i",
+													"from": -3,
+													"to": 3,
+													"do": [
+														[
+															"text",
+															"=String(Math.round(100 * trace(u + i * 0.005)))",
+															"=960 + i * 132",
+															797,
+															"=i === 0 ? 57 : 34",
+															"=i === 0 ? gold : muted"
+														]
+													]
+												},
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "reverse",
+									"do": [
+										{
+											"do": [
+												["chart", "行きと帰り", "膜がゆれる向きと、線のゆれ"],
+												{
+													"let": {
+														"xs": [358, 960, 1562]
+													}
+												},
+												{
+													"for": "[i, x]",
+													"of": "=xs.entries()",
+													"do": [
+														[
+															"text",
+															"=[\"声\", \"線\", \"声\"][i]",
+															"=x",
+															350,
+															54,
+															"=i === 1 ? gold : blue"
+														],
+														{
+															"if": "i === 1",
+															"do": [
+																[
+																	"wave",
+																	555,
+																	94,
+																	"=trace",
+																	"=gold",
+																	1,
+																	"=x - 212",
+																	424
+																]
+															],
+															"else": [
+																{
+																	"for": "j",
+																	"from": 0,
+																	"below": 18,
+																	"do": [
+																		{
+																			"let": {
+																				"p": "=t * 7 - j * 0.65"
+																			}
+																		},
+																		[
+																			"line",
+																			"=x - 145 + j * 17 + 8 * Math.sin(p)",
+																			476,
+																			"=x - 145 + j * 17 + 8 * Math.sin(p)",
+																			634,
+																			"=blue",
+																			4
+																		]
+																	]
+																}
+															]
+														},
+														{
+															"if": "i < 2",
+															"do": [
+																["text", "→", "=x + 294", 555, 79, "=gold"]
+															]
+														}
+													]
+												},
+												["dot", "=mix(170, 1750, k)", 762, 9, "=gold"],
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "demo",
+									"do": [
+										{
+											"do": [
+												[
+													"chart",
+													"=\"「\" + sampleText + \"」\"",
+													"実演用に録った話し声"
+												],
+												{
+													"for": "[i, rate]",
+													"of": "=[2, 1].entries()",
+													"do": [
+														{
+															"let": {
+																"sample": "=demos.find((d) => d.rate === rate)",
+																"p": "=sample ? Math.min(1, Math.max(0, (t - sample.start) / (sample.end - sample.start))) : Number(view === \"demoSlow\")",
+																"y": "=416 + 276 * i",
+																"w": "=1336 / rate"
+															}
+														},
+														[
+															"text",
+															"=i ? \"もとの速さ\" : \"倍速\"",
+															213,
+															"=y",
+															43,
+															"=i ? blue : gold"
+														],
+														{
+															"for": "[j, value]",
+															"of": "=envelope.entries()",
+															"do": [
+																{
+																	"let": {
+																		"frac": "=j / envelope.length",
+																		"x": "=412 + w * frac"
+																	}
+																},
+																[
+																	"line",
+																	"=x",
+																	"=y - value",
+																	"=x",
+																	"=y + value",
+																	"=frac < p ? i ? blue : gold : \"#78909680\"",
+																	"=w / envelope.length * 0.74"
+																]
+															]
+														},
+														{
+															"if": "sample && p > 0 && p < 1",
+															"do": [
+																[
+																	"line",
+																	"=412 + w * p",
+																	"=y - 116",
+																	"=412 + w * p",
+																	"=y + 116",
+																	"=silver",
+																	4
+																],
+																[
+																	"dot",
+																	"=412 + w * p",
+																	"=y - 116",
+																	9,
+																	"=silver"
+																]
+															]
+														}
+													]
+												},
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "second",
+									"do": []
+								},
+								{
+									"is": "ruler",
+									"do": [
+										{
+											"do": [
+												{
+													"let": {
+														"ruler": "=angle === \"ruler\""
+													}
+												},
+												[
+													"chart",
+													"=ruler ? \"同じ波の数なら、同じ時間\" : \"もう一本の線\"",
+													"波を拡大した模式図"
+												],
+												["text", "声", 210, 412, 48, "=blue"],
+												["wave", 412, 112, "=trace", "=blue"],
+												[
+													"text",
+													"=ruler ? \"音叉\" : \"？\"",
+													210,
+													650,
+													48,
+													"=gold"
+												],
+												{
+													"let": {
+														"f": "=ticks"
+													}
+												},
+												[
+													"wave",
+													650,
+													59,
+													"=f",
+													"=gold",
+													"=ruler ? 1 : ease2((t - starts.secondLine - 1.36) / 2.43)"
+												],
+												{
+													"if": "ruler",
+													"do": [
+														{
+															"for": "[j, x]",
+															"of": "=[345, 1227].entries()",
+															"do": [
+																{
+																	"let": {
+																		"w": "=j ? 518 : 882",
+																		"p": "=ease2((u - j * 0.34) / 0.35)"
+																	}
+																},
+																{
+																	"for": "i",
+																	"from": 0,
+																	"to": "=6 * p",
+																	"do": [
+																		{
+																			"let": {
+																				"xx": "=x + w * i / 6"
+																			}
+																		},
+																		["dot", "=xx", 591, 8, "=gold"]
+																	]
+																},
+																[
+																	"line",
+																	"=x",
+																	754,
+																	"=x + w * p",
+																	754,
+																	"=blue",
+																	4
+																],
+																{
+																	"if": "p > 0.99",
+																	"do": [
+																		[
+																			"text",
+																			"6 波",
+																			"=x + w * 0.5",
+																			805,
+																			40,
+																			"=blue"
+																		]
+																	]
+																}
+															]
+														}
+													]
+												},
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "count",
+									"do": []
+								},
+								{
+									"is": "math",
+									"do": [
+										{
+											"do": [
+												{
+													"let": {
+														"math": "=angle === \"math\""
+													}
+												},
+												[
+													"chart",
+													"=math ? \"ひと山から、次の山まで\" : \"音叉の枝を、ゆっくり見る\"",
+													"模式図　／　片道と往復"
+												],
+												{
+													"note": "「右へ」「左へ」をひとつずつ見せ、次の声で山から山まで通してたどる。"
+												},
+												{
+													"let": {
+														"again": "=view === \"halfMath\"",
+														"sec": "=shot.local",
+														"progress": "=again ? 1 : 0.5 * ease2((sec - 4.4) / 1.2) + 0.5 * ease2((sec - 6.05) / 1.7)",
+														"cycle": "=ease2((sec - 1.12) / 2.34)",
+														"tip": "=again ? cycle : progress",
+														"f": "=(x) => Math.cos(tau * x)",
+														"start": "=math ? 320 : 560",
+														"width": "=math ? 1280 : 1136"
+													}
+												},
+												[
+													"wave",
+													518,
+													128,
+													"=f",
+													"#60757e",
+													1,
+													"=start",
+													"=width"
+												],
+												[
+													"wave",
+													518,
+													128,
+													"=f",
+													"=gold",
+													"=progress",
+													"=start",
+													"=width"
+												],
+												{
+													"if": "again",
+													"do": [
+														[
+															"wave",
+															518,
+															128,
+															"=f",
+															"=blue",
+															"=cycle",
+															"=start",
+															"=width"
+														]
+													]
+												},
+												{
+													"for": "i",
+													"from": 0,
+													"below": 3,
+													"do": [
+														{
+															"let": {
+																"x": "=start + i * width / 2"
+															}
+														},
+														["line", "=x", 362, "=x", 681, "#b6d4d87c", 2],
+														{
+															"if": "progress >= i * 0.5",
+															"do": [
+																[
+																	"text",
+																	"=[\"左\", \"右\", \"左\"][i]",
+																	"=x",
+																	307,
+																	39,
+																	"=silver"
+																]
+															]
+														}
+													]
+												},
+												[
+													"dot",
+													"=start + tip * width",
+													"=518 - 128 * f(tip)",
+													14,
+													"=again ? blue : gold"
+												],
+												{
+													"if": "again",
+													"do": [
+														{
+															"let": {
+																"y": 700
+															}
+														},
+														[
+															"line",
+															"=start",
+															"=y",
+															"=start + cycle * width",
+															"=y",
+															"=blue",
+															4
+														],
+														{
+															"for": "x",
+															"of": ["=start", "=start + cycle * width"],
+															"do": [
+																[
+																	"line",
+																	"=x",
+																	"=y - 13",
+																	"=x",
+																	"=y + 13",
+																	"=blue",
+																	4
+																]
+															]
+														}
+													]
+												},
+												{
+													"if": "math",
+													"do": [
+														[
+															"text",
+															"片道　毎秒 500 回",
+															527,
+															789,
+															55,
+															"=gold"
+														],
+														["c.save"],
+														{
+															"set": {
+																"c.globalAlpha": "=ease2((sec - 6.9) / 0.54)"
+															}
+														},
+														["text", "÷ 2", 930, 789, 55, "=silver"],
+														{
+															"set": {
+																"c.globalAlpha": "=ease2((sec - 8.36) / 0.43)"
+															}
+														},
+														["text", "→", 1116, 789, 50, "=muted"],
+														[
+															"text",
+															"往復　毎秒 250 回",
+															1444,
+															789,
+															55,
+															"=blue"
+														],
+														["c.restore"]
+													],
+													"else": [
+														["c.save"],
+														{
+															"let": {
+																"join": "=again ? ease2((sec - 3.44) / 0.4) : 0"
+															}
+														},
+														{
+															"set": {
+																"c.globalAlpha": "=1 - join"
+															}
+														},
+														{
+															"if": "progress > 0.17",
+															"do": [
+																[
+																	"text",
+																	"片道  1",
+																	"=start + width / 4",
+																	765,
+																	49,
+																	"=gold"
+																]
+															]
+														},
+														{
+															"if": "progress > 0.59",
+															"do": [
+																[
+																	"text",
+																	"片道  2",
+																	"=start + 3 * width / 4",
+																	765,
+																	49,
+																	"=gold"
+																]
+															]
+														},
+														{
+															"set": {
+																"c.globalAlpha": "=join"
+															}
+														},
+														[
+															"text",
+															"ひと往復",
+															"=start + width / 2",
+															765,
+															53,
+															"=blue"
+														],
+														["c.restore"],
+														{
+															"let": {
+																"bend": "=48 * f(tip)"
+															}
+														},
+														["line", 288, 585, 288, 734, "=silver", 21],
+														["line", 198, 583, 378, 583, "=silver", 17],
+														[
+															"line",
+															206,
+															583,
+															"=206 + bend",
+															326,
+															"=silver",
+															16
+														],
+														[
+															"line",
+															370,
+															583,
+															"=370 - bend",
+															326,
+															"=silver",
+															16
+														],
+														[
+															"dot",
+															"=370 - bend",
+															326,
+															16,
+															"=again ? blue : gold"
+														]
+													]
+												},
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "twenty",
+									"do": [
+										{
+											"do": [
+												[
+													"chart",
+													"『月の光に』の長さ",
+													"復元した記録　／　長さの比較"
+												],
+												{
+													"for": "i",
+													"from": 0,
+													"below": 2,
+													"do": [
+														{
+															"let": {
+																"y": "=398 + i * 268",
+																"span": "=i ? mix(562, 1124, k) : 562"
+															}
+														},
+														[
+															"text",
+															"=i ? \"2009 年\" : \"2008 年\"",
+															257,
+															"=y",
+															47,
+															"=i ? blue : gold"
+														],
+														[
+															"wave",
+															"=y",
+															82,
+															"=trace",
+															"=i ? blue : gold",
+															1,
+															450,
+															"=span"
+														],
+														{
+															"if": "!i || k > 0.74",
+															"do": [
+																[
+																	"text",
+																	"=i ? \"約20秒\" : \"約10秒\"",
+																	"=576 + span",
+																	"=y",
+																	46,
+																	"=silver"
+																]
+															]
+														}
+													]
+												},
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"do": [
+										{
+											"give": false
+										}
+									]
+								}
+							]
+						},
+						{
+							"give": true
+						}
+					]
+				},
+				{
+					"def": "over",
+					"takes": ["{ view, angle, time: t }", "s"],
+					"do": [
+						["c.save"],
+						{
+							"if": "view === \"soot\" && angle === \"page\"",
+							"do": [["label", "1860 年 4 月 9 日", "『月の光に』"]]
+						},
+						{
+							"if": "view === \"beforeEdison\" && angle === \"foil\"",
+							"do": [["label", "1877 年", "エジソンの蓄音機"]]
+						},
+						{
+							"if": "view === \"paris\" && angle === \"shop\"",
+							"do": [["label", "パリ　印刷所", "スコット"]]
+						},
+						{
+							"if": "view === \"patent\" && angle === \"glass\"",
+							"do": [["label", "1857 年", "特許を出願"]]
+						},
+						{
+							"if": "view === \"upgrade\" && angle === \"shop\"",
+							"do": [["label", "声を線にする機械", "フォノトグラフ"]]
+						},
+						{
+							"if": "view === \"archive\" && angle === \"shelf\"",
+							"do": [["label", "1861 年　パリ", "科学アカデミー"]]
+						},
+						{
+							"if": "view === \"team\" && angle === \"walk\"",
+							"do": [["label", "2008 年", "First Sounds", 112, 640]]
+						},
+						{
+							"if": "view === \"firstTry\" && angle === \"play\"",
+							"do": [["label", "2008 年 3 月", "毎秒 500 回？"]]
+						},
+						{
+							"if": "view === \"aminta\" && angle === \"two\"",
+							"do": [["label", "2009 年初め", "『アミンタ』", 112, 640]]
+						},
+						{
+							"if": "angle === \"words\" || angle === \"correction\" || angle === \"signature\"",
+							"do": [
+								{
+									"let": {
+										"[x, y]": "=s.spot([0, 0.77, 0.099])"
+									}
+								},
+								{
+									"note": "朗読の「まちがえました」と訂正の間だけ、二語が別の弧を描いて入れ替わる。"
+								},
+								{
+									"let": {
+										"swap": "=ease2((t - starts.quote1860 - 1.06) / 0.83)",
+										"rise": "=85 * Math.sin(Math.PI * swap)",
+										"shade": "=c.createLinearGradient(0, 40, 0, 446)"
+									}
+								},
+								["shade.addColorStop", 0, "#111d23a8"],
+								["shade.addColorStop", 0.72, "#111d23dd"],
+								["shade.addColorStop", 1, "#111d2300"],
+								{
+									"set": {
+										"c.fillStyle": "=shade"
+									}
+								},
+								["c.fillRect", 0, 0, 1920, 446],
+								{
+									"for": "i",
+									"of": [0, 1],
+									"do": [
+										{
+											"let": {
+												"sign": "=i ? 1 : -1",
+												"left": "=x + sign * 186 * (1 - 2 * swap)",
+												"top": "=Math.min(244, y - 270) + sign * rise"
+											}
+										},
+										["c.save"],
+										{
+											"if": "angle === \"words\"",
+											"do": [
+												{
+													"set": {
+														"c.globalAlpha": "=ease2((t - starts.marginNote - (i ? 2.93 : 1.81)) / 0.32)"
+													}
+												}
+											]
+										},
+										[
+											"text",
+											"=i ? \"ウマーネ\" : \"フォルメ\"",
+											"=left",
+											"=top - 56",
+											37,
+											"=silver"
+										],
+										[
+											"text",
+											"=i ? \"umane\" : \"forme\"",
+											"=left",
+											"=top + 20",
+											73,
+											"=i ? blue : gold",
+											"center",
+											"Georgia,serif"
+										],
+										["c.restore"]
+									]
+								},
+								["text", "メモの再現", 1710, 105, 28, "=silver"]
+							]
+						},
+						{
+							"if": "angle === \"press\"",
+							"do": [["label", "2008 年 3 月", "世界へ"]]
+						},
+						["c.restore"]
+					]
+				},
+				{
+					"give": {
+						"diagram": "=diagram",
+						"over": "=over"
+					}
+				}
+			]
+		}
+	]
+}

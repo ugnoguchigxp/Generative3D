@@ -1,0 +1,44 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/episode": ["scenesOf"],
+		"./script": ["title"],
+		"./timing": ["beats", "chapters", "cue"]
+	},
+	"gives": ["episode"],
+	"do": [
+		{
+			"let": {
+				"episode": {
+					"title": "=title",
+					"titleAt": "=cue(\"title\").start + 2.5",
+					"scenes": {
+						"$": [
+							"scenesOf",
+							"=chapters",
+							{
+								"$": [
+									"beats.map",
+									{
+										"$fn": ["beat"],
+										"give": {
+											"...": "=beat",
+											"...1": {
+												"$&&": [
+													"=beat.role",
+													{
+														"voice": "=beat.role"
+													}
+												]
+											}
+										}
+									}
+								]
+							}
+						]
+					}
+				}
+			}
+		}
+	]
+}

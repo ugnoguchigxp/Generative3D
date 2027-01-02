@@ -1,0 +1,1066 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/caption": ["drawCaption"],
+		"../../film/poster": ["poster"],
+		"./ink": ["cream", "gold", "cool", "pens"],
+		"./cast.json": ["default as roles"],
+		"./script": ["announced", "credit"],
+		"./spectrum": ["chart", "spread"],
+		"./records": ["eyepiece", "pages"],
+		"./paper": ["book", "letterhead", "bindBook"],
+		"./stage": ["stage"],
+		"./cuts": ["shotAt"],
+		"./laboratory": ["laboratory"],
+		"./timing": ["fps", "total", "ease", "marks"],
+		"./track": ["track"]
+	},
+	"do": [],
+	"film": {
+		"fps": "=fps",
+		"size": [1920, 1080],
+		"seed": 1868,
+		"duration": "=total / fps",
+		"create": {
+			"$async": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=width",
+						"canvas.height": "=height"
+					}
+				},
+				{
+					"let": {
+						"c": {
+							"$": [
+								"canvas.getContext",
+								"2d",
+								{
+									"alpha": false
+								}
+							]
+						}
+					}
+				},
+				["c.scale", "=width / 1920", "=height / 1080"],
+				{
+					"let": {
+						"p": "=pens(c)",
+						"{ text, stroke, glow, shadow, heading }": "=p",
+						"m": "=await stage(renderer, c)",
+						"{ put }": "=m",
+						"lab": "=await laboratory(renderer, c, m)",
+						"turnPage": "=bindBook(m)",
+						"front": {
+							"$await": {
+								"$": [
+									"poster",
+									"=renderer",
+									{
+										"...": "=announced",
+										"who": "=roles.mina",
+										"feels": "surprised"
+									}
+								]
+							}
+						}
+					}
+				},
+				{
+					"def": "sun",
+					"takes": ["x", "y", "r", "cover = 0"],
+					"do": [
+						["glow", "=x", "=y", "=r * 1.93", "#f49a53c0"],
+						{
+							"for": "i",
+							"from": 0,
+							"below": 108,
+							"do": [
+								{
+									"let": {
+										"a": "=i * Math.PI / 54",
+										"k": "=i % 9 === 0 ? 1.28 : 1.18"
+									}
+								},
+								[
+									"stroke",
+									"=x + r * 1.1 * Math.cos(a)",
+									"=y + r * 1.1 * Math.sin(a)",
+									"=x + r * k * Math.cos(a)",
+									"=y + r * k * Math.sin(a)",
+									"#f1b18060",
+									2
+								]
+							]
+						},
+						["put", "prominence", "=x", "=y", "=r"],
+						["m.eclipse", "=x", "=y", "=r", "=cover"],
+						["m.draw"]
+					]
+				},
+				{
+					"def": "stone",
+					"takes": ["x", "y", "s", "angle"],
+					"do": [
+						["shadow", "=x", "=y + 20", "=s * 1.25", "=s * 0.27"],
+						["put", "cleveite", "=x", "=y", "=s", "=angle", 0.24]
+					]
+				},
+				{
+					"def": "gas",
+					"takes": ["x", "y", "s", "light", "power = 1"],
+					"do": [
+						["c.save"],
+						{
+							"set": {
+								"c.globalAlpha": "=power"
+							}
+						},
+						["glow", "=x", "=y - s", "=s * 0.56", "=light + \"82\""],
+						["c.restore"],
+						["shadow", "=x", "=y", "=s * 0.84", "=s * 0.16"],
+						["m.light", "=light", "=power"],
+						["put", "tube", "=x", "=y", "=s", -0.19, 0.1]
+					]
+				},
+				{
+					"def": "flame",
+					"takes": ["x", "y", "s", "t"],
+					"do": [
+						["shadow", "=x - 0.2 * s", "=y", "=s * 0.87", "=s * 0.19"],
+						["glow", "=x", "=y - 1.31 * s", "=s * 0.74", "#ffcc5a9d"],
+						{
+							"let": {
+								"lamp": "=put(\"flame\", x, y, s, -0.2, 0.15)",
+								"tip": "=lamp.getObjectByName(\"fire\")"
+							}
+						},
+						{
+							"set": {
+								"tip.scale.y": "=tip.scale.x * (1 + 0.035 * Math.sin(t * 11))",
+								"tip.position.y": "=0.98 + tip.scale.y"
+							}
+						}
+					]
+				},
+				{
+					"def": "letter",
+					"takes": ["x", "y", "s", "u"],
+					"do": [
+						{
+							"let": {
+								"envelope": "=put(\"letter\", x, y, s, -0.17 + 0.15 * ease(u), 0.06)",
+								"flap": "=envelope.getObjectByName(\"flap\")",
+								"turn": "=ease((u - marks.flap + 0.05) / 0.32)",
+								"angle": "=-Math.PI * turn"
+							}
+						},
+						{
+							"note": "Rotate the centre of the quantised mesh about the long edge, then let the card slide past."
+						},
+						{
+							"set": {
+								"flap.rotation.x": "=angle",
+								"flap.position.y": "=0.525 - 0.377 * Math.cos(angle) - 0.027 * Math.sin(angle)",
+								"flap.position.z": "=0.06 - 0.377 * Math.sin(angle) + 0.027 * Math.cos(angle) - 0.09 * turn",
+								"envelope.getObjectByName(\"paper\").position.y": "=0.51 * ease((u - marks.letter) * 2.35)"
+							}
+						}
+					]
+				},
+				{
+					"def": "apparatus",
+					"takes": ["x", "y", "s", "angle"],
+					"do": [
+						["shadow", "=x", "=y", "=s * 0.83", "=s * 0.25"],
+						["put", "scope", "=x", "=y", "=s", "=angle", 0.32]
+					]
+				},
+				{
+					"def": "tubes",
+					"takes": ["x", "size", "power", "u = 1"],
+					"do": [
+						{
+							"note": "二本を同じ倍率で映す。台ごとに描き、同じ模型と材料を再利用する。"
+						},
+						{
+							"for": "side",
+							"of": [-1, 1],
+							"do": [
+								{
+									"let": {
+										"down": "=ease(1 + (u - (side < 0 ? marks.firstTube : marks.secondTube)) / 0.105)"
+									}
+								},
+								[
+									"gas",
+									"=x + side * size * 0.68",
+									"=778 - (1 - down) * 836",
+									"=size",
+									"#ffce88",
+									"=power"
+								],
+								["m.draw"]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"shot": "=shotAt(0)"
+					}
+				},
+				{
+					"give": {
+						"canvas": "=canvas",
+						"audio": "=track()",
+						"inspect": {
+							"$fn": [],
+							"do": [
+								{
+									"give": {
+										"...": "=shot.beat",
+										"angle": "=shot.angle",
+										"faces": "=shot.angle === \"plate\" ? [] : lab.faces()"
+									}
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["lab.dispose"], ["m.dispose"], ["front.dispose"]],
+							"method": true
+						},
+						"draw": {
+							"$fn": ["{ frame }"],
+							"do": [
+								{
+									"set": {
+										"shot": "=shotAt(frame)"
+									}
+								},
+								{
+									"let": {
+										"{ beat, angle }": "=shot",
+										"{ view, start, end }": "=beat",
+										"u": "=(frame - start) / (end - start)",
+										"f": "=ease(u)",
+										"t": "=frame / fps"
+									}
+								},
+								{
+									"if": "angle === \"plate\" || angle === \"projected\"",
+									"do": [
+										["p.background"],
+										["m.clear"],
+										{
+											"choose": "view",
+											"cases": [
+												{
+													"is": "title",
+													"do": [
+														["sun", 1010, 640, 128],
+														["stone", 1580, 730, 168, "=-0.32 + 0.16 * f"],
+														["m.draw"],
+														["stroke", 1145, 655, 1462, 690, "=gold", 4],
+														[
+															"glow",
+															"=1145 + 317 * f",
+															"=655 + 35 * f",
+															58,
+															"#fee2919e"
+														],
+														["front.over", "=c", "=u * 5", "=u"],
+														"break"
+													]
+												},
+												{
+													"is": "headline",
+													"do": []
+												},
+												{
+													"is": "wonder",
+													"do": [["letterhead", "=p", "=view", "=u"], "break"]
+												},
+												{
+													"is": "peeking",
+													"do": []
+												},
+												{
+													"is": "notebook",
+													"do": [
+														{
+															"if": "view === \"notebook\" && u >= 0.75",
+															"do": [["letterhead", "=p", "=view", "=u"]],
+															"else": [
+																[
+																	"book",
+																	"=p",
+																	"=m",
+																	"=view",
+																	"=u",
+																	"=turnPage"
+																],
+																["lab.hand", "=view", "=u"]
+															]
+														},
+														"break"
+													]
+												},
+												{
+													"is": "done",
+													"do": []
+												},
+												{
+													"is": "bonus",
+													"do": [
+														["book", "=p", "=m", "=view", "=u", "=turnPage"],
+														"break"
+													]
+												},
+												{
+													"is": "first",
+													"do": []
+												},
+												{
+													"is": "close",
+													"do": []
+												},
+												{
+													"is": "note",
+													"do": []
+												},
+												{
+													"is": "hold",
+													"do": []
+												},
+												{
+													"is": "fade",
+													"do": [
+														{
+															"do": [
+																{
+																	"let": {
+																		"final": "=beat.scene === 8",
+																		"y": 421
+																	}
+																},
+																{
+																	"if": "final",
+																	"do": [
+																		[
+																			"stroke",
+																			517,
+																			"=y",
+																			1403,
+																			"=y",
+																			"=gold",
+																			4
+																		],
+																		[
+																			"text",
+																			"ヘリウム",
+																			960,
+																			359,
+																			50,
+																			"=gold",
+																			true
+																		],
+																		{
+																			"if": "view === \"close\"",
+																			"do": [
+																				{
+																					"let": {
+																						"k": "=ease((u - 0.45) * 2)"
+																					}
+																				},
+																				{
+																					"if": "k > 0 && k < 1",
+																					"do": [
+																						{
+																							"let": {
+																								"x": "=637 + 705 * k"
+																							}
+																						},
+																						[
+																							"glow",
+																							"=x",
+																							"=y",
+																							75,
+																							"#ffe69eb8"
+																						],
+																						["p.disk", "=x", "=y", 7, "#fffdea"]
+																					]
+																				}
+																			]
+																		}
+																	]
+																},
+																["sun", 494, "=y", 228],
+																[
+																	"stone",
+																	1428,
+																	589,
+																	300,
+																	"=final ? -0.31 : -0.31 + 0.16 * Math.sin(t * 0.47)"
+																],
+																["m.draw"],
+																["text", "太陽", 494, 775, 59, "=gold", true],
+																["text", "石", 1428, 775, 59, "=cream", true],
+																{
+																	"if": "view === \"note\"",
+																	"do": [["drawCaption", "=c", "=credit"]]
+																},
+																{
+																	"if": "view === \"fade\"",
+																	"do": [
+																		{
+																			"set": {
+																				"c.fillStyle": "=`rgba(0,0,0,${ease(u * 1.025)})`"
+																			}
+																		},
+																		["c.fillRect", 0, 0, 1920, 1080]
+																	]
+																},
+																"break"
+															]
+														}
+													]
+												},
+												{
+													"is": "eclipse",
+													"do": []
+												},
+												{
+													"is": "loop",
+													"do": []
+												},
+												{
+													"is": "india",
+													"do": [
+														{
+															"do": [
+																{
+																	"let": {
+																		"k": "=view === \"loop\" ? f : view === \"india\" ? 1 : 0"
+																	}
+																},
+																[
+																	"sun",
+																	"=960 - 512 * k",
+																	"=478 + 273 * k",
+																	"=309 + 334 * k",
+																	"=view === \"eclipse\" ? ease((u - 0.29) / (marks.eclipse - 0.29)) : 1"
+																],
+																["heading", "1868年 8月　インド"],
+																{
+																	"if": "view === \"india\"",
+																	"do": [
+																		[
+																			"text",
+																			"ジャンサンらの観測",
+																			1491,
+																			631,
+																			45,
+																			"=gold",
+																			true
+																		]
+																	]
+																},
+																{
+																	"if": "k > 0.8",
+																	"do": [
+																		[
+																			"stroke",
+																			1148,
+																			348,
+																			1295,
+																			277,
+																			"=cool",
+																			3
+																		],
+																		[
+																			"text",
+																			"太陽のガス",
+																			1491,
+																			263,
+																			51,
+																			"=cream",
+																			true
+																		]
+																	]
+																},
+																"break"
+															]
+														}
+													]
+												},
+												{
+													"is": "white",
+													"do": [
+														{
+															"do": [
+																{
+																	"let": {
+																		"open": "=ease(u * 1.55)"
+																	}
+																},
+																["heading", "プリズムの模型"],
+																["put", "prism", 757, 460, 291, 0, 1.57],
+																["m.draw"],
+																["spread", "=p", "=open"],
+																"break"
+															]
+														}
+													]
+												},
+												{
+													"is": "hydrogen",
+													"do": [
+														[
+															"gas",
+															960,
+															790,
+															"=363 + 16 * f",
+															"#fba5bc",
+															"=ease((u - marks.light) * 12)"
+														],
+														["m.draw"],
+														["heading", "水素の光"],
+														"break"
+													]
+												},
+												{
+													"is": "salt",
+													"do": [
+														[
+															"flame",
+															1060,
+															780,
+															"=352 + 12 * Math.sin(t)",
+															"=t"
+														],
+														["m.draw"],
+														["heading", "ナトリウムの光"],
+														{
+															"if": "view === \"salt\"",
+															"do": [
+																["text", "食塩", 469, 524, 56, "=cream", true],
+																["stroke", 547, 552, 724, 658, "=cool"]
+															]
+														},
+														"break"
+													]
+												},
+												{
+													"is": "empty",
+													"do": [
+														["gas", 614, 765, 312, "#fba5bc"],
+														["m.draw"],
+														{
+															"let": {
+																"stand": "=put(\"tube\", 1328, 765, 312, -0.19, 0.1)",
+																"empty": "=stand.getObjectByName(\"gas\")"
+															}
+														},
+														{
+															"set": {
+																"empty.visible": false
+															}
+														},
+														["m.draw"],
+														{
+															"set": {
+																"empty.visible": true
+															}
+														},
+														["text", "水素", 614, 181, 51, "=cream", true],
+														["text", "？", 1328, 440, 71, "=gold", true],
+														"break"
+													]
+												},
+												{
+													"is": "maybe",
+													"do": []
+												},
+												{
+													"is": "name",
+													"do": [
+														["sun", 492, 467, 273],
+														{
+															"if": "view === \"maybe\"",
+															"do": [
+																[
+																	"heading",
+																	"ロッキャーの報告　　1895 年に発表"
+																],
+																["stroke", 782, 472, 1100, 472, "=gold", 3],
+																["text", "水素？", 1350, 472, 99, "=gold", true]
+															],
+															"else": [
+																[
+																	"text",
+																	"太陽を表すギリシャ語",
+																	1318,
+																	190,
+																	36,
+																	"=cool"
+																],
+																[
+																	"text",
+																	"ヘリオス",
+																	1318,
+																	298,
+																	58,
+																	"=cream",
+																	true
+																],
+																["c.save"],
+																{
+																	"set": {
+																		"c.globalAlpha": "=ease((u - 0.36) * 5)"
+																	}
+																},
+																["text", "↓", 1318, 432, 65, "=cool"],
+																{
+																	"set": {
+																		"c.globalAlpha": "=ease((u - 0.56) * 6)"
+																	}
+																},
+																[
+																	"text",
+																	"ヘリウム",
+																	1318,
+																	579,
+																	101,
+																	"=gold",
+																	true
+																],
+																["c.restore"]
+															]
+														},
+														"break"
+													]
+												},
+												{
+													"is": "lava",
+													"do": [
+														["heading", "パルミエリの報告"],
+														["shadow", 557, 700, 370, 91],
+														[
+															"put",
+															"volcano",
+															557,
+															684,
+															305,
+															"=-0.45 + 0.13 * Math.sin(t * 0.3)",
+															0.23
+														],
+														["flame", 1375, 764, 250, "=t"],
+														["m.draw"],
+														["p.disk", 1375, 440, 14, "#ccb06d"],
+														["stroke", 1390, 437, 1497, 392, "=cool", 2],
+														[
+															"text",
+															"採った試料",
+															1578,
+															368,
+															43,
+															"=cream",
+															true
+														],
+														[
+															"text",
+															"ベスビオ山",
+															557,
+															825,
+															45,
+															"=cream",
+															true
+														],
+														[
+															"text",
+															"炎で熱する",
+															1375,
+															825,
+															45,
+															"=cream",
+															true
+														],
+														["text", "実験の模式図", 960, 912, 32, "=cool"],
+														"break"
+													]
+												},
+												{
+													"is": "hunt",
+													"do": [
+														["text", "1895 年", 960, 209, 62, "=gold", true],
+														["stone", 1370, 684, 332, "=-0.18 - f * 0.2"],
+														["m.draw"],
+														[
+															"text",
+															"ウィリアム・ラムゼー",
+															601,
+															423,
+															56,
+															"=cream",
+															true
+														],
+														["stroke", 308, 474, 894, 474, "#bc9767", 2],
+														[
+															"text",
+															"イギリス　ラムゼーの研究室",
+															601,
+															546,
+															41,
+															"=cool"
+														],
+														"break"
+													]
+												},
+												{
+													"is": "argon",
+													"do": [
+														["heading", "ラムゼーの回想より　　1901 年"],
+														[
+															"gas",
+															1334,
+															787,
+															365,
+															"#cdadff",
+															"=ease((u - marks.argon) * 9)"
+														],
+														["m.draw"],
+														["text", "アルゴン", 590, 438, 88, "=cream", true],
+														[
+															"text",
+															"空気に含まれる気体",
+															590,
+															560,
+															42,
+															"=cool"
+														],
+														"break"
+													]
+												},
+												{
+													"is": "search",
+													"do": [
+														["pages", "=p", "=u"],
+														["gas", 575, 694, 224, "#c7acff"],
+														["stone", 1345, 650, 260, "=-0.2 - f * 0.21"],
+														["m.draw"],
+														"break"
+													]
+												},
+												{
+													"is": "letter",
+													"do": [
+														["heading", "マイヤーズからラムゼーへ"],
+														["letter", 960, 554, 344, "=u"],
+														["m.draw"],
+														[
+															"text",
+															"ヒルブランドの実験について",
+															960,
+															806,
+															44,
+															"=cream",
+															true
+														],
+														"break"
+													]
+												},
+												{
+													"is": "report",
+													"do": [
+														{
+															"do": [
+																{
+																	"let": {
+																		"k": "=ease(u * 3.3)"
+																	}
+																},
+																[
+																	"letter",
+																	"=960 - 458 * k",
+																	"=554 + 4 * k",
+																	"=344 - 53 * k",
+																	1
+																],
+																["stone", "=2310 - 962 * k", 669, 302, -0.24],
+																["m.draw"],
+																["c.save"],
+																{
+																	"set": {
+																		"c.globalAlpha": "=k"
+																	}
+																},
+																[
+																	"text",
+																	"クレーベ石",
+																	1348,
+																	246,
+																	52,
+																	"=cream",
+																	true
+																],
+																[
+																	"text",
+																	"窒素？",
+																	1348,
+																	785,
+																	49,
+																	"=cool",
+																	true
+																],
+																["c.restore"],
+																"break"
+															]
+														}
+													]
+												},
+												{
+													"is": "mineral",
+													"do": [
+														["stone", 960, 667, 405, "=-0.51 + 0.76 * f"],
+														["m.draw"],
+														["text", "クレーベ石", 960, 791, 55, "=gold", true],
+														"break"
+													]
+												},
+												{
+													"is": "gas",
+													"do": [
+														[
+															"gas",
+															1350,
+															760,
+															345,
+															"#ffce88",
+															"=ease((u - marks.gas) * 12)"
+														],
+														["stone", 595, 658, 358, "=-0.33 + 0.28 * f"],
+														["m.draw"],
+														"break"
+													]
+												},
+												{
+													"is": "telegram",
+													"do": [
+														{
+															"do": [
+																["heading", "クルックスからラムゼーへ"],
+																{
+																	"let": {
+																		"k": "=ease((u - 0.45) * 4)"
+																	}
+																},
+																["glow", 968, 451, 452, "#c86b444f"],
+																["letter", "=2300 - 1340 * k", 507, 453, 0],
+																["m.draw"],
+																[
+																	"text",
+																	"土曜の朝　　暗室に届いた電報",
+																	960,
+																	793,
+																	44,
+																	"=cream",
+																	true
+																],
+																"break"
+															]
+														}
+													]
+												},
+												{
+													"is": "others",
+													"do": [
+														{
+															"if": "angle === \"plate\"",
+															"do": [["letterhead", "=p", "=view", "=u"]],
+															"else": [["chart", "=p", "=view", "=u", "=m"]]
+														},
+														"break"
+													]
+												},
+												{
+													"is": "send",
+													"do": [
+														{
+															"do": [
+																{
+																	"let": {
+																		"k": "=ease((u - 0.38) / (marks.pass - 0.38))",
+																		"x": "=479 + 962 * k"
+																	}
+																},
+																["heading", "ラムゼーの報告　　1895 年"],
+																[
+																	"text",
+																	"ラムゼー",
+																	479,
+																	185,
+																	60,
+																	"=cream",
+																	true
+																],
+																[
+																	"text",
+																	"クルックス",
+																	1441,
+																	185,
+																	60,
+																	"=cream",
+																	true
+																],
+																["stroke", 235, 247, 723, 247, "#ad8762", 3],
+																["stroke", 1197, 247, 1685, 247, "#ad8762", 3],
+																["stroke", 479, 809, 1441, 809, "#628486", 3],
+																["stroke", 479, 809, "=x", 809, "=gold", 4],
+																["p.disk", "=x", 809, 9, "=gold"],
+																["tubes", "=x", 245, 0],
+																"break"
+															]
+														}
+													]
+												},
+												{
+													"is": "tubes",
+													"do": [
+														[
+															"heading",
+															"ウィリアム・クルックスの報告　　1895 年"
+														],
+														[
+															"tubes",
+															960,
+															"=330 + 38 * f",
+															"=ease((u - 0.4) * 6)",
+															"=u"
+														],
+														"break"
+													]
+												},
+												{
+													"is": "bright",
+													"do": []
+												},
+												{
+													"is": "again",
+													"do": [
+														{
+															"if": "angle === \"plate\"",
+															"do": [
+																[
+																	"eyepiece",
+																	"=p",
+																	"=view === \"again\" ? 1 : (u - 0.56) * 3.96",
+																	true
+																]
+															],
+															"else": [["chart", "=p", "=view", "=u", "=m"]]
+														},
+														"break"
+													]
+												},
+												{
+													"is": "crookes",
+													"do": [
+														{
+															"if": "angle === \"plate\"",
+															"do": [["eyepiece", "=p", "=u * 2.1"]],
+															"else": [["chart", "=p", "=view", "=u", "=m"]]
+														},
+														"break"
+													]
+												},
+												{
+													"is": "both",
+													"do": [
+														["flame", 409, 739, 253, "=t"],
+														["apparatus", 960, 723, 269, "=-0.1 + 0.2 * f"],
+														["gas", 1521, 727, 272, "#ffce88"],
+														["m.draw"],
+														["text", "ナトリウム", 382, 187, 50, "=gold", true],
+														["text", "石のガス", 1521, 187, 50, "=cream", true],
+														"break"
+													]
+												},
+												{
+													"is": "late",
+													"do": [
+														["sun", 403, 450, 189],
+														["stone", 1517, 598, 275, -0.32],
+														["m.draw"],
+														["text", "1868 年", 403, 770, 58, "=gold", true],
+														["c.save"],
+														{
+															"set": {
+																"c.globalAlpha": "=ease((u - 0.23) * 6)"
+															}
+														},
+														["text", "1895 年", 1517, 770, 58, "=gold", true],
+														["c.restore"],
+														[
+															"stroke",
+															694,
+															458,
+															"=694 + 521 * ease((u - 0.08) * 4.1)",
+															458,
+															"=cool",
+															3
+														],
+														"break"
+													]
+												},
+												{
+													"do": [["chart", "=p", "=view", "=u", "=m"]]
+												}
+											]
+										}
+									]
+								},
+								{
+									"if": "angle !== \"plate\"",
+									"do": [
+										["lab.shoot", "=shot", "=frame"],
+										{
+											"if": "view === \"telegram\" && angle === \"instrument\"",
+											"do": [
+												{
+													"set": {
+														"c.fillStyle": "#0b1928a3"
+													}
+												},
+												["c.fillRect", 0, 0, 1920, 1080]
+											]
+										},
+										{
+											"if": "view === \"pair\" && angle === \"wide\"",
+											"do": [["heading", "現代の実験室　　ミナ と リツ"]]
+										}
+									]
+								},
+								{
+									"if": "angle === \"plate\" && (view === \"space\" || view === \"gap\" || view === \"blue\")",
+									"do": [["lab.hand", "=view", "=u"]]
+								},
+								["p.caption", "=beat"]
+							],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

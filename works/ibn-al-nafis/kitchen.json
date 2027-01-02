@@ -1,0 +1,557 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/things/fridge": ["fridge"],
+		"../../film/tabletop": ["spoon"],
+		"./forms": ["box", "joined", "mesh", "plainStuff"],
+		"./ink": ["painted", "word", "MINCHO"],
+		"./set": ["setOf"]
+	},
+	"gives": ["kitchen"],
+	"do": [
+		{
+			"note": "冷蔵庫。「プリンがあるはず」の扉を開けると、からの器とスプーン。「もう無いはず」の扉を開けると、プリン。"
+		},
+		{
+			"let": {
+				"air": {
+					"low": "#e6e2d6",
+					"high": "#e6e2d6",
+					"from": [-0.6, 0.8, 0.9],
+					"sun": "#fff1da",
+					"power": 1.9,
+					"above": "#eef0ee",
+					"below": "#b7a58c",
+					"soft": 1.5
+				},
+				"colours": {
+					"white-body": "#dfe1dc",
+					"white-plastic": "#f0f0ea",
+					"gasket": "#c4ccca",
+					"steel": "#a9adab",
+					"foot": "#4a4a48",
+					"paper": "#e6e0d0",
+					"print-orange": "#c58a5c",
+					"leaf": "#83996b",
+					"amber": "#a97a4b"
+				}
+			}
+		},
+		{
+			"note": "まんなかの棚の高さ。"
+		},
+		{
+			"let": {
+				"SHELF": 0.917
+			}
+		},
+		{
+			"note": "皿にのった、カラメルのプリン。`sway` で、ぷるんとゆれる。"
+		},
+		{
+			"def": "pudding",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"turned": "=(rows) => new T.LatheGeometry(rows.map(([r, y]) => new T.Vector2(r, y)), 48)",
+						"plate": {
+							"$": [
+								"mesh",
+								{
+									"$": [
+										"turned",
+										[
+											[0, 0.003],
+											[0.034, 0.003],
+											[0.04, 0.006],
+											[0.066, 0.014],
+											[0.067, 0.0125],
+											[0.042, 0.002],
+											[0, 0]
+										]
+									]
+								},
+								"=plainStuff(\"#e4e6e2\", 0.3)"
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"plate.material.side": "=T.DoubleSide"
+					}
+				},
+				{
+					"let": {
+						"soft": "=new T.Group()"
+					}
+				},
+				{
+					"set": {
+						"soft.position.y": 0.0035
+					}
+				},
+				[
+					"soft.add",
+					{
+						"$": [
+							"mesh",
+							{
+								"$": [
+									"turned",
+									[
+										[0, 0],
+										[0.042, 0],
+										[0.0438, 0.003],
+										[0.0365, 0.04],
+										[0.0345, 0.0425],
+										[0, 0.0425]
+									]
+								]
+							},
+							"=plainStuff(\"#e3bd72\", 0.38)"
+						]
+					},
+					{
+						"$": [
+							"mesh",
+							{
+								"$": [
+									"turned",
+									[
+										[0.0378, 0.0345],
+										[0.0378, 0.0395],
+										[0.0355, 0.0446],
+										[0.03, 0.0462],
+										[0, 0.0466]
+									]
+								]
+							},
+							"=plainStuff(\"#6b3a20\", 0.16)"
+						]
+					}
+				],
+				["root.add", "=plate", "=soft"],
+				{
+					"give": {
+						"root": "=root",
+						"sway": {
+							"$fn": ["much"],
+							"do": [
+								{
+									"set": {
+										"soft.rotation.z": "=0.13 * much",
+										"soft.position.x": "=-0.002 * much"
+									}
+								},
+								["soft.scale.set", "=1 + 0.03 * much", "=1 - 0.05 * much", 1]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"async": "kitchen",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"place": "=setOf(air)",
+						"{ scene }": "=place",
+						"made": {
+							"$": [
+								"fridge",
+								{
+									"high": 1.62,
+									"wide": 0.62,
+									"deep": 0.62,
+									"hinge": "right",
+									"holds": "food",
+									"stuff": "white-body"
+								}
+							]
+						},
+						"root": "=new T.Group()",
+						"door": "=new T.Group()",
+						"joint": "=made.joints[0]"
+					}
+				},
+				["door.position.set", "=...joint.at"],
+				["root.add", "=door"],
+				{
+					"for": "part",
+					"of": "=made.parts",
+					"do": [
+						{
+							"let": {
+								"shape": "=new T.BufferGeometry()"
+							}
+						},
+						[
+							"shape.setAttribute",
+							"position",
+							"=new T.BufferAttribute(new Float32Array(part.shape.position), 3)"
+						],
+						[
+							"shape.setAttribute",
+							"normal",
+							"=new T.BufferAttribute(new Float32Array(part.shape.normal), 3)"
+						],
+						{
+							"note": "まんなかの棚は、からの器だけにする。"
+						},
+						{
+							"let": {
+								"{ index, position }": "=part.shape",
+								"food": "=[\"cartons\", \"tins\", \"greens\", \"jars\"].includes(part.name)",
+								"kept": []
+							}
+						},
+						{
+							"loop": "let i = 0",
+							"while": "i < index.length",
+							"then": "i += 3",
+							"do": [
+								{
+									"let": {
+										"y": "=position[index[i] * 3 + 1]"
+									}
+								},
+								{
+									"if": "!food || y < SHELF - 0.02 || y > SHELF + 0.33",
+									"do": [
+										["kept.push", "=index[i]", "=index[i + 1]", "=index[i + 2]"]
+									]
+								}
+							]
+						},
+						["shape.setIndex", "=kept"],
+						{
+							"let": {
+								"it": "=new T.Mesh(shape, plainStuff(colours[part.stuff] ?? \"#cfcfca\", part.stuff === \"steel\" ? 0.35 : 0.6))"
+							}
+						},
+						{
+							"set": {
+								"it.receiveShadow": true,
+								"it.castShadow": true
+							}
+						},
+						{
+							"if": "part.on === \"door\"",
+							"do": [
+								["it.position.copy(door.position).negate"],
+								["door.add", "=it"]
+							],
+							"else": [["root.add", "=it"]]
+						}
+					]
+				},
+				{
+					"note": "まんなかの棚に、からの器と、スプーン。"
+				},
+				{
+					"let": {
+						"inside": "=new T.PointLight(\"#fff3dc\", 0, 1.6, 1.4)"
+					}
+				},
+				["inside.position.set", 0, 1.5, 0.12],
+				["root.add", "=inside"],
+				{
+					"let": {
+						"cup": "=new T.Group()",
+						"glass": {
+							"$": [
+								"new T.MeshPhysicalMaterial",
+								{
+									"color": "#e9f0ee",
+									"transparent": true,
+									"opacity": 0.42,
+									"roughness": 0.12,
+									"side": "=T.DoubleSide",
+									"depthWrite": false
+								}
+							]
+						},
+						"bowl": {
+							"$": [
+								"new T.Mesh",
+								{
+									"$": [
+										"new T.LatheGeometry",
+										{
+											"$then": [
+												[
+													[0, 0.004],
+													[0.03, 0.004],
+													[0.033, 0.012],
+													[0.05, 0.075],
+													[0.054, 0.076],
+													[0.036, 0.004],
+													[0, 0]
+												],
+												[".map", "=([r, y]) => new T.Vector2(r, y)"]
+											]
+										},
+										36
+									]
+								},
+								"=glass"
+							]
+						}
+					}
+				},
+				{
+					"note": "底に残った、カラメル。"
+				},
+				{
+					"let": {
+						"last": "=mesh(new T.CircleGeometry(0.029, 30).rotateX(-Math.PI / 2).translate(0, 0.0062, 0), plainStuff(\"#7a4526\", 0.35))",
+						"scoop": "=await spoon()",
+						"size": "=new T.Box3().setFromObject(scoop).getSize(new T.Vector3())"
+					}
+				},
+				["scoop.scale.setScalar", "=0.15 / Math.max(size.x, size.y, size.z)"],
+				{
+					"let": {
+						"holder": "=new T.Group()",
+						"middle": "=new T.Box3().setFromObject(scoop).getCenter(new T.Vector3())"
+					}
+				},
+				["scoop.position.sub", "=middle"],
+				["holder.add", "=scoop"],
+				["cup.add", "=bowl", "=last", "=holder"],
+				{
+					"let": {
+						"dessert": "=pudding()"
+					}
+				},
+				["dessert.root.position.set", -0.06, "=SHELF", 0.13],
+				["dessert.root.scale.setScalar", 1.5],
+				["root.add", "=dessert.root"],
+				["cup.position.set", -0.06, "=SHELF", 0.13],
+				["cup.scale.setScalar", 1.35],
+				["root.add", "=cup"],
+				{
+					"note": "扉に貼った札。"
+				},
+				{
+					"let": {
+						"maps": {
+							"$": [
+								"[\"ある\", \"もう　無い\"].map",
+								{
+									"$fn": ["text"],
+									"do": [
+										{
+											"let": {
+												"map": {
+													"$": [
+														"new T.CanvasTexture",
+														{
+															"$": [
+																"painted",
+																520,
+																420,
+																{
+																	"$fn": ["c", "w", "h"],
+																	"do": [
+																		{
+																			"set": {
+																				"c.fillStyle": "#fbfaf5"
+																			}
+																		},
+																		["c.fillRect", 0, 0, "=w", "=h"],
+																		{
+																			"let": {
+																				"how": {
+																					"face": "=MINCHO",
+																					"heavy": 700
+																				}
+																			}
+																		},
+																		[
+																			"word",
+																			"=c",
+																			"プリンが",
+																			["=w / 2", 96],
+																			82,
+																			"#4a4037",
+																			"=how"
+																		],
+																		[
+																			"word",
+																			"=c",
+																			"=text",
+																			["=w / 2", 196],
+																			82,
+																			"#4a4037",
+																			"=how"
+																		],
+																		[
+																			"word",
+																			"=c",
+																			"はず",
+																			["=w / 2", 318],
+																			116,
+																			"#a8583f",
+																			"=how"
+																		]
+																	]
+																}
+															]
+														}
+													]
+												}
+											}
+										},
+										{
+											"set": {
+												"map.colorSpace": "=T.SRGBColorSpace",
+												"map.anisotropy": 8
+											}
+										},
+										{
+											"give": "=map"
+										}
+									]
+								}
+							]
+						},
+						"slip": {
+							"$": [
+								"new T.Mesh",
+								"=new T.PlaneGeometry(0.235, 0.19)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"map": "=maps[0]",
+											"roughness": 0.95,
+											"side": "=T.DoubleSide"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"slip.castShadow": true
+					}
+				},
+				{
+					"let": {
+						"tape": "=mesh(box(0.07, 0.028, 0.001).translate(0, 0.095, 0.001), plainStuff(\"#d8c78f\", 0.8))"
+					}
+				},
+				["slip.add", "=tape"],
+				{
+					"let": {
+						"front": "=made.parts.find(({ name }) => name === \"door\").shape.position",
+						"face": -9
+					}
+				},
+				{
+					"loop": "let i = 2",
+					"while": "i < front.length",
+					"then": "i += 3",
+					"do": [
+						{
+							"set": {
+								"face": "=Math.max(face, front[i])"
+							}
+						}
+					]
+				},
+				["door.add", "=slip"],
+				{
+					"let": {
+						"counter": "=mesh(joined([box(1.2, 0.9, 0.6, 0.3).translate(-0.96, 0.45, 0), box(1.24, 0.04, 0.64, 0.2).translate(-0.96, 0.92, 0.01)]), plainStuff(\"#c9b797\", 0.7))",
+						"wall": "=mesh(new T.PlaneGeometry(6, 3.4).translate(0, 1.7, -0.36), plainStuff(\"#d3cdbd\", 0.95))",
+						"floor": "=mesh(new T.PlaneGeometry(6, 4).rotateX(-Math.PI / 2).translate(0, 0, 1), plainStuff(\"#a98f70\", 0.8))"
+					}
+				},
+				["scene.add", "=root", "=wall", "=counter", "=floor"],
+				{
+					"give": {
+						"...": "=place",
+						"set": {
+							"$fn": ["open", "on", "off", "ring", "full"],
+							"do": [
+								{
+									"note": "扉の開き、札の貼られ方、はがれ方、スプーンかプリンのゆれ。`full` なら、プリンがある。"
+								},
+								{
+									"set": {
+										"cup.visible": "=!full",
+										"dessert.root.visible": "=full"
+									}
+								},
+								["dessert.sway", "=ring"],
+								{
+									"set": {
+										"slip.material.map": "=maps[full ? 1 : 0]",
+										"door.rotation.y": "=joint.turns.about[1] * 1.45 * open",
+										"inside.intensity": "=0.5 * open"
+									}
+								},
+								{
+									"note": "はがれた札は、棚の前へ、ひらりと落ちる。"
+								},
+								{
+									"set": {
+										"slip.visible": "=on > 0"
+									}
+								},
+								["(off > 0 ? root : door).add", "=slip"],
+								{
+									"if": "off > 0",
+									"do": [
+										{
+											"let": {
+												"u": "=off"
+											}
+										},
+										[
+											"slip.position.set",
+											"=0.2 - 0.1 * u + 0.05 * Math.sin(u * 9) * (1 - u)",
+											"=1.36 - (1.36 - SHELF - 0.05) * u ** 1.6",
+											"=0.34 - 0.12 * u"
+										],
+										[
+											"slip.rotation.set",
+											"=-0.5 * u + 0.5 * Math.sin(u * 8) * (1 - u)",
+											"=0.7 * Math.sin(u * 7) * (1 - u) - 0.24 * u",
+											"=0.14 + 0.5 * Math.sin(u * 6) * (1 - u)"
+										],
+										["slip.scale.setScalar", 0.62]
+									],
+									"else": [
+										[
+											"slip.position.set",
+											"=-0.06 - door.position.x",
+											"=1.34 - door.position.y",
+											"=face - door.position.z + 0.003 + 0.12 * (1 - on)"
+										],
+										["slip.rotation.set", 0, 0, -0.04],
+										["slip.scale.setScalar", 1]
+									]
+								},
+								["holder.position.set", "=0.016 + 0.004 * ring", 0.066, 0.004],
+								["holder.rotation.set", 0, 0, "=0.98 + 0.05 * ring"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

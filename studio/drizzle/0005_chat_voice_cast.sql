@@ -1,0 +1,1 @@
+ALTER TABLE `versions` ADD `voice_cast` text DEFAULT '[]' NOT NULL;

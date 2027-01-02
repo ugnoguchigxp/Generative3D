@@ -1,0 +1,253 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/caption": ["drawCaption", "drawDialogue"],
+		"../../film/poster": ["poster"],
+		"./acting": ["propsOf"],
+		"./cast.json": ["default as cast"],
+		"./corridor": ["corridor"],
+		"./cuts": ["cuts", "rehearsed"],
+		"./ink": ["faded", "NIGHT", "ring", "shine"],
+		"./scope": ["jupiter"],
+		"./script": ["announced", "credit"],
+		"../../film/solar/earth": ["loadEarth"],
+		"./space": ["space"],
+		"./timing": [
+			"beatAt",
+			"clamp",
+			"duration",
+			"ease",
+			"fps",
+			"POSTER",
+			"REST"
+		],
+		"./world": ["world"]
+	},
+	"do": [],
+	"film": {
+		"size": [1920, 1080],
+		"fps": "=fps",
+		"duration": "=duration",
+		"seed": 1676,
+		"create": {
+			"$async": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"sheet": {
+							"$fn": [],
+							"do": [
+								{
+									"let": {
+										"canvas": "=document.createElement(\"canvas\")"
+									}
+								},
+								{
+									"set": {
+										"canvas.width": "=width",
+										"canvas.height": "=height"
+									}
+								},
+								{
+									"let": {
+										"c": "=canvas.getContext(\"2d\")"
+									}
+								},
+								{
+									"give": {
+										"canvas": "=canvas",
+										"c": "=c"
+									}
+								}
+							]
+						},
+						"{ canvas, c }": "=sheet()",
+						"before": "=sheet()",
+						"things": "=propsOf()",
+						"all": "=await world(renderer, [width, height], 1676, things)",
+						"sky": {
+							"$await": {
+								"$": [
+									"space",
+									"=renderer",
+									"=c",
+									{
+										"$await": {
+											"$": [
+												"loadEarth",
+												{
+													"fill": 0.3,
+													"clouds": 0.22,
+													"shine": 0.08,
+													"soft": 0.11
+												}
+											]
+										}
+									}
+								]
+							}
+						},
+						"lane": "=corridor(renderer)",
+						"cover": {
+							"$await": {
+								"$": [
+									"poster",
+									"=renderer",
+									{
+										"...": "=announced",
+										"who": "=cast.romer",
+										"feels": "grave"
+									}
+								]
+							}
+						},
+						"kit": {
+							"c": "=c",
+							"sky": "=sky",
+							"lane": "=lane",
+							"show": {
+								"$async": ["picture", "second", "minutes = 327"],
+								"do": [
+									["things.clock.set", "=minutes", "=second"],
+									["await all.draw", "=picture", "=second"],
+									["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080]
+								],
+								"method": true
+							}
+						}
+					}
+				},
+				{
+					"note": "舞台と人物は、初めて描く時に支度が要る。上映中に止まらないよう、先に一度ずつ描く。"
+				},
+				{
+					"for": "cut",
+					"of": "=rehearsed",
+					"do": [["await cut.draw", "=kit", "=cut.at + 0.6"]]
+				},
+				{
+					"give": {
+						"canvas": "=canvas",
+						"draw": {
+							"$async": ["{ time }"],
+							"do": [
+								{
+									"let": {
+										"begin": "=() => c.setTransform(width / 1920, 0, 0, height / 1080, 0, 0)"
+									}
+								},
+								["begin"],
+								{
+									"if": "time < POSTER",
+									"do": [
+										{
+											"set": {
+												"c.fillStyle": "=NIGHT"
+											}
+										},
+										["c.fillRect", 0, 0, 1920, 1080],
+										["jupiter", "=c", [1130, 720], 205],
+										["shine", "=c", [1580, 690], 60, "#e8c170", 0.75],
+										["ring", "=c", [1580, 690], 62, "#ece8de", 6],
+										["cover.over", "=c", "=time", "=time / POSTER"],
+										[
+											"faded",
+											"=c",
+											"=ease(time, POSTER - 0.4, POSTER)",
+											{
+												"$fn": [],
+												"do": [
+													{
+														"set": {
+															"c.fillStyle": "#0b0e15"
+														}
+													},
+													["c.fillRect", 0, 0, 1920, 1080]
+												]
+											}
+										],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"let": {
+										"i": "=cuts.findLastIndex(({ at }) => at <= time + 1e-6)",
+										"cut": "=cuts[i]",
+										"u": "=cut.fade ? clamp((time - cut.at) / cut.fade) : 1"
+									}
+								},
+								{
+									"if": "u < 1",
+									"do": [
+										["await cuts[i - 1].draw", "=kit", "=time"],
+										["before.c.drawImage", "=canvas", 0, 0],
+										["begin"]
+									]
+								},
+								["await cut.draw", "=kit", "=time"],
+								{
+									"if": "u < 1",
+									"do": [
+										["c.resetTransform"],
+										[
+											"faded",
+											"=c",
+											"=1 - u * u * (3 - 2 * u)",
+											"=() => c.drawImage(before.canvas, 0, 0)"
+										],
+										["begin"]
+									]
+								},
+								{
+									"let": {
+										"line": "=beatAt(time)"
+									}
+								},
+								{
+									"if": "line",
+									"do": [
+										[
+											"drawDialogue",
+											"=c",
+											"=line.text",
+											{
+												"$if": "line.who",
+												"then": {
+													"speaker": "=line.who"
+												},
+												"else": {}
+											}
+										]
+									]
+								},
+								{
+									"let": {
+										"end": "=duration - REST"
+									}
+								},
+								{
+									"if": "time > end + 1 && time < duration - 0.6",
+									"do": [["drawCaption", "=c", "=credit"]]
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["all.dispose"],
+								["sky.dispose"],
+								["lane.dispose"],
+								["cover.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

@@ -1,0 +1,287 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/crowd": ["crowd"],
+		"../../src/algorithms/greek-town": ["greekTown"],
+		"../../src/parts/greek-town/three": ["loadGreekModels"],
+		"../../src/stages/greek-town": ["createGreekStage"],
+		"./ink": ["rolls"],
+		"./set": ["mix3", "setOf"]
+	},
+	"gives": ["DAY", "quarter", "citizens"],
+	"do": [
+		{
+			"note": "古代のアテナイ。裁判の広場と、門のならぶ通り。共有の町の部品に、この話の段と戸を足す。"
+		},
+		{
+			"let": {
+				"DAY": {
+					"low": "#c4d6dc",
+					"high": "#4a7ca6",
+					"glow": "#e9c897",
+					"from": [0.62, 0.62, 0.55],
+					"sun": "#ffeed2",
+					"power": 2.9,
+					"above": "#dfe8f6",
+					"below": "#e2c4a0",
+					"soft": 1.35,
+					"fog": 0.0016
+				},
+				"stock": "=undefined"
+			}
+		},
+		{
+			"note": "`middle` を、舞台の原点に置く。床の高さが0になる。書かなければ、舞台の、人の立ち所のまん中。"
+		},
+		{
+			"async": "quarter",
+			"takes": ["number", "scene", "at", "air = DAY"],
+			"do": [
+				{
+					"set": {
+						"stock ??": "=loadGreekModels()"
+					}
+				},
+				{
+					"let": {
+						"town": {
+							"$": [
+								"greekTown",
+								{
+									"polis": "athens"
+								},
+								41
+							]
+						},
+						"{ plan, place: streets }": {
+							"$await": {
+								"$": [
+									"createGreekStage",
+									"=town",
+									{
+										"number": "=number",
+										"scene": "=scene"
+									},
+									"=await stock"
+								]
+							}
+						},
+						"[a, b]": "=plan.marks",
+						"middle": "=at ?? mix3(a, b, 0.5)",
+						"place": "=setOf(air)",
+						"{ origin }": "=streets.focus(plan.entry[0], plan.entry[2])",
+						"ground": "=new T.Group()"
+					}
+				},
+				["ground.add", "=streets.group"],
+				[
+					"ground.position.set",
+					"=origin - middle[0]",
+					"=-middle[1]",
+					"=-middle[2]"
+				],
+				["place.scene.add", "=ground"],
+				{
+					"give": {
+						"...": "=place",
+						"ground": "=ground",
+						"floor": "=(x, z) => (streets.map.floor(x + middle[0], z + middle[2]) ?? middle[1]) - middle[1]"
+					}
+				}
+			]
+		},
+		{
+			"note": "舞台の点の、床の高さ。"
+		},
+		{
+			"let": {
+				"cloth": [
+					"#c2b396",
+					"#855e52",
+					"#78888c",
+					"#ab8c60",
+					"#898d6f",
+					"#a59a86",
+					"#6f7a68"
+				]
+			}
+		},
+		{
+			"note": "段の奥行きと、高さ。"
+		},
+		{
+			"let": {
+				"[DEEP, HIGH]": [0.72, 0.3]
+			}
+		},
+		{
+			"note": "段に立つ、大ぜいの市民。前の列は `front`。"
+		},
+		{
+			"async": "citizens",
+			"takes": ["rows", "across", "front"],
+			"do": [
+				{
+					"let": {
+						"roll": "=rolls(7919)",
+						"all": {
+							"$": [
+								"Array.from",
+								{
+									"length": "=rows * across"
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"row": "=Math.floor(i / across)",
+												"x": "=(i % across - (across - 1) / 2) * 0.74 + row % 2 * 0.3 + (roll() - 0.5) * 0.3",
+												"z": "=front - DEEP * (row + 0.5) + (roll() - 0.5) * 0.24"
+											}
+										},
+										{
+											"give": {
+												"x": "=x",
+												"y": "=HIGH * (row + 1)",
+												"z": "=z",
+												"late": "=roll() * 9",
+												"turn": "=(roll() - 0.5) * (roll() < 0.25 ? 1.9 : 0.5)",
+												"here": "=roll() > 0.14"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "となりと話す人もいる。"
+				},
+				{
+					"let": {
+						"posts": "=all.filter(({ here }) => here)",
+						"them": {
+							"$await": {
+								"$": [
+									"crowd",
+									{
+										"$": [
+											"posts.map",
+											{
+												"$fn": [],
+												"give": {
+													"seed": "=1 + Math.floor(roll() * 1e6)",
+													"sex": 1,
+													"age": "=[\"young\", \"middle\", \"middle\", \"elder\"][Math.floor(roll() * 4)]",
+													"outfit": "tunic",
+													"skin": "=0.36 + 0.3 * roll()",
+													"coat": "=cloth[Math.floor(roll() * cloth.length)]",
+													"beard": "=[\"none\", \"short\", \"short\", \"long\"][Math.floor(roll() * 4)]"
+												}
+											}
+										]
+									}
+								]
+							}
+						},
+						"object": "=new T.Group()"
+					}
+				},
+				["object.add", "=them.object"],
+				{
+					"let": {
+						"tiers": "=steps(rows, across * 0.74 + 1.4, [DEEP, HIGH])"
+					}
+				},
+				{
+					"set": {
+						"tiers.position.z": "=front"
+					}
+				},
+				["object.add", "=tiers"],
+				{
+					"let": {
+						"play": {
+							"$": [
+								"them.cycle",
+								8,
+								16,
+								{
+									"$fn": [],
+									"give": {
+										"at": [0, 0],
+										"yaw": 0
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"object": "=object",
+						"watch": {
+							"$fn": ["t", "[x, , z]"],
+							"do": [
+								{
+									"note": "みんなが見る所。"
+								},
+								[
+									"posts.forEach",
+									"=(it, i) => play(i, [it.x, it.y, it.z], Math.atan2(x - it.x, z - it.z) * 0.75 + it.turn, t + it.late)"
+								]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"def": "steps",
+			"takes": ["rows", "wide", "[deep, high]"],
+			"do": [
+				{
+					"let": {
+						"object": "=new T.Group()",
+						"stone": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "#cdbf9f",
+									"roughness": 0.92
+								}
+							]
+						}
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=rows",
+					"do": [
+						{
+							"let": {
+								"it": "=new T.Mesh(new T.BoxGeometry(wide, high * (i + 1), deep), stone)"
+							}
+						},
+						["it.position.set", 0, "=high * (i + 1) / 2", "=-deep * (i + 0.5)"],
+						{
+							"set": {
+								"it.receiveShadow": true,
+								"it.castShadow": true
+							}
+						},
+						["object.add", "=it"]
+					]
+				},
+				{
+					"give": "=object"
+				}
+			]
+		}
+	]
+}

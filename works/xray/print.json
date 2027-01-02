@@ -1,0 +1,822 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/caption": ["drawCaption"],
+		"./script": ["credit"],
+		"./timing": ["ease", "densityGuide", "releaseCatch"]
+	},
+	"gives": ["inserts", "finish"],
+	"do": [
+		{
+			"let": {
+				"ivory": "#fff4da",
+				"brass": "#edc17b",
+				"green": "#b3ebc9",
+				"ink": "#253842",
+				"mincho": "\"Hiragino Mincho ProN\",\"Yu Mincho\",serif"
+			}
+		},
+		{
+			"def": "type",
+			"takes": ["c", "words", "x", "y", "px", "color = ivory", "serif = false"],
+			"do": [
+				["c.save"],
+				{
+					"set": {
+						"c.textAlign": "center",
+						"c.textBaseline": "middle",
+						"c.font": "=\"600 \" + px + \"px \" + (serif ? mincho : \"\\\"Hiragino Sans\\\",\\\"Yu Gothic\\\",sans-serif\")",
+						"c.fillStyle": "=color"
+					}
+				},
+				["c.fillText", "=words", "=x", "=y"],
+				["c.restore"]
+			]
+		},
+		{
+			"def": "line",
+			"takes": ["c", "x", "y", "u", "v", "color", "w = 3"],
+			"do": [
+				["c.beginPath"],
+				["c.moveTo", "=x", "=y"],
+				["c.lineTo", "=u", "=v"],
+				{
+					"set": {
+						"c.strokeStyle": "=color",
+						"c.lineWidth": "=w"
+					}
+				},
+				["c.stroke"]
+			]
+		},
+		{
+			"def": "circle",
+			"takes": ["c", "x", "y", "r", "color"],
+			"do": [
+				["c.beginPath"],
+				["c.arc", "=x", "=y", "=r", 0, "=Math.PI * 2"],
+				{
+					"set": {
+						"c.fillStyle": "=color"
+					}
+				},
+				["c.fill"]
+			]
+		},
+		{
+			"def": "wash",
+			"takes": ["c", "x", "y", "r", "color"],
+			"do": [
+				{
+					"let": {
+						"g": "=c.createRadialGradient(x, y, 0, x, y, r)"
+					}
+				},
+				["g.addColorStop", 0, "=color"],
+				["g.addColorStop", 1, "=color.slice(0, 7) + \"00\""],
+				{
+					"set": {
+						"c.fillStyle": "=g"
+					}
+				},
+				["c.fillRect", "=x - r", "=y - r", "=r * 2", "=r * 2"]
+			]
+		},
+		{
+			"note": "日付と論文の抄訳は展示の実演から離れ、紙の見開きに置く。"
+		},
+		{
+			"let": {
+				"entries": {
+					"lab": [
+						"1895 . 11 . 08",
+						"ドイツ　ヴュルツブルク",
+						"ヴィルヘルム・レントゲン",
+						"発見日と伝わる日・論文にある実験の模型"
+					],
+					"glowFar": [
+						"§ 1",
+						"光った紙に塗ったもの",
+						"白金シアン化バリウム",
+						"蛍光板"
+					],
+					"paper3": [
+						"§ 3",
+						"同じ厚さなら",
+						"密度が大きく関わる",
+						"同じ体積にどれだけ詰まっているか"
+					],
+					"boxNote": [
+						"§ 14",
+						"ふたをしたまま",
+						"箱の中の分銅",
+						"金属のケースの中の方位磁石"
+					],
+					"paperX": [
+						"1895",
+						"ほかの光線と区別して",
+						"X 線",
+						"新しい種類の光線について"
+					],
+					"wifeHand": [
+						"1895 . 12 . 22",
+						"アンナ・ベルタの左手",
+						"二つの指輪",
+						"写真板に残った影"
+					],
+					"publish": [
+						"1895 . 12 . 28",
+						"最初の論文を提出",
+						"新しい種類の光線について",
+						"ヴィルヘルム・レントゲン"
+					]
+				}
+			}
+		},
+		{
+			"def": "diary",
+			"takes": ["c", "s"],
+			"do": [
+				{
+					"let": {
+						"[n, lead, main, small]": "=entries[s.view]",
+						"paper": "=c.createLinearGradient(0, 0, 1920, 400)"
+					}
+				},
+				{
+					"for": "[u, color]",
+					"of": [
+						[0, "#67503c"],
+						[0.13, "#b59e7a"],
+						[0.16, "#917759"],
+						[0.21, "#e2cc9f"],
+						[0.68, "#f2e6c7"],
+						[1, "#b69772"]
+					],
+					"do": [["paper.addColorStop", "=u", "=color"]]
+				},
+				{
+					"set": {
+						"c.fillStyle": "=paper"
+					}
+				},
+				["c.fillRect", 0, 0, 1920, 1080],
+				["c.translate", 955, 453],
+				["c.rotate", "=-0.041 + 0.031 * s.push"],
+				["c.scale", "=1 + 0.064 * s.push", "=1 + 0.064 * s.push"],
+				["c.translate", -955, -453],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 21,
+					"do": [
+						["line", "=c", 307, "=52 * i", 1980, "=52 * i", "#76422224", 1.6]
+					]
+				},
+				["line", "=c", 408, -100, 408, 1170, "#90503980", 3],
+				["line", "=c", 419, -100, 419, 1170, "#90503960", 1],
+				["type", "=c", "実 験 の 記 録", 635, 172, 41, "#865131", true],
+				["type", "=c", "=n", 1410, 172, 51, "#865131", true],
+				["line", "=c", 507, 237, 1640, 237, "=ink", 2],
+				["type", "=c", "=lead", 1070, 364, 59, "=ink", true],
+				["type", "=c", "=main", 1070, 515, 79, "=ink", true],
+				[
+					"line",
+					"=c",
+					584,
+					590,
+					"=584 + 978 * ease(s.push * 2.1)",
+					590,
+					"#994b36",
+					4
+				],
+				["type", "=c", "=small", 1070, 706, 44, "#735438", true]
+			]
+		},
+		{
+			"def": "grains",
+			"takes": ["c", "s"],
+			"do": [
+				{
+					"let": {
+						"{ view, local: t }": "=s",
+						"opening": "=view === \"modelGrain\"",
+						"closing": "=view === \"recap2\"",
+						"material": "=view === \"modelCompare\" && t >= 7.4"
+					}
+				},
+				[
+					"type",
+					"=c",
+					"=closing ? \"通りやすさを変えるもの\" : material ? \"材料の種類も、手がかり\" : \"同じ大きさの中の、詰まり方\"",
+					960,
+					147,
+					64,
+					"=ivory",
+					true
+				],
+				{
+					"let": {
+						"labels": ["紙", "木", "アルミ", "鉛"],
+						"colors": ["#f0dfba", "#d69971", "#a2cada", "#baabc9"],
+						"byMaterial": "=material || closing"
+					}
+				},
+				[
+					"Object.values(densityGuide).forEach",
+					{
+						"$fn": ["density", "i"],
+						"do": [
+							{
+								"let": {
+									"x": "=387 + i * 382",
+									"k": "=opening ? ease((t - 3.45 - i * 0.31) / 2.8) : 1",
+									"focus": "=!opening && !closing && t > i * 1.3 && t < (i + 1) * 1.3",
+									"col": "=byMaterial ? colors[i] : focus ? brass : green"
+								}
+							},
+							{
+								"if": "focus",
+								"do": [["wash", "=c", "=x", 451, 248, "#efbb6038"]]
+							},
+							{
+								"set": {
+									"c.strokeStyle": "=col",
+									"c.lineWidth": "=focus ? 6 : 3"
+								}
+							},
+							["c.strokeRect", "=x - 148", 306, 296, 296],
+							{
+								"note": "A schematic of mass per volume, never a scale model of atomic spacing."
+							},
+							{
+								"let": {
+									"count": "=Math.round(121 * density / densityGuide.lead)"
+								}
+							},
+							{
+								"for": "j",
+								"from": 0,
+								"below": "=count",
+								"do": [
+									{
+										"let": {
+											"n": "=(j * 47 + 7) % 121",
+											"cx": "=x - 126 + n % 11 * 25.2",
+											"cy": "=580 - 25.2 * Math.floor(n / 11)",
+											"f": "=ease((k - 0.66 * j / count) * 3)"
+										}
+									},
+									{
+										"if": "!f",
+										"do": ["continue"]
+									},
+									{
+										"let": {
+											"y": "=cy - 38 * (1 - f)"
+										}
+									},
+									{
+										"if": "byMaterial && i > 0",
+										"do": [
+											["c.save"],
+											["c.translate", "=cx", "=y"],
+											{
+												"set": {
+													"c.fillStyle": "=col"
+												}
+											},
+											{
+												"if": "i === 1",
+												"do": [["c.fillRect", -10, -5, 20, 10]]
+											},
+											{
+												"if": "i === 2",
+												"do": [["c.fillRect", -9, -9, 18, 18]]
+											},
+											{
+												"if": "i === 3",
+												"do": [
+													["c.rotate", "=Math.PI / 4"],
+													["c.fillRect", -7, -7, 14, 14]
+												]
+											},
+											["c.restore"]
+										],
+										"else": [
+											["circle", "=c", "=cx", "=y", "=10.4 * f", "=col"],
+											[
+												"circle",
+												"=c",
+												"=cx - 3 * f",
+												"=y - 3 * f",
+												"=3.8 * f",
+												"=ivory"
+											]
+										]
+									}
+								]
+							},
+							["type", "=c", "=labels[i]", "=x", 673, 56, "=col"]
+						]
+					}
+				],
+				[
+					"type",
+					"=c",
+					"=closing ? \"密度　　　厚さ　　　材料の種類\" : material ? \"色と形は材料を区別するための印\" : \"密度を比べるための模型\"",
+					960,
+					804,
+					45,
+					"=brass"
+				]
+			]
+		},
+		{
+			"def": "optics",
+			"takes": ["c", "s"],
+			"do": [
+				{
+					"let": {
+						"magnet": "=s.view === \"magnetTest\"",
+						"u": "=ease(s.push * 2.2)"
+					}
+				},
+				[
+					"type",
+					"=c",
+					"=magnet ? \"強い磁石を近づけても\" : \"鏡とレンズを試す\"",
+					960,
+					147,
+					66,
+					"=ivory",
+					true
+				],
+				{
+					"if": "magnet",
+					"do": [
+						{
+							"set": {
+								"c.lineWidth": 78,
+								"c.strokeStyle": "#b56757"
+							}
+						},
+						["c.beginPath"],
+						["c.moveTo", 835, 447],
+						["c.lineTo", 835, 377],
+						["c.arc", 960, 377, 125, "=Math.PI", "=2 * Math.PI"],
+						["c.lineTo", 1085, 447],
+						["c.stroke"],
+						{
+							"for": "x",
+							"of": [835, 1085],
+							"do": [
+								{
+									"set": {
+										"c.fillStyle": "#d7d5bd"
+									}
+								},
+								["c.fillRect", "=x - 39", 416, 78, 50]
+							]
+						},
+						{
+							"note": "Follow the electrical particles first. The X-ray traces its own path after 「でも」."
+						},
+						{
+							"let": {
+								"travel": "=ease((s.local - 2.74) / 1.45)",
+								"turn": "=Math.max(0, (travel - 0.32) / 0.68)",
+								"start": "=353 + 406 * Math.min(1, travel / 0.32)",
+								"x": "=start + turn * (936 - 183 * turn)",
+								"y": "=520 - 236 * turn ** 2"
+							}
+						},
+						["c.beginPath"],
+						["c.moveTo", 353, 520],
+						["c.lineTo", "=start", 520],
+						{
+							"if": "turn > 0",
+							"do": [
+								["c.quadraticCurveTo", "=759 + 468 * turn", 520, "=x", "=y"]
+							]
+						},
+						{
+							"set": {
+								"c.strokeStyle": "=brass",
+								"c.lineWidth": 6
+							}
+						},
+						["c.stroke"],
+						["wash", "=c", "=x", "=y", 72, "#eabd6866"],
+						["circle", "=c", "=x", "=y", 12, "=brass"],
+						["type", "=c", "管の中の電気の粒", 1520, 213, 39, "=brass"]
+					],
+					"else": [
+						["c.save"],
+						["c.translate", 685, 520],
+						["c.rotate", 0.36],
+						{
+							"set": {
+								"c.fillStyle": "#8baab2"
+							}
+						},
+						["c.fillRect", -16, -194, 32, 388],
+						["line", "=c", -14, -190, -14, 190, "=ivory", 5],
+						["c.restore"],
+						["c.beginPath"],
+						["c.ellipse", 1240, 520, 58, 189, 0, 0, "=Math.PI * 2"],
+						{
+							"set": {
+								"c.fillStyle": "#9abdd785"
+							}
+						},
+						["c.fill"],
+						{
+							"set": {
+								"c.strokeStyle": "=ivory",
+								"c.lineWidth": 4
+							}
+						},
+						["c.stroke"],
+						["type", "=c", "鏡", 676, 245, 47, "=ivory"],
+						["type", "=c", "レンズ", 1240, 245, 47, "=ivory"]
+					]
+				},
+				{
+					"if": "magnet && s.local < 5.32",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"let": {
+						"pos": "=353 + 1221 * (magnet ? ease((s.local - 5.32) / 2.24) : u)"
+					}
+				},
+				["line", "=c", 353, 520, "=pos", 520, "=green", 7],
+				["wash", "=c", "=pos", 520, 100, "#a8f6c47c"],
+				["circle", "=c", "=pos", 520, 14, "=ivory"],
+				["type", "=c", "新しい線の道すじ　（説明図）", 960, 798, 42, "=green"]
+			]
+		},
+		{
+			"def": "inserts",
+			"takes": ["c", "s"],
+			"do": [
+				{
+					"if": "s.lens === \"diary\"",
+					"do": [
+						["diary", "=c", "=s"],
+						{
+							"give": true
+						}
+					]
+				},
+				{
+					"if": "s.lens !== \"grains\" && s.lens !== \"optics\" && s.lens !== \"chalk\"",
+					"do": [
+						{
+							"give": false
+						}
+					]
+				},
+				{
+					"set": {
+						"c.fillStyle": "#10222b"
+					}
+				},
+				["c.fillRect", 0, 0, 1920, 1080],
+				["wash", "=c", 870, 422, 1088, "#345752b8"],
+				{
+					"loop": "let x = 0",
+					"while": "x < 1920",
+					"then": "x += 60",
+					"do": [["line", "=c", "=x", 0, "=x", 1080, "#bcd7bf10", 1]]
+				},
+				{
+					"loop": "let y = 0",
+					"while": "y < 1080",
+					"then": "y += 60",
+					"do": [["line", "=c", 0, "=y", 1920, "=y", "#bcd7bf10", 1]]
+				},
+				{
+					"if": "s.lens === \"grains\"",
+					"do": [["grains", "=c", "=s"]],
+					"else": [
+						{
+							"if": "s.lens === \"optics\"",
+							"do": [["optics", "=c", "=s"]],
+							"else": [
+								{
+									"let": {
+										"named": "=s.view === \"paperX\"",
+										"first": "=named ? 1 : ease((s.local - 0.14) / 1.3)",
+										"second": "=named ? 1 : ease((s.local - 1.56) / 1.22)",
+										"x": "=named ? 732 : 960"
+									}
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": 53,
+									"do": [
+										{
+											"let": {
+												"shift": "=15 * Math.sin(i * 128.32)"
+											}
+										},
+										{
+											"for": "sign",
+											"of": [-1, 1],
+											"do": [
+												{
+													"let": {
+														"u": "=sign === 1 ? first : second"
+													}
+												},
+												{
+													"if": "u > 0",
+													"do": [
+														[
+															"line",
+															"=c",
+															"=x - 184 * sign + shift",
+															"=224 + i % 6",
+															"=x + sign * (368 * u - 184) + shift",
+															"=224 + 486 * u + i % 5",
+															"#f7eed338",
+															2.7
+														]
+													]
+												}
+											]
+										}
+									]
+								},
+								{
+									"if": "named",
+									"do": [["type", "=c", "線", 1198, 466, 352, "=green", true]],
+									"else": [
+										[
+											"type",
+											"=c",
+											"まだ、正体の分からないもの",
+											960,
+											823,
+											47,
+											"=brass",
+											true
+										]
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": true
+				}
+			]
+		},
+		{
+			"def": "finish",
+			"takes": ["c", "s"],
+			"do": [
+				{
+					"let": {
+						"{ view: v, lens: l, local: t }": "=s",
+						"edge": "=c.createRadialGradient(960, 478, 226, 960, 505, 1154)"
+					}
+				},
+				["edge.addColorStop", 0, "#07162600"],
+				["edge.addColorStop", 0.68, "#06112323"],
+				["edge.addColorStop", 1, "#030d1ea6"],
+				{
+					"set": {
+						"c.fillStyle": "=edge"
+					}
+				},
+				["c.fillRect", 0, 0, 1920, 1080],
+				{
+					"if": "v === \"glow\" || v === \"glowFar\" || v === \"handShadow\" || v === \"paper1\" || v === \"question\" || v === \"blackExplain\"",
+					"do": [
+						["c.save"],
+						{
+							"set": {
+								"c.globalAlpha": "=v === \"glow\" ? ease(t / 2) : 1",
+								"c.fillStyle": "#0617334d"
+							}
+						},
+						["c.fillRect", 0, 0, 1920, 1080],
+						{
+							"set": {
+								"c.globalAlpha": "=v === \"glow\" ? ease((t - 2.85) / 0.69) : 1",
+								"c.globalCompositeOperation": "screen"
+							}
+						},
+						[
+							"wash",
+							"=c",
+							"=l === \"light\" ? 970 : 1410",
+							536,
+							760,
+							"#77e5b52f"
+						],
+						["c.restore"]
+					]
+				},
+				{
+					"set": {
+						"c.shadowColor": "#07111b",
+						"c.shadowBlur": "=9 * c.canvas.width / 1920",
+						"c.shadowOffsetY": 2
+					}
+				},
+				{
+					"def": "legend",
+					"takes": ["words", "x = 960", "y = 121", "px = 51", "col = ivory"],
+					"do": [["type", "=c", "=words", "=x", "=y", "=px", "=col", true]]
+				},
+				{
+					"if": "l === \"title\"",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "l === \"end\"",
+					"do": [
+						{
+							"let": {
+								"band": "=c.createLinearGradient(0, 0, 0, 510)"
+							}
+						},
+						["band.addColorStop", 0, "#07131dec"],
+						["band.addColorStop", 0.56, "#0d202ed9"],
+						["band.addColorStop", 1, "#0d202e00"],
+						{
+							"set": {
+								"c.fillStyle": "=band"
+							}
+						},
+						["c.fillRect", 0, 0, 1920, 510],
+						["legend", "通るところ、止まるところ。", 960, 113, 70],
+						["legend", "その差が、影になる。", 960, 226, 76, "=green"],
+						{
+							"if": "v === \"notice\"",
+							"do": [["drawCaption", "=c", "=credit"]]
+						},
+						{
+							"if": "v === \"fadeEnd\"",
+							"do": [
+								{
+									"set": {
+										"c.fillStyle": "=\"rgba(0,0,0,\" + ease(t / 1.95) + \")\""
+									}
+								},
+								["c.fillRect", 0, 0, 1920, 1080]
+							]
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "v === \"plateIntro\" && l === \"negative\"",
+					"do": [["legend", "ガラスの写真板", 319, 107, 45]]
+				},
+				{
+					"if": "(v === \"handShadow\" || v === \"recap\") && l === \"sample\"",
+					"do": [["legend", "手の模型", 260, 106, 42]]
+				},
+				{
+					"if": "v === \"boxOpen\" && l === \"above\" && t > releaseCatch + 1.24",
+					"do": [
+						["c.save"],
+						{
+							"set": {
+								"c.globalAlpha": "=ease((t - releaseCatch - 1.24) / 0.32)"
+							}
+						},
+						["legend", "五つ！", 297, 138, 76, "=brass"],
+						["c.restore"]
+					]
+				},
+				{
+					"if": "v === \"opening\" && l === \"room\"",
+					"do": [["legend", "科学館の暗室　　模型による実演", 960, 91, 43]]
+				},
+				{
+					"if": "v === \"quizNote\" && l === \"pair\"",
+					"do": [["legend", "ユイ  と  トウコ", 960, 93, 46, "=brass"]]
+				},
+				{
+					"if": "v === \"paper1\" && l === \"room\"",
+					"do": [["legend", "約 2 メートル", 960, 124, 60, "=green"]]
+				},
+				{
+					"if": "l === \"follow\" && t >= 5.85",
+					"do": [
+						[
+							"legend",
+							"1901 年　　第 1 回 ノーベル物理学賞",
+							960,
+							96,
+							52,
+							"=brass"
+						]
+					]
+				},
+				{
+					"if": "l === \"pickup\"",
+					"do": [["legend", "実験に使った鉛板", 1510, 106, 50, "=brass"]]
+				},
+				{
+					"if": "v === \"shield\" && l === \"shoulder\"",
+					"do": [["legend", "あの薄い鉛が、ここにも？", 960, 93, 54, "=brass"]]
+				},
+				{
+					"if": {
+						"$&&": [
+							"=l === \"edge\"",
+							{
+								"$then": [
+									[
+										"bookShadow",
+										"bookShow",
+										"handBack",
+										"blackReveal",
+										"recap"
+									],
+									[".includes", "=v"]
+								]
+							}
+						]
+					},
+					"do": [["legend", "約 千 ペ ー ジ", 320, 97, 52]]
+				},
+				{
+					"if": "v === \"cardsAsk\" && l === \"above\"",
+					"do": [["legend", "トランプ 二組", 960, 100]]
+				},
+				{
+					"if": "v === \"cardsAsk\" && l === \"edge\"",
+					"do": [["legend", "木の板　2 〜 3 cm", 960, 98]]
+				},
+				{
+					"if": "v === \"metalAsk\" && l === \"edge\"",
+					"do": [["legend", "アルミ　15 mm", 960, 96]]
+				},
+				{
+					"if": "v === \"metalAsk\" && l === \"above\" || l === \"light\" && s.scene === 4",
+					"do": [
+						["legend", "アルミ　15 mm", 486, 94, 51],
+						["legend", "鉛　1.5 mm", 1434, 94, 51]
+					]
+				},
+				{
+					"if": "v === \"foilShow\"",
+					"do": [["legend", "スズの箔　　一枚 と 重ねたもの", 960, 91, 48]]
+				},
+				{
+					"if": "v === \"wifeHand\" && l === \"sample\"",
+					"do": [["legend", "左手の模型", 305, 112, 45]]
+				},
+				{
+					"if": "l === \"compare\"",
+					"do": [
+						{
+							"if": "v === \"printNote\"",
+							"do": [
+								["legend", "蛍光板", 403, 117, 47, "=green"],
+								["legend", "写真板", 960, 117, 47],
+								["legend", "紙焼き", 1517, 117, 47, "=brass"]
+							],
+							"else": [
+								["legend", "蛍光板", 544, 100, 49, "=green"],
+								["legend", "写真板", 1376, 100, 49]
+							]
+						}
+					]
+				},
+				{
+					"if": "v === \"shield\" && l === \"window\"",
+					"do": [["legend", "撮影室の防護窓", 960, 112]]
+				},
+				{
+					"if": "l === \"lining\"",
+					"do": [["legend", "中に入ったシート　（分解模型）", 960, 69, 45]]
+				},
+				{
+					"if": "v === \"leadAgain\" && l === \"apron\"",
+					"do": [["legend", "防護エプロン", 960, 77, 50]]
+				}
+			]
+		}
+	]
+}

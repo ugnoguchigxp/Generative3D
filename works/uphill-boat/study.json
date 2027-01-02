@@ -1,0 +1,263 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/sling": ["sling"],
+		"../../film/staged": ["staged"],
+		"../../film/strata/kit": [
+			"box",
+			"joined",
+			"mesh",
+			"painted",
+			"plain",
+			"turned"
+		],
+		"../../src/stages/rooms": ["createRoom"],
+		"../../src/things/oillamp": ["oillamp"],
+		"../../src/things/table": ["table"],
+		"./crew": ["company", "play"],
+		"./furnish": ["DAY", "SNOW", "chairAt", "put"],
+		"./pen": ["SHEET"],
+		"./sheets": ["sheets"],
+		"three": ["* as T"]
+	},
+	"gives": ["flat", "study", "paper", "pen"],
+	"do": [
+		{
+			"def": "flat",
+			"takes": ["wide", "draw", "size = [1024, 720]"],
+			"do": [
+				{
+					"give": "=mesh(box(wide, 0.002, (wide * size[1]) / size[0]), [paperEdge, paperEdge, plain('#ffffff', 0.9, { map: painted(size[0], size[1], draw) }), paperEdge, paperEdge, paperEdge])"
+				}
+			]
+		},
+		{
+			"let": {
+				"paperEdge": "=plain('#d9cfb8', 0.95)"
+			}
+		},
+		{
+			"note": "大学と、京都の仕事部屋。机に、図面。"
+		},
+		{
+			"async": "study",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"crew": {
+							"$await": "=company()"
+						}
+					}
+				},
+				{
+					"let": {
+						"place": {
+							"$await": "=staged(renderer, createRoom, crew, { name: 'uphill-study', values: { style: 'period-office', wide: 6.2, deep: 5, windows: 2, doors: 0, lamps: 0, table: 'none', switch: 'none', filing: 'binders', curtain: 'none' }, hours: [DAY, SNOW] })"
+						}
+					}
+				},
+				{
+					"let": {
+						"ready2": {
+							"$await": "=Promise.all([put(place, table, { wide: 1.9, deep: 1.05, high: 0.74, wood: 'walnut', stands: 'turned' }, [0, 0.1], [1.9, 1.05]), chairAt(place, [0, -0.62], 0), chairAt(place, [1.12, 0.12], -Math.PI / 2), put(place, oillamp, {}, [-0.72, -0.22, 0, 0.74])])"
+						}
+					}
+				},
+				{
+					"let": {
+						"plans": "=[flat(0.98, plan), flat(0.72, mills), flat(0.72, blank), flat(0.72, report), flat(0.72, power)]"
+					}
+				},
+				["plans[0].position.set", 0, 0.743, 0.14],
+				["plans[1].position.set", -0.4, 0.743, 0.18],
+				["plans[2].position.set", 0.42, 0.744, 0.16],
+				["plans[3].position.set", -0.4, 0.743, 0.18],
+				["plans[4].position.set", 0.42, 0.744, 0.16],
+				{
+					"for": "it",
+					"of": "=plans",
+					"do": [["place.add", "=it"]]
+				},
+				{
+					"let": {
+						"cloth": "=sling(plain('#d9d3c4', 0.95, { side: T.DoubleSide, emissive: '#8f897b', emissiveIntensity: 0.55 }))"
+					}
+				},
+				[
+					"play",
+					"=crew",
+					{
+						"student": {
+							"at": [0, -0.62],
+							"yaw": 0,
+							"sits": 0.44,
+							"look": [0.06, 0.76, 0.16],
+							"reaches": "=tied"
+						}
+					},
+					0,
+					0
+				],
+				["cloth.fit", "=crew.person('student').actor.object"],
+				["place.add", "=cloth.object"],
+				{
+					"let": {
+						"books": "=mesh(joined([box(0.24, 0.05, 0.17), box(0.22, 0.04, 0.16).translate(0.01, 0.045, 0), box(0.23, 0.045, 0.165).rotateY(0.2).translate(0, 0.088, 0)]).translate(0.72, 0.766, -0.24), plain('#6b4a3c', 0.8))"
+					}
+				},
+				["place.add", "=books"],
+				{
+					"give": {
+						"crew": "=crew",
+						"place": "=place",
+						"draw": {
+							"$fn": [
+								"c",
+								"lens",
+								"view",
+								"t",
+								"{ people, s = t, sheet = 'plan', snow = false, lamps = 0.4, sling: tiedUp = false }"
+							],
+							"do": [
+								["place.sky", "=snow ? SNOW : DAY", "=lamps"],
+								[
+									"play",
+									"=crew",
+									"=tiedUp ? { ...people, student: { ...people.student, reaches: tied } } : people",
+									"=s",
+									"=t"
+								],
+								{
+									"set": {
+										"cloth.object.visible": "=tiedUp"
+									}
+								},
+								{
+									"if": "tiedUp",
+									"do": [["cloth.wrap", "=crew.person('student').actor.object"]]
+								},
+								["place.stand", "=Object.keys(people ?? {})"],
+								{
+									"set": {
+										"plans[0].visible": "=sheet === 'plan'",
+										"plans[1].visible": "=sheet === 'two'",
+										"plans[2].visible": "=sheet === 'two'",
+										"plans[3].visible": "=sheet === 'chosen'",
+										"plans[4].visible": "=sheet === 'chosen'"
+									}
+								},
+								["place.picture", "=c", "=lens", "=view", "=t"]
+							]
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["place.dispose"], ["crew.dispose"]]
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "けがをした右手を、胸の前で布につるす。左手は、紙の上。"
+		},
+		{
+			"def": "tied",
+			"takes": ["bone"],
+			"do": [
+				{
+					"let": {
+						"neck": "=bone('neck')"
+					}
+				},
+				{
+					"give": "=[{ side: 'right', to: new T.Vector3(neck.x + 0.05, neck.y - 0.3, neck.z + 0.2), fingers: new T.Vector3(1, 0.12, 0.1).normalize(), palm: new T.Vector3(0, -0.1, -1).normalize(), curl: 0.3, elbow: new T.Vector3(-0.6, -1, -0.1).normalize() }, { side: 'left', to: new T.Vector3(0.13, 0.785, 0.02), fingers: new T.Vector3(-0.35, -0.25, 1).normalize(), palm: new T.Vector3(-0.1, -1, 0).normalize(), curl: 0.6 }]"
+				}
+			]
+		},
+		{
+			"def": "plan",
+			"takes": ["c", "w", "h"],
+			"do": [
+				["paper", "=c", "=w", "=h"],
+				[
+					"sheets.section",
+					"=pen(c, w, h)",
+					{
+						"u": 0.7,
+						"wash": 1
+					}
+				]
+			]
+		},
+		{
+			"def": "mills",
+			"takes": ["c", "w", "h"],
+			"do": [
+				["paper", "=c", "=w", "=h"],
+				[
+					"sheets.mills",
+					"=pen(c, w, h)",
+					{
+						"gone": 0
+					}
+				]
+			]
+		},
+		{
+			"def": "report",
+			"takes": ["c", "w", "h"],
+			"do": [
+				[
+					"sheets.letter",
+					"=pen(c, w, h)",
+					{
+						"text": "報告書",
+						"size": 170
+					}
+				]
+			]
+		},
+		{
+			"def": "power",
+			"takes": ["c", "w", "h"],
+			"do": [
+				[
+					"sheets.power",
+					"=pen(c, w, h)",
+					{
+						"u": 1,
+						"glow": 1
+					}
+				]
+			]
+		},
+		{
+			"def": "blank",
+			"takes": ["c", "w", "h"],
+			"do": [["paper", "=c", "=w", "=h"]]
+		},
+		{
+			"def": "paper",
+			"takes": ["c", "w", "h"],
+			"do": [
+				{
+					"set": {
+						"c.fillStyle": "#e9e0c8"
+					}
+				},
+				["c.fillRect", 0, 0, "=w", "=h"]
+			]
+		},
+		{
+			"def": "pen",
+			"takes": ["c", "w", "h"],
+			"do": [
+				["c.scale", "=w / SHEET[0]", "=h / SHEET[1]"],
+				{
+					"give": "=c"
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,410 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/tabletop": [
+			"closedBook",
+			"paperStock",
+			"openBook",
+			"spread",
+			"release"
+		],
+		"three": ["* as T"],
+		"three/examples/jsm/loaders/GLTFLoader.js": ["GLTFLoader"],
+		"three/examples/jsm/libs/meshopt_decoder.module.js": ["MeshoptDecoder"],
+		"./assets": ["assets", "fighter"]
+	},
+	"gives": ["models"],
+	"do": [
+		{
+			"note": "The fighter in metres, its nose along +z, to the size and the place it has on this stage, its nose along -x."
+		},
+		{
+			"let": {
+				"FIGHTER": {
+					"scale": 0.18,
+					"at": [-0.065, 0.42, 0]
+				}
+			}
+		},
+		{
+			"async": "models",
+			"takes": ["scene"],
+			"do": [
+				{
+					"let": {
+						"loader": "=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)",
+						"enamel": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"vertexColors": true,
+									"flatShading": true,
+									"roughness": 0.61,
+									"side": "=T.DoubleSide"
+								}
+							]
+						},
+						"glass": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x8dbac4",
+									"emissive": "=0x113038",
+									"flatShading": true,
+									"roughness": 0.18,
+									"metalness": 0.18,
+									"side": "=T.DoubleSide",
+									"transparent": true,
+									"opacity": 0.73
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"glass.onBeforeCompile": {
+							"$fn": ["shader"],
+							"do": [
+								{
+									"set": {
+										"shader.fragmentShader": "=shader.fragmentShader.replace(\"#include <opaque_fragment>\", `\n   vec3 v=normalize(vViewPosition);\n   float fresnel=pow(1.-abs(dot(v,normal)),2.);\n   vec3 sky=reflect(-v,normal);\n   float glint=smoothstep(.88,1.,dot(sky,normalize(vec3(.4,.69,.84))));\n   outgoingLight+=vec3(.47,.76,.86)*fresnel+glint*.82;\n   diffuseColor.a=.33+.59*fresnel+.25*glint;\n   #include <opaque_fragment>`)"
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"let": {
+						"stock": "=new Map()",
+						"geometry": "=new Set()"
+					}
+				},
+				[
+					"await Promise.all",
+					{
+						"$": [
+							"Object.keys(assets).map",
+							{
+								"$async": ["name"],
+								"do": [
+									{
+										"let": {
+											"glb": "=await loader.loadAsync(assets[name].href)",
+											"root": "=new T.Group()"
+										}
+									},
+									{
+										"note": "pivot.add で元の子リストから外れるので、先に一覧を写す。"
+									},
+									{
+										"for": "mesh",
+										"of": "=glb.scene.children.slice()",
+										"do": [
+											{
+												"if": "!(mesh instanceof T.Mesh)",
+												"do": [
+													{
+														"fail": "=Error(name)"
+													}
+												]
+											},
+											{
+												"if": "name === \"journal\" && (mesh.name === \"book_open\" || mesh.name === \"papers\")",
+												"do": [
+													["mesh.geometry.dispose"],
+													["mesh.material.dispose"],
+													"continue"
+												]
+											},
+											["geometry.add", "=mesh.geometry"],
+											["mesh.material.dispose"],
+											{
+												"set": {
+													"mesh.material": "=/^(canopy|acrylic|thick_lenses|optic|thick_iol|flat_iol|modern_iol|early_acrylic|flat_acrylic|blank|polished)$/.test(mesh.name) ? glass : enamel",
+													"mesh.receiveShadow": true,
+													"mesh.castShadow": "=mesh.material !== glass"
+												}
+											},
+											{
+												"let": {
+													"pivot": "=new T.Group()"
+												}
+											},
+											{
+												"set": {
+													"pivot.name": "=mesh.name"
+												}
+											},
+											["pivot.add", "=mesh"],
+											["root.add", "=pivot"]
+										]
+									},
+									["scene.add", "=root"],
+									["stock.set", "=name", "=root"]
+								]
+							}
+						]
+					}
+				],
+				{
+					"let": {
+						"[book, bindings, paper]": "=await Promise.all([openBook(), closedBook(), paperStock()])",
+						"volume": "=spread(book, 0.76, 0.053, 0.46, \"#81443b\")"
+					}
+				},
+				{
+					"note": "The model's coordinate frame has the lectern tilted twenty degrees."
+				},
+				{
+					"set": {
+						"volume.rotation.x": "=Math.PI / 9"
+					}
+				},
+				["volume.position.set", 0, 0.817, 0.019],
+				{
+					"let": {
+						"stand": "=new T.Group()"
+					}
+				},
+				{
+					"set": {
+						"stand.name": "book_open"
+					}
+				},
+				["stand.add", "=volume"],
+				{
+					"let": {
+						"notes": "=new T.Group()"
+					}
+				},
+				{
+					"set": {
+						"notes.name": "papers"
+					}
+				},
+				["paper.scale.set", "=0.28 / 0.14", 0.75, "=0.36 / 0.196"],
+				{
+					"for": "[k, yaw]",
+					"of": "=[-0.08, 0.05, -0.02].entries()",
+					"do": [
+						{
+							"let": {
+								"leaf": "=paper.clone()"
+							}
+						},
+						{
+							"set": {
+								"leaf.rotation.y": "=yaw"
+							}
+						},
+						["leaf.position.set", 0.32, "=0.101 + k * 0.001", -0.1],
+						["notes.add", "=leaf"]
+					]
+				},
+				["stock.get(\"journal\").add", "=stand", "=notes"],
+				{
+					"let": {
+						"flown": "=(await loader.loadAsync(fighter.href)).scene"
+					}
+				},
+				{
+					"set": {
+						"flown.rotation.y": "=-Math.PI / 2"
+					}
+				},
+				["flown.scale.setScalar", "=FIGHTER.scale"],
+				["flown.position.set", "=...FIGHTER.at"],
+				{
+					"let": {
+						"plane": "=new T.Group()"
+					}
+				},
+				["plane.add", "=flown"],
+				["scene.add", "=plane"],
+				{
+					"let": {
+						"painted": "=new Set()"
+					}
+				},
+				[
+					"flown.traverse",
+					{
+						"$fn": ["mesh"],
+						"do": [
+							{
+								"if": "!(mesh instanceof T.Mesh)",
+								"do": [
+									{
+										"give": "=undefined"
+									}
+								]
+							},
+							["geometry.add", "=mesh.geometry"],
+							{
+								"if": "mesh.name === \"canopy\"",
+								"do": [
+									["mesh.material.dispose"],
+									{
+										"set": {
+											"mesh.material": "=glass"
+										}
+									}
+								],
+								"else": [["painted.add", "=mesh.material"]]
+							},
+							{
+								"set": {
+									"mesh.receiveShadow": true,
+									"mesh.castShadow": "=mesh.material !== glass"
+								}
+							}
+						]
+					}
+				],
+				{
+					"def": "part",
+					"takes": ["name", "key"],
+					"do": [
+						{
+							"let": {
+								"found": "=stock.get(name).children.find((p) => p.name === key)"
+							}
+						},
+						{
+							"if": "!found",
+							"do": [
+								{
+									"fail": "=Error(name + \"/\" + key)"
+								}
+							]
+						},
+						{
+							"give": "=found"
+						}
+					]
+				},
+				{
+					"def": "place",
+					"takes": ["name", "pos", "scale", "yaw = 0"],
+					"do": [
+						{
+							"let": {
+								"root": "=stock.get(name)"
+							}
+						},
+						{
+							"set": {
+								"root.visible": true
+							}
+						},
+						["root.rotation.set", 0, "=yaw", 0, "YXZ"],
+						["root.position.set", "=...pos"],
+						["root.scale.setScalar", "=scale"],
+						{
+							"give": "=root"
+						}
+					]
+				},
+				{
+					"give": {
+						"plane": "=plane",
+						"bindings": "=bindings",
+						"airscrew": "=flown.getObjectByName(\"prop\")",
+						"place": "=place",
+						"part": "=part",
+						"clearBench": {
+							"$fn": [],
+							"do": [
+								{
+									"set": {
+										"plane.visible": false
+									}
+								},
+								{
+									"for": "[name, root]",
+									"of": "=stock",
+									"do": [
+										{
+											"if": "name !== \"chart\"",
+											"do": [
+												{
+													"set": {
+														"root.visible": false
+													}
+												}
+											]
+										}
+									]
+								}
+							],
+							"method": true
+						},
+						"reset": {
+							"$fn": [],
+							"do": [
+								{
+									"set": {
+										"plane.visible": false
+									}
+								},
+								{
+									"for": "root",
+									"of": "=stock.values()",
+									"do": [
+										{
+											"set": {
+												"root.visible": false
+											}
+										},
+										{
+											"for": "p",
+											"of": "=root.children",
+											"do": [
+												{
+													"if": "!(p instanceof T.Group)",
+													"do": ["continue"]
+												},
+												{
+													"set": {
+														"p.visible": true
+													}
+												},
+												["p.position.set", 0, 0, 0],
+												["p.rotation.set", 0, 0, 0],
+												["p.scale.setScalar", 1]
+											]
+										}
+									]
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["release", "=volume"],
+								["release", "=notes"],
+								["release", "=bindings"],
+								{
+									"for": "g",
+									"of": "=geometry",
+									"do": [["g.dispose"]]
+								},
+								{
+									"for": "it",
+									"of": "=painted",
+									"do": [["it.map?.dispose"], ["it.dispose"]]
+								},
+								["enamel.dispose"],
+								["glass.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

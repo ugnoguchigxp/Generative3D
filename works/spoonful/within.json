@@ -1,0 +1,783 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./kit": [
+			"add",
+			"chance",
+			"clamp",
+			"glass",
+			"halo",
+			"metal",
+			"mix",
+			"picture",
+			"pop",
+			"smooth",
+			"sway"
+		],
+		"./grain": ["cellOf", "colours", "crowd", "fog"]
+	},
+	"gives": ["R", "FULL", "rungs", "shafts", "motes", "MANY", "within"],
+	"do": [
+		{
+			"note": "小びんの中。粒の背たけを 1 とする。ガラスの向こうは、ぼけた病室。"
+		},
+		{
+			"note": "びんの半径と、いっぱいの時の水面の高さ。"
+		},
+		{
+			"let": {
+				"R": 8,
+				"FULL": 9.5
+			}
+		},
+		{
+			"note": "ガラスの目もりの高さ。上から 4, 3, 2, 1。"
+		},
+		{
+			"let": {
+				"rungs": [2.4, 4.8, 7.2, 9.6]
+			}
+		},
+		{
+			"note": "Inside\nshare: 水の量。1 で、いっぱい。\nneedle: 針が、どこまで下りたか。\neach: 粒ごとの、ふだんと違うところ。`undefined` を返すと、いない。\nmany: いる粒の割合。\nledge: つかまる、びんの肩のふち。"
+		},
+		{
+			"note": "水面の、ゆれる板。"
+		},
+		{
+			"let": {
+				"surface": {
+					"$fn": ["r", "color"],
+					"give": {
+						"$": [
+							"new T.Mesh",
+							"=new T.CircleGeometry(r, 64).rotateX(-Math.PI / 2)",
+							{
+								"$": [
+									"new T.ShaderMaterial",
+									{
+										"transparent": true,
+										"depthWrite": false,
+										"side": "=T.DoubleSide",
+										"uniforms": {
+											"uTime": {
+												"value": 0
+											},
+											"uColor": {
+												"value": "=new T.Color(color)"
+											},
+											"uMuch": {
+												"value": 1
+											}
+										},
+										"vertexShader": "=`varying vec2 vAt; void main() { vAt = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`",
+										"fragmentShader": "=`uniform float uTime; uniform vec3 uColor; uniform float uMuch; varying vec2 vAt;\nvoid main() {\n\tvec2 p = vAt * 0.8;\n\tfloat w = sin(p.x * 1.9 + uTime * 0.9 + sin(p.y * 1.3 + uTime * 0.5)) * sin(p.y * 2.3 - uTime * 0.7 + sin(p.x * 1.1));\n\tw += 0.5 * sin(p.x * 4.1 - uTime * 1.3 + p.y * 2.7);\n\tfloat line = smoothstep(0.42, 0.95, w);\n\tgl_FragColor = vec4(uColor * (0.8 + 0.7 * line), (0.2 + 0.42 * line) * uMuch);\n\t#include <colorspace_fragment>\n}`"
+									}
+								]
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "上からさす光のすじ。"
+		},
+		{
+			"def": "shafts",
+			"takes": ["high", "color"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"map": {
+							"$": [
+								"picture",
+								1,
+								2,
+								256,
+								{
+									"$fn": ["c", "w", "h"],
+									"do": [
+										{
+											"let": {
+												"g": "=c.createLinearGradient(0, 0, 0, h)"
+											}
+										},
+										["g.addColorStop", 0, "rgba(255,255,255,0.8)"],
+										["g.addColorStop", 1, "rgba(255,255,255,0)"],
+										{
+											"set": {
+												"c.fillStyle": "=g"
+											}
+										},
+										["c.fillRect", 0, 0, "=w", "=h"],
+										{
+											"set": {
+												"c.globalCompositeOperation": "destination-in"
+											}
+										},
+										{
+											"let": {
+												"e": "=c.createLinearGradient(0, 0, w, 0)"
+											}
+										},
+										["e.addColorStop", 0, "rgba(0,0,0,0)"],
+										["e.addColorStop", 0.5, "rgba(0,0,0,1)"],
+										["e.addColorStop", 1, "rgba(0,0,0,0)"],
+										{
+											"set": {
+												"c.fillStyle": "=e"
+											}
+										},
+										["c.fillRect", 0, 0, "=w", "=h"]
+									]
+								}
+							]
+						},
+						"rays": {
+							"$": [
+								"Array.from",
+								{
+									"length": 6
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"ray": {
+													"$": [
+														"new T.Mesh",
+														"=new T.PlaneGeometry(1.5 + i % 3 * 0.9, high * 1.15)",
+														{
+															"$": [
+																"new T.MeshBasicMaterial",
+																{
+																	"map": "=map",
+																	"color": "=color",
+																	"transparent": true,
+																	"depthWrite": false,
+																	"blending": "=T.AdditiveBlending",
+																	"opacity": 0.1
+																}
+															]
+														}
+													]
+												}
+											}
+										},
+										[
+											"ray.position.set",
+											"=-7 + i * 2.9",
+											"=high * 0.5",
+											"=-3.4 - i % 2 * 1.6"
+										],
+										{
+											"set": {
+												"ray.rotation.z": "=-0.22 - 0.03 * i"
+											}
+										},
+										["root.add", "=ray"],
+										{
+											"give": "=ray"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"set": {
+							"$fn": ["t", "much"],
+							"do": [
+								{
+									"for": "[i, ray]",
+									"of": "=rays.entries()",
+									"do": [
+										{
+											"set": {
+												"ray.material.opacity": "=much * (0.1 + 0.05 * sway(t, i * 3.1, 0.6))"
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "ただよう小さなちり。"
+		},
+		{
+			"def": "motes",
+			"takes": ["many", "[w, h, d]", "color", "size = 0.05"],
+			"do": [
+				{
+					"let": {
+						"next": "=chance(many)",
+						"seeds": {
+							"$": [
+								"Array.from",
+								{
+									"length": "=many"
+								},
+								"=() => [next(), next(), next(), next() * 99]"
+							]
+						},
+						"at": "=new Float32Array(many * 3)",
+						"shape": "=new T.BufferGeometry()"
+					}
+				},
+				["shape.setAttribute", "position", "=new T.BufferAttribute(at, 3)"],
+				{
+					"let": {
+						"lamp": "=halo(0xffffff, 1)",
+						"dots": {
+							"$": [
+								"new T.Points",
+								"=shape",
+								{
+									"$": [
+										"new T.PointsMaterial",
+										{
+											"map": "=lamp.material.map",
+											"color": "=color",
+											"size": "=size",
+											"transparent": true,
+											"opacity": 0.6,
+											"depthWrite": false
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["lamp.material.dispose"],
+				{
+					"set": {
+						"dots.frustumCulled": false
+					}
+				},
+				{
+					"give": {
+						"root": "=dots",
+						"set": {
+							"$fn": ["t", "rise = 0.06", "along = 0"],
+							"do": [
+								{
+									"for": "[i, [x, y, z, seed]]",
+									"of": "=seeds.entries()",
+									"do": [
+										{
+											"let": {
+												"wrap": "=(k) => k - Math.floor(k)"
+											}
+										},
+										{
+											"set": {
+												"at[3 * i]": "=(wrap(x + along * t / w) - 0.5) * w + 0.2 * sway(t, seed, 0.5)",
+												"at[3 * i + 1]": "=wrap(y + rise * t * (0.5 + z) / h) * h",
+												"at[3 * i + 2]": "=(z - 0.5) * d"
+											}
+										}
+									]
+								},
+								{
+									"set": {
+										"shape.attributes.position.needsUpdate": true
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"seats": {
+					"$run": {
+						"$fn": [],
+						"do": [
+							{
+								"let": {
+									"next": "=chance(2026)",
+									"all": []
+								}
+							},
+							{
+								"loop": "let tries = 0",
+								"while": "all.length < 74 && tries < 6000",
+								"then": "tries++",
+								"do": [
+									{
+										"let": {
+											"r": "=(R - 1.1) * Math.sqrt(next())",
+											"a": "=next() * Math.PI * 2",
+											"at": [
+												"=r * Math.cos(a)",
+												"=0.8 + next() * (FULL - 1.9)",
+												"=r * Math.sin(a) * 0.8 - 1.9"
+											]
+										}
+									},
+									{
+										"note": "手前のまん中は、二人の場所。"
+									},
+									{
+										"if": "at[2] > 0.4 && Math.abs(at[0]) < 5",
+										"do": ["continue"]
+									},
+									{
+										"if": "at[2] > 2.6",
+										"do": ["continue"]
+									},
+									{
+										"if": "all.some((o) => Math.hypot(o.at[0] - at[0], o.at[1] - at[1], (o.at[2] - at[2]) * 0.7) < 1.12)",
+										"do": ["continue"]
+									},
+									[
+										"all.push",
+										{
+											"at": "=at",
+											"seed": "=next() * 100",
+											"size": "=0.78 + 0.2 * next()"
+										}
+									]
+								]
+							},
+							{
+								"give": "=all"
+							}
+						]
+					},
+					"with": []
+				},
+				"MANY": "=seats.length"
+			}
+		},
+		{
+			"def": "within",
+			"takes": ["s"],
+			"do": [
+				{
+					"let": {
+						"scene": "=new T.Scene()",
+						"[day, night]": [
+							"=new T.Color(0x9b7c4c)",
+							"=new T.Color(0x5a4227)"
+						],
+						"back": "=new T.Color()",
+						"dusk": {
+							"$": [
+								"new T.Mesh",
+								"=new T.PlaneGeometry(74, 42)",
+								{
+									"$": [
+										"new T.MeshBasicMaterial",
+										{
+											"toneMapped": false
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["dusk.position.set", 0, 7, -21],
+				["scene.add", "=dusk"],
+				{
+					"let": {
+						"sun": "=new T.DirectionalLight(0xfff0d8, 2)"
+					}
+				},
+				["sun.position.set", -4, 9, 6],
+				{
+					"let": {
+						"sky": "=new T.HemisphereLight(0xfff1d8, 0x8a6a44, 1.5)"
+					}
+				},
+				["scene.add", "=sun", "=sky"],
+				{
+					"note": "ガラスの壁。目もりは、外に浮き出た線。"
+				},
+				{
+					"let": {
+						"wall": "=add(scene, new T.CylinderGeometry(R + 0.25, R + 0.25, 26, 96, 1, true), glass(0xf1e6c9, 0.42, 0.03), [0, 12, -1.6])"
+					}
+				},
+				{
+					"set": {
+						"wall.renderOrder": -1
+					}
+				},
+				{
+					"let": {
+						"ridge": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0xe8dcc0",
+									"roughness": 0.25,
+									"transparent": true,
+									"opacity": 0.55
+								}
+							]
+						}
+					}
+				},
+				{
+					"for": "y",
+					"of": "=rungs",
+					"do": [
+						{
+							"let": {
+								"ring": "=add(scene, new T.TorusGeometry(R + 0.12, 0.11, 10, 96, Math.PI).rotateX(-Math.PI / 2), ridge, [0, y, -1.6])"
+							}
+						},
+						{
+							"set": {
+								"ring.castShadow": false
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"floor": {
+							"$": [
+								"add",
+								"=scene",
+								"=new T.CircleGeometry(R + 0.2, 64).rotateX(-Math.PI / 2)",
+								{
+									"$": [
+										"new T.MeshBasicMaterial",
+										{
+											"color": "=0xd9bd84",
+											"transparent": true,
+											"opacity": 0.28
+										}
+									]
+								},
+								[0, 0, -1.6]
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"floor.castShadow": false
+					}
+				},
+				{
+					"let": {
+						"top": "=surface(R + 0.1, 0xfff0c8)"
+					}
+				},
+				{
+					"set": {
+						"top.position.z": -1.6,
+						"top.renderOrder": 4
+					}
+				},
+				["scene.add", "=top"],
+				{
+					"let": {
+						"rays": "=shafts(FULL + 3, 0xffe6b0)"
+					}
+				},
+				["scene.add", "=rays.root"],
+				{
+					"let": {
+						"dust": "=motes(90, [18, FULL, 12], 0xffe9bd, 0.12)"
+					}
+				},
+				{
+					"set": {
+						"dust.root.position.z": -1.5
+					}
+				},
+				["scene.add", "=dust.root"],
+				{
+					"note": "針。先はななめに切ってある。"
+				},
+				{
+					"let": {
+						"steel": "=metal(0xb4b8b8, 0.34)"
+					}
+				},
+				{
+					"set": {
+						"steel.envMap": "=s.env",
+						"steel.envMapIntensity": 0.8
+					}
+				},
+				{
+					"let": {
+						"pipe": "=new T.Group()",
+						"shape": "=new T.CylinderGeometry(0.95, 0.95, 30, 40, 1, true)",
+						"at": "=shape.attributes.position"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=at.count",
+					"do": [
+						{
+							"if": "at.getY(i) < 0",
+							"do": [["at.setY", "=i", "=-15 + at.getX(i) * 1.35 + 1.3"]]
+						}
+					]
+				},
+				["shape.computeVertexNormals"],
+				{
+					"set": {
+						"steel.side": "=T.DoubleSide"
+					}
+				},
+				["pipe.add", "=new T.Mesh(shape, steel)"],
+				{
+					"let": {
+						"pull": "=halo(0xfff0cf, 4.2, 0.5)"
+					}
+				},
+				{
+					"set": {
+						"pull.position.y": -15.2
+					}
+				},
+				["pipe.add", "=pull"],
+				["scene.add", "=pipe"],
+				{
+					"let": {
+						"others": "=crowd(MANY, (i) => i % 5 === 0 ? colours.fresh : i % 7 === 3 ? colours.elder : colours.friend)"
+					}
+				},
+				["scene.add", "=others.root"],
+				{
+					"let": {
+						"ledge": "=add(scene, new T.CapsuleGeometry(0.1, 1.9, 8, 18).rotateZ(Math.PI / 2), ridge)"
+					}
+				},
+				{
+					"set": {
+						"ledge.castShadow": false
+					}
+				},
+				{
+					"let": {
+						"guests": "=new Set()"
+					}
+				},
+				{
+					"give": {
+						"scene": "=scene",
+						"others": "=others",
+						"level": "=(share) => 0.6 + (FULL - 0.6) * share",
+						"seat": "=(i) => seats[i].at",
+						"tip": "=(needle, share) => [2.4, mix(24, Math.max(1.6, (0.6 + (FULL - 0.6) * share) * 0.62), needle), -0.6]",
+						"outside": {
+							"$fn": ["map", "color = 0xffffff"],
+							"do": [
+								{
+									"note": "水面の高さ。"
+								},
+								{
+									"note": "ふだんの居場所。"
+								},
+								{
+									"note": "針の先の、口のまん中。"
+								},
+								{
+									"note": "外の景色。`map` は、ぼかした病室。"
+								},
+								{
+									"set": {
+										"dusk.material.map": "=map"
+									}
+								},
+								["dusk.material.color.set", "=color"],
+								{
+									"set": {
+										"dusk.material.needsUpdate": true
+									}
+								}
+							],
+							"method": true
+						},
+						"draw": {
+							"$fn": ["now", "cast = []"],
+							"do": [
+								{
+									"let": {
+										"{ t, share, night: dark = 0, needle = 0, sucks, many = 1 }": "=now",
+										"level": "=this.level(share)"
+									}
+								},
+								["back.copy(day).lerp", "=night", "=dark"],
+								{
+									"set": {
+										"scene.background": "=back"
+									}
+								},
+								["fog.uFogColor.value.copy", "=back"],
+								{
+									"set": {
+										"fog.uFogNear.value": 15,
+										"fog.uFogFar.value": 34,
+										"sun.intensity": "=mix(2, 0.9, dark)",
+										"sky.intensity": "=mix(1.5, 0.9, dark)",
+										"top.position.y": "=level",
+										"top.material.uniforms.uTime.value": "=t",
+										"top.material.uniforms.uMuch.value": "=mix(1, 0.6, dark)"
+									}
+								},
+								["rays.set", "=t", "=mix(1, 0.35, dark)"],
+								["dust.set", "=t"],
+								{
+									"let": {
+										"tip": "=this.tip(needle, share)"
+									}
+								},
+								{
+									"set": {
+										"ledge.visible": "=! !now.ledge"
+									}
+								},
+								{
+									"if": "now.ledge",
+									"do": [["ledge.position.set", "=...now.ledge"]]
+								},
+								{
+									"set": {
+										"pipe.visible": "=needle > 0.001"
+									}
+								},
+								["pipe.position.set", "=tip[0]", "=tip[1] + 15", "=tip[2]"],
+								{
+									"for": "[i, { at: home, seed, size }]",
+									"of": "=seats.entries()",
+									"do": [
+										{
+											"let": {
+												"y": "=clamp(home[1], 0.6, level - 0.75) + 0.16 * sway(t, seed, 0.9)"
+											}
+										},
+										{
+											"note": "水がへると、奥の粒から、いなくなっている。"
+										},
+										{
+											"let": {
+												"here": "=i / MANY < many && home[1] < level + 1.6",
+												"one": {
+													"at": [
+														"=home[0] + 0.14 * sway(t, seed + 3, 0.7)",
+														"=y",
+														"=home[2]"
+													],
+													"turn": "=0.45 * sway(t, seed + 9, 0.25) - home[0] * 0.035",
+													"lean": "=0.1 * sway(t, seed + 2, 0.8)",
+													"size": "=size",
+													"cell": "=cellOf(Math.sin(t * 0.9 + seed * 7) > 0.985 ? \"shut\" : i % 4 ? \"calm\" : \"glad\")",
+													"glow": "=now.glow ?? 1"
+												}
+											}
+										},
+										{
+											"set": {
+												"one": "=here ? now.each ? now.each(i, one) : one : undefined"
+											}
+										},
+										{
+											"if": "one && sucks?.which(i)",
+											"do": [
+												{
+													"let": {
+														"k": "=(t - sucks.from - i * 37 % 11 * 0.09) / (sucks.long ?? 1.1)"
+													}
+												},
+												{
+													"if": "k >= 1",
+													"do": [
+														{
+															"set": {
+																"one": "=undefined"
+															}
+														}
+													],
+													"else": [
+														{
+															"if": "k > 0",
+															"do": [
+																{
+																	"let": {
+																		"p": "=smooth(k) * k",
+																		"swirl": "=(1 - p) * p * 2.6",
+																		"[x, yy, z]": "=one.at"
+																	}
+																},
+																{
+																	"set": {
+																		"one": {
+																			"...": "=one",
+																			"at": [
+																				"=mix(x, tip[0], p) + swirl * Math.sin(k * 7 + i)",
+																				"=mix(yy, tip[1] - 0.4, p) + swirl * 0.5",
+																				"=mix(z, tip[2], p) + swirl * Math.cos(k * 7 + i)"
+																			],
+																			"size": "=one.size * mix(1, 0.55, p * p)",
+																			"stretch": "=0.35 * p",
+																			"lean": "=p * 2.4",
+																			"cell": "=cellOf(i % 3 ? \"joy\" : \"glad\", true)",
+																			"hands": "=pop(t, sucks.from, 0.4)"
+																		}
+																	}
+																}
+															]
+														}
+													]
+												}
+											]
+										},
+										["others.set", "=i", "=one"]
+									]
+								},
+								["others.done"],
+								{
+									"for": "it",
+									"of": "=guests",
+									"do": [["it.away"]]
+								},
+								{
+									"for": "[it, pose]",
+									"of": "=cast",
+									"do": [
+										{
+											"if": "it.root.parent !== scene",
+											"do": [["scene.add", "=it.root"]]
+										},
+										["guests.add", "=it"],
+										["it.pose", "=pose"]
+									]
+								}
+							],
+							"method": true
+						},
+						"shoot": "=(view) => s.shoot(scene, view)"
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,142 @@
+/** What the venues' values and words are called in Japanese, for whoever tries them out (./page.ts). */
+import type {
+	Layer,
+	VenueAsked,
+	VenueExample,
+} from "../../src/algorithms/venue";
+
+export const groups: readonly (readonly [
+	string,
+	readonly (keyof VenueAsked)[],
+])[] = [
+	["部屋", ["plan", "wide", "long", "high", "splay", "below"]],
+	[
+		"舞台",
+		[
+			"stageWide",
+			"stageDeep",
+			"stageHigh",
+			"frame",
+			"openHigh",
+			"wing",
+			"fly",
+			"curtain",
+			"pit",
+			"set",
+			"dock",
+		],
+	],
+	[
+		"1階の床と席",
+		["floor", "steps", "stepHigh", "pitch", "seat", "sight", "bend", "around"],
+	],
+	["上の階", ["tiers", "tierDeep", "tierSide", "upstairs", "boxes"]],
+	["仕上げと設備", ["finish", "ceiling", "organ", "pillars", "bar", "wear"]],
+];
+export const valueNames: Record<keyof VenueAsked, string> = {
+	kind: "種類",
+	plan: "平面の形",
+	wide: "幅",
+	long: "舞台から後ろの壁まで",
+	high: "天井の高さ",
+	splay: "扇の開き(度)",
+	stageWide: "舞台の幅",
+	stageDeep: "舞台の奥行き",
+	stageHigh: "舞台の高さ",
+	frame: "舞台の額縁",
+	openHigh: "額縁の高さ",
+	wing: "舞台袖の幅",
+	fly: "舞台の塔の高さ",
+	curtain: "幕の開き",
+	pit: "ピットの奥行き",
+	floor: "客席",
+	steps: "立ち見の床の段数",
+	stepHigh: "1段の高さ",
+	pitch: "席の前後の間隔",
+	seat: "席の幅",
+	sight: "前の人の頭越しに見える余裕(cm)",
+	bend: "列の曲がり",
+	tiers: "上の階の数",
+	tierDeep: "後ろの列数",
+	tierSide: "横の列数",
+	upstairs: "上の階の客",
+	boxes: "ボックス席の階数",
+	around: "舞台の横と後ろの列数",
+	organ: "オルガン",
+	ceiling: "天井",
+	finish: "壁の仕上げ",
+	pillars: "柱の数",
+	bar: "バー",
+	dock: "搬入口のシャッター",
+	wear: "使い込み",
+	below: "地下の深さ",
+	set: "舞台に置く物",
+};
+const yes = { no: "なし", yes: "あり" };
+export const wordNames: Partial<
+	Record<keyof VenueAsked, Record<string, string>>
+> = {
+	plan: { box: "四角", fan: "扇形", horseshoe: "馬蹄形", polygon: "多角形" },
+	frame: { open: "なし(部屋と一体)", proscenium: "あり(幕と袖のある舞台)" },
+	floor: { standing: "立ち見", loose: "並べた椅子", fixed: "固定席" },
+	upstairs: { seats: "座席", standing: "立ち見" },
+	organ: yes,
+	bar: yes,
+	dock: yes,
+	ceiling: {
+		rig: "むき出しの梁と照明",
+		coffer: "格子",
+		waves: "波形の反射板",
+		clouds: "つり下げた反射板",
+		dome: "ドームとシャンデリア",
+	},
+	finish: {
+		black: "黒",
+		brick: "れんが",
+		wood: "木",
+		white: "白",
+		gilt: "赤と金",
+		concrete: "コンクリート",
+	},
+	set: {
+		none: "なし",
+		band: "バンドの機材",
+		piano: "ピアノ",
+		orchestra: "オーケストラの椅子と譜面台",
+		play: "芝居の装置",
+	},
+};
+export const exampleNames: Record<VenueExample, string> = {
+	"basement-club": "地下のライブハウス",
+	"brick-cellar": "れんがの地下室",
+	"jazz-club": "ジャズクラブ",
+	"two-level-basement": "床が二段の地下のライブハウス",
+	"old-cinema": "元映画館のライブハウス",
+	"brick-warehouse": "れんが倉庫のライブハウス",
+	"broad-club": "横に広いライブハウス",
+	"gallery-club": "三方にギャラリーのあるライブハウス",
+	"standing-hall": "大きな立ち見のホール",
+	"black-box": "小劇場",
+	"town-theatre": "町の劇場",
+	"grand-theatre": "大劇場",
+	"opera-house": "オペラ劇場",
+	"court-theatre": "小さな宮廷劇場",
+	"chamber-hall": "小ホール",
+	"symphony-box": "靴箱型の大ホール",
+	"terraced-hall": "段々畑型の大ホール",
+};
+export const viewNames: Record<string, string> = {
+	audience: "客席から",
+	stage: "舞台から",
+	above: "上から全体",
+	gallery: "上の階から",
+	stair: "入口の階段",
+};
+/** What was changed, as `told` has it: the value's name says enough of it here. */
+export const layerNames: Partial<Record<Layer, string>> = {
+	ceiling: "天井",
+	rig: "照明と音響の機材",
+	walls: "壁",
+	galleries: "上の階",
+	tower: "舞台の塔",
+};

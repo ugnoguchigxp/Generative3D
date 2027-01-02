@@ -1,0 +1,133 @@
+{
+	"format": "film",
+	"needs": {
+		"./timing": ["line", "share"]
+	},
+	"gives": [
+		"wallsBreak",
+		"firstBreaks",
+		"chainsBreak",
+		"empties",
+		"shots",
+		"breaksToo",
+		"sweptAway",
+		"jump",
+		"into",
+		"allBreak",
+		"every",
+		"bottles",
+		"arrivals",
+		"lineFalls",
+		"plenty",
+		"lineLeaves"
+	],
+	"do": [
+		{
+			"note": "画と音の、両方が合わせる時刻。声の長さが変わると、一緒にずれる。"
+		},
+		{
+			"let": {
+				"after": "=(id, ...seconds) => seconds.map((d) => line(id).stop + d)"
+			}
+		},
+		{
+			"note": "場面2。ばい菌のかべが、はじける。"
+		},
+		{
+			"let": {
+				"wallsBreak": "=after(\"2-2\", 2.3, 3.7, 4.5)"
+			}
+		},
+		{
+			"note": "場面6。リンの前の、大きな一つ。それから、くさりが、つぎつぎに。"
+		},
+		{
+			"let": {
+				"firstBreaks": "=line(\"6-1\").stop + 2.1",
+				"chainsBreak": "=after(\"6-1\", 4.2, 4.9, 5.4, 5.8, 8.0, 8.25, 8.5, 8.7, 8.9, 9.1, 9.35, 9.6, 9.9)"
+			}
+		},
+		{
+			"note": "場面7。びんごとの、空になる時。最後の一本は、いちばん手前。"
+		},
+		{
+			"let": {
+				"empties": [
+					"=line(\"7-5\").start + 0.2",
+					"=line(\"7-4\").start + 0.2",
+					"=line(\"7-4\").start + 1.3",
+					"=...after(\"7-4\", 0.1, 0.9, 1.7)"
+				]
+			}
+		},
+		{
+			"note": "場面9。四時間ごとの注射と、ツブの番。"
+		},
+		{
+			"let": {
+				"shots": {
+					"$then": [
+						[0, 1, 2, 3, 4],
+						[".map", "=(i) => share(\"9-3\", 0.08) + i * 1.35"]
+					]
+				},
+				"breaksToo": "=line(\"9-6\").spoken - 0.7",
+				"sweptAway": "=line(\"9-6\").stop + 0.7"
+			}
+		},
+		{
+			"note": "場面11。二人でとびこんで、くさりが、だんだん速くはじける。"
+		},
+		{
+			"let": {
+				"jump": "=line(\"11-3\").stop + 0.15",
+				"into": "=jump + 1.5",
+				"allBreak": {
+					"$": [
+						"Array.from",
+						{
+							"length": 13
+						},
+						"=(_, n) => into + 2.7 + 2.9 * (1 - (1 - n / 13) ** 1.7)"
+					]
+				}
+			}
+		},
+		{
+			"note": "小びんが、またひとつ、またひとつ。"
+		},
+		{
+			"let": {
+				"every": 0.52,
+				"bottles": {
+					"$then": [
+						[0, 1, 2, 3, 4],
+						[".map", "=(i) => line(\"11-2\").start + 1.9 + i * 0.36"]
+					]
+				},
+				"arrivals": {
+					"$fn": ["days"],
+					"give": {
+						"$": [
+							"Array.from",
+							{
+								"length": "=days"
+							},
+							"=(_, n) => line(\"11-4\").start + 0.5 + every * n"
+						]
+					}
+				},
+				"lineFalls": "=line(\"11-4\").stop - 0.5"
+			}
+		},
+		{
+			"note": "小びん一本が、見わたすかぎりになる。"
+		},
+		{
+			"let": {
+				"plenty": "=line(\"12-1\").start + 0.7",
+				"lineLeaves": "=line(\"12-3\").start + 1.5"
+			}
+		}
+	]
+}

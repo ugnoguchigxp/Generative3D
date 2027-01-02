@@ -1,0 +1,461 @@
+{
+	"format": "film",
+	"needs": {
+		"../../src/algorithms/random": ["randomOf"],
+		"../../src/play/ways": ["stepAt", "walked"]
+	},
+	"gives": ["gathering", "seatsOf", "audience"],
+	"do": [
+		{
+			"note": "People of the time, many at once: they come nearer, stand about, sit in rows, walk by, or clap."
+		},
+		{
+			"let": {
+				"COATS": [
+					"#4c4a50",
+					"#5a4a40",
+					"#46505a",
+					"#6a5648",
+					"#544a55",
+					"#5c5f52"
+				],
+				"DRESSES": [
+					"#6f5560",
+					"#56657a",
+					"#6d6a55",
+					"#7a6257",
+					"#5f5872",
+					"#58705f"
+				]
+			}
+		},
+		{
+			"note": "Some have hats on, but for those who sit in a room."
+		},
+		{
+			"let": {
+				"people": {
+					"$fn": ["seed", "many", "men = 0.55", "bare = false"],
+					"do": [
+						{
+							"let": {
+								"random": "=randomOf(seed, 88)"
+							}
+						},
+						{
+							"give": {
+								"$": [
+									"Array.from",
+									{
+										"length": "=many"
+									},
+									{
+										"$fn": ["_", "i"],
+										"do": [
+											{
+												"let": {
+													"man": "=random() < men",
+													"coat": "=(man ? COATS : DRESSES)[Math.floor(random() * 6)]"
+												}
+											},
+											{
+												"give": {
+													"seed": "=seed * 100 + i",
+													"age": {
+														"$then": [
+															["young", "middle", "young", "elder", "middle"],
+															"[Math.floor(random() * 5)]"
+														]
+													},
+													"sex": "=man ? 1 : -1",
+													"outfit": "suit",
+													"hair": "=man ? random() < 0.6 ? \"part\" : \"receding\" : \"bun\"",
+													"...": {
+														"$&&": [
+															"=random() < (man ? 0.8 : 0.5) && !bare",
+															{
+																"hat": "brim"
+															}
+														]
+													},
+													"coat": "=coat",
+													"bottom": "=man ? [\"#3f3f45\", \"#4a433c\", \"#50525a\"][Math.floor(random() * 3)] : DRESSES[Math.floor(random() * 6)]",
+													"skin": "=random() < 0.86 ? 0.12 + 0.22 * random() : 0.6 + 0.3 * random()",
+													"hairColour": {
+														"$then": [
+															[
+																"#3a2c24",
+																"#5a4030",
+																"#2b2624",
+																"#8a8078",
+																"#7a5a3c"
+															],
+															"[Math.floor(random() * 5)]"
+														]
+													}
+												}
+											}
+										]
+									}
+								]
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "(The women have long skirts on besides: ./world.json.)"
+		},
+		{
+			"note": "How\nfrom: Since when they are on their way.\ncoming: They come nearer from the back; or they walk by, to both sides.\nnarrow: How wide they stand apart, as a part of what is usual; and the room that they are pressed into.\nabout: The middle of them.\nsees: They look to where the eye is, or they are seen from behind.\ndoes: What they do, from when on."
+		},
+		{
+			"note": "Standing people: `many` of them, that look at one place."
+		},
+		{
+			"def": "gathering",
+			"takes": ["name", "many", "how"],
+			"do": [
+				{
+					"let": {
+						"{ from, coming, passing, narrow = 1, about = [0, 0], sees, does, since = 0 }": "=how",
+						"seed": "=[...name].reduce((sum, sign) => sum + sign.charCodeAt(0), 7)",
+						"random": "=randomOf(seed, 3)",
+						"[wide, deep]": "=how.room ?? [7.4 * narrow, 7]",
+						"rows": "=Math.max(1, Math.round(Math.sqrt(many * deep / wide)))",
+						"across": "=Math.ceil(many / rows)",
+						"spots": {
+							"$": [
+								"Array.from",
+								{
+									"length": "=many"
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"row": "=Math.floor(i / across)",
+												"x": "=((i % across + 0.5) / across - 0.5) * wide + 0.34 * (random() - 0.5)",
+												"z": "=(0.5 - (row + 0.5) / rows) * deep + 0.3 * (random() - 0.5)"
+											}
+										},
+										{
+											"give": {
+												"at": [
+													"=about[0] + x + (row % 2 ? 0.3 : 0)",
+													"=about[1] + z"
+												],
+												"pace": "=0.75 + 0.3 * random()",
+												"late": "=1.2 * random()",
+												"side": "=random() < 0.5 ? -1 : 1"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "(Nobody stands in the bench.)"
+				},
+				{
+					"let": {
+						"free": {
+							"$if": "how.room",
+							"then": {
+								"$": [
+									"spots.map",
+									{
+										"$fn": ["{ at: [x, z], ...rest }"],
+										"give": {
+											"...": "=rest",
+											"at": "=Math.abs(x) < 1.6 && z < 0.55 && z > -1.5 ? [x, 0.75 + 0.5 * Math.abs(z)] : [x, z]"
+										}
+									}
+								]
+							},
+							"else": "=spots"
+						},
+						"ways": {
+							"$": [
+								"free.map",
+								{
+									"$fn": ["{ at: [x, z], pace, late, side }"],
+									"do": [
+										{
+											"if": "coming",
+											"do": [
+												{
+													"give": {
+														"$": [
+															"walked",
+															[
+																["=x * 0.8", "=z - 9"],
+																["=x", "=z"]
+															],
+															"=from + late",
+															0,
+															0,
+															{
+																"speed": "=pace + 0.3",
+																"quickening": 1.4,
+																"turning": 2.6
+															}
+														]
+													}
+												}
+											]
+										},
+										{
+											"if": "passing",
+											"do": [
+												{
+													"give": {
+														"$": [
+															"walked",
+															[
+																["=x - 11 * side", "=z"],
+																["=x + 11 * side", "=z"]
+															],
+															"=from - 6 * late",
+															"=side * Math.PI / 2",
+															"=side * Math.PI / 2",
+															{
+																"speed": "=pace",
+																"quickening": 1.4,
+																"turning": 2.6
+															}
+														]
+													}
+												}
+											]
+										},
+										{
+											"give": "=undefined"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"name": "=name",
+						"extras": "=people(seed, many, how.men)",
+						"sees": "=sees",
+						"stand": {
+							"$fn": ["i", "t"],
+							"do": [
+								{
+									"let": {
+										"{ at, late }": "=free[i]",
+										"way": "=ways[i]",
+										"yaw": "=Math.atan2(sees[0] - at[0], sees[2] - at[1])"
+									}
+								},
+								{
+									"if": "way",
+									"do": [
+										{
+											"let": {
+												"now": "=stepAt(way, t)",
+												"goes": "=t > way[0].when && t < way.at(-1).when",
+												"walk": {
+													"$if": "goes",
+													"then": {
+														"gone": "=now.gone",
+														"pace": "=now.pace",
+														"way": "=way",
+														"mood": "glad"
+													},
+													"else": "=undefined"
+												}
+											}
+										},
+										{
+											"give": {
+												"now": {
+													"at": "=now.at",
+													"yaw": "=now.yaw",
+													"...": {
+														"$&&": [
+															"=walk",
+															{
+																"walk": "=walk"
+															}
+														]
+													},
+													"...1": {
+														"$&&": [
+															"=!passing",
+															{
+																"looks": {
+																	"at": "it",
+																	"how": 0.8
+																}
+															}
+														]
+													},
+													"feels": {
+														"mood": "glad",
+														"before": "calm",
+														"how": 1
+													}
+												}
+											}
+										}
+									]
+								},
+								{
+									"let": {
+										"begun": "=t - since - 0.5 * late"
+									}
+								},
+								{
+									"give": {
+										"now": {
+											"at": "=at",
+											"yaw": "=yaw + 0.3 * (late - 0.6)",
+											"looks": {
+												"at": "it",
+												"how": 1
+											},
+											"feels": {
+												"mood": "=does === \"surprised\" && begun > 0 ? \"surprised\" : \"calm\"",
+												"before": "calm",
+												"how": 1
+											},
+											"...": {
+												"$&&": [
+													"=(does === \"clap\" || does === \"cheer\") && begun > 0",
+													{
+														"gesture": {
+															"how": "=does",
+															"since": "=does === \"clap\" ? begun % 3 : begun",
+															"long": "=does === \"clap\" ? 3 : 3.6"
+														}
+													}
+												]
+											}
+										}
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "Where the seats of an audience are: rows of chairs that look to -z."
+		},
+		{
+			"let": {
+				"seatsOf": {
+					"$fn": ["rows", "across", "z"],
+					"give": {
+						"$": [
+							"Array.from",
+							{
+								"length": "=rows * across"
+							},
+							{
+								"$fn": ["_", "i"],
+								"do": [
+									{
+										"let": {
+											"row": "=Math.floor(i / across)"
+										}
+									},
+									{
+										"give": [
+											"=(i % across - (across - 1) / 2) * 0.86 + (row % 2 ? 0.28 : 0)",
+											"=z + row * 0.98"
+										]
+									}
+								]
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "Those who sit there, and look to the front; from `since` on they clap."
+		},
+		{
+			"def": "audience",
+			"takes": ["name", "seats", "sees", "claps = Infinity"],
+			"do": [
+				{
+					"let": {
+						"seed": "=[...name].reduce((sum, sign) => sum + sign.charCodeAt(0), 11)"
+					}
+				},
+				{
+					"give": {
+						"name": "=name",
+						"extras": "=people(seed, seats.length, 1, true)",
+						"sees": "=sees",
+						"stand": {
+							"$fn": ["i", "t"],
+							"do": [
+								{
+									"let": {
+										"[x, z]": "=seats[i]",
+										"late": "=i * 0.37 % 0.9",
+										"begun": "=t - claps - late"
+									}
+								},
+								{
+									"give": {
+										"now": {
+											"at": ["=x", "=z - 0.32"],
+											"yaw": "=Math.PI + 0.12 * (i * 7 % 5 / 2 - 1)",
+											"sits": {
+												"on": "seat",
+												"kind": "chair",
+												"high": 0.45,
+												"back": 0.32,
+												"how": 1,
+												"draws": 0,
+												"drawn": 0
+											},
+											"looks": {
+												"at": "it",
+												"how": 1
+											},
+											"feels": {
+												"mood": "=begun > 0 ? \"glad\" : \"calm\"",
+												"before": "calm",
+												"how": 1
+											},
+											"...": {
+												"$&&": [
+													"=begun > 0",
+													{
+														"gesture": {
+															"how": "clap",
+															"since": "=begun % 3",
+															"long": 3
+														}
+													}
+												]
+											}
+										}
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

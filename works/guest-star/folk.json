@@ -1,0 +1,165 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/crowd": ["crowd"],
+		"../../film/walking": ["walkMotion"],
+		"./kaifeng": ["there"]
+	},
+	"gives": ["folk"],
+	"do": [
+		{
+			"note": "橋をわたる人たち。都の座標で歩く道を決める。"
+		},
+		{
+			"let": {
+				"coats": [
+					"#6b7a72",
+					"#7d6a55",
+					"#5d6a7c",
+					"#8a7a63",
+					"#74616a",
+					"#66705a",
+					"#857361",
+					"#566a70"
+				]
+			}
+		},
+		{
+			"note": "橋の上の横の位置、歩き出す所、向き、歩き出す秒。"
+		},
+		{
+			"let": {
+				"ways": [
+					[-1.5, 11, -1, 0, 1.1],
+					[-0.6, 8, -1, 0, 1],
+					[0.9, -9, 1, 0, 1.15],
+					[1.7, -5, 1, 0, 0.95],
+					[1.2, -14, 1, 0, 1.05],
+					[-1.2, 15, -1, 0, 1.2],
+					[0.2, 3, -1, 0, 0.85],
+					[1.6, 2, 1, 0, 0.9]
+				]
+			}
+		},
+		{
+			"async": "folk",
+			"takes": ["groundAt"],
+			"do": [
+				{
+					"let": {
+						"them": {
+							"$await": {
+								"$": [
+									"crowd",
+									{
+										"$": [
+											"ways.map",
+											{
+												"$fn": ["_", "i"],
+												"give": {
+													"seed": "=600 + i * 13",
+													"sex": "=i % 3 === 2 ? -1 : 1",
+													"age": "=i === 3 ? \"elder\" : i % 2 ? \"middle\" : \"young\"",
+													"outfit": "tunic",
+													"hair": "bun",
+													"hairColour": "=i === 3 ? \"#8d8a84\" : \"#2d2a2c\"",
+													"coat": "=coats[i]",
+													"bottom": "#5b544b",
+													"...": {
+														"$&&": [
+															"=i % 4 === 1",
+															{
+																"hat": "brim"
+															}
+														]
+													}
+												}
+											}
+										]
+									}
+								]
+							}
+						},
+						"walks": {
+							"$": [
+								"ways.map",
+								{
+									"$fn": ["[x, z, way, from, pace]"],
+									"do": [
+										{
+											"let": {
+												"[a, , b]": "=there([x, 0, z])"
+											}
+										},
+										{
+											"note": "都の +z は、この場所の -x。"
+										},
+										{
+											"give": {
+												"$": [
+													"walkMotion",
+													"straight",
+													{
+														"body": {
+															"speed": "=pace",
+															"quickening": 1.4,
+															"turning": 2.4
+														},
+														"at": ["=a", "=b"],
+														"yaw": "=way * -Math.PI / 2",
+														"from": "=from - 6",
+														"distance": 34
+													}
+												]
+											}
+										}
+									]
+								}
+							]
+						},
+						"high": {
+							"$fn": ["a", "b"],
+							"do": [
+								{
+									"let": {
+										"[x0, y0, z0]": "=there([0, 0, 0])"
+									}
+								},
+								{
+									"give": "=(groundAt(b - z0, x0 - a) ?? 0) + y0"
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"object": "=them.object",
+						"pose": {
+							"$fn": ["second"],
+							"do": [
+								{
+									"for": "[i, it]",
+									"of": "=walks.entries()",
+									"do": [
+										[
+											"them.pose",
+											"=i",
+											"=it.at(second)",
+											"=second",
+											{
+												"groundAt": "=high"
+											}
+										]
+									]
+								}
+							],
+							"method": true
+						},
+						"dispose": "=() => them.dispose()"
+					}
+				}
+			]
+		}
+	]
+}

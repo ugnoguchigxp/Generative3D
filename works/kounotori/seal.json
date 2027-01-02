@@ -1,0 +1,534 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./metal": ["V", "pi", "ease", "pose", "mix"],
+		"./freighter": ["pod"]
+	},
+	"gives": ["seal"],
+	"do": [
+		{
+			"def": "seal",
+			"takes": ["w"],
+			"do": [
+				{
+					"let": {
+						"{p,mesh,group,rim,cyl,bar,box,view,skyAt}": "=w",
+						"base": "=group(p)",
+						"next": "=group(p)",
+						"bolt": "=group(p)",
+						"boards": "=group(p)"
+					}
+				},
+				{
+					"note": "締結部を拡大した説明模型。六角穴は座面から奥まで実際に切り欠く。"
+				},
+				{
+					"def": "fastener",
+					"takes": ["parent"],
+					"do": [
+						{
+							"let": {
+								"cap": "=group(parent)",
+								"s": "=new T.Shape()",
+								"socket": "=new T.Path()"
+							}
+						},
+						{
+							"run": "=cyl(parent,'dark',.196,.337,-.15)"
+						},
+						{
+							"run": "=cyl(parent,'steel',.39,.043,.028)"
+						},
+						{
+							"run": "=rim(parent,'dark',.374,.021,.006)"
+						},
+						{
+							"run": "=rim(parent,'white',.36,.006,.05)"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 6,
+							"do": [
+								{
+									"let": {
+										"a": "=i*pi/3",
+										"x": "=.297*Math.cos(a)",
+										"y": "=.297*Math.sin(a)"
+									}
+								},
+								{
+									"run": "=i===0?s.moveTo(x,y):s.lineTo(x,y)"
+								},
+								{
+									"run": "=i===0?socket.moveTo(.42*x,-.42*y):socket.lineTo(.42*x,-.42*y)"
+								}
+							]
+						},
+						{
+							"run": "=s.closePath()"
+						},
+						{
+							"run": "=socket.closePath()"
+						},
+						{
+							"run": "=s.holes.push(socket)"
+						},
+						{
+							"run": "=mesh(cap,new T.ExtrudeGeometry(s,{depth:.145,bevelThickness:.013,bevelSize:.013,bevelSegments:4}),0xb1b6b6)"
+						},
+						{
+							"run": "=cap.rotateX(-pi/2)"
+						},
+						{
+							"run": "=cap.position.set(0,.065,0)"
+						},
+						{
+							"run": "=cyl(parent,'black',.151,.029,.105)"
+						},
+						{
+							"run": "=box(parent,'orange',.115,.006,.017,.194,.224,0)"
+						},
+						{
+							"run": "=w.badge(parent,'8.8',.082,.043,-.009,.225,.192,'#aaaeb0','#4e595c').rotateX(-pi/2)"
+						}
+					]
+				},
+				{
+					"def": "drill",
+					"takes": ["parent"],
+					"do": [
+						{
+							"let": {
+								"face": "=group(parent)",
+								"s": "=new T.Shape()",
+								"hole": "=new T.Path()",
+								"inner": "=new T.Path()",
+								"centre": "=group(face,0,-3.55,0)",
+								"radial": "=group(centre)"
+							}
+						},
+						{
+							"run": "=s.absarc(0,-3.55,4.31,0,pi*2,false)"
+						},
+						{
+							"run": "=inner.absarc(0,-3.55,2.79,0,pi*2,true)"
+						},
+						{
+							"run": "=hole.absarc(0,0,.28,0,pi*2,true)"
+						},
+						{
+							"run": "=s.holes.push(inner,hole)"
+						},
+						{
+							"run": "=mesh(face,new T.ExtrudeGeometry(s,{depth:.069,bevelThickness:.008,bevelSize:.01,bevelSegments:3,curveSegments:96}),'steel')"
+						},
+						{
+							"set": {
+								"radial.rotation.x": "=pi/2"
+							}
+						},
+						{
+							"run": "=cyl(radial,0x89949a,2.82,.186,.05)"
+						},
+						{
+							"for": "[r,c,thickness]",
+							"of": "=[[2.78,'dark',.049],[2.846,'white',.028],[2.932,'foil',.017],[3.056,'dark',.014],[4.03,'dark',.014],[4.2,'steel',.054],[4.322,'white',.023],[4.448,'dark',.08]]",
+							"do": [
+								{
+									"run": "=rim(radial,c,r,thickness,.081)"
+								}
+							]
+						},
+						{
+							"run": "=rim(radial,'white',.293,.01,.085,0,-3.55)"
+						},
+						{
+							"run": "=rim(radial,'dark',.316,.019,.087,0,-3.55)"
+						},
+						{
+							"run": "=rim(radial,'brass',.338,.008,.084,0,-3.55)"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 16,
+							"do": [
+								{
+									"let": {
+										"arm": "=group(centre)",
+										"mount": "=group(arm,0,3.55,.091)",
+										"rib": "=group(arm)"
+									}
+								},
+								{
+									"set": {
+										"arm.rotation.z": "=i*pi/8",
+										"mount.rotation.x": "=pi/2",
+										"rib.rotation.z": "=pi/16"
+									}
+								},
+								{
+									"if": "i>0",
+									"do": [
+										{
+											"run": "=fastener(mount)"
+										}
+									]
+								},
+								{
+									"run": "=w.round(rib,0x768187,.31,1.08,.116,.044,0,3.55,.073)"
+								},
+								{
+									"run": "=w.round(rib,'dark',.129,.67,.048,.021,0,3.55,.125)"
+								},
+								{
+									"for": "y",
+									"of": "=[3.125,3.975]",
+									"do": [
+										{
+											"run": "=bar(rib,'dark',.065,[0,y,.12],[0,y,.146])"
+										},
+										{
+											"run": "=bar(rib,'steel',.044,[0,y,.145],[0,y,.159])"
+										}
+									]
+								},
+								{
+									"run": "=w.round(rib,'white',.146,.95,.116,.024,0,2.331,.157)"
+								},
+								{
+									"run": "=box(rib,'steel',.062,.57,.067,0,2.341,.198)"
+								},
+								{
+									"run": "=box(arm,'orange',.031,.144,.023,0,4.105,.082)"
+								}
+							]
+						},
+						{
+							"run": "=rim(radial,'brass',1.944,.074,.214)"
+						},
+						{
+							"run": "=rim(radial,'dark',1.734,.154,.222)"
+						},
+						{
+							"let": {
+								"cap": "=pod(radial,w)"
+							}
+						},
+						{
+							"run": "=pose(cap,0,1.18,0,pi,0,0,4.13)"
+						},
+						{
+							"give": "=face"
+						}
+					]
+				},
+				{
+					"for": "parent",
+					"of": "=[base,next]",
+					"do": [
+						{
+							"let": {
+								"top": "=drill(parent)",
+								"back": "=group(parent,0,0,-.127)"
+							}
+						},
+						{
+							"set": {
+								"parent.userData.top": "=top",
+								"back.rotation.x": "=pi/2"
+							}
+						},
+						{
+							"run": "=cyl(back,'light',.28,.012)"
+						},
+						{
+							"run": "=cyl(back,'dark',.28,.113,.069,.28,0,0,80,true)"
+						},
+						{
+							"run": "=mesh(parent,new T.RingGeometry(.277,1.02,80),'dark',0,0,-.027)"
+						}
+					]
+				},
+				{
+					"run": "=fastener(bolt)"
+				},
+				{
+					"note": "青は縁を支える側、黄は工具。支えを離すと穴がずれる例を見せ、実物では支えたままビットを回し、抜いてから板を放す。"
+				},
+				{
+					"let": {
+						"braces": "=[base,next].map(o=>group(o))",
+						"tool": "=group(p)",
+						"bit": "=group(tool)",
+						"blue": "=0x388bab",
+						"ochre": "=0xdba24a"
+					}
+				},
+				{
+					"for": "pad",
+					"of": "=braces",
+					"do": [
+						{
+							"run": "=w.round(pad,'dark',.295,.46,.058,.022,0,0,.026)"
+						},
+						{
+							"run": "=w.round(pad,blue,.273,.405,.102,.037,0,0,.083)"
+						},
+						{
+							"run": "=bar(pad,'steel',.067,[-.181,0,.164],[0,0,.164])"
+						},
+						{
+							"run": "=bar(pad,'dark',.084,[-.303,0,.164],[-.15,0,.164])"
+						},
+						{
+							"run": "=w.round(pad,blue,1.31,.186,.171,.045,-.868,0,.164)"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 7,
+							"do": [
+								{
+									"run": "=w.round(pad,0x265169,.038,.191,.175,.016,-.366-.088*i,0,.164)"
+								}
+							]
+						},
+						{
+							"for": "s",
+							"of": "=[-1,1]",
+							"do": [
+								{
+									"run": "=bar(pad,'steel',.031,[0,s*.129,.1],[0,s*.129,.142])"
+								}
+							]
+						}
+					]
+				},
+				{
+					"run": "=bit.rotateX(pi/2)"
+				},
+				{
+					"run": "=cyl(bit,'dark',.109,.242,.052,.109,0,0,6).rotateY(pi/6)"
+				},
+				{
+					"run": "=cyl(bit,'steel',.131,.137,.183)"
+				},
+				{
+					"run": "=cyl(bit,'dark',.168,.039,.246)"
+				},
+				{
+					"run": "=cyl(bit,ochre,.174,.068,.296)"
+				},
+				{
+					"run": "=rim(bit,'steel',.156,.013,.338)"
+				},
+				{
+					"run": "=cyl(bit,'steel',.146,.023,.35)"
+				},
+				{
+					"run": "=cyl(bit,'dark',.074,.025,.369)"
+				},
+				{
+					"run": "=box(bit,ochre,.08,.009,.024,.015,.386,0)"
+				},
+				{
+					"run": "=w.round(tool,'steel',.51,.151,.079,.034,.374,0,.29)"
+				},
+				{
+					"run": "=w.round(tool,'dark',.82,.202,.158,.059,.852,0,.29)"
+				},
+				{
+					"run": "=w.round(tool,ochre,.804,.158,.152,.044,.851,0,.307)"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 7,
+					"do": [
+						{
+							"run": "=w.round(tool,'dark',.022,.16,.024,.009,.58+i*.091,0,.378)"
+						}
+					]
+				},
+				{
+					"for": "v",
+					"of": "=[-1,1]",
+					"do": [
+						{
+							"run": "=box(boards,'steel',2.61,.45,.21,0,.298*v,0)"
+						},
+						{
+							"run": "=box(boards,'foil',2.61,.029,.225,0,.096*v,0)"
+						},
+						{
+							"run": "=box(boards,'blue',.14,.411,.248,-.6,.315*v,0)"
+						}
+					]
+				},
+				{
+					"def": "draw",
+					"takes": ["a"],
+					"do": [
+						{
+							"let": {
+								"{n,t,fov,u}": "=a",
+								"train": "=n===46",
+								"real": "=n===52||n===53",
+								"k": "=n===53?1:ease(.282,.5,u)",
+								"pull": "=ease(.035,.648,u)",
+								"demo": "=n===44||n===45",
+								"assist": "=n===45?ease(.31,.58,u):0",
+								"hold": "=n===44?ease(.055,.38,u)*(1-ease(.46,.74,u)):n===45?assist:train?ease(.1,.7,u):n===52?ease(.035,.178,u):0",
+								"approach": "=ease(.105,.278,u)",
+								"retreat": "=ease(.535,.73,u)",
+								"bx": "=n===52?2.58*(1-approach):0",
+								"bz": "=.091+.54*(1-k)",
+								"offset": "=demo?.29-.26*hold:train?.29-.18*hold:real?n===53?0:.21*(1-hold):.335-.105*ease(.1,.9,u)"
+							}
+						},
+						{
+							"run": "=w.light.position.set(-3,2,7)"
+						},
+						{
+							"run": "=skyAt(t,4)"
+						},
+						{
+							"run": "=view(fov,2.21,[0,0,0],[0,0,1])"
+						},
+						{
+							"for": "part",
+							"of": "=braces",
+							"do": [
+								{
+									"set": {
+										"part.visible": false
+									}
+								}
+							]
+						},
+						{
+							"if": "n===43||demo||train||real",
+							"do": [
+								{
+									"run": "=pose(base,train?-1.43:0,train?.67:0,0,0,0,0,train?.212:1)"
+								},
+								{
+									"run": "=base.userData.top.position.set(offset,0,0)"
+								},
+								{
+									"set": {
+										"base.userData.top.rotation.z": "=offset*.42"
+									}
+								},
+								{
+									"if": "train",
+									"do": [
+										{
+											"run": "=pose(next,1.43,.67,0,0,0,0,.212)"
+										},
+										{
+											"run": "=next.userData.top.position.copy(base.userData.top.position)"
+										},
+										{
+											"set": {
+												"next.userData.top.rotation.z": "=offset*.42"
+											}
+										},
+										{
+											"run": "=view(fov,3.21,[0,0,0],[0,0,1])"
+										}
+									]
+								},
+								{
+									"if": "!train",
+									"do": [
+										{
+											"run": "=view(fov,n===53?1.87+9.5*pull:demo?2.39:2.19-.32*ease(.64,1,u),[offset*.41,n===53?-3.22*pull:demo?.028:0,0],[n===53?.235*(1-pull):.021,.055,1])"
+										}
+									]
+								},
+								{
+									"if": "real&&(n===53||u>.105)",
+									"do": [
+										{
+											"run": "=pose(bolt,bx,0,bz,pi/2)"
+										}
+									]
+								},
+								{
+									"if": "demo||train||n===52",
+									"do": [
+										{
+											"let": {
+												"reach": "=demo?hold:train?hold:1-ease(.62,.79,u)",
+												"padX": "=-.71+offset-(1-reach)*1.98"
+											}
+										},
+										{
+											"for": "[i,part]",
+											"of": "=braces.entries()",
+											"do": [
+												{
+													"set": {
+														"part.visible": "=i===0||train",
+														"part.position.x": "=padX",
+														"part.position.y": "=-.067-offset*.28",
+														"part.position.z": "=.172+.25*(1-reach)"
+													}
+												}
+											]
+										}
+									]
+								},
+								{
+									"if": "n===52&&u>.105&&u<.742||demo",
+									"do": [
+										{
+											"let": {
+												"preview": "=n===45?ease(.51,.86,u):0"
+											}
+										},
+										{
+											"run": "=pose(tool,demo?2.62-2.14*preview:bx+2.61*ease(.594,.734,u),demo?.08:0,demo?.707:bz+.209+.57*retreat,0,0,demo?.17:.24-.47*k)"
+										},
+										{
+											"set": {
+												"bit.rotation.y": "=-9.83*k-tool.rotation.z",
+												"tool.visible": "=!demo||n===45&&preview>0"
+											}
+										}
+									]
+								}
+							]
+						},
+						{
+							"if": "n===47",
+							"do": [
+								{
+									"run": "=pose(boards,0,0,0,.04,0,.09)"
+								},
+								{
+									"run": "=view(fov,1.93,[0,0,0],[.21,-.14,1])"
+								}
+							]
+						},
+						{
+							"if": "real",
+							"do": [
+								{
+									"run": "=bolt.rotation.set(pi/2,0,-9.83*k,'ZXY')"
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=draw"
+				}
+			]
+		}
+	]
+}

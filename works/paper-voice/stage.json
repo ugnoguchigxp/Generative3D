@@ -1,0 +1,753 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/tabletop": ["spread", "release"],
+		"three": ["* as T"],
+		"three/examples/jsm/libs/meshopt_decoder.module.js": ["MeshoptDecoder"],
+		"three/examples/jsm/loaders/GLTFLoader.js": ["GLTFLoader"],
+		"three/examples/jsm/utils/BufferGeometryUtils.js": ["toCreasedNormals"],
+		"./print": ["prints"],
+		"./assets": ["assets"],
+		"./people": ["openPeople"],
+		"./office": ["office"]
+	},
+	"gives": ["openStage"],
+	"do": [
+		{
+			"note": "空の上と下、床、日の色と強さ、日の向き。"
+		},
+		{
+			"let": {
+				"moods": {
+					"dark": ["#101c22", "#203038", "#18242a", "#fff1da", 2.8, [-3, 5, 6]],
+					"workshop": [
+						"#2f2c27",
+						"#635749",
+						"#4f4034",
+						"#ffdfaf",
+						2.9,
+						[-4, 5, 4]
+					],
+					"archive": [
+						"#222830",
+						"#4f555b",
+						"#453b33",
+						"#f2e7d0",
+						2.5,
+						[-2, 6, 4]
+					],
+					"lab": ["#27343a", "#5f6e72", "#4c5458", "#eef4f2", 2.7, [3, 5, 5]],
+					"news": ["#262a2e", "#5b6268", "#4d4e4f", "#f6efe0", 2.6, [-3, 5, 5]],
+					"dusk": ["#4f5866", "#ba9673", "#5a4638", "#ffcf96", 2.9, [-5, 3, 4]]
+				},
+				"most": 320,
+				"up": "=new T.Vector3(0, 1, 0)"
+			}
+		},
+		{
+			"note": "A strip of the paper showing through the soot, wound onto the cylinder."
+		},
+		{
+			"def": "scratch",
+			"takes": ["color", "width", "phase"],
+			"do": [
+				{
+					"let": {
+						"steps": 512,
+						"surface": "=new T.PlaneGeometry(1, 1, 1, steps)",
+						"ink": {
+							"$": [
+								"new T.MeshBasicMaterial",
+								{
+									"color": "=color",
+									"side": "=T.DoubleSide"
+								}
+							]
+						},
+						"strip": "=new T.Mesh(surface, ink)"
+					}
+				},
+				{
+					"set": {
+						"strip.frustumCulled": false
+					}
+				},
+				{
+					"let": {
+						"pos": "=surface.getAttribute(\"position\")"
+					}
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["parent", "radians", "xAt"],
+							"do": [
+								{
+									"for": "i",
+									"from": 0,
+									"to": "=steps",
+									"do": [
+										{
+											"let": {
+												"a": "=Math.min(radians, Math.PI * 2) * i / steps",
+												"x": "=xAt(a)",
+												"y": "=0.4 - 0.146 * Math.sin(a - phase)",
+												"z": "=0.146 * Math.cos(a - phase)"
+											}
+										},
+										["pos.setXYZ", "=i * 2", "=x - width", "=y", "=z"],
+										["pos.setXYZ", "=i * 2 + 1", "=x + width", "=y", "=z"]
+									]
+								},
+								{
+									"set": {
+										"pos.needsUpdate": true
+									}
+								},
+								["parent.add", "=strip"]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["surface.dispose"], ["ink.dispose"]],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"async": "openStage",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"loader": "=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)",
+						"clay": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"vertexColors": true,
+									"roughness": 0.78,
+									"side": "=T.DoubleSide"
+								}
+							]
+						},
+						"ember": "=clay.clone()",
+						"spare": ["=clay", "=ember"],
+						"printed": "=prints()",
+						"voiceTrack": "=scratch(\"#f3dfbb\", 0.0021, 0)",
+						"forkTrack": "=scratch(\"#d5bb8c\", 0.0015, Math.asin(0.024 / 0.146))"
+					}
+				},
+				["spare.push", "=printed", "=voiceTrack", "=forkTrack"],
+				{
+					"let": {
+						"stock": "=new Map()"
+					}
+				},
+				[
+					"await Promise.all",
+					{
+						"$": [
+							"Object.keys(assets).map",
+							{
+								"$async": ["name"],
+								"do": [
+									{
+										"let": {
+											"{ scene }": "=await loader.loadAsync(assets[name].href)",
+											"root": "=new T.Group()"
+										}
+									},
+									{
+										"if": "name === \"book\"",
+										"do": [
+											[
+												"root.add",
+												"=spread(scene, 1.055, 0.081, 0.646, \"#6b3c34\")"
+											],
+											[
+												"spare.push",
+												{
+													"dispose": {
+														"$fn": [],
+														"do": [["release", "=scene"]],
+														"method": true
+													}
+												}
+											]
+										],
+										"else": [
+											{
+												"for": "node",
+												"of": "=scene.children.slice()",
+												"do": [
+													{
+														"if": "!(node instanceof T.Mesh)",
+														"do": [
+															{
+																"fail": "=new Error(`${name}/${node.name}`)"
+															}
+														]
+													},
+													{
+														"let": {
+															"plain": "=node.geometry"
+														}
+													},
+													{
+														"set": {
+															"node.geometry": "=toCreasedNormals(plain, 0.65)"
+														}
+													},
+													["plain.dispose"],
+													["node.material.dispose"],
+													{
+														"set": {
+															"node.material": "=clay",
+															"node.receiveShadow": true,
+															"node.castShadow": true
+														}
+													},
+													["spare.push", "=node.geometry"],
+													{
+														"let": {
+															"part": "=new T.Group()"
+														}
+													},
+													{
+														"set": {
+															"part.name": "=node.name"
+														}
+													},
+													["part.add", "=node"],
+													["root.add", "=part"]
+												]
+											}
+										]
+									},
+									["printed.dress", "=name", "=root"],
+									["stock.set", "=name", "=root"]
+								]
+							}
+						]
+					}
+				],
+				{
+					"let": {
+						"scene": "=new T.Scene()",
+						"lab": "=office()"
+					}
+				},
+				["spare.push", "=lab"],
+				["scene.add", "=lab.group"],
+				{
+					"let": {
+						"camera": "=new T.PerspectiveCamera(32, 1920 / 1080, 0.018, 36)"
+					}
+				},
+				["camera.setViewOffset", 1920, 1080, 0, 44, 1920, 1080],
+				{
+					"let": {
+						"sun": "=new T.DirectionalLight()"
+					}
+				},
+				{
+					"set": {
+						"sun.castShadow": true
+					}
+				},
+				["sun.shadow.mapSize.set", 2048, 2048],
+				{
+					"set": {
+						"sun.shadow.bias": -0.0006,
+						"sun.shadow.normalBias": 0.003
+					}
+				},
+				{
+					"let": {
+						"sky": "=new T.HemisphereLight()",
+						"rim": "=new T.DirectionalLight(\"#c2d6dc\", 0.9)",
+						"lamp": "=new T.PointLight(\"#ffbd71\", 0, 2.6, 1.55)"
+					}
+				},
+				[
+					"scene.add",
+					"=lamp",
+					"=sun",
+					"=sun.target",
+					"=sky",
+					"=rim",
+					"=rim.target"
+				],
+				{
+					"let": {
+						"floorMaterial": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"roughness": 0.94
+								}
+							]
+						},
+						"floor": "=new T.Mesh(new T.CircleGeometry(50, 40), floorMaterial)"
+					}
+				},
+				{
+					"set": {
+						"floor.rotation.x": "=-Math.PI / 2",
+						"floor.receiveShadow": true
+					}
+				},
+				["scene.add", "=floor"],
+				{
+					"let": {
+						"fog": "=new T.Fog(\"#000\", 8, 30)"
+					}
+				},
+				{
+					"set": {
+						"scene.fog": "=fog"
+					}
+				},
+				{
+					"let": {
+						"skies": "=new Map()"
+					}
+				},
+				{
+					"for": "mood",
+					"of": "=Object.keys(moods)",
+					"do": [
+						{
+							"let": {
+								"[top, low]": "=moods[mood]",
+								"g": "=document.createElement(\"canvas\")"
+							}
+						},
+						{
+							"set": {
+								"g.width": 8,
+								"g.height": 512
+							}
+						},
+						{
+							"let": {
+								"c": "=g.getContext(\"2d\")",
+								"fill": "=c.createLinearGradient(0, 0, 0, 512)"
+							}
+						},
+						["fill.addColorStop", 0, "=top"],
+						["fill.addColorStop", 0.62, "=low"],
+						["fill.addColorStop", 1, "=low"],
+						{
+							"set": {
+								"c.fillStyle": "=fill"
+							}
+						},
+						["c.fillRect", 0, 0, 8, 512],
+						{
+							"let": {
+								"t": "=new T.CanvasTexture(g)"
+							}
+						},
+						{
+							"set": {
+								"t.colorSpace": "=T.SRGBColorSpace"
+							}
+						},
+						["skies.set", "=mood", "=t"]
+					]
+				},
+				[
+					"spare.push",
+					"=floorMaterial",
+					"=floor.geometry",
+					"=...skies.values()"
+				],
+				{
+					"let": {
+						"grains": {
+							"$": [
+								"new T.InstancedMesh",
+								"=new T.SphereGeometry(1, 8, 6)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"roughness": 0.45
+										}
+									]
+								},
+								"=most"
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"grains.castShadow": false,
+						"grains.receiveShadow": true,
+						"grains.frustumCulled": false
+					}
+				},
+				["grains.setColorAt", 0, "=new T.Color(\"#fff\")"],
+				["scene.add", "=grains"],
+				["spare.push", "=grains", "=grains.geometry", "=grains.material"],
+				{
+					"let": {
+						"box": "=new T.BoxGeometry(1, 1, 1)"
+					}
+				},
+				["spare.push", "=box"],
+				{
+					"let": {
+						"people": "=await openPeople(scene)",
+						"objects": "=new T.Group()"
+					}
+				},
+				["scene.add", "=objects"],
+				{
+					"let": {
+						"copies": "=new Map()",
+						"solids": [],
+						"taken": "=new Map()",
+						"solid": 0,
+						"grain": 0,
+						"m": "=new T.Matrix4()",
+						"q": "=new T.Quaternion()",
+						"a": "=new T.Vector3()",
+						"s": "=new T.Vector3()",
+						"color": "=new T.Color()",
+						"stage": {
+							"scene": "=scene",
+							"camera": "=camera",
+							"people": "=people",
+							"lamp": "=lamp",
+							"voiceTrack": "=voiceTrack",
+							"forkTrack": "=forkTrack",
+							"begin": {
+								"$fn": ["mood", "ground = true", "wide = 4"],
+								"do": [
+									["objects.clear"],
+									{
+										"set": {
+											"lab.group.visible": "=mood === \"lab\"",
+											"camera.far": "=lab.group.visible ? 240 : 36",
+											"lamp.intensity": 0
+										}
+									},
+									["lamp.color.set", "#ffbd71"],
+									["people.away"],
+									["taken.clear"],
+									{
+										"set": {
+											"grain": 0,
+											"solid": 0
+										}
+									},
+									{
+										"let": {
+											"[top, low, soil, light, power, from]": "=moods[mood]"
+										}
+									},
+									{
+										"set": {
+											"scene.background": "=skies.get(mood)"
+										}
+									},
+									["fog.color.set", "=low"],
+									{
+										"set": {
+											"fog.near": 8,
+											"fog.far": 30,
+											"floor.visible": "=ground",
+											"floor.position.y": 0
+										}
+									},
+									["floorMaterial.color.set", "=soil"],
+									["sun.color.set", "=light"],
+									{
+										"set": {
+											"sun.intensity": "=power"
+										}
+									},
+									[
+										"sun.position.set(from[0], from[1], from[2]).multiplyScalar",
+										1.5
+									],
+									["sun.target.position.set", 0, 0, 0],
+									{
+										"let": {
+											"eye": "=sun.shadow.camera"
+										}
+									},
+									{
+										"set": {
+											"eye.left": "=eye.bottom = -wide",
+											"eye.right": "=eye.top = wide",
+											"eye.near": 0.5,
+											"eye.far": 28
+										}
+									},
+									["eye.updateProjectionMatrix"],
+									["rim.position.set", "=-from[0]", 3, -5],
+									{
+										"set": {
+											"rim.intensity": "=mood === \"workshop\" || mood === \"dusk\" ? 1.7 : 1.2"
+										}
+									},
+									[
+										"rim.color.set",
+										"=mood === \"workshop\" || mood === \"dusk\" ? \"#ffd49d\" : \"#aadcf3\""
+									],
+									["sky.color.set(top).lerp", "=color.set(\"#ffffff\")", 0.55],
+									[
+										"sky.groundColor.set(soil).lerp",
+										"=color.set(\"#8d8a80\")",
+										0.4
+									],
+									{
+										"set": {
+											"sky.intensity": "=mood === \"dark\" ? 1.15 : 1.5",
+											"ember.emissiveIntensity": 0
+										}
+									}
+								],
+								"method": true
+							},
+							"see": {
+								"$fn": [
+									"from",
+									"to",
+									"angle = 32",
+									"opening = 6",
+									"focus = to"
+								],
+								"do": [
+									["camera.position.set", "=...from"],
+									["camera.up.copy", "=up"],
+									{
+										"set": {
+											"camera.fov": "=angle"
+										}
+									},
+									["camera.updateProjectionMatrix"],
+									["camera.lookAt", "=...to"],
+									["camera.updateMatrixWorld"],
+									{
+										"set": {
+											"camera.userData.focus": "=-a.set(...focus).applyMatrix4(camera.matrixWorldInverse).z",
+											"camera.userData.opening": "=opening"
+										}
+									}
+								],
+								"method": true
+							},
+							"spot": {
+								"$fn": ["at"],
+								"do": [
+									["a.set(...at).project", "=camera"],
+									{
+										"give": [
+											"=(a.x * 0.5 + 0.5) * 1920",
+											"=(0.5 - a.y * 0.5) * 1080"
+										]
+									}
+								],
+								"method": true
+							},
+							"put": {
+								"$fn": ["name", "how = {  }"],
+								"do": [
+									{
+										"let": {
+											"nth": "=taken.get(name) ?? 0"
+										}
+									},
+									["taken.set", "=name", "=nth + 1"],
+									{
+										"let": {
+											"own": "=copies.get(name) ?? []"
+										}
+									},
+									["copies.set", "=name", "=own"],
+									{
+										"let": {
+											"it": "=own[nth] ?? (own[nth] = stock.get(name).clone())",
+											"{ at = [0, 0, 0], size = 1, turn = [0, 0, 0], only, hide }": "=how"
+										}
+									},
+									["it.position.set", "=...at"],
+									["it.scale.setScalar", "=Math.max(0.0001, size)"],
+									["it.rotation.set", "=...turn", "YXZ"],
+									{
+										"for": "part",
+										"of": "=it.children",
+										"do": [
+											["part.position.set", 0, 0, 0],
+											["part.rotation.set", 0, 0, 0],
+											["part.scale.setScalar", 1],
+											{
+												"set": {
+													"part.visible": "=(!only || only.includes(part.name)) && !hide?.includes(part.name)",
+													"part.children[0].material": "=clay"
+												}
+											}
+										]
+									},
+									["objects.add", "=it"],
+									{
+										"give": {
+											"part": {
+												"$fn": ["called"],
+												"do": [
+													{
+														"let": {
+															"found": "=it.children.find((c) => c.name === called)"
+														}
+													},
+													{
+														"if": "!found",
+														"do": [
+															{
+																"fail": "=new Error(`${name}/${called}`)"
+															}
+														]
+													},
+													{
+														"give": "=found"
+													}
+												],
+												"method": true
+											},
+											"glow": {
+												"$fn": [
+													"called",
+													"much",
+													"of = \"#c8a95d\"",
+													"under = \"#7a6d52\""
+												],
+												"do": [
+													["ember.color.set", "=under"],
+													["ember.emissive.set", "=of"],
+													{
+														"set": {
+															"ember.emissiveIntensity": "=much",
+															"this.part(called).children[0].material": "=ember"
+														}
+													}
+												],
+												"method": true
+											}
+										}
+									}
+								],
+								"method": true
+							},
+							"box": {
+								"$fn": ["at", "size", "paintOf", "look = {  }"],
+								"do": [
+									{
+										"let": {
+											"it": "=solids[solid]"
+										}
+									},
+									{
+										"if": "!it",
+										"do": [
+											{
+												"set": {
+													"it": "=new T.Mesh(box, new T.MeshStandardMaterial())"
+												}
+											},
+											["solids.push", "=it"],
+											["spare.push", "=it.material"]
+										]
+									},
+									{
+										"set": {
+											"solid +": 1
+										}
+									},
+									{
+										"let": {
+											"{ glow = 0, shadow = true }": "=look"
+										}
+									},
+									["it.position.set", "=...at"],
+									["it.scale.set", "=...size.map((v) => Math.max(0.0001, v))"],
+									["it.material.color.set", "=paintOf"],
+									["it.material.emissive.set", "=paintOf"],
+									{
+										"set": {
+											"it.material.emissiveIntensity": "=glow",
+											"it.material.roughness": "=look.rough ?? 0.72",
+											"it.castShadow": "=shadow",
+											"it.receiveShadow": true
+										}
+									},
+									["objects.add", "=it"]
+								],
+								"method": true
+							},
+							"grain": {
+								"$fn": ["at", "r", "paintOf"],
+								"do": [
+									{
+										"if": "r <= 0.00005 || grain >= most",
+										"do": [
+											{
+												"give": "=undefined"
+											}
+										]
+									},
+									[
+										"m.compose",
+										"=a.set(...at)",
+										"=q.identity()",
+										"=s.setScalar(r)"
+									],
+									["grains.setMatrixAt", "=grain", "=m"],
+									["grains.setColorAt", "=grain++", "=color.set(paintOf)"]
+								],
+								"method": true
+							},
+							"ready": {
+								"$fn": [],
+								"do": [
+									{
+										"set": {
+											"grains.count": "=grain",
+											"grains.instanceMatrix.needsUpdate": true,
+											"grains.instanceColor.needsUpdate": true
+										}
+									}
+								],
+								"method": true
+							},
+							"dispose": {
+								"$fn": [],
+								"do": [
+									["people.dispose"],
+									["sun.shadow.dispose"],
+									{
+										"for": "it",
+										"of": "=spare",
+										"do": [["it.dispose"]]
+									}
+								],
+								"method": true
+							}
+						}
+					}
+				},
+				{
+					"give": "=stage"
+				}
+			]
+		}
+	]
+}

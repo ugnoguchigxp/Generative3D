@@ -1,0 +1,1479 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./athens": ["citizens", "quarter"],
+		"./ink": ["place as label"],
+		"./kinds": ["once", "shoot"],
+		"./set": ["dolly"],
+		"./tags": ["breeze", "nameTag", "slipsAt"],
+		"./timing": ["during", "ease", "mix", "off", "on", "ramp"]
+	},
+	"gives": [
+		"court",
+		"street",
+		"TIED",
+		"LOOSE",
+		"DROPS",
+		"CLASH",
+		"TOPS",
+		"LEAVES",
+		"STROLLS",
+		"COURT",
+		"cutsB"
+	],
+	"do": [
+		{
+			"note": "第2場。裁判の広場、町の通り、また裁判の広場。"
+		},
+		{
+			"let": {
+				"v": "=(x, y, z) => new T.Vector3(x, y, z)"
+			}
+		},
+		{
+			"note": "裁判の広場。原点に、ソクラテスが立つ。段は、北側。"
+		},
+		{
+			"let": {
+				"court": {
+					"$": [
+						"once",
+						{
+							"$async": [],
+							"do": [
+								{
+									"let": {
+										"it": "=await quarter(1, \"landmark\", [208, 1.112, 38.6])",
+										"them": "=await citizens(4, 15, -2.7)"
+									}
+								},
+								["it.scene.add", "=them.object"],
+								{
+									"let": {
+										"tag": "=nameTag(\"せんさく好き\", 0.36)"
+									}
+								},
+								["it.scene.add", "=tag.object"],
+								{
+									"give": {
+										"...": "=it",
+										"them": "=them",
+										"tag": "=tag"
+									}
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "門のならぶ通り。"
+		},
+		{
+			"let": {
+				"street": "=once(() => quarter(2, \"homes\", [271.5, 1.172, 39.6]))",
+				"B1": "=on(\"2-1\") - 2.3",
+				"HERE": [0, 0],
+				"CROWD": [0.3, 1.9, -3.6],
+				"TIED": "=off(\"2-2\") - 0.9",
+				"LOOSE": "=on(\"2-12\") + 0.9",
+				"DROPS": "=off(\"2-14\") + 0.35",
+				"old": {
+					"$fn": ["act = {  }"],
+					"give": {
+						"at": "=HERE",
+						"yaw": "=Math.PI",
+						"look": "=CROWD",
+						"feel": "calm",
+						"...": "=act"
+					}
+				}
+			}
+		},
+		{
+			"note": "衣の胸に、名札が付いている所。"
+		},
+		{
+			"def": "pinned",
+			"takes": ["kit", "tag", "t"],
+			"do": [
+				{
+					"let": {
+						"from": "=kit.crew.bone(\"socrates\", \"neck\")"
+					}
+				},
+				[
+					"tag.object.position.set",
+					"=from.x + 0.06",
+					"=from.y - 0.05",
+					"=from.z - 0.25"
+				],
+				["tag.object.rotation.set", -0.1, "=Math.PI", 0],
+				["tag.sway", "=breeze(t, TIED, 0.3)"]
+			]
+		},
+		{
+			"async": "trial",
+			"takes": [
+				"kit",
+				"t",
+				"s",
+				"view",
+				"act",
+				"tagged = \"none\"",
+				"near = 6"
+			],
+			"do": [
+				{
+					"let": {
+						"it": "=await court(kit)"
+					}
+				},
+				["it.them.watch", "=t", [0, 0, 0]],
+				{
+					"let": {
+						"{ tag }": "=it"
+					}
+				},
+				{
+					"set": {
+						"tag.object.visible": "=tagged !== \"none\""
+					}
+				},
+				["tag.object.scale.setScalar", 1],
+				["tag.write", 1],
+				["tag.loose", 0],
+				[
+					"shoot",
+					"=kit",
+					"=it",
+					"=view",
+					{
+						"socrates": "=act"
+					},
+					"=s",
+					"=t",
+					{
+						"near": [[0, 1, -1], "=near"],
+						"last": {
+							"$fn": [],
+							"do": [
+								{
+									"if": "tagged === \"tied\"",
+									"do": [["pinned", "=kit", "=tag", "=t"]]
+								},
+								{
+									"if": "tagged === \"loosening\"",
+									"do": [
+										["pinned", "=kit", "=tag", "=t"],
+										{
+											"let": {
+												"u": "=ease(t, LOOSE, LOOSE + 0.7)",
+												"away": "=ease(t, LOOSE + 0.5, LOOSE + 1.9)"
+											}
+										},
+										["tag.loose", "=u"],
+										[
+											"tag.object.position.add",
+											"=v(0.32 * away, -0.05 * away, -0.42 * away)"
+										]
+									]
+								},
+								{
+									"if": "tagged === \"fallen\"",
+									"do": [
+										{
+											"let": {
+												"u": "=ramp(t, DROPS - 0.55, DROPS)"
+											}
+										},
+										["tag.loose", 1],
+										["tag.sway", 0],
+										[
+											"tag.object.position.set",
+											0.52,
+											"=mix(0.95, 0.012, u * u) + 0.05 * Math.max(0, Math.sin((t - DROPS) * 14)) * Math.exp(-Math.max(0, t - DROPS) * 7) * (t > DROPS ? 1 : 0)",
+											-0.95
+										],
+										[
+											"tag.object.rotation.set",
+											"=mix(-0.5, -Math.PI / 2, u)",
+											0,
+											0.3
+										],
+										{
+											"if": "u >= 1",
+											"do": [
+												{
+													"set": {
+														"tag.object.position.z": -0.95
+													}
+												}
+											]
+										}
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				]
+			]
+		},
+		{
+			"note": "はだしの足。石の上。"
+		},
+		{
+			"let": {
+				"FEET": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"s": "=t - B1"
+							}
+						},
+						{
+							"give": {
+								"$": [
+									"trial",
+									"=kit",
+									"=t",
+									"=s",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [0.95, 0.24, 1.15],
+												"to": [0, 0.1, -0.1],
+												"fov": 27
+											},
+											{
+												"eye": [0.9, 0.34, 1.35],
+												"to": [0, 0.22, -0.3],
+												"fov": 29
+											},
+											"=ease(s, 0, 2.4)"
+										]
+									},
+									"=old()",
+									"none",
+									2
+								]
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "背中ごしに、段の大ぜい。"
+		},
+		{
+			"let": {
+				"BEHIND": {
+					"$async": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"s": "=t - B2"
+							}
+						},
+						[
+							"await trial",
+							"=kit",
+							"=t",
+							"=s",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [1.5, 1.95, 4.4],
+										"to": [-0.1, 1.42, -2.5],
+										"fov": 38
+									},
+									{
+										"eye": [1.15, 1.8, 3.5],
+										"to": [-0.1, 1.42, -2.5],
+										"fov": 38
+									},
+									"=ease(s, 0, 7)"
+								]
+							},
+							"=old()"
+						],
+						[
+							"label",
+							"=kit.c",
+							"アテナイ　2400年あまり前",
+							"=during(t, B2 + 0.5, on(\"2-2\") - 0.3)",
+							"弟子のプラトンが書いた本をもとに"
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "段の人たちの、肩ごしに。ささやく声は、だれの物か分からない。"
+		},
+		{
+			"let": {
+				"GOSSIP": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"s": "=t - B3"
+							}
+						},
+						{
+							"give": {
+								"$": [
+									"trial",
+									"=kit",
+									"=t",
+									"=s",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [-2.7, 3.95, -4.7],
+												"to": [-0.1, 0.95, -0.2],
+												"fov": 36
+											},
+											{
+												"eye": [-2.1, 3.7, -4.4],
+												"to": [-0.05, 1, -0.1],
+												"fov": 34
+											},
+											"=ease(s, 0, 8)"
+										]
+									},
+									"=old()"
+								]
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "正面。名札が、結ばれる。"
+		},
+		{
+			"let": {
+				"TIES": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"s": "=t - B4"
+							}
+						},
+						{
+							"give": {
+								"$": [
+									"trial",
+									"=kit",
+									"=t",
+									"=s",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [0.42, 1.42, -2.2],
+												"to": [0.05, 1.24, 0],
+												"fov": 31
+											},
+											{
+												"eye": [0.3, 1.38, -1.8],
+												"to": [0.04, 1.23, 0],
+												"fov": 31
+											},
+											"=ease(s, 0, 6)"
+										]
+									},
+									{
+										"$": [
+											"old",
+											{
+												"look": [0.18, 1, -0.7],
+												"from": "=CROWD",
+												"turn": "=TIED + 0.35 - B4",
+												"feel": "troubled",
+												"before": "calm",
+												"react": "=TIED + 0.6 - B4"
+											}
+										]
+									},
+									"=t > TIED ? \"tied\" : \"none\"",
+									2.4
+								]
+							}
+						}
+					]
+				},
+				"SPEAKS": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"s": "=t - B5"
+							}
+						},
+						{
+							"give": {
+								"$": [
+									"trial",
+									"=kit",
+									"=t",
+									"=s",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [-0.75, 1.5, -2.05],
+												"to": [0.02, 1.26, 0],
+												"fov": 31
+											},
+											{
+												"eye": [-0.62, 1.48, -1.85],
+												"to": [0.02, 1.26, 0],
+												"fov": 31
+											},
+											"=ease(s, 0, 7)"
+										]
+									},
+									{
+										"$": [
+											"old",
+											{
+												"feel": "grave",
+												"gesture": {
+													"how": "own-hands",
+													"at": 1.2,
+													"long": 3.2
+												}
+											}
+										]
+									},
+									"tied",
+									2.4
+								]
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "─── 前のころ。通りで、友だちから聞く。"
+		},
+		{
+			"let": {
+				"[TOWN, HOME, ASK]": ["町の仕事", "家のこと", "神の言葉を、たしかめる"],
+				"CLASH": "=off(\"2-5\") + 0.95",
+				"TOPS": "=on(\"2-6\") + 2.4",
+				"errand": [
+					{
+						"at": 0,
+						"slips": ["=TOWN", "=HOME"]
+					},
+					{
+						"at": "=TOPS - 0.6",
+						"slips": ["=TOWN", "=HOME", "=ASK"]
+					},
+					{
+						"at": "=TOPS",
+						"slips": ["=ASK", "=TOWN", "=HOME"],
+						"takes": 0.9
+					}
+				],
+				"NEWS": {
+					"$async": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=await street(kit)",
+								"s": "=t - B6",
+								"a": [-0.55, 0.1],
+								"b": [0.62, -0.25]
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [1.2, 1.62, 4.3],
+										"to": [0.62, 1.38, 0],
+										"fov": 34
+									},
+									{
+										"eye": [0.95, 1.6, 3.6],
+										"to": [0.62, 1.4, 0],
+										"fov": 34
+									},
+									"=ease(s, 0, 9)"
+								]
+							},
+							{
+								"earlier": {
+									"at": "=a",
+									"yaw": 1.75,
+									"look": ["=b[0]", 1.6, "=b[1]"],
+									"feel": "surprised",
+									"before": "calm",
+									"react": "=on(\"2-4\") + 5 - B6"
+								},
+								"friend": {
+									"at": "=b",
+									"yaw": -1.35,
+									"look": ["=a[0]", 1.55, "=a[1]"],
+									"feel": "glad",
+									"gesture": {
+										"how": "own-hands",
+										"at": 1,
+										"long": 3.4
+									}
+								}
+							},
+							"=s",
+							"=t",
+							{
+								"near": [[0, 0.8, 0], 3],
+								"over": [
+									{
+										"$": [
+											"kit.plates.board",
+											"=slipsAt(errand, t)",
+											{
+												"x": "=mix(3.4, 1.72, ease(s, 0.6, 1.4))",
+												"rows": 3
+											}
+										]
+									}
+								]
+							}
+						],
+						[
+							"label",
+							"=kit.c",
+							"裁判より、前のころ",
+							"=during(t, B6 + 0.3, B6 + 4)"
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "顔の寄り。神の言葉と、自分の知っている自分が、合わない。"
+		},
+		{
+			"let": {
+				"PUZZLED": {
+					"$async": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=await street(kit)",
+								"s": "=t - B7",
+								"back": "=ease(t, B7B - 0.2, B7B + 0.5)"
+							}
+						},
+						{
+							"note": "二つの石の板が、寄って、ぶつかって、はなれる。"
+						},
+						{
+							"let": {
+								"come": "=ease(t, off(\"2-5\") + 0.1, CLASH) ** 2",
+								"bounce": "=t > CLASH ? Math.exp(-(t - CLASH) * 2.6) : 0",
+								"gap": "=mix(1.62, 1.02, come) + (t > CLASH ? 0.42 * (1 - bounce) + 0.05 * bounce * Math.sin(18 * (t - CLASH)) : 0)",
+								"show": "=ease(t, off(\"2-5\") - 0.5, off(\"2-5\") + 0.2)"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [0.05, 1.6, 1.75],
+										"to": [-0.5, 1.52, 0.1],
+										"fov": 29
+									},
+									{
+										"eye": [0.2, 1.62, 2.5],
+										"to": [-0.42, 1.42, 0.1],
+										"fov": 31
+									},
+									"=back"
+								]
+							},
+							{
+								"earlier": {
+									"at": [-0.55, 0.1],
+									"yaw": 0.6,
+									"look": [0.2, 1.72, 1.8],
+									"from": [0.6, 1.5, 0.2],
+									"turn": 0.2,
+									"feel": "troubled",
+									"speaks": true,
+									"gesture": {
+										"how": "think",
+										"at": 0.6,
+										"long": 7.5
+									}
+								}
+							},
+							"=s",
+							"=t",
+							{
+								"near": [[0, 0.9, 0], 2.6],
+								"over": {
+									"$if": "show > 0",
+									"then": [
+										{
+											"$": [
+												"kit.plates.stones",
+												"ソクラテスより\n賢い者は、いない",
+												"自分には、\n知恵が無い",
+												{
+													"gap": "=gap",
+													"y": "=mix(2.1, 0.55, show)",
+													"tilt": "=t > CLASH ? 0.09 * (1 - bounce) : 0"
+												}
+											]
+										}
+									],
+									"else": []
+								}
+							}
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "札が生まれて、上がる。"
+		},
+		{
+			"let": {
+				"RISES": {
+					"$async": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=await street(kit)",
+								"s": "=t - B8"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [0.55, 1.6, 2.7],
+										"to": [0.28, 1.42, 0],
+										"fov": 32
+									},
+									{
+										"eye": [0.5, 1.6, 2.45],
+										"to": [0.28, 1.44, 0],
+										"fov": 32
+									},
+									"=ease(s, 0, 7)"
+								]
+							},
+							{
+								"earlier": {
+									"at": [-0.55, 0.1],
+									"yaw": 0.75,
+									"look": [2.6, 1.5, 1.6],
+									"from": [0.3, 0.9, 1.4],
+									"turn": "=TOPS + 0.2 - B8",
+									"feel": "grave",
+									"before": "troubled",
+									"react": "=TOPS - B8"
+								}
+							},
+							"=s",
+							"=t",
+							{
+								"near": [[0, 0.9, 0], 2.6],
+								"over": [
+									{
+										"$": [
+											"kit.plates.board",
+											"=slipsAt(errand, t)",
+											{
+												"x": "=mix(3.4, 1.55, ease(s, 0, 0.7))",
+												"size": 1.55
+											}
+										]
+									}
+								]
+							}
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "はだしで、通りを行く。"
+		},
+		{
+			"let": {
+				"WALKS": {
+					"$async": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=await street(kit)",
+								"s": "=t - B9",
+								"x": "=-5.2 + 1.05 * Math.max(0, s)"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"eye": ["=x + 2.9", 1.35, 2.5],
+								"to": ["=x + 0.25", 1.2, 0.2],
+								"fov": 34
+							},
+							{
+								"earlier": {
+									"at": [-5.2, 0.3],
+									"yaw": "=Math.PI / 2",
+									"look": ["=x + 6", 1.55, 0.2],
+									"speaks": true,
+									"feel": "calm",
+									"walk": {
+										"line": [
+											[-5.2, 0.3],
+											[6, 0.3]
+										],
+										"at": -0.9,
+										"pace": 0.88
+									},
+									"ground": "=([a, b]) => it.floor(a, b)"
+								}
+							},
+							"=s",
+							"=t",
+							{
+								"near": [["=x", 0.8, 0.2], 3.2]
+							}
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "門の前。たずねる人と、答える人。二つめで、口が止まる。"
+		},
+		{
+			"let": {
+				"GATE": [0, 0, 0],
+				"ASKS": {
+					"$async": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=await street(kit)",
+								"s": "=t - B10"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [1.5, 1.6, 2.55],
+										"to": [0.16, 1.32, -0.75],
+										"fov": 34
+									},
+									{
+										"eye": [1.35, 1.6, 2.2],
+										"to": [0.16, 1.34, -0.78],
+										"fov": 34
+									},
+									"=ease(s, 0, 5)"
+								]
+							},
+							{
+								"earlier": {
+									"at": [-0.45, -0.35],
+									"yaw": 2.2,
+									"look": [0.75, 1.62, -1.15],
+									"feel": "calm",
+									"gesture": {
+										"how": "own-hands",
+										"at": 0.3,
+										"long": 2.2
+									},
+									"ground": 0
+								},
+								"statesman": {
+									"at": [0.72, -1.15],
+									"yaw": -0.95,
+									"look": [-0.45, 1.56, -0.35],
+									"feel": "smirk",
+									"gesture": {
+										"how": "so-big",
+										"at": 1.5,
+										"long": 2.4
+									},
+									"ground": 0
+								}
+							},
+							"=s",
+							"=t",
+							{
+								"near": ["=GATE", 3]
+							}
+						],
+						[
+							"label",
+							"=kit.c",
+							"賢いと評判の、政治家",
+							"=during(t, B10 + 0.2, B10B + 1.6)"
+						]
+					]
+				},
+				"STOPS": {
+					"$async": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=await street(kit)",
+								"s": "=t - B10B"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [-0.62, 1.66, 0.62],
+										"to": [0.7, 1.56, -1.1],
+										"fov": 31
+									},
+									{
+										"eye": [-0.5, 1.65, 0.45],
+										"to": [0.7, 1.56, -1.1],
+										"fov": 29
+									},
+									"=ease(s, 0, 4)"
+								]
+							},
+							{
+								"earlier": {
+									"at": [-0.45, -0.35],
+									"yaw": 2.2,
+									"look": [0.75, 1.62, -1.15],
+									"ground": 0
+								},
+								"statesman": {
+									"at": [0.72, -1.15],
+									"yaw": -0.95,
+									"look": [1.4, 1.2, 0.6],
+									"from": [-0.45, 1.56, -0.35],
+									"turn": 0.9,
+									"slow": 0.35,
+									"feel": "troubled",
+									"before": "smirk",
+									"react": 0.6,
+									"ground": 0
+								}
+							},
+							"=s",
+							"=t",
+							{
+								"near": ["=GATE", 2.4]
+							}
+						],
+						[
+							"label",
+							"=kit.c",
+							"賢いと評判の、政治家",
+							"=during(t, B10 + 0.2, B10B + 1.6)"
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "歩き出したソクラテスの顔。うしろで、政治家が見ている。"
+		},
+		{
+			"let": {
+				"TURNS": {
+					"$async": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=await street(kit)",
+								"s": "=t - B11"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [-2.05, 1.55, 1.25],
+										"to": [-0.7, 1.5, 0.05],
+										"fov": 32
+									},
+									{
+										"eye": [-1.95, 1.56, 1.1],
+										"to": [-0.72, 1.52, 0.05],
+										"fov": 29
+									},
+									"=ease(s, 0, 15)"
+								]
+							},
+							{
+								"earlier": {
+									"at": [-0.8, 0.1],
+									"yaw": -0.95,
+									"look": [-2.6, 1.6, 1],
+									"from": [-1.6, 1, 1.6],
+									"turn": "=on(\"2-10\") - B11",
+									"speaks": true,
+									"feel": "calm",
+									"before": "troubled",
+									"react": "=on(\"2-10\") - B11",
+									"ground": 0
+								},
+								"statesman": {
+									"at": [1, -1.35],
+									"yaw": -0.9,
+									"look": [-0.8, 1.5, 0.1],
+									"feel": "angry",
+									"ground": 0
+								}
+							},
+							"=s",
+							"=t",
+							{
+								"near": [[-0.5, 0.9, 0], 2.6]
+							}
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "次の人、その次の人。どこでも、同じ立ち方で、同じようにたずねる。"
+		},
+		{
+			"let": {
+				"visits": {
+					"$fn": ["from", "role", "x", "name"],
+					"give": {
+						"$async": ["kit", "t"],
+						"do": [
+							{
+								"let": {
+									"it": "=await street(kit)",
+									"s": "=t - from",
+									"leaves": "=role === \"statesman\""
+								}
+							},
+							[
+								"shoot",
+								"=kit",
+								"=it",
+								{
+									"$": [
+										"dolly",
+										{
+											"eye": ["=x + 1.5", 1.5, 2.5],
+											"to": ["=x + 0.16", 1.24, -0.75],
+											"fov": 35
+										},
+										{
+											"eye": ["=x + 1.4", 1.5, 2.3],
+											"to": ["=x + 0.16", 1.24, -0.75],
+											"fov": 35
+										},
+										"=ease(s, 0, 4)"
+									]
+								},
+								"={ earlier: { at: [x - 0.45, -0.35], yaw: 2.2, look: [x + 0.75, 1.62, -1.15], ...!leaves && { gesture: { how: \"own-hands\", at: 0, long: 2.2 } }, ground: 0 }, [role]: { at: [x + 0.72, -1.15], yaw: leaves ? 2.6 : -0.95, look: leaves ? [x + 2, 1.5, -4] : [x + 1.2, 1.1, 0.4], from: [x - 0.45, 1.56, -0.35], turn: leaves ? 0 : 0.8, feel: leaves ? \"angry\" : \"troubled\", before: leaves ? \"angry\" : \"calm\", react: 0.9, ...leaves && { walk: { line: [[x + 0.72, -1.15], [x + 1.5, -2.6]], at: 0.1, end: 2.4 } }, ground: 0 } }",
+								"=s",
+								"=t",
+								{
+									"near": [["=x", 0.8, -0.6], 3]
+								}
+							],
+							{
+								"if": "name",
+								"do": [
+									[
+										"label",
+										"=kit.c",
+										"=name",
+										"=during(t, from + 0.1, from + third - 0.1, 0.25)"
+									]
+								]
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "─── 裁判の広場へ、もどる。"
+		},
+		{
+			"let": {
+				"UNTIES": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"s": "=t - B14"
+							}
+						},
+						{
+							"give": {
+								"$": [
+									"trial",
+									"=kit",
+									"=t",
+									"=s",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [0.3, 1.34, -1.5],
+												"to": [0.1, 1.17, 0],
+												"fov": 30
+											},
+											{
+												"eye": [0.34, 1.36, -1.75],
+												"to": [0.1, 1.2, 0],
+												"fov": 31
+											},
+											"=ease(s, 0.8, 4)"
+										]
+									},
+									{
+										"$": [
+											"old",
+											{
+												"look": [0.18, 1, -0.7],
+												"feel": "calm"
+											}
+										]
+									},
+									"loosening",
+									2.4
+								]
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "残るのは、動き。歩く足から、歩いていく人へ。"
+		},
+		{
+			"let": {
+				"GOES": {
+					"$async": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=await street(kit)",
+								"s": "=t - B15",
+								"x": "=-3.4 + 1.02 * s"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": ["=x + 1.7", 0.42, 1.9],
+										"to": ["=x + 0.1", 0.34, 0.2],
+										"fov": 32
+									},
+									{
+										"eye": ["=x + 2.5", 1.3, 2.7],
+										"to": ["=x + 0.2", 1.08, 0.2],
+										"fov": 36
+									},
+									"=ease(s, 1.4, 4.2)"
+								]
+							},
+							{
+								"earlier": {
+									"at": [-3.4, 0.3],
+									"yaw": "=Math.PI / 2",
+									"look": ["=x + 6", 1.5, 0.3],
+									"walk": {
+										"line": [
+											[-3.4, 0.3],
+											[9, 0.3]
+										],
+										"at": -0.9,
+										"pace": 0.85
+									},
+									"ground": "=([a, b]) => it.floor(a, b)"
+								}
+							},
+							"=s",
+							"=t",
+							{
+								"near": [["=x", 0.7, 0.2], 2.8]
+							}
+						]
+					]
+				},
+				"ANSWERS": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"s": "=t - B16"
+							}
+						},
+						{
+							"give": {
+								"$": [
+									"trial",
+									"=kit",
+									"=t",
+									"=s",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [-0.78, 1.6, -1.8],
+												"to": [0.02, 1.48, 0],
+												"fov": 30
+											},
+											{
+												"eye": [-0.66, 1.6, -1.5],
+												"to": [0.02, 1.5, 0],
+												"fov": 30
+											},
+											"=ease(s, 0, 8)"
+										]
+									},
+									{
+										"$": [
+											"old",
+											{
+												"feel": "grave",
+												"gesture": {
+													"how": "raise-hand",
+													"at": 0.9,
+													"long": 2.6
+												}
+											}
+										]
+									},
+									"none",
+									2.4
+								]
+							}
+						}
+					]
+				},
+				"FALLS": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"s": "=t - B17"
+							}
+						},
+						{
+							"give": {
+								"$": [
+									"trial",
+									"=kit",
+									"=t",
+									"=s",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [0.75, 0.55, -2.15],
+												"to": [0.42, 0.16, -0.85],
+												"fov": 30
+											},
+											{
+												"eye": [0.7, 0.5, -1.95],
+												"to": [0.45, 0.1, -0.9],
+												"fov": 28
+											},
+											"=ease(s, 0, 3)"
+										]
+									},
+									"=old()",
+									"fallen",
+									2
+								]
+							}
+						}
+					]
+				},
+				"LAST": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"s": "=t - B19"
+							}
+						},
+						{
+							"give": {
+								"$": [
+									"trial",
+									"=kit",
+									"=t",
+									"=s",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [0.42, 1.6, -1.55],
+												"to": [0, 1.52, 0],
+												"fov": 29
+											},
+											{
+												"eye": [0.32, 1.58, -1.25],
+												"to": [0, 1.53, 0],
+												"fov": 28
+											},
+											"=ease(s, 0, 8)"
+										]
+									},
+									{
+										"$": [
+											"old",
+											{
+												"feel": "grave"
+											}
+										]
+									},
+									"fallen",
+									2.4
+								]
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "判決。段の上から、小さく立つ人と、床の名札。"
+		},
+		{
+			"let": {
+				"VERDICT": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"s": "=t - B20"
+							}
+						},
+						{
+							"give": {
+								"$": [
+									"trial",
+									"=kit",
+									"=t",
+									"=s",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [1.9, 3.7, -4.3],
+												"to": [0.1, 0.55, -0.3],
+												"fov": 34
+											},
+											{
+												"eye": [1.7, 3.6, -4.1],
+												"to": [0.2, 0.78, -0.4],
+												"fov": 31
+											},
+											"=ease(s, 1.2, 5.6)"
+										]
+									},
+									{
+										"$": [
+											"old",
+											{
+												"feel": "calm"
+											}
+										]
+									},
+									"fallen",
+									4
+								]
+							}
+						}
+					]
+				},
+				"B2": "=on(\"2-1\") - 0.4",
+				"B3": "=on(\"2-2\") - 0.35",
+				"B4": "=off(\"2-2\") - 1.6",
+				"B5": "=on(\"2-3\") + 0.3",
+				"B6": "=on(\"2-4\") - 0.8",
+				"B7": "=on(\"2-5\") - 0.5",
+				"B7B": "=off(\"2-5\") - 0.4",
+				"B8": "=on(\"2-6\") - 0.15",
+				"B9": "=on(\"2-7\") - 0.2",
+				"B10": "=off(\"2-7\") + 0.3",
+				"B10B": "=off(\"2-8\") + 0.3",
+				"B11": "=on(\"2-9\") - 0.25",
+				"B12": "=on(\"2-11\") - 0.3",
+				"B14": "=on(\"2-12\") - 0.75"
+			}
+		},
+		{
+			"note": "三人を訪ねる、一人分の秒。"
+		},
+		{
+			"let": {
+				"third": "=(B14 - B12) / 3",
+				"B15": "=on(\"2-13\") - 0.3",
+				"B16": "=on(\"2-14\") - 0.1",
+				"B17": "=off(\"2-14\") - 1.1",
+				"B19": "=on(\"2-15\") - 0.35",
+				"B20": "=on(\"2-15\") + 4.6"
+			}
+		},
+		{
+			"note": "戸のしまる音と、足音のために。"
+		},
+		{
+			"let": {
+				"[LEAVES, STROLLS]": ["=B12 + 0.4", ["=B9", "=B15"]],
+				"COURT": ["=B1", "=B14"],
+				"cutsB": [
+					{
+						"at": "=B1",
+						"draw": "=FEET",
+						"fade": 0.5
+					},
+					{
+						"at": "=B2",
+						"draw": "=BEHIND"
+					},
+					{
+						"at": "=B3",
+						"draw": "=GOSSIP"
+					},
+					{
+						"at": "=B4",
+						"draw": "=TIES"
+					},
+					{
+						"at": "=B5",
+						"draw": "=SPEAKS"
+					},
+					{
+						"at": "=B6",
+						"draw": "=NEWS",
+						"fade": 0.7
+					},
+					{
+						"at": "=B7",
+						"draw": "=PUZZLED"
+					},
+					{
+						"at": "=B8",
+						"draw": "=RISES"
+					},
+					{
+						"at": "=B9",
+						"draw": "=WALKS"
+					},
+					{
+						"at": "=B10",
+						"draw": "=ASKS"
+					},
+					{
+						"at": "=B10B",
+						"draw": "=STOPS"
+					},
+					{
+						"at": "=B11",
+						"draw": "=TURNS"
+					},
+					{
+						"at": "=B12",
+						"draw": "=visits(B12, \"statesman\", 0, \"\")"
+					},
+					{
+						"at": "=B12 + third",
+						"draw": "=visits(B12 + third, \"poet\", -10.2, \"詩を書く人\")"
+					},
+					{
+						"at": "=B12 + 2 * third",
+						"draw": "=visits(B12 + 2 * third, \"maker\", 10.6, \"物を作る職人\")"
+					},
+					{
+						"at": "=B14",
+						"draw": "=UNTIES",
+						"fade": 0.6
+					},
+					{
+						"at": "=B15",
+						"draw": "=GOES"
+					},
+					{
+						"at": "=B16",
+						"draw": "=ANSWERS"
+					},
+					{
+						"at": "=B17",
+						"draw": "=FALLS"
+					},
+					{
+						"at": "=B19",
+						"draw": "=LAST"
+					},
+					{
+						"at": "=B20",
+						"draw": "=VERDICT"
+					}
+				]
+			}
+		}
+	]
+}

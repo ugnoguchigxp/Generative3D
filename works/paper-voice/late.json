@@ -1,0 +1,620 @@
+{
+	"format": "film",
+	"needs": {
+		"./early": ["pivot"],
+		"./office": ["deskHeight"],
+		"./small": ["between", "ease2"],
+		"./timing": ["starts"]
+	},
+	"gives": ["late"],
+	"do": [
+		{
+			"def": "actors",
+			"takes": ["s", "shot"],
+			"do": [
+				{
+					"let": {
+						"{ angle, k, view, time: t }": "=shot",
+						"push": "=(a, b) => between(a, b, k)"
+					}
+				},
+				["s.begin", "lab", false, 2.65],
+				{
+					"let": {
+						"note": "=shot.scene === 10 || view === \"closeNote\"",
+						"page": {
+							"$||": [
+								"=note",
+								{
+									"$then": [
+										[
+											"team",
+											"fragile",
+											"thinkScan",
+											"noClue",
+											"secondLine",
+											"thinkLine",
+											"wait2009"
+										],
+										[".includes", "=view"]
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"if": "page",
+					"do": [
+						{
+							"note": "The models were made upright. Once laid flat their backs are at different offsets from the origin."
+						},
+						{
+							"if": "note",
+							"do": [
+								[
+									"s.put",
+									"aminta",
+									{
+										"at": [0, "=deskHeight + 0.007 * 0.68", 0.16],
+										"size": 0.68,
+										"turn": ["=-Math.PI / 2", 0, 0],
+										"hide": ["pen", "ink"]
+									}
+								]
+							],
+							"else": [
+								[
+									"s.put",
+									"sheet",
+									{
+										"at": [-0.2, "=deskHeight - 0.019 * 0.63", 0.023],
+										"size": 0.63,
+										"turn": ["=-Math.PI / 2", 0, 0],
+										"hide": ["board"]
+									}
+								]
+							]
+						},
+						[
+							"s.put",
+							"loupe",
+							{
+								"at": [0.48, "=deskHeight + 0.0135", 0.09],
+								"size": 0.38,
+								"turn": ["=-Math.PI / 2 - 0.027", -0.24, 0],
+								"hide": ["lens"]
+							}
+						]
+					]
+				},
+				{
+					"let": {
+						"scan": "=shot.scene === 6 && view !== \"speaker\" && view !== \"mirror\" || angle === \"beam\" || angle === \"scan\""
+					}
+				},
+				{
+					"if": "scan",
+					"do": [
+						{
+							"let": {
+								"sc": {
+									"$": [
+										"s.put",
+										"scanner",
+										{
+											"at": [-0.12, "=deskHeight - 0.74", -0.11],
+											"only": ["bed", "bar"]
+										}
+									]
+								},
+								"u": "=view === \"fullLoop\" ? k : ease2((t - starts.scan) / (starts.virtual - starts.scan))"
+							}
+						},
+						{
+							"set": {
+								"sc.part(\"bar\").position.x": "=-0.14 + 0.72 * u"
+							}
+						},
+						["sc.glow", "bar", 0.58, "#91e6f2", "#7ca1a4"],
+						["s.lamp.position.set", "=-0.78 + 0.72 * u", 0.952, -0.12],
+						["s.lamp.color.set", "#9bdfea"],
+						{
+							"set": {
+								"s.lamp.intensity": 0.15
+							}
+						}
+					]
+				},
+				{
+					"if": "!page",
+					"do": [
+						[
+							"s.put",
+							"scanner",
+							{
+								"only": ["monitor"],
+								"at": [0.6, 0, 0.3],
+								"turn": [0, "=Math.PI", 0]
+							}
+						],
+						{
+							"if": "angle === \"screen\" || angle === \"play\"",
+							"do": [
+								{
+									"let": {
+										"p": "=view === \"firstTry\" ? ease2((shot.u - 0.49) / 0.5) : k"
+									}
+								},
+								[
+									"s.box",
+									["=0.337 - 0.554 * p", 1.115, 0.342],
+									[0.003, 0.286, 0.001],
+									"#91dee1",
+									{
+										"glow": 0.5,
+										"shadow": false
+									}
+								]
+							]
+						},
+						{
+							"let": {
+								"sp": {
+									"$": [
+										"s.put",
+										"speaker",
+										{
+											"at": [0.624, "=deskHeight", 0.145],
+											"turn": [0, -2.73, 0],
+											"size": 0.57
+										}
+									]
+								}
+							}
+						},
+						{
+							"set": {
+								"sp.part(\"cone\").position.z": "=0.005 * Math.sin(t * 19)"
+							}
+						}
+					]
+				},
+				["s.people.lab", "=shot"],
+				{
+					"let": {
+						"a": "=s.people.head(\"archivist\")",
+						"b": "=s.people.head(\"engineer\")",
+						"gaze": "=(h, x) => [h[0] + x, h[1] - 0.043, h[2] + 0.045]"
+					}
+				},
+				{
+					"choose": "angle",
+					"cases": [
+						{
+							"is": "walk",
+							"do": [
+								{
+									"do": [
+										{
+											"let": {
+												"c": "=(a[0] + b[0]) * 0.5"
+											}
+										},
+										[
+											"s.see",
+											["=c - 0.3", 1.21, "=2.59 - 0.41 * k"],
+											["=c + 0.19", 1.19, -0.48],
+											32,
+											4
+										],
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"is": "two",
+							"do": [
+								{
+									"if": "view === \"tenSec\"",
+									"do": [
+										[
+											"s.see",
+											"=push([-0.18, 1.56, 1.52], [0.1, 1.52, 1.29])",
+											[0, 1.48, -0.69],
+											28,
+											6
+										],
+										"break"
+									]
+								},
+								[
+									"s.see",
+									"=push([-0.23, 1.39, 2.16], [0.16, 1.37, 1.9])",
+									[0, 1.29, -0.43],
+									32,
+									4
+								],
+								"break"
+							]
+						},
+						{
+							"is": "keeper",
+							"do": [
+								[
+									"s.see",
+									"=push([0.43, 1.55, 0.36], [0.28, 1.48, 0.22])",
+									"=gaze(a, 0.104)",
+									23,
+									11,
+									"=gaze(a, 0.052)"
+								],
+								"break"
+							]
+						},
+						{
+							"is": "engineer",
+							"do": [
+								[
+									"s.see",
+									"=push([-0.43, 1.51, 0.44], [-0.31, 1.46, 0.18])",
+									"=gaze(b, -0.082)",
+									23,
+									11,
+									"=gaze(b, -0.044)"
+								],
+								"break"
+							]
+						},
+						{
+							"is": "listening",
+							"do": [
+								[
+									"s.see",
+									"=push([0.12, 1.36, 0.42], [0.24, 1.42, 0.19])",
+									"=gaze(b, -0.064)",
+									25,
+									10,
+									"=gaze(b, -0.04)"
+								],
+								"break"
+							]
+						},
+						{
+							"is": "across",
+							"do": [
+								[
+									"s.see",
+									"=push([1.11, 1.62, -0.24], [0.96, 1.61, -0.28])",
+									["=a[0] + 0.32", "=a[1] - 0.095", -0.66],
+									23,
+									11,
+									"=gaze(a, 0.04)"
+								],
+								"break"
+							]
+						},
+						{
+							"is": "hand",
+							"do": [
+								[
+									"s.see",
+									"=push([0.54, 1.32, 0.19], [0.26, 1.12, 0.12])",
+									[-0.41, 0.855, -0.32],
+									34,
+									3
+								],
+								"break"
+							]
+						},
+						{
+							"is": "scan",
+							"do": [
+								[
+									"s.see",
+									"=push([-0.95, 1.71, 0.94], [-0.73, 1.52, 0.62])",
+									[-0.41, 0.89, -0.12],
+									35,
+									5
+								],
+								"break"
+							]
+						},
+						{
+							"is": "beam",
+							"do": [
+								[
+									"s.see",
+									"=push([-0.56, 1.18, 0.37], [-0.23, 1.22, 0.36])",
+									[-0.39, 0.88, -0.12],
+									33,
+									4
+								],
+								"break"
+							]
+						},
+						{
+							"is": "paperLab",
+							"do": []
+						},
+						{
+							"is": "margin",
+							"do": [
+								[
+									"s.see",
+									"=push([0.07, 1.79, 0.54], [-0.04, 1.59, 0.34])",
+									"=angle === \"margin\" ? [-0.04, 0.769, -0.095] : [-0.2, 0.77, -0.23]",
+									34,
+									4
+								],
+								"break"
+							]
+						},
+						{
+							"is": "words",
+							"do": []
+						},
+						{
+							"is": "correction",
+							"do": []
+						},
+						{
+							"is": "signature",
+							"do": [
+								[
+									"s.see",
+									"=push([0.03, 1.57, 0.22], [0, 1.52, 0.18])",
+									[0, 0.767, 0.075],
+									28,
+									3
+								],
+								"break"
+							]
+						},
+						{
+							"is": "screen",
+							"do": []
+						},
+						{
+							"is": "play",
+							"do": [
+								[
+									"s.see",
+									"=push([-0.24, 1.37, -0.96], [-0.075, 1.24, -0.67])",
+									[0.06, 1.122, 0.244],
+									33,
+									4
+								],
+								"break"
+							]
+						},
+						{
+							"do": [
+								{
+									"fail": "=Error(\"研究室 \" + angle)"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "late",
+			"takes": ["s", "shot"],
+			"do": [
+				{
+					"let": {
+						"{ angle, k, time: t }": "=shot",
+						"push": "=(a, b) => between(a, b, k)"
+					}
+				},
+				{
+					"choose": "angle",
+					"cases": [
+						{
+							"is": "cone",
+							"do": [
+								{
+									"do": [
+										["s.begin", "dark"],
+										{
+											"let": {
+												"sp": "=s.put(\"speaker\")"
+											}
+										},
+										{
+											"set": {
+												"sp.part(\"cone\").position.z": "=0.007 * Math.sin(t * 22)"
+											}
+										},
+										{
+											"for": "i",
+											"from": 0,
+											"below": 32,
+											"do": [
+												{
+													"for": "j",
+													"from": -3,
+													"to": 3,
+													"do": [
+														{
+															"let": {
+																"z": "=0.292 + i * 0.021 + 0.014 * Math.sin(t * 9 - i * 0.65)"
+															}
+														},
+														[
+															"s.grain",
+															[0, "=0.4 + 0.035 * j", "=z"],
+															0.004,
+															"#b5dada"
+														]
+													]
+												}
+											]
+										},
+										[
+											"s.see",
+											"=push([0.71, 0.55, 0.57], [0.51, 0.45, 0.66])",
+											[0, 0.399, 0.32],
+											32,
+											6
+										],
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"is": "fork",
+							"do": []
+						},
+						{
+							"is": "tip",
+							"do": []
+						},
+						{
+							"is": "clock",
+							"do": [
+								{
+									"do": [
+										["s.begin", "dark", true, 1.3],
+										{
+											"let": {
+												"fk": "=s.put(\"fork\")",
+												"angle": "=0.041 * Math.sin(t * 15)"
+											}
+										},
+										[
+											"pivot",
+											"=fk.part(\"prongL\")",
+											"z",
+											"=angle",
+											[-0.075, 0.29, 0]
+										],
+										{
+											"for": "name",
+											"of": ["prongR", "tip"],
+											"do": [
+												[
+													"pivot",
+													"=fk.part(name)",
+													"z",
+													"=-angle",
+													[0.075, 0.29, 0]
+												]
+											]
+										},
+										{
+											"if": "shot.angle === \"clock\"",
+											"do": [
+												{
+													"let": {
+														"ck": {
+															"$": [
+																"s.put",
+																"clock",
+																{
+																	"at": [0.64, 0, -0.1]
+																}
+															]
+														}
+													}
+												},
+												[
+													"pivot",
+													"=ck.part(\"arm\")",
+													"z",
+													"=0.29 * Math.sin(t * Math.PI)",
+													[0, 0.18, 0.098]
+												],
+												[
+													"s.see",
+													"=push([0.98, 0.48, 1.47], [0.28, 0.51, 1.32])",
+													[0.33, 0.35, 0],
+													34,
+													4
+												]
+											],
+											"else": [
+												{
+													"if": "shot.angle === \"tip\"",
+													"do": [
+														[
+															"s.see",
+															"=push([0.51, 0.74, 0.59], [0.19, 0.67, 0.47])",
+															[0.066, 0.583, 0],
+															31
+														]
+													],
+													"else": [
+														[
+															"s.see",
+															"=push([-0.46, 0.31, 1.46], [0.14, 0.42, 1.26])",
+															[0, 0.35, 0],
+															34
+														]
+													]
+												}
+											]
+										},
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"is": "press",
+							"do": []
+						},
+						{
+							"is": "printRun",
+							"do": [
+								{
+									"do": [
+										["s.begin", "news"],
+										{
+											"for": "i",
+											"from": 0,
+											"below": "=angle === \"press\" ? 1 : 6",
+											"do": [
+												{
+													"let": {
+														"x": "=(i % 2 === 0 ? -1 : 1) * i * 0.15"
+													}
+												},
+												[
+													"s.put",
+													"newspaper",
+													{
+														"at": [
+															"=x",
+															"=0.016 + i * 0.024",
+															"=0.37 - i * 0.04"
+														],
+														"turn": ["=-Math.PI / 2", "=x * 0.55", 0]
+													}
+												]
+											]
+										},
+										[
+											"s.see",
+											"=angle === \"press\" ? push([-0.06, 1.28, 0.44], [0.08, 1.01, 0.25]) : push([0.48, 1.36, 0.87], [0.12, 1.96, 1.36])",
+											[0, 0.05, -0.13],
+											36
+										],
+										"break"
+									]
+								}
+							]
+						},
+						{
+							"do": [["actors", "=s", "=shot"]]
+						}
+					]
+				}
+			]
+		}
+	]
+}

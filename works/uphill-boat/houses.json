@@ -1,0 +1,305 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/strata/kit": [
+			"box",
+			"joined",
+			"mesh",
+			"plain",
+			"rolls",
+			"tinted"
+		],
+		"./paints": ["ashlar", "brick", "slate"],
+		"three": ["* as T"]
+	},
+	"gives": ["brickHouse", "homes", "homesOn"],
+	"do": [
+		{
+			"note": "上が丸い窓や戸口の穴をあけた壁。左下が原点で、x と y に広がり、奥（-z）へ厚い。"
+		},
+		{
+			"def": "front",
+			"takes": ["wide", "high", "holes", "thick = 0.4", "peak = 0"],
+			"do": [
+				{ "let": { "shape": "=new T.Shape()" } },
+				["shape.moveTo", 0, 0],
+				["shape.lineTo", "=wide", 0],
+				["shape.lineTo", "=wide", "=high"],
+				{
+					"if": "peak",
+					"do": [["shape.lineTo", "=wide / 2", "=high + peak"]]
+				},
+				["shape.lineTo", 0, "=high"],
+				["shape.closePath"],
+				{
+					"for": "{ x, y, w, h, arch = 0.3 }",
+					"of": "=holes",
+					"do": [
+						{ "let": { "hole": "=new T.Path()", "rise": "=w * arch" } },
+						["hole.moveTo", "=x - w / 2", "=y"],
+						["hole.lineTo", "=x - w / 2", "=y + h - rise"],
+						["hole.quadraticCurveTo", "=x - w / 2", "=y + h", "=x", "=y + h"],
+						[
+							"hole.quadraticCurveTo",
+							"=x + w / 2",
+							"=y + h",
+							"=x + w / 2",
+							"=y + h - rise"
+						],
+						["hole.lineTo", "=x + w / 2", "=y"],
+						["hole.closePath"],
+						["shape.holes.push", "=hole"]
+					]
+				},
+				{
+					"give": "=new T.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false, curveSegments: 7 }).translate(0, 0, -thick)"
+				}
+			]
+		},
+		{ "note": "切妻の屋根。棟は x に沿う。まんなかの下が原点。" },
+		{
+			"def": "gable",
+			"takes": ["wide", "deep", "rise", "eave = 0.5", "thick = 0.16"],
+			"do": [
+				{
+					"let": {
+						"run": "=deep / 2 + eave",
+						"fall": "=(rise / (deep / 2)) * eave",
+						"sheets": []
+					}
+				},
+				{
+					"for": "s",
+					"of": [-1, 1],
+					"do": [
+						{ "let": { "long": "=Math.hypot(run, rise + fall)" } },
+						[
+							"sheets.push",
+							"=box(wide + eave * 2, thick, long).rotateX(s * Math.atan2(rise + fall, run)).translate(0, (rise - fall) / 2 + thick / 2, (s * run) / 2)"
+						]
+					]
+				},
+				[
+					"sheets.push",
+					"=box(wide + eave * 2 + 0.1, thick * 1.6, 0.34).translate(0, rise + thick * 0.9, 0)"
+				],
+				{ "give": "=joined(sheets)" }
+			]
+		},
+		{
+			"note": "れんがの建物。まんなかの地面が原点、正面は +z。`doors` は正面の戸口の x。窓の明かりは lit で決める。"
+		},
+		{
+			"def": "brickHouse",
+			"takes": [
+				"{ wide, deep, high, rise = 2.4, windows = 6, door = undefined, tone }"
+			],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"stuff": "=brick(tone)",
+						"gap": "=wide / windows"
+					}
+				},
+				{
+					"let": {
+						"row": "=(skip) => Array.from({ length: windows }, (_, i) => ({ x: gap * (i + 0.5), y: 1.5, w: gap * 0.42, h: high - 2.7 })).filter(({ x }) => skip === undefined || Math.abs(x - skip) > gap * 0.4)",
+						"entry": "=door === undefined ? [] : [{ x: door, y: 0.02, w: 2.6, h: 3.6 }]"
+					}
+				},
+				[
+					"root.add",
+					"=mesh(front(wide, high, [...row(door), ...entry]).translate(-wide / 2, 0, deep / 2), stuff)"
+				],
+				[
+					"root.add",
+					"=mesh(front(wide, high, row()).rotateY(Math.PI).translate(wide / 2, 0, -deep / 2), stuff)"
+				],
+				{
+					"for": "s",
+					"of": [-1, 1],
+					"do": [
+						[
+							"root.add",
+							"=mesh(front(deep, high, [{ x: deep * 0.3, y: 1.5, w: gap * 0.42, h: high - 2.7 }, { x: deep * 0.7, y: 1.5, w: gap * 0.42, h: high - 2.7 }], 0.4, rise).rotateY((s * Math.PI) / 2).translate((s * wide) / 2, 0, (s * deep) / 2), stuff)"
+						]
+					]
+				},
+				[
+					"root.add",
+					"=mesh(gable(wide, deep, rise).translate(0, high, 0), slate())"
+				],
+				[
+					"root.add",
+					"=mesh(joined([box(wide + 0.3, 0.7, 0.3).translate(0, 0.35, deep / 2), box(wide + 0.3, 0.7, 0.3).translate(0, 0.35, -deep / 2), box(0.3, 0.7, deep).translate(wide / 2, 0.35, 0), box(0.3, 0.7, deep).translate(-wide / 2, 0.35, 0), box(wide + 0.24, 0.26, 0.24).translate(0, high - 0.13, deep / 2), box(wide + 0.24, 0.26, 0.24).translate(0, high - 0.13, -deep / 2)]), ashlar('#a29a8b', 0.8))"
+				],
+				{ "note": "窓のガラスと桟。灯がともると、中から光る。" },
+				{
+					"let": {
+						"glass": "=new T.MeshStandardMaterial({ color: '#2b3338', roughness: 0.22, emissive: '#ffbe6e', emissiveIntensity: 0 })",
+						"bars": []
+					}
+				},
+				{
+					"for": "s",
+					"of": [-1, 1],
+					"do": [
+						[
+							"root.add",
+							"=mesh(new T.PlaneGeometry(wide - 0.4, high - 1.2).rotateY(s < 0 ? Math.PI : 0).translate(0, 0.4 + high / 2, s * (deep / 2 - 0.24)), glass)"
+						],
+						[
+							"root.add",
+							"=mesh(new T.PlaneGeometry(deep - 0.4, high - 1.2).rotateY((s * Math.PI) / 2).translate(s * (wide / 2 - 0.24), 0.4 + high / 2, 0), glass)"
+						],
+						{
+							"for": "{ x, y, w, h }",
+							"of": "=row(s > 0 ? door : undefined)",
+							"do": [
+								[
+									"bars.push",
+									"=box(0.07, h, 0.06).translate(x - wide / 2, y + h / 2, s * (deep / 2 - 0.2))"
+								],
+								{
+									"for": "k",
+									"from": 1,
+									"below": 4,
+									"do": [
+										[
+											"bars.push",
+											"=box(w, 0.06, 0.06).translate(x - wide / 2, y + (h * k) / 4, s * (deep / 2 - 0.2))"
+										]
+									]
+								}
+							]
+						}
+					]
+				},
+				["root.add", "=mesh(joined(bars), plain('#b9b09a', 0.7))"],
+				{
+					"give": {
+						"object": "=root",
+						"lit": {
+							"$fn": ["much"],
+							"do": [{ "set": { "glass.emissiveIntensity": "=much" } }]
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "町家を遠くから見た物。土壁か板壁、かわらの切妻、のきの格子、二階の低い窓。"
+		},
+		{
+			"def": "homesOn",
+			"takes": ["spots", "seed = 3"],
+			"do": [
+				{
+					"let": {
+						"rnd": "=rolls(seed)",
+						"parts": [],
+						"panes": [],
+						"root": "=new T.Group()"
+					}
+				},
+				{
+					"for": "{ x, y, z, turn = 0, wide = 7, deep = 9 }",
+					"of": "=spots",
+					"do": [
+						{
+							"let": {
+								"high": "=3.5 + 1.7 * rnd()",
+								"wall": "=['#b9ab91', '#8a7259', '#a3957e', '#6f5b48', '#c2b8a3'][Math.floor(rnd() * 5)]",
+								"tile": "=['#4b4e51', '#565656', '#434a4e'][Math.floor(rnd() * 3)]"
+							}
+						},
+						{
+							"let": { "put": "=(it) => it.rotateY(turn).translate(x, y, z)" }
+						},
+						[
+							"parts.push",
+							"=put(tinted(box(wide, high + 1, deep).translate(0, high / 2 - 0.5, 0), wall))"
+						],
+						[
+							"parts.push",
+							"=put(tinted(gable(wide, deep, 1.9 + 0.5 * rnd(), 0.7, 0.22).translate(0, high, 0), tile))"
+						],
+						[
+							"parts.push",
+							"=put(tinted(box(wide + 0.8, 0.16, 1.5).rotateX(0.36).translate(0, 2.5, deep / 2 + 0.5), tile))"
+						],
+						[
+							"parts.push",
+							"=put(tinted(box(wide * 0.52, 1.6, 0.12).translate(-wide * 0.18, 1.1, deep / 2 + 0.05), '#54412f'))"
+						],
+						[
+							"parts.push",
+							"=put(tinted(box(wide * 0.7, 0.62, 0.1).translate(0, high - 0.55, deep / 2 + 0.04), '#4a3a2c'))"
+						],
+						[
+							"panes.push",
+							"=put(box(wide * 0.5, 1.4, 0.04).translate(-wide * 0.18, 1.1, deep / 2 + 0.13))",
+							"=put(box(wide * 0.62, 0.42, 0.04).translate(0, high - 0.55, deep / 2 + 0.11))"
+						]
+					]
+				},
+				{
+					"let": {
+						"glow": "=new T.MeshStandardMaterial({ color: '#7d715c', roughness: 0.9, emissive: '#ffb562', emissiveIntensity: 0 })"
+					}
+				},
+				[
+					"root.add",
+					"=mesh(joined(parts), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }))"
+				],
+				["root.add", "=mesh(joined(panes), glow)"],
+				{
+					"give": {
+						"object": "=root",
+						"lit": {
+							"$fn": ["much"],
+							"do": [{ "set": { "glow.emissiveIntensity": "=much" } }]
+						}
+					}
+				}
+			]
+		},
+		{ "note": "通りに沿って並ぶ家々の場所。`lie` は地面の高さ。" },
+		{
+			"def": "homes",
+			"takes": ["{ x: [x0, x1], z: [z0, z1], lie, seed, thin = 0.2 }"],
+			"do": [
+				{ "let": { "rnd": "=rolls(seed)", "spots": [], "row": 0 } },
+				{
+					"loop": "let z = z0",
+					"while": "z < z1",
+					"then": "z += row % 2 ? 15 : 11.5",
+					"do": [
+						{ "set": { "row +": 1 } },
+						{ "let": { "x": "=x0 + 6 * rnd()" } },
+						{
+							"while": "x < x1",
+							"do": [
+								{ "let": { "wide": "=5.5 + 4.5 * rnd()" } },
+								{
+									"if": "rnd() > thin",
+									"do": [
+										[
+											"spots.push",
+											"=({ x: x + wide / 2, z: z + 1.4 * rnd(), wide, deep: 8 + 2.4 * rnd(), turn: (row % 2 ? 0 : Math.PI) + 0.05 * (rnd() - 0.5) })"
+										]
+									]
+								},
+								{ "set": { "x +": "=wide + 0.5 + (rnd() > 0.86 ? 5 : 0)" } }
+							]
+						}
+					]
+				},
+				{
+					"give": "=homesOn(spots.map((it) => ({ ...it, y: lie(it.x, it.z) })), seed + 1)"
+				}
+			]
+		}
+	]
+}

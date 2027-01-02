@@ -1,0 +1,924 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./grain": ["cellOf", "colours", "crowd", "fog"],
+		"./kit": [
+			"chance",
+			"clamp",
+			"during",
+			"halo",
+			"mix",
+			"over",
+			"smooth",
+			"sway"
+		],
+		"./within": ["motes"]
+	},
+	"gives": ["germ", "WIDE", "BAND", "blood", "attacked"],
+	"do": [
+		{
+			"note": "体の中。ばい菌と、赤い血の流れ。粒の背たけが 1。"
+		},
+		{
+			"let": {
+				"dark": {
+					"$fn": ["color", "rim", "much = 0.8", "opacity = 1"],
+					"give": {
+						"$": [
+							"new T.ShaderMaterial",
+							{
+								"transparent": "=opacity < 1",
+								"depthWrite": "=opacity >= 1",
+								"uniforms": {
+									"uBase": {
+										"value": "=new T.Color(color)"
+									},
+									"uRim": {
+										"value": "=new T.Color(rim)"
+									},
+									"uMuch": {
+										"value": "=much"
+									},
+									"uOpacity": {
+										"value": "=opacity"
+									},
+									"...": "=fog"
+								},
+								"vertexShader": "=`varying vec3 vN; varying vec3 vV; varying vec3 vP;\nvoid main() {\n\tvec4 at = vec4(position, 1.0); vec3 n = normal; vP = position;\n\t#ifdef USE_INSTANCING\n\tat = instanceMatrix * at; n = mat3(instanceMatrix) * n;\n\t#endif\n\tat = modelViewMatrix * at; vN = normalMatrix * n; vV = -at.xyz;\n\tgl_Position = projectionMatrix * at;\n}`",
+								"fragmentShader": "=`uniform vec3 uBase; uniform vec3 uRim; uniform float uMuch; uniform float uOpacity;\nuniform vec3 uFogColor; uniform float uFogNear; uniform float uFogFar;\nvarying vec3 vN; varying vec3 vV; varying vec3 vP;\nvoid main() {\n\tvec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(-0.4, 0.85, 0.5));\n\tfloat side = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.2);\n\tvec3 c = uBase * (0.7 + 0.75 * clamp(dot(n, l), 0.0, 1.0));\n\tc += uRim * side * uMuch;\n\tc += pow(max(0.0, dot(reflect(-l, n), v)), 26.0) * 0.16;\n\tc = mix(c, uFogColor, smoothstep(uFogNear, uFogFar, length(vV)));\n\tfloat a = uOpacity >= 1.0 ? 1.0 : uOpacity * (0.3 + side);\n\tgl_FragColor = vec4(c, a);\n\t#include <tonemapping_fragment>\n\t#include <colorspace_fragment>\n}`"
+							}
+						]
+					}
+				},
+				"BRICKS": 22
+			}
+		},
+		{
+			"note": "ふえようとしている、丸いばい菌。二つに分かれる境目に、新しいかべを、れんがのように積んでいく。\n半径は 1.5 ほど。"
+		},
+		{
+			"def": "germ",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"inner": "=dark(0x2b2230, 0x7f7a63, 0.75)",
+						"coat": "=dark(0x6f7a5d, 0xc7cf9f, 0.95, 0.5)",
+						"halves": {
+							"$": [
+								"[-1, 1].map",
+								{
+									"$fn": ["side"],
+									"do": [
+										{
+											"let": {
+												"half": "=new T.Group()"
+											}
+										},
+										[
+											"half.add",
+											"=new T.Mesh(new T.SphereGeometry(1.32, 40, 28), inner)"
+										],
+										{
+											"let": {
+												"shell": "=new T.Mesh(new T.SphereGeometry(1.52, 40, 28), coat)"
+											}
+										},
+										{
+											"set": {
+												"shell.renderOrder": 3
+											}
+										},
+										["half.add", "=shell"],
+										["root.add", "=half"],
+										{
+											"give": {
+												"half": "=half",
+												"side": "=side"
+											}
+										}
+									]
+								}
+							]
+						},
+						"brick": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0xd3d6a2",
+									"emissive": "=0x5d6140",
+									"roughness": 0.6,
+									"transparent": true
+								}
+							]
+						},
+						"wall": {
+							"$": [
+								"Array.from",
+								{
+									"length": "=BRICKS"
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"it": "=new T.Mesh(new T.CapsuleGeometry(0.15, 0.26, 5, 10), brick.clone())",
+												"a": "=i / BRICKS * Math.PI * 2"
+											}
+										},
+										{
+											"set": {
+												"it.userData.a": "=a"
+											}
+										},
+										["root.add", "=it"],
+										{
+											"give": "=it"
+										}
+									]
+								}
+							]
+						},
+						"next": "=chance(41)",
+						"shards": {
+							"$": [
+								"Array.from",
+								{
+									"length": 34
+								},
+								{
+									"$fn": [],
+									"do": [
+										{
+											"let": {
+												"it": {
+													"$": [
+														"new T.Mesh",
+														"=new T.TetrahedronGeometry(0.16 + 0.24 * next(), 0)",
+														{
+															"$if": "next() > 0.4",
+															"then": "=inner",
+															"else": {
+																"$": [
+																	"new T.MeshStandardMaterial",
+																	{
+																		"color": "=0x8b9470",
+																		"roughness": 0.7
+																	}
+																]
+															}
+														}
+													]
+												},
+												"a": "=next() * Math.PI * 2",
+												"b": "=Math.acos(2 * next() - 1)"
+											}
+										},
+										{
+											"set": {
+												"it.userData.way": [
+													"=Math.sin(b) * Math.cos(a)",
+													"=Math.cos(b)",
+													"=Math.sin(b) * Math.sin(a)"
+												]
+											}
+										},
+										["root.add", "=it"],
+										{
+											"give": "=it"
+										}
+									]
+								}
+							]
+						},
+						"flash": "=halo(0xf4ecc6, 11, 0)"
+					}
+				},
+				["root.add", "=flash"],
+				{
+					"give": {
+						"root": "=root",
+						"brickAt": {
+							"$fn": ["i", "r = 1.55"],
+							"do": [
+								{
+									"note": "境目の、れんがの場所。"
+								},
+								{
+									"let": {
+										"a": "=i / BRICKS * Math.PI * 2"
+									}
+								},
+								{
+									"give": [0, "=r * Math.cos(a)", "=r * Math.sin(a)"]
+								}
+							]
+						},
+						"set": {
+							"$fn": [
+								"t",
+								"{ split = 0.5, built = 1, thin = 0, burst = -1, swell = 0 }"
+							],
+							"do": [
+								{
+									"note": "`split` 分かれぐあい、`built` 積めたかべ、`thin` うすくなったかべ、`burst` はじけてからの秒。"
+								},
+								{
+									"let": {
+										"gone": "=burst >= 0"
+									}
+								},
+								{
+									"for": "{ half, side }",
+									"of": "=halves",
+									"do": [
+										{
+											"set": {
+												"half.visible": "=!gone",
+												"half.position.x": "=side * mix(0.12, 1.12, split)"
+											}
+										},
+										[
+											"half.scale.setScalar",
+											"=1 + 0.02 * sway(t, side + 2, 2) + 0.16 * swell"
+										]
+									]
+								},
+								{
+									"for": "[i, it]",
+									"of": "=wall.entries()",
+									"do": [
+										{
+											"let": {
+												"has": "=clamp(built * BRICKS - i)",
+												"weak": "=clamp(thin * 1.35 - i * 7 % BRICKS / BRICKS * 0.35)"
+											}
+										},
+										{
+											"set": {
+												"it.visible": "=!gone && has > 0.02"
+											}
+										},
+										{
+											"let": {
+												"r": "=mix(1.5, 1.24, split) * (1 + 0.15 * swell) + 0.12 * weak",
+												"a": "=it.userData.a"
+											}
+										},
+										[
+											"it.position.set",
+											0,
+											"=r * Math.cos(a)",
+											"=r * Math.sin(a)"
+										],
+										{
+											"set": {
+												"it.rotation.x": "=a + Math.PI / 2"
+											}
+										},
+										["it.scale.setScalar", "=has * mix(1, 0.35, weak)"],
+										{
+											"set": {
+												"it.material.opacity": "=1 - 0.75 * weak"
+											}
+										}
+									]
+								},
+								{
+									"for": "[i, it]",
+									"of": "=shards.entries()",
+									"do": [
+										{
+											"set": {
+												"it.visible": "=gone && burst < 1.3"
+											}
+										},
+										{
+											"if": "!it.visible",
+											"do": ["continue"]
+										},
+										{
+											"let": {
+												"[x, y, z]": "=it.userData.way",
+												"far": "=1.1 + 5.2 * (1 - Math.exp(-burst * 3.2)) * (0.6 + i % 5 * 0.14)"
+											}
+										},
+										[
+											"it.position.set",
+											"=x * far",
+											"=y * far - burst * burst * 0.4",
+											"=z * far"
+										],
+										["it.rotation.set", "=burst * 5 + i", "=burst * 4", "=i"],
+										["it.scale.setScalar", "=1 - smooth(burst / 1.3)"]
+									]
+								},
+								{
+									"set": {
+										"flash.material.opacity": "=gone ? 0.95 * Math.exp(-burst * 6) : 0"
+									}
+								},
+								["flash.scale.setScalar", "=5 + 9 * clamp(burst * 3)"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"WIDE": 34,
+				"CELLS": 90,
+				"COCCI": 7
+			}
+		},
+		{
+			"note": "数珠つなぎのばい菌の、並ぶ所。"
+		},
+		{
+			"let": {
+				"chains": {
+					"$run": {
+						"$fn": [],
+						"do": [
+							{
+								"let": {
+									"next": "=chance(314)"
+								}
+							},
+							{
+								"give": {
+									"$": [
+										"Array.from",
+										{
+											"length": 13
+										},
+										{
+											"$fn": ["_", "i"],
+											"give": {
+												"at": [
+													"=-13 + i % 7 * 4.4 + next() * 2",
+													"=1 + next() * 7.4",
+													"=-7.6 + i % 3 * 2.2 + next()"
+												],
+												"bend": "=next() * 6",
+												"size": "=0.72 + 0.3 * next()",
+												"late": "=next()",
+												"seed": "=next() * 100"
+											}
+										}
+									]
+								}
+							}
+						]
+					},
+					"with": []
+				}
+			}
+		},
+		{
+			"note": "Flow\ngone: 流れの速さをたどった、進んだ長さ。\nburst: ばい菌のくさりが、はじけた秒。まだなら負。\neach: 群れ。書かなければ、いない。"
+		},
+		{
+			"let": {
+				"BAND": 40
+			}
+		},
+		{
+			"def": "blood",
+			"takes": ["s"],
+			"do": [
+				{
+					"let": {
+						"scene": "=new T.Scene()",
+						"back": "=new T.Color(0x3f2620)"
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=back"
+					}
+				},
+				{
+					"let": {
+						"sun": "=new T.DirectionalLight(0xffe2cc, 2)"
+					}
+				},
+				["sun.position.set", -4, 9, 6],
+				{
+					"let": {
+						"sky": "=new T.HemisphereLight(0xffd8c2, 0x5b2a22, 1.2)"
+					}
+				},
+				["scene.add", "=sun", "=sky"],
+				{
+					"note": "血の管の壁。内がわから見た、うねる筒。"
+				},
+				{
+					"let": {
+						"tunnel": "=new T.CylinderGeometry(9.5, 9.5, 90, 60, 60, true).rotateZ(Math.PI / 2)",
+						"at": "=tunnel.attributes.position"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=at.count",
+					"do": [
+						{
+							"let": {
+								"[x, y, z]": ["=at.getX(i)", "=at.getY(i)", "=at.getZ(i)"],
+								"k": "=1 + 0.05 * Math.sin(x * 0.7 + Math.atan2(y, z) * 3) + 0.03 * Math.sin(x * 1.7 - Math.atan2(y, z) * 5)"
+							}
+						},
+						["at.setXYZ", "=i", "=x", "=y * k", "=z * k"]
+					]
+				},
+				["tunnel.computeVertexNormals"],
+				{
+					"let": {
+						"wall": {
+							"$": [
+								"new T.Mesh",
+								"=tunnel",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": "=0x7d4c41",
+											"roughness": 0.75,
+											"side": "=T.BackSide"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["wall.position.set", 0, 4.6, -1],
+				["scene.add", "=wall"],
+				{
+					"set": {
+						"scene.fog": "=new T.Fog(back, 17, 46)"
+					}
+				},
+				{
+					"note": "赤血球。まん中のくぼんだ円い板。"
+				},
+				{
+					"let": {
+						"disc": {
+							"$": [
+								"new T.LatheGeometry",
+								{
+									"$then": [
+										[
+											[0, -0.09],
+											[0.3, -0.12],
+											[0.62, -0.24],
+											[0.86, -0.22],
+											[0.98, 0],
+											[0.86, 0.22],
+											[0.62, 0.24],
+											[0.3, 0.12],
+											[0, 0.09]
+										],
+										[".map", "=([r, y]) => new T.Vector2(r, y)"]
+									]
+								},
+								30
+							]
+						},
+						"red": {
+							"$": [
+								"new T.InstancedMesh",
+								"=disc",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": "=0x9c5a4c",
+											"roughness": 0.55
+										}
+									]
+								},
+								"=CELLS"
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"red.frustumCulled": false,
+						"red.boundingSphere": "=new T.Sphere(undefined, 20)"
+					}
+				},
+				["scene.add", "=red"],
+				{
+					"let": {
+						"next": "=chance(88)",
+						"cells": {
+							"$then": [
+								{
+									"$": [
+										"Array.from",
+										{
+											"length": "=CELLS"
+										},
+										{
+											"$fn": [],
+											"do": [
+												{
+													"let": {
+														"a": "=next() * Math.PI * 2",
+														"r": "=3.4 + next() * 4.6"
+													}
+												},
+												{
+													"give": {
+														"x": "=next() * WIDE",
+														"y": "=4.6 + r * Math.sin(a)",
+														"z": "=-1.6 + r * Math.cos(a) * 0.9",
+														"seed": "=next() * 100",
+														"size": "=0.75 + 0.35 * next()",
+														"pace": "=0.7 + 0.5 * next()"
+													}
+												}
+											]
+										}
+									]
+								},
+								[
+									".filter",
+									"=({ y, z }) => z < -1.4 || z < 3 && Math.abs(y - 4.6) > 4.4"
+								]
+							]
+						},
+						"cocci": "=new T.InstancedMesh(new T.SphereGeometry(0.62, 26, 18), dark(0x2a2230, 0x8a8462, 0.85), chains.length * COCCI)"
+					}
+				},
+				{
+					"set": {
+						"cocci.frustumCulled": false,
+						"cocci.boundingSphere": "=new T.Sphere(undefined, 20)"
+					}
+				},
+				["scene.add", "=cocci"],
+				{
+					"let": {
+						"puffs": {
+							"$": [
+								"chains.map",
+								{
+									"$fn": [],
+									"do": [
+										{
+											"let": {
+												"it": "=halo(0xf1e4b4, 6, 0)"
+											}
+										},
+										["scene.add", "=it"],
+										{
+											"give": "=it"
+										}
+									]
+								}
+							]
+						},
+						"bits": "=new T.InstancedMesh(new T.TetrahedronGeometry(0.22), dark(0x3a3038, 0x9a9470, 0.7), chains.length * 14)"
+					}
+				},
+				{
+					"set": {
+						"bits.frustumCulled": false,
+						"bits.boundingSphere": "=new T.Sphere(undefined, 20)"
+					}
+				},
+				["scene.add", "=bits"],
+				{
+					"let": {
+						"others": "=crowd(BAND, (i) => i % 5 === 0 ? colours.fresh : i % 7 === 3 ? colours.elder : colours.friend)"
+					}
+				},
+				["scene.add", "=others.root"],
+				{
+					"let": {
+						"dust": "=motes(80, [WIDE, 9, 10], 0xffcfae, 0.1)"
+					}
+				},
+				["scene.add", "=dust.root"],
+				{
+					"let": {
+						"germs": [],
+						"body": "=new T.Object3D()",
+						"guests": "=new Set()",
+						"wrap": "=(x) => (x % WIDE + WIDE) % WIDE",
+						"none": "=new T.Matrix4().makeScale(0, 0, 0)",
+						"home": {
+							"$run": {
+								"$fn": [],
+								"do": [
+									{
+										"let": {
+											"roll": "=chance(55)"
+										}
+									},
+									{
+										"give": {
+											"$": [
+												"Array.from",
+												{
+													"length": "=BAND"
+												},
+												{
+													"$fn": [],
+													"give": {
+														"at": [
+															"=(roll() - 0.5) * 17",
+															"=1.4 + roll() * 6.4",
+															"=-4.2 + roll() * 4.6"
+														],
+														"seed": "=roll() * 100",
+														"size": "=0.72 + 0.2 * roll()"
+													}
+												}
+											]
+										}
+									}
+								]
+							},
+							"with": []
+						}
+					}
+				},
+				{
+					"give": {
+						"scene": "=scene",
+						"draw": {
+							"$fn": ["now", "cast = []"],
+							"do": [
+								{
+									"let": {
+										"{ t, gone, light = 0 }": "=now"
+									}
+								},
+								["back.set(0x3f2620).lerp", "=new T.Color(0x7a5644)", "=light"],
+								{
+									"set": {
+										"scene.background": "=back"
+									}
+								},
+								["scene.fog.color.copy", "=back"],
+								["fog.uFogColor.value.copy", "=back"],
+								{
+									"set": {
+										"fog.uFogNear.value": 17,
+										"fog.uFogFar.value": 46,
+										"sun.intensity": "=2 + 0.7 * light"
+									}
+								},
+								{
+									"for": "[i, it]",
+									"of": "=cells.entries()",
+									"do": [
+										[
+											"body.position.set",
+											"=wrap(it.x + gone * it.pace) - WIDE / 2",
+											"=it.y + 0.2 * sway(t, it.seed, 0.6)",
+											"=it.z"
+										],
+										[
+											"body.rotation.set",
+											"=it.seed + 0.25 * t * it.pace",
+											"=it.seed * 2",
+											"=0.7 + 0.2 * t"
+										],
+										["body.scale.setScalar", "=it.size"],
+										["body.updateMatrix"],
+										["red.setMatrixAt", "=i", "=body.matrix"]
+									]
+								},
+								{
+									"set": {
+										"red.count": "=cells.length",
+										"red.instanceMatrix.needsUpdate": true
+									}
+								},
+								["dust.set", "=t", 0.02, 0],
+								{
+									"for": "[i, { at: [x, y, z], bend, size, late, seed }]",
+									"of": "=chains.entries()",
+									"do": [
+										{
+											"let": {
+												"since": "=now.burst?.(i, late) ?? -1"
+											}
+										},
+										{
+											"for": "j",
+											"from": 0,
+											"below": "=COCCI",
+											"do": [
+												{
+													"let": {
+														"n": "=i * COCCI + j"
+													}
+												},
+												{
+													"if": "since >= 0",
+													"do": [
+														["cocci.setMatrixAt", "=n", "=none"],
+														"continue"
+													]
+												},
+												{
+													"let": {
+														"a": "=bend + 0.35 * Math.sin(j * 0.9 + bend) + 0.12 * sway(t, seed + j * 0.3, 0.8)",
+														"far": "=(j - (COCCI - 1) / 2) * 1.02 * size"
+													}
+												},
+												[
+													"body.position.set",
+													"=x + far * Math.cos(a) + 0.12 * sway(t, seed, 0.6)",
+													"=y + far * Math.sin(a) * 0.8 + 0.15 * sway(t, seed + 1, 0.7)",
+													"=z + 0.3 * Math.sin(j + seed)"
+												],
+												["body.rotation.set", 0, 0, 0],
+												[
+													"body.scale.setScalar",
+													"=size * (1 + 0.05 * Math.sin(t * 2 + n))"
+												],
+												["body.updateMatrix"],
+												["cocci.setMatrixAt", "=n", "=body.matrix"]
+											]
+										},
+										["puffs[i].position.set", "=x", "=y", "=z + 0.5"],
+										{
+											"set": {
+												"puffs[i].material.opacity": "=since >= 0 ? 0.8 * Math.exp(-since * 5) : 0"
+											}
+										},
+										{
+											"for": "j",
+											"from": 0,
+											"below": 14,
+											"do": [
+												{
+													"let": {
+														"n": "=i * 14 + j"
+													}
+												},
+												{
+													"if": "since < 0 || since > 1.1",
+													"do": [
+														["bits.setMatrixAt", "=n", "=none"],
+														"continue"
+													]
+												},
+												{
+													"let": {
+														"a": "=j * 2.4 + seed",
+														"far": "=0.6 + 3 * (1 - Math.exp(-since * 3)) * (0.5 + j % 4 * 0.2)"
+													}
+												},
+												[
+													"body.position.set",
+													"=x + far * Math.cos(a)",
+													"=y + far * Math.sin(a)",
+													"=z + far * 0.4 * Math.sin(j * 5)"
+												],
+												[
+													"body.rotation.set",
+													"=since * 6 + j",
+													"=since * 4",
+													0
+												],
+												["body.scale.setScalar", "=1.2 * (1 - since / 1.1)"],
+												["body.updateMatrix"],
+												["bits.setMatrixAt", "=n", "=body.matrix"]
+											]
+										}
+									]
+								},
+								{
+									"set": {
+										"bits.instanceMatrix.needsUpdate": true,
+										"cocci.instanceMatrix.needsUpdate": true
+									}
+								},
+								{
+									"for": "[i, { at: [x, y, z], seed, size }]",
+									"of": "=home.entries()",
+									"do": [
+										{
+											"let": {
+												"one": {
+													"at": [
+														"=x + 0.25 * sway(t, seed, 0.8)",
+														"=y + 0.25 * sway(t, seed + 3, 0.9)",
+														"=z"
+													],
+													"turn": "=0.35 + 0.3 * sway(t, seed + 5, 0.4)",
+													"lean": "=0.16 + 0.12 * sway(t, seed + 7, 0.8)",
+													"size": "=size",
+													"cell": "=cellOf(i % 3 ? \"eager\" : \"glad\")"
+												}
+											}
+										},
+										["others.set", "=i", "=now.each?.(i, one)"]
+									]
+								},
+								["others.done"],
+								{
+									"let": {
+										"list": "=now.germs ?? []"
+									}
+								},
+								{
+									"while": "germs.length < list.length",
+									"do": [
+										{
+											"let": {
+												"it": "=germ()"
+											}
+										},
+										["scene.add", "=it.root"],
+										["germs.push", "=it"]
+									]
+								},
+								{
+									"for": "[i, it]",
+									"of": "=germs.entries()",
+									"do": [
+										{
+											"let": {
+												"asked": "=list[i]"
+											}
+										},
+										{
+											"set": {
+												"it.root.visible": "=! !asked"
+											}
+										},
+										{
+											"if": "!asked",
+											"do": ["continue"]
+										},
+										["it.root.position.set", "=...asked[0]"],
+										["it.root.scale.setScalar", "=asked[1]"],
+										{
+											"set": {
+												"it.root.rotation.y": "=asked[3] ?? 0"
+											}
+										},
+										["it.set", "=t", "=asked[2]"]
+									]
+								},
+								{
+									"for": "it",
+									"of": "=guests",
+									"do": [["it.away"]]
+								},
+								{
+									"for": "[it, pose]",
+									"of": "=cast",
+									"do": [
+										{
+											"if": "it.root.parent !== scene",
+											"do": [["scene.add", "=it.root"]]
+										},
+										["guests.add", "=it"],
+										["it.pose", "=pose"]
+									]
+								}
+							],
+							"method": true
+						},
+						"shoot": "=(view) => s.shoot(scene, view)"
+					}
+				}
+			]
+		},
+		{
+			"note": "ばい菌に近づき、とりつき、かべをうすくして、はじけるまで。`at` は、はじける秒。"
+		},
+		{
+			"let": {
+				"attacked": {
+					"$fn": ["t", "at", "long = 2.4"],
+					"give": {
+						"split": "=0.52 + 0.06 * Math.sin(t * 1.3)",
+						"built": "=mix(0.5, 1, over(t, at - long - 1, long))",
+						"thin": "=over(t, at - long, long * 0.85)",
+						"swell": "=over(t, at - 0.5, 0.5) + 0.2 * during(t, at - long, at, 0.3) * Math.sin(t * 24)",
+						"burst": "=t - at"
+					}
+				}
+			}
+		}
+	]
+}

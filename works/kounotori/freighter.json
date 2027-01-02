@@ -1,0 +1,506 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./metal": ["pi", "V"],
+		"../../film/rockets/gas": ["plume"]
+	},
+	"gives": ["freighter", "pod"],
+	"do": [
+		{
+			"def": "skins",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"panel": "=document.createElement('canvas')",
+						"gold": "=document.createElement('canvas')"
+					}
+				},
+				{
+					"set": {
+						"panel.width": 256,
+						"panel.height": 512,
+						"gold.width": 768,
+						"gold.height": 512
+					}
+				},
+				{
+					"let": {
+						"c": "=panel.getContext('2d')",
+						"f": "=gold.getContext('2d')"
+					}
+				},
+				{
+					"set": {
+						"c.fillStyle": "='#9d9da8'"
+					}
+				},
+				{
+					"run": "=c.fillRect(0,0,256,512)"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 8,
+					"do": [
+						{
+							"let": {
+								"k": "=i"
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 4,
+							"do": [
+								{
+									"let": {
+										"x": "=64*i+1",
+										"y": "=64*k+1",
+										"g": "=c.createLinearGradient(x,y,x+62,y+52)"
+									}
+								},
+								{
+									"run": "=g.addColorStop(0,'#121e38')"
+								},
+								{
+									"run": "=g.addColorStop(.67,(k+i)%2?'#283f72':'#2e4779')"
+								},
+								{
+									"run": "=g.addColorStop(1,'#202742')"
+								},
+								{
+									"set": {
+										"c.fillStyle": "=g"
+									}
+								},
+								{
+									"run": "=c.fillRect(x,y,62,62)"
+								},
+								{
+									"set": {
+										"c.fillStyle": "='#7686a8'"
+									}
+								},
+								{
+									"run": "=c.fillRect(x+31,y,1,62)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"set": {
+						"f.fillStyle": "='#d6963c'"
+					}
+				},
+				{
+					"run": "=f.fillRect(0,0,768,512)"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 6400,
+					"do": [
+						{
+							"let": {
+								"a": "=i*7.4351",
+								"x": "=(i*757.711)%768",
+								"y": "=256+256*Math.sin(i*1.6554)"
+							}
+						},
+						{
+							"set": {
+								"f.fillStyle": "=i%2?'rgba(255,234,171,.23)':'rgba(81,38,8,.14)'"
+							}
+						},
+						{
+							"run": "=f.beginPath()"
+						},
+						{
+							"run": "=f.moveTo(x,y)"
+						},
+						{
+							"run": "=f.lineTo(x+Math.sin(a)*26,y+Math.cos(a)*22)"
+						},
+						{
+							"run": "=f.lineTo(x+Math.sin(a+.35)*13,y+Math.cos(a+.35)*7)"
+						},
+						{
+							"run": "=f.fill()"
+						}
+					]
+				},
+				{
+					"let": {
+						"p": "=new T.CanvasTexture(panel)",
+						"q": "=new T.CanvasTexture(gold)"
+					}
+				},
+				{
+					"set": {
+						"p.colorSpace": "=T.SRGBColorSpace",
+						"q.colorSpace": "=T.SRGBColorSpace",
+						"p.anisotropy": 4
+					}
+				},
+				{
+					"give": "={cell:new T.MeshStandardMaterial({map:p,metalness:.27,roughness:.31}),foil:new T.MeshStandardMaterial({map:q,metalness:.51,roughness:.31})}"
+				}
+			]
+		},
+		{
+			"note": "７号機の上を +Y に置く。開口の縁は +4.9 m、アームの取っ手は +X 側。"
+		},
+		{
+			"def": "freighter",
+			"takes": ["p", "h"],
+			"do": [
+				{
+					"let": {
+						"{group,box,cyl,rim,bar,ball,badge}": "=h",
+						"body": "=group(p)",
+						"jets": []
+					}
+				},
+				{
+					"let": {
+						"{cell,foil}": "=skins()"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 12,
+					"do": [
+						{
+							"let": {
+								"latch": "=group(body)"
+							}
+						},
+						{
+							"set": {
+								"latch.rotation.y": "=(i+.5)*pi/6"
+							}
+						},
+						{
+							"run": "=h.round(latch,'steel',.243,.13,.141,.03,0,4.772,1.286)"
+						},
+						{
+							"run": "=box(latch,'dark',.095,.104,.063,0,4.789,1.374)"
+						},
+						{
+							"run": "=h.round(latch,'white',.138,.104,.13,.012,0,-4.518,2.143)"
+						}
+					]
+				},
+				{
+					"run": "=cyl(body,foil,2.16,8.905,-.1375,2.16,0,0,96)"
+				},
+				{
+					"run": "=cyl(body,'steel',2.16,.49,4.56,1.25,0,0,96,true)"
+				},
+				{
+					"run": "=cyl(body,'dark',1.21,.14,4.83)"
+				},
+				{
+					"run": "=cyl(body,'black',1.04,.03,4.912)"
+				},
+				{
+					"for": "y",
+					"of": "=[-4.57,-4.37,-3.04,-2.88,-1.31,1.02,1.16,3.1,4.31,4.71]",
+					"do": [
+						{
+							"run": "=rim(body,'steel',y>4.5?1.45:2.16,.048,y)"
+						}
+					]
+				},
+				{
+					"run": "=rim(body,'white',1.17,.065,4.902)"
+				},
+				{
+					"run": "=rim(body,'steel',.96,.041,4.92)"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 24,
+					"do": [
+						{
+							"let": {
+								"a": "=i*pi/12",
+								"band": "=group(body)"
+							}
+						},
+						{
+							"set": {
+								"band.rotation.y": "=a"
+							}
+						},
+						{
+							"run": "=box(band,'brass',.036,8.61,.044,0,-.02,2.162)"
+						},
+						{
+							"run": "=cyl(band,'brass',.05,.09,4.946,.05,0,1.095,6)"
+						},
+						{
+							"for": "y",
+							"of": "=[-3.71,-2.11,2.15,3.68]",
+							"do": [
+								{
+									"if": "(i%3!==2||y<0)&&!(y===2.15&&(i===0||i===6||i===1||i===23))",
+									"do": [
+										{
+											"let": {
+												"l": "=y===3.68?1.06:1.28"
+											}
+										},
+										{
+											"run": "=box(band,'dark',.506,l,.07,0,y,2.17)"
+										},
+										{
+											"run": "=box(band,cell,.466,l-.069,.025,0,y,2.211)"
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"run": "=h.round(body,'black',2.21,2.218,.53,.088,0,-.115,1.933)"
+				},
+				{
+					"for": "x",
+					"of": "=[-1.17,1.17]",
+					"do": [
+						{
+							"run": "=bar(body,'steel',.065,[x,-1.26,2.14],[x,1.02,2.14])"
+						}
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 5,
+					"do": [
+						{
+							"run": "=box(body,'dark',.375,1.78,.12,(i-2)*.425,-.12,2.16)"
+						},
+						{
+							"run": "=box(body,'steel',.334,.066,.12,(i-2)*.425,.61,2.24)"
+						},
+						{
+							"for": "level",
+							"of": "=[-.78,-.66,-.54,-.42]",
+							"do": [
+								{
+									"run": "=box(body,'steel',.295,.042,.038,(i-2)*.425,level,2.23)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"run": "=badge(body,'HTV 7',1.33,.52,0,1.75,2.25)"
+				},
+				{
+					"run": "=box(body,'white',.87,.58,.04,0,2.49,2.23)"
+				},
+				{
+					"run": "=ball(body,'red',.183,.183,.026,0,2.49,2.26)"
+				},
+				{
+					"note": "把持部と側面パレットは半径2.55 mのフェアリング内に収める。アームは根元の座まで被さる。"
+				},
+				{
+					"run": "=bar(body,'steel',.258,[2.11,2.24,0],[2.232,2.24,0])"
+				},
+				{
+					"run": "=bar(body,'dark',.216,[2.232,2.24,0],[2.257,2.24,0])"
+				},
+				{
+					"run": "=bar(body,'white',.066,[2.25,2.24,0],[2.427,2.24,0])"
+				},
+				{
+					"run": "=ball(body,'brass',.088,.088,.088,2.427,2.24,0)"
+				},
+				{
+					"run": "=cyl(body,'dark',2.09,.23,-4.61)"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 4,
+					"do": [
+						{
+							"let": {
+								"a": "=(i+.5)*pi/2",
+								"x": "=1.24*Math.cos(a)",
+								"z": "=1.24*Math.sin(a)",
+								"mount": "=group(body,x,-4.7,z)"
+							}
+						},
+						{
+							"run": "=cyl(mount,'steel',.29,.47,-.22,.12)"
+						},
+						{
+							"run": "=cyl(mount,'black',.265,.018,-.46)"
+						},
+						{
+							"run": "=jets.push(plume(mount,'engine'+i,true))"
+						}
+					]
+				},
+				{
+					"def": "fire",
+					"takes": ["q", "power"],
+					"do": [
+						{
+							"for": "j",
+							"of": "=jets",
+							"do": [
+								{
+									"run": "=j.show(q,V(0,-.47,0),V(0,-1,0),power,.24,4.3,1,-100)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "={body,fire}"
+				}
+			]
+		},
+		{
+			"def": "pod",
+			"takes": ["p", "h"],
+			"do": [
+				{
+					"let": {
+						"{group,cyl,box,rim,ball,badge}": "=h",
+						"body": "=group(p)"
+					}
+				},
+				{
+					"run": "=cyl(body,'black',.072,.03,-.298,.259,0,0,80)"
+				},
+				{
+					"run": "=cyl(body,0x352927,.259,.061,-.2525,.398,0,0,80,true)"
+				},
+				{
+					"run": "=cyl(body,'dark',.398,.052,-.196,.42,0,0,80,true)"
+				},
+				{
+					"run": "=cyl(body,0xdad6c6,.42,.129,-.1055,.375,0,0,80,true)"
+				},
+				{
+					"run": "=cyl(body,0x5c4b3a,.375,.296,.107,.261,0,0,80,true)"
+				},
+				{
+					"run": "=cyl(body,'brass',.261,.05,.28,.246,0,0,80,true)"
+				},
+				{
+					"run": "=cyl(body,'dark',.245,.024,.317,.231,0,0,80)"
+				},
+				{
+					"run": "=rim(body,'black',.41,.008,-.174)"
+				},
+				{
+					"run": "=rim(body,'foil',.376,.006,-.042)"
+				},
+				{
+					"run": "=rim(body,'brass',.26,.009,.253)"
+				},
+				{
+					"run": "=rim(body,'white',.208,.009,.327)"
+				},
+				{
+					"run": "=rim(body,'steel',.148,.011,.332)"
+				},
+				{
+					"run": "=cyl(body,'black',.132,.008,.332)"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 24,
+					"do": [
+						{
+							"let": {
+								"s": "=group(body)"
+							}
+						},
+						{
+							"set": {
+								"s.rotation.y": "=i*pi/12",
+								"box(s,0x856847,.006,.317,.004,0,.107,.318).rotation.x": "=-.367"
+							}
+						},
+						{
+							"run": "=ball(s,'dark',.008,.009,.007,0,-.145,.413)"
+						},
+						{
+							"if": "i%2===0",
+							"do": [
+								{
+									"run": "=cyl(s,'steel',.014,.019,.335,.014,0,.177,6)"
+								},
+								{
+									"run": "=h.round(s,'brass',.044,.041,.021,.004,0,-.059,.382).rotateX(-.345)"
+								}
+							]
+						},
+						{
+							"if": "i%3===0",
+							"do": [
+								{
+									"run": "=h.round(s,'brass',.072,.054,.026,.005,0,-.145,.41).rotateX(-.345)"
+								},
+								{
+									"run": "=h.bar(s,'dark',.016,[0,-.14,.419],[0,-.134,.437])"
+								}
+							]
+						}
+					]
+				},
+				{
+					"run": "=badge(body,'JAXA',.106,.04,0,-.092,.397).rotateX(-.34)"
+				},
+				{
+					"run": "=rim(body,0x48372f,.375,.004,-.236)"
+				},
+				{
+					"run": "=rim(body,0x473732,.245,.004,-.284)"
+				},
+				{
+					"run": "=rim(body,0x5a4940,.082,.004,-.311)"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 6,
+					"do": [
+						{
+							"let": {
+								"bracket": "=group(body)"
+							}
+						},
+						{
+							"set": {
+								"bracket.rotation.y": "=(i+.5)*pi/3"
+							}
+						},
+						{
+							"run": "=cyl(bracket,'dark',.018,.008,-.271,.018,0,.29,12)"
+						}
+					]
+				},
+				{
+					"give": "=body"
+				}
+			]
+		}
+	]
+}

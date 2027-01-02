@@ -1,0 +1,399 @@
+{
+	"format": "film",
+	"needs": {
+		"./assets": ["cableRadius"],
+		"./seabed": ["seabed"],
+		"three": ["* as T"],
+		"../../src/parts/waters/kinds": ["reefWater"],
+		"../../src/parts/sun-shadows": ["createSunShadows"],
+		"../../src/parts/rocks/three": ["createSceneRocks"],
+		"../../src/stages/river-bank/shaders": ["weathered"],
+		"../../src/parts/waters/open": ["createOpenWater"],
+		"../../src/stages/archipelago/ground": ["shoreOf"],
+		"../../src/stages/archipelago/land": ["shoreMeshes"],
+		"../../src/stages/hours": ["lightAt"],
+		"../../src/stages/open-light": ["createOpenLight", "shadowMap"]
+	},
+	"gives": ["seascape"],
+	"do": [
+		{
+			"note": "本船、岸の窓、断面図で同じ海と空を撮る。水平線の高さは各カットの構図に合わせる。"
+		},
+		{
+			"def": "seascape",
+			"takes": ["renderer", "c"],
+			"do": [
+				{
+					"let": {
+						"scene": "=new T.Scene()",
+						"bed": "=seabed(renderer, c)",
+						"camera": "=new T.PerspectiveCamera(42, 16 / 9, 0.12, 16000)",
+						"light": {
+							"$": [
+								"createOpenLight",
+								"=renderer",
+								{
+									"clear": 2.7,
+									"grass": 0
+								}
+							]
+						},
+						"{ sky, shared, unproject }": "=light"
+					}
+				},
+				{
+					"note": "蓄積する泡を切り、シークでも同じ時刻の波を得る。"
+				},
+				{
+					"let": {
+						"sea": "=createOpenWater(renderer, shared, sky.picture, false, reefWater)",
+						"plain": "=new T.PlaneGeometry(20000, 20000).rotateX(-Math.PI / 2)"
+					}
+				},
+				{
+					"for": "[name, v]",
+					"of": [
+						["aDepth", 54],
+						["aSea", 1]
+					],
+					"do": [
+						[
+							"plain.setAttribute",
+							"=name",
+							"=new T.Float32BufferAttribute([v, v, v, v], 1)"
+						]
+					]
+				},
+				[
+					"plain.setAttribute",
+					"aReef",
+					"=new T.Float32BufferAttribute(new Float32Array(8), 2)"
+				],
+				{
+					"let": {
+						"open": "=new T.Mesh(plain, sea.materials.sea)",
+						"shore": "=shoreOf(\"twin-islands\")",
+						"{ land, face }": "=shoreMeshes(shore, shared)"
+					}
+				},
+				{
+					"note": "岸に寄るほど波が砕ける。共通の水面が読む砕波の強さを浅瀬の深さから補う。"
+				},
+				{
+					"let": {
+						"depths": "=face.getAttribute(\"aDepth\")",
+						"reef": "=face.getAttribute(\"aReef\")"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=depths.count",
+					"do": [
+						{
+							"let": {
+								"near": "=1 - T.MathUtils.smoothstep(Math.abs(depths.getX(i)), 0.08, 0.82)"
+							}
+						},
+						["reef.setX", "=i", "=Math.max(reef.getX(i), near * 0.83)"]
+					]
+				},
+				{
+					"let": {
+						"shallows": "=new T.Mesh(face, sea.materials.sea)",
+						"shadows": "=createSunShadows(renderer, shared, shadowMap)",
+						"rocks": {
+							"$": [
+								"createSceneRocks",
+								{
+									"uniforms": "=shared",
+									"light": "=weathered(0.09)"
+								}
+							]
+						},
+						"crags": []
+					}
+				},
+				{
+					"def": "outcrop",
+					"takes": ["x", "z", "width", "shape"],
+					"do": [
+						[
+							"crags.push",
+							{
+								"kind": "granite",
+								"shape": "=shape",
+								"at": ["=x", "=shore.groundAt(x, z) - 0.065 * width", "=z"],
+								"width": "=width",
+								"tall": 0.9,
+								"up": [0, 1, 0],
+								"yaw": "=crags.length * 1.7",
+								"shade": "=0.78 + 0.12 * Math.sin(x)",
+								"seed": "=crags.length + 1"
+							}
+						]
+					]
+				},
+				["outcrop", -21, -107, 25, 5],
+				["outcrop", -10, -87, 8, 4],
+				["outcrop", -5, -75, 4, 6],
+				["outcrop", 22, -72, 6.2, 4],
+				["outcrop", 17, -69, 2.5, 1],
+				["outcrop", 1, -58, 2, 6],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 90,
+					"do": [
+						{
+							"let": {
+								"x": "=-9 + i * 127 % 325 * 0.1"
+							}
+						},
+						[
+							"outcrop",
+							"=x",
+							"=-57 - i * 37 % 103 * 0.15",
+							"=0.12 + 0.38 * Math.sin(i * 7.13) ** 4",
+							"=i % 4"
+						]
+					]
+				},
+				{
+					"let": {
+						"strand": "=rocks.place(crags)"
+					}
+				},
+				{
+					"note": "砂の高さをたどって線を浜から水中へ通す。"
+				},
+				{
+					"let": {
+						"beachLine": {
+							"$": [
+								"new T.CatmullRomCurve3",
+								{
+									"$": [
+										"Array.from",
+										{
+											"length": 98
+										},
+										{
+											"$fn": ["_", "i"],
+											"do": [
+												{
+													"let": {
+														"z": "=-44 - i * 0.32",
+														"x": "=6.25 + (z + 65) * 1.12 - 0.68 * Math.sin(0.75 * (z + 65))"
+													}
+												},
+												{
+													"give": "=new T.Vector3(x, shore.groundAt(x, z) + cableRadius * 0.85, z)"
+												}
+											]
+										}
+									]
+								}
+							]
+						},
+						"landing": {
+							"$": [
+								"new T.Mesh",
+								"=new T.TubeGeometry(beachLine, 128, cableRadius, 10)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": "=0x61452c",
+											"roughness": 0.69
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["strand.add", "=landing"],
+				{
+					"let": {
+						"sun": "=new T.DirectionalLight(0xffeee2, 1.28)"
+					}
+				},
+				["sun.position.set", 1, 3, -2],
+				[
+					"scene.add",
+					"=sun",
+					"=new T.HemisphereLight(0xedf5ff, 0x86929b, 1.3)"
+				],
+				{
+					"let": {
+						"depth": {
+							"$": [
+								"new T.MeshBasicMaterial",
+								{
+									"side": "=T.DoubleSide"
+								}
+							]
+						}
+					}
+				},
+				{
+					"for": "part",
+					"of": "=strand.children",
+					"do": [
+						{
+							"if": "part instanceof T.Mesh",
+							"do": [
+								["shadows.casters.add", "=new T.Mesh(part.geometry, depth)"]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"centre": "=new T.Vector3(5, shore.level, -66)",
+						"origin": "=new T.Vector3()"
+					}
+				},
+				[
+					"scene.add",
+					"=...sky.meshes",
+					"=open",
+					"=land",
+					"=shallows",
+					"=strand"
+				],
+				{
+					"let": {
+						"rotation": "=new T.Matrix4()",
+						"hour": {
+							"$fn": ["time"],
+							"give": {
+								"$": [
+									"lightAt",
+									{
+										"time": "=time",
+										"weather": "=time === \"day\" ? \"cloudy\" : \"clear\""
+									},
+									{
+										"sunset": -66,
+										"night": {
+											"sky": 2.9,
+											"moon": 2.1
+										},
+										"moon": 0.48
+									},
+									"summer"
+								]
+							}
+						},
+						"dusk": "=hour(\"evening\")",
+						"moon": "=hour(\"night\")",
+						"day": "=hour(\"day\")"
+					}
+				},
+				{
+					"def": "draw",
+					"takes": ["t", "h", "night = false", "place = \"open\"", "p = 0"],
+					"do": [
+						{
+							"let": {
+								"coast": "=place === \"beach\" || place === \"shore\"",
+								"{ outside, seen }": "=coast ? day : night ? moon : dusk"
+							}
+						},
+						{
+							"set": {
+								"land.visible": "=shallows.visible = strand.visible = coast",
+								"open.visible": "=!coast"
+							}
+						},
+						{
+							"let": {
+								"level": "=coast ? shore.level : 0",
+								"eye": "=coast ? [place === \"shore\" ? 10 : 10.7 - 1.1 * p, level + (place === \"shore\" ? 5.2 : 3.1 - 0.23 * p), place === \"shore\" ? -53 : -54.5 - 0.8 * p] : [0, 9, 0]"
+							}
+						},
+						["camera.position.set", "=...eye"],
+						[
+							"camera.rotation.set",
+							"=Math.atan((h - 540) * Math.tan(camera.fov * Math.PI / 360) / 540)",
+							"=coast ? 0.22 : place === \"title\" ? 2.07 : night ? 2.52 : 0",
+							0,
+							"YXZ"
+						],
+						["camera.updateMatrixWorld"],
+						["rotation.extractRotation", "=camera.matrixWorld"],
+						[
+							"unproject.copy(camera.projectionMatrixInverse).premultiply",
+							"=rotation"
+						],
+						["light.set", "=seen", "=t"],
+						{
+							"if": "!coast",
+							"do": [
+								{
+									"set": {
+										"shared.uGlint.value *": 0.23
+									}
+								}
+							]
+						},
+						{
+							"if": "coast && shadows.aim(seen, centre, origin)",
+							"do": [["shadows.draw"]]
+						},
+						[
+							"sky.render",
+							{
+								"light": "=outside",
+								"ray": "=unproject",
+								"eye": "=eye",
+								"seed": 1866,
+								"clock": "=t",
+								"still": true
+							}
+						],
+						[
+							"sea.update",
+							[0, 0],
+							"=eye",
+							"=t",
+							"=seen",
+							{
+								"sea": "=eye[1] - level",
+								"river": "=Infinity"
+							}
+						],
+						["renderer.render", "=scene", "=camera"],
+						["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080]
+					]
+				},
+				{
+					"give": {
+						"draw": "=draw",
+						"night": "=() => Number(shared.uNight.value)",
+						"bed": "=bed.draw",
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["landing.material.dispose"],
+								["bed.dispose"],
+								["rocks.dispose"],
+								["shadows.dispose"],
+								["depth.dispose"],
+								["land.geometry.dispose"],
+								["land.material.dispose"],
+								["face.dispose"],
+								["plain.dispose"],
+								["sea.dispose"],
+								["light.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

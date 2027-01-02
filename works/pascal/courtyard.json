@@ -1,0 +1,342 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/strata/kit": ["mesh"],
+		"../../film/tabletop": ["release"],
+		"../../src/algorithms/european-town": ["europeanTown"],
+		"../../src/algorithms/european-town/build": ["buildings"],
+		"../../src/algorithms/european-town/details": ["stone", "tools"],
+		"../../src/algorithms/european-town/fronts": ["courtBeds", "galleryBase"],
+		"../../src/algorithms/european-town/growth": ["creeper"],
+		"../../src/algorithms/european-town/lots": ["lotsOf"],
+		"../../src/algorithms/house/pieces": ["frame", "joined"],
+		"../../src/algorithms/random": ["randomOf"],
+		"../../src/parts/climate/glsl": ["common", "groundNoise", "landLight"],
+		"../../src/parts/grounds/built": ["skin"],
+		"../../src/parts/grounds/shape": ["builtGeometry"],
+		"../../src/parts/masonry/glsl": ["masonryGlsl"],
+		"../../src/parts/trees/street": ["streetTrees"]
+	},
+	"gives": ["courtyard"],
+	"do": [
+		{
+			"note": "Use the town's stone courses, joinery and paving under the film's moving sun."
+		},
+		{
+			"def": "masonry",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"material": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"side": "=T.DoubleSide",
+									"roughness": 0.87
+								}
+							]
+						},
+						"passing": "=`\n\tvarying vec2 vCourse;\n\tvarying vec3 vStone;\n\tflat varying vec2 vFinish;\n\tvarying float vOpen;\n\t`"
+					}
+				},
+				{
+					"set": {
+						"material.onBeforeCompile": {
+							"$fn": ["shader"],
+							"do": [
+								{
+									"note": "The film lights the glass directly. Give the town's unused sky sampler"
+								},
+								{
+									"note": "its own texture unit, separate from the directional shadow map."
+								},
+								{
+									"set": {
+										"shader.uniforms.uSkyMap": {
+											"value": null
+										},
+										"shader.vertexShader": "=`\n\t\tattribute vec2 aGrain;\n\t\tattribute vec3 aLook, aTint;\n\t\t${passing}\n\t\t` + shader.vertexShader.replace(\"#include <begin_vertex>\", `\n\t\t\t#include <begin_vertex>\n\t\t\tvCourse=aGrain;\n\t\t\tvFinish=floor(aLook.xy * 255.0 + 0.5);\n\t\t\tvStone=aTint;\n\t\t\tvOpen=aLook.z;\n\t\t`)",
+										"shader.fragmentShader": "=shader.fragmentShader.replace(\"#include <common>\", `\n\t\t\t#include <common>\n\t\t\t${passing}\n\t\t\t${common}\n\t\t\t${groundNoise}\n\t\t\tconst float uShadowStrength=1.;\n\t\t\t${landLight}\n\t\t\t${masonryGlsl}\n\t\t\tconst vec3 uLampColour=vec3(0.);\n\t\t\t${skin}\n\t\t`).replace(\"#include <normal_fragment_maps>\", `\n\t\t\t#include <normal_fragment_maps>\n\t\t\tvec2 span=fwidth(vCourse);\n\t\t\tSkin finish=skinOf(int(vFinish.x),vCourse,vStone,vFinish.y,max(max(span.x,span.y),1e-4),normalize(vViewPosition),normal);\n\t\t\tnormal=reliefNormal(normal,dFdx(-vViewPosition),dFdy(-vViewPosition),dFdx(finish.relief),dFdy(finish.relief),0.58);\n\t\t\tdiffuseColor.rgb *= sRGBTransferEOTF(vec4(finish.colour,1.)).rgb * vOpen;\n\t\t\troughnessFactor -= 0.32*finish.gloss;\n\t\t`)"
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": "=material"
+				}
+			]
+		},
+		{
+			"def": "courtyard",
+			"takes": ["plants"],
+			"do": [
+				{
+					"let": {
+						"garden": "=new T.Group()"
+					}
+				},
+				{
+					"note": "Clermont, 1648. Dress the French courtyard for the actors, with the"
+				},
+				{
+					"note": "passage looking out onto the opposite row of the same town block."
+				},
+				{
+					"let": {
+						"town": {
+							"$": [
+								"europeanTown",
+								{
+									"region": "paris",
+									"seen": 1600
+								},
+								1648
+							]
+						},
+						"site": "=town.range(0, town.boundary(1)).find((s) => s.district === \"court\")",
+						"{ lots }": {
+							"$": [
+								"lotsOf",
+								{
+									"...": "=site",
+									"rise": 0,
+									"open": 1
+								}
+							]
+						},
+						"entry": "=lots.find((l) => l.role === \"gate\")",
+						"back": -8.35,
+						"gate": {
+							"...": "=entry",
+							"x": 0,
+							"z": "=back - entry.depth"
+						},
+						"street": {
+							"$": [
+								"lots.filter((l) => l.role === \"house\" && l.z < 0).map",
+								{
+									"$fn": ["l"],
+									"give": {
+										"...": "=l",
+										"x": "=l.x - entry.x",
+										"z": "=gate.z + l.z - entry.z"
+									}
+								}
+							]
+						},
+						"wings": {
+							"$": [
+								"lots.filter((l) => l.role === \"wing\").map",
+								{
+									"$fn": ["l"],
+									"do": [
+										{
+											"let": {
+												"side": "=Math.sign(l.x - entry.x)"
+											}
+										},
+										{
+											"give": {
+												"...": "=l",
+												"x": "=8.8 * side",
+												"z": "=back + 6.5",
+												"width": 13,
+												"depth": 4,
+												"level": 3.55,
+												"turn": "=-side * Math.PI / 2"
+											}
+										}
+									]
+								}
+							]
+						},
+						"draw": "=buildings(site, [gate, ...wings, ...street], true)",
+						"origin": "=frame([0, 0, 0])",
+						"{ box }": "=tools(draw.shape, origin)"
+					}
+				},
+				[
+					"box",
+					0,
+					-0.2,
+					8,
+					46,
+					0.2,
+					33,
+					{
+						"stuff": "paving",
+						"tint": [0.64, 0.6, 0.53],
+						"seed": 159
+					}
+				],
+				{
+					"for": "wing",
+					"of": "=wings",
+					"do": [
+						{
+							"let": {
+								"face": "=frame([wing.x, 0, wing.z], wing.turn)"
+							}
+						},
+						["galleryBase", "=draw", "=face", "=wing", 4, true],
+						[
+							"tools(draw.shape, face).box",
+							0,
+							"=wing.level - 0.25",
+							1.28,
+							"=wing.width",
+							0.26,
+							1.28,
+							"=stone"
+						]
+					]
+				},
+				{
+					"note": "Separate drawing for the new leaves, as the buildings already include their own trim."
+				},
+				{
+					"let": {
+						"beds": "=buildings(site, [], true)",
+						"width": 18.8
+					}
+				},
+				[
+					"courtBeds",
+					"=beds",
+					"=frame([0, 0, -5.8])",
+					{
+						"...": "=gate",
+						"width": "=width"
+					},
+					false
+				],
+				{
+					"for": "side",
+					"of": [-1, 1],
+					"do": [
+						[
+							"creeper",
+							"=beds",
+							"=origin",
+							"=side * 2.32",
+							"=back + 0.21",
+							"=side > 0 ? 4.6 : 3.5",
+							"=1648 + side"
+						],
+						[
+							"creeper",
+							"=beds",
+							"=origin",
+							"=side * 6.94",
+							"=back + 0.17",
+							5.7,
+							"=721 + side"
+						]
+					]
+				},
+				["joined", "=draw.shape", "=origin", "=beds.shape"],
+				["joined", "=draw.shape", "=origin", "=beds.trim"],
+				{
+					"let": {
+						"stonework": {
+							"$": [
+								"mesh",
+								{
+									"$": [
+										"builtGeometry",
+										[
+											{
+												"shape": "=draw.shape",
+												"x": 0,
+												"y": 0,
+												"z": 0,
+												"turn": 0
+											}
+										]
+									]
+								},
+								"=masonry()"
+							]
+						},
+						"trees": {
+							"$": [
+								"streetTrees",
+								{
+									"$": [
+										"beds.trees.map",
+										{
+											"$fn": ["{ at: [x, y, z], tall, turn }"],
+											"give": {
+												"kind": "shade",
+												"x": "=x",
+												"y": "=y",
+												"z": "=z",
+												"height": "=x > 0 ? tall : tall + 0.85",
+												"turn": "=turn"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["garden.add", "=stonework", "=trees"],
+				{
+					"let": {
+						"random": "=randomOf(1648, 19)",
+						"herbs": []
+					}
+				},
+				{
+					"for": "{ at: [centre, y, z] }",
+					"of": "=beds.trees",
+					"do": [
+						{
+							"for": "i",
+							"from": 0,
+							"below": 124,
+							"do": [
+								{
+									"let": {
+										"x": "=centre + (random() - 0.5) * (width * 0.28 - 0.49)",
+										"row": "=random()",
+										"kind": "=row < 0.38 ? \"shrub\" : i % 4 === 0 ? \"white\" : i % 3 === 0 ? \"violet\" : \"fern\""
+									}
+								},
+								[
+									"herbs.push",
+									{
+										"x": "=x",
+										"y": "=y",
+										"z": "=z - 0.55 + row * 1.25",
+										"kind": "=kind",
+										"size": "=(kind === \"shrub\" ? 0.85 : 0.55) * (0.68 + 0.62 * random())"
+									}
+								]
+							]
+						}
+					]
+				},
+				["plants.place", "=garden", "=herbs"],
+				{
+					"give": {
+						"garden": "=garden",
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["release", "=stonework"],
+								["release", "=trees"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

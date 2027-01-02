@@ -1,0 +1,634 @@
+{
+	"format": "film",
+	"needs": {
+		"../../../film/company": ["companyOf"],
+		"../../../film/song/bench": ["onDesk", "EMPTY", "inn", "lab"],
+		"../../../film/song/caps": ["capOf"],
+		"../../../film/song/desk": ["LETTERS", "TOP"],
+		"../../../film/song/dike": ["dike", "GAP", "STANDS", "waterOf"],
+		"../../../film/song/kaifeng": ["kaifeng", "LEVEL"],
+		"../../../film/song/school": ["leaf", "school"],
+		"../../../film/song/study": ["office", "study"],
+		"../../../film/song/tower": ["FLOOR", "HIGH", "tower"],
+		"../../../film/song/village": ["village"],
+		"../strata/pages": ["lazily", "pages"],
+		"./cast.json": ["default as roles"]
+	},
+	"do": [
+		{
+			"note": "宋の時代の都・村・部屋と、机の上の地図の見本。"
+		},
+		{
+			"let": {
+				"names": "=Object.keys(roles)",
+				"open": {
+					"$fn": [],
+					"do": [
+						{
+							"let": {
+								"own": {
+									"$": [
+										"lazily",
+										{
+											"dike": "=dike",
+											"inn": "=inn",
+											"lab": "=lab",
+											"leaf": "=leaf",
+											"office": "=office",
+											"school": "=school",
+											"study": "=study",
+											"tower": "=tower",
+											"village": "=village"
+										}
+									]
+								},
+								"town": "=undefined",
+								"cast": "=undefined"
+							}
+						},
+						{
+							"give": {
+								"at": "=own.at",
+								"town": "=() => (town ??= kaifeng([own.at(\"dike\"), own.at(\"village\")]))",
+								"people": {
+									"$async": ["{ scene }"],
+									"do": [
+										{
+											"note": "都を作ると、土手と村の家も建つ。"
+										},
+										{
+											"note": "人を、その場所に立たせる。前の場所の人は消える。"
+										},
+										{
+											"let": {
+												"it": {
+													"$await": {
+														"$set": "cast",
+														"by": "??=",
+														"is": {
+															"$": [
+																"companyOf",
+																{
+																	"roles": "=roles",
+																	"names": {},
+																	"beats": [],
+																	"cap": "=capOf"
+																}
+															]
+														}
+													}
+												}
+											}
+										},
+										["it.clear"],
+										["scene.add", "=it.holder"],
+										{
+											"give": "=it"
+										}
+									],
+									"method": true
+								},
+								"dispose": {
+									"$async": [],
+									"do": [
+										["(await town)?.dispose"],
+										["(await cast)?.dispose"],
+										["own.at(\"study\").quill.dispose"],
+										["own.dispose"]
+									],
+									"method": true
+								}
+							}
+						}
+					]
+				},
+				"SAT": {
+					"at": [0, -0.72],
+					"yaw": 0,
+					"sits": 0.46
+				}
+			}
+		}
+	],
+	"film": {
+		"$": [
+			"pages",
+			"=open",
+			[
+				{
+					"$async": ["{ c, lens, places }", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=await places.town()",
+								"eye": [23, 2.6, 7.4]
+							}
+						},
+						["it.ready", "=eye", "=t"],
+						["it.focus", [8, 0, 0], 34],
+						{
+							"for": "[i, [x, z]]",
+							"of": "=[[3, 1.5], [-34, -3]].entries()",
+							"do": [
+								{
+									"let": {
+										"boat": "=it.boats[i]"
+									}
+								},
+								[
+									"boat.root.position.set",
+									"=x",
+									"=LEVEL + 0.03 * Math.sin(t * 1.1 + i)",
+									"=z"
+								],
+								{
+									"set": {
+										"boat.mast.visible": "=i > 0"
+									}
+								}
+							]
+						},
+						[
+							"lens.shoot",
+							"=c",
+							"=it",
+							{
+								"eye": "=eye",
+								"to": [-6, 1.4, 0],
+								"fov": 46
+							},
+							0.1
+						]
+					]
+				},
+				{
+					"$async": ["{ c, lens, places }", "t"],
+					"do": [
+						["await places.town"],
+						{
+							"let": {
+								"it": "=places.at(\"dike\")"
+							}
+						},
+						[
+							"it.set",
+							3.7,
+							"=t",
+							{
+								"mark": 1
+							}
+						],
+						{
+							"set": {
+								"it.frame.visible": false
+							}
+						},
+						["it.boat.root.position.set", 1.4, "=waterOf(3.7)", -40],
+						{
+							"set": {
+								"it.boat.root.rotation.y": "=-Math.PI / 2"
+							}
+						},
+						[
+							"(await places.people(it)).pose",
+							"towner",
+							{
+								"at": ["=STANDS[0]", "=STANDS[2]"],
+								"yaw": -1,
+								"look": [0, 5, -0.6]
+							},
+							5,
+							"=t"
+						],
+						["it.focus", [5, 1, -4], 22],
+						[
+							"lens.shoot",
+							"=c",
+							"=it",
+							{
+								"eye": [8.6, 3.2, 18],
+								"to": [8.6, 2.5, 0],
+								"fov": 37
+							},
+							0.1
+						]
+					]
+				},
+				{
+					"$async": ["{ c, lens, places }", "t"],
+					"do": [
+						["await places.town"],
+						{
+							"let": {
+								"it": "=places.at(\"dike\")"
+							}
+						},
+						["it.set", 3.7, "=t"],
+						{
+							"set": {
+								"it.frame.visible": true
+							}
+						},
+						["it.boat.root.position.set", 3.1, "=waterOf(3.7)", "=-GAP - 4"],
+						{
+							"set": {
+								"it.boat.root.rotation.y": "=-Math.PI / 2"
+							}
+						},
+						["it.focus", [24, 3, "=-GAP"], 26],
+						[
+							"lens.shoot",
+							"=c",
+							"=it",
+							{
+								"eye": [44.4, 1.42, "=-GAP"],
+								"to": [6, 6, "=-GAP"],
+								"fov": 36
+							},
+							0.1
+						]
+					]
+				},
+				{
+					"$async": ["{ c, lens, places }", "t"],
+					"do": [
+						["await places.town"],
+						{
+							"let": {
+								"it": "=places.at(\"village\")"
+							}
+						},
+						["it.smoke", "=40 + t"],
+						["it.focus", [0, 0, -9], 22],
+						[
+							"lens.shoot",
+							"=c",
+							"=it",
+							{
+								"eye": [6.4, 2.6, 5.6],
+								"to": [-3.4, 1.9, -12],
+								"fov": 46
+							},
+							0.1
+						]
+					]
+				},
+				{
+					"$async": ["{ c, lens, places }", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=places.at(\"study\")"
+							}
+						},
+						["it.light.burn", "=t"],
+						{
+							"set": {
+								"it.near.intensity": 0,
+								"it.book.visible": false,
+								"it.pen.visible": false,
+								"it.gift.visible": false,
+								"it.more.root.visible": false
+							}
+						},
+						["it.page.root.position.set", -0.03, "=TOP + 0.002", -0.14],
+						{
+							"set": {
+								"it.page.root.rotation.y": "=Math.PI"
+							}
+						},
+						["it.page.write", "=LETTERS / 2"],
+						["it.focus", [0, 1, 0], 3],
+						[
+							"(await places.people(it)).pose",
+							"shen-old",
+							{
+								"...": "=SAT",
+								"look": [0, "=TOP", -0.1],
+								"writes": {
+									"with": "=it.quill",
+									"page": {
+										"at": [-0.03, -0.14],
+										"high": "=TOP",
+										"since": 6,
+										"mark": [0, 0.001, 0]
+									}
+								}
+							},
+							2,
+							"=t"
+						],
+						[
+							"lens.shoot",
+							"=c",
+							"=it",
+							{
+								"eye": [1.6, 1.6, 1.42],
+								"to": [-0.02, 0.92, 0.02],
+								"fov": 42
+							}
+						]
+					]
+				},
+				{
+					"$fn": ["{ c, lens, places }", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=places.at(\"office\")"
+							}
+						},
+						["it.years", "=t % 1"],
+						["it.focus", [0, 1, -0.6], 4],
+						[
+							"lens.shoot",
+							"=c",
+							"=it",
+							{
+								"eye": [-0.5, 1.5, 2.9],
+								"to": [0.05, 1.32, -1],
+								"fov": 44
+							}
+						]
+					]
+				},
+				{
+					"$async": ["{ c, lens, places }", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=places.at(\"school\")"
+							}
+						},
+						["it.pages.turn", 1],
+						{
+							"set": {
+								"it.behind.visible": false
+							}
+						},
+						["it.stone.position.set", 0.12, "=TOP", 0.12],
+						["it.focus", [0, 1, 0], 3],
+						{
+							"let": {
+								"people": "=await places.people(it)"
+							}
+						},
+						[
+							"people.pose",
+							"zhu",
+							{
+								"...": "=SAT",
+								"at": [0, -0.62],
+								"look": [-0.6, 1.5, 0.46]
+							},
+							2,
+							"=t"
+						],
+						{
+							"for": "[who, x]",
+							"of": [
+								["pupil-a", -0.6],
+								["pupil-b", 0.62]
+							],
+							"do": [
+								[
+									"people.pose",
+									"=who",
+									{
+										"at": ["=x", 0.5],
+										"yaw": "=Math.PI",
+										"look": [0, 1.2, -0.6]
+									},
+									2,
+									"=t"
+								]
+							]
+						},
+						[
+							"lens.shoot",
+							"=c",
+							"=it",
+							{
+								"eye": [0.18, 1.74, 2.75],
+								"to": [0.02, 1.02, -0.2],
+								"fov": 38
+							}
+						]
+					]
+				},
+				{
+					"$fn": ["{ c, lens, places }"],
+					"do": [
+						{
+							"let": {
+								"it": "=places.at(\"leaf\")"
+							}
+						},
+						["it.focus", [0, 0, 0], 1],
+						[
+							"lens.shoot",
+							"=c",
+							"=it",
+							{
+								"eye": [-0.12, 0.6, 0.18],
+								"to": [0.01, 0, 0],
+								"fov": 36
+							}
+						]
+					]
+				},
+				{
+					"$fn": ["{ c, lens, places }", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=places.at(\"inn\")"
+							}
+						},
+						["it.light.burn", "=t"],
+						["it.snowing", "=t"],
+						[
+							"it.wax.set",
+							"=EMPTY",
+							{
+								"mark": 0,
+								"flow": 0,
+								"chip": 0.4
+							}
+						],
+						["it.focus", [0, 1, 0], 2.4],
+						[
+							"lens.shoot",
+							"=c",
+							"=it",
+							{
+								"eye": [0.62, 1.52, 1.32],
+								"to": [-0.1, 1.06, -0.1],
+								"fov": 42
+							}
+						]
+					]
+				},
+				{
+					"$fn": ["{ c, lens, places }", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=places.at(\"lab\")"
+							}
+						},
+						["it.clear", false],
+						{
+							"let": {
+								"sea": {
+									"...": "=EMPTY",
+									"flood": 0.05
+								}
+							}
+						},
+						[
+							"it.wax.set",
+							"=sea",
+							{
+								"second": "=t",
+								"mark": 0,
+								"flow": 0
+							}
+						],
+						["it.shell.position.set", "=...onDesk([-2.9, 0.6, -1.2])"],
+						{
+							"set": {
+								"it.brown.visible": false,
+								"it.blue.visible": true,
+								"it.shell.visible": true
+							}
+						},
+						["it.blue.position.set", 0.3, "=TOP + 0.34", 0.05],
+						["it.blue.rotation.set", 0, "=Math.PI", -1.05],
+						[
+							"it.pour",
+							"#6d97a4",
+							[0.225, "=TOP + 0.33", 0.05],
+							"=TOP + 0.13",
+							1
+						],
+						["it.focus", [0, "=TOP", 0], 1.1],
+						[
+							"lens.shoot",
+							"=c",
+							"=it",
+							{
+								"eye": [0.02, "=TOP + 0.62", 1.02],
+								"to": [0.02, "=TOP + 0.1", -0.02],
+								"fov": 42
+							}
+						]
+					]
+				},
+				{
+					"$fn": ["{ c, lens, places }"],
+					"do": [
+						{
+							"let": {
+								"it": "=places.at(\"lab\")"
+							}
+						},
+						["it.clear", true],
+						["it.folds.press", 1],
+						{
+							"set": {
+								"it.shell.visible": "=it.brown.visible = it.blue.visible = false"
+							}
+						},
+						["it.pour", "#6d97a4", [0, 0, 0], 0, 0],
+						["it.focus", [0, "=TOP", 0], 1.1],
+						[
+							"lens.shoot",
+							"=c",
+							"=it",
+							{
+								"eye": [0.32, "=TOP + 0.66", 1.4],
+								"to": [0, "=TOP + 0.1", 0],
+								"fov": 40
+							}
+						]
+					]
+				},
+				{
+					"$fn": ["{ c, lens, places }", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=places.at(\"tower\")"
+							}
+						},
+						["it.rise", "=HIGH", "=t"],
+						["it.focus", [1.5, "=HIGH - FLOOR", 0], 22],
+						[
+							"lens.shoot",
+							"=c",
+							"=it",
+							{
+								"eye": [-6.8, "=HIGH + 1.4", 17],
+								"to": [2.5, "=HIGH - FLOOR", 0],
+								"fov": 42
+							},
+							0.1
+						]
+					]
+				},
+				{
+					"$async": ["{ c, lens, places }", "t"],
+					"do": [
+						["await places.town"],
+						{
+							"let": {
+								"it": "=places.at(\"village\")"
+							}
+						},
+						["it.smoke", "=40 + t"],
+						{
+							"let": {
+								"people": "=await places.people(it)"
+							}
+						},
+						{
+							"for": "[i, who]",
+							"of": "=names.entries()",
+							"do": [
+								{
+									"let": {
+										"x": "=(i - (names.length - 1) / 2) * 0.8"
+									}
+								},
+								[
+									"people.pose",
+									"=who",
+									{
+										"at": ["=x", -5],
+										"yaw": 0,
+										"look": ["=x", 1.5, 9],
+										"ground": "=([a, z]) => it.heightAt(a, z)"
+									},
+									2,
+									"=t"
+								]
+							]
+						},
+						["it.focus", [0, 1, -5], 6],
+						[
+							"lens.shoot",
+							"=c",
+							"=it",
+							{
+								"eye": [0, 1.5, 3.2],
+								"to": [0, 0.95, -5],
+								"fov": 28
+							}
+						]
+					]
+				}
+			]
+		]
+	}
+}

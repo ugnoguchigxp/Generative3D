@@ -1,0 +1,436 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/counting/baskets": ["usual"],
+		"../../film/counting/hills": ["basketHills", "groundAt"],
+		"../../src/parts/trees/street": ["streetTrees"],
+		"../../film/counting/kit": ["built", "drawn", "released"],
+		"../../film/counting/machine": ["geared"],
+		"../../film/counting/sky": ["numberSky"],
+		"../../src/things/basket": ["basket"],
+		"../../src/things/card": ["card"],
+		"../../src/things/lotus": ["lotus"],
+		"./set": ["airs", "box", "mesh", "placeOf"]
+	},
+	"gives": ["beds", "STAND", "SKY_UP", "garden"],
+	"do": [
+		{
+			"note": "庭のむしろ。花とかごと、同じ形の計算機。むこうには、かごの続く丘と、数の星空がある。"
+		},
+		{
+			"note": "Put: 物の置き方。`turn` は上から見た向き、`lean` は手前（+z）への傾き。"
+		},
+		{
+			"note": "6本までの花の、むしろの上の置き場所。先の5本が、5わる0の花。"
+		},
+		{
+			"let": {
+				"beds": [
+					{
+						"at": [-0.72, 0, 0.12],
+						"turn": 2
+					},
+					{
+						"at": [-0.5, 0, 0.24],
+						"turn": 2.35
+					},
+					{
+						"at": [-0.3, 0, 0.08],
+						"turn": 1.85
+					},
+					{
+						"at": [-0.62, 0, 0.42],
+						"turn": 2.2
+					},
+					{
+						"at": [-0.36, 0, 0.44],
+						"turn": 2.5
+					},
+					{
+						"at": [-0.14, 0, 0.3],
+						"turn": 2.1
+					}
+				]
+			}
+		},
+		{
+			"note": "計算機の台。"
+		},
+		{
+			"let": {
+				"STAND": [0.02, 0.24, -0.66],
+				"BASKETS": 10
+			}
+		},
+		{
+			"note": "数の星の、空の高さ。むしろと一枚に入るよう、屋上の空より低い。"
+		},
+		{
+			"let": {
+				"SKY_UP": 21
+			}
+		},
+		{
+			"def": "weave",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"{ map }": {
+							"$": [
+								"drawn",
+								1024,
+								640,
+								{
+									"$fn": ["c"],
+									"do": [
+										{
+											"set": {
+												"c.fillStyle": "#b09a6c"
+											}
+										},
+										["c.fillRect", 0, 0, 1024, 640],
+										{
+											"loop": "let y = 0",
+											"while": "y < 640",
+											"then": "y += 8",
+											"do": [
+												{
+													"loop": "let x = 0",
+													"while": "x < 1024",
+													"then": "x += 16",
+													"do": [
+														{
+															"let": {
+																"odd": "=y / 8 % 2",
+																"tone": "=0.5 + 0.5 * Math.sin(x * 12.9 + y * 78.2)"
+															}
+														},
+														{
+															"set": {
+																"c.fillStyle": "=`rgba(${tone > 0.5 ? \"214,193,146\" : \"118,97,62\"},${0.16 + 0.2 * tone})`"
+															}
+														},
+														["c.fillRect", "=x + odd * 8", "=y + 1", 13, 6]
+													]
+												}
+											]
+										},
+										{
+											"set": {
+												"c.fillStyle": "#6f5a44"
+											}
+										},
+										["c.fillRect", 0, 0, 1024, 22],
+										["c.fillRect", 0, 618, 1024, 22]
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": "=map"
+				}
+			]
+		},
+		{
+			"note": "GardenNow\nhills: 丘まで続くかごの数。\ncard: 白い札。\nsky: 数の星空。無ければ、昼の空。"
+		},
+		{
+			"let": {
+				"WOODS": [
+					[-23, -34, 8.6],
+					[-19, -38, 4.6],
+					[-27, -41, 5.2],
+					[-31, -36, 9.4],
+					[-38, -48, 5.6],
+					[-13, -50, 4.4],
+					[21, -36, 4.8],
+					[26, -39, 9.2],
+					[32, -44, 5.4],
+					[36, -40, 8.2],
+					[15, -52, 4.2],
+					[44, -52, 5.8],
+					[-46, -46, 8.8],
+					[7, -56, 7.4]
+				]
+			}
+		},
+		{
+			"def": "garden",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"place": "=placeOf(airs.day)",
+						"{ scene }": "=place",
+						"land": "=basketHills()"
+					}
+				},
+				["scene.add", "=land.root"],
+				{
+					"note": "丘の木。まんなかは空けておき、数の星と、あふれるかごを隠さない。"
+				},
+				[
+					"scene.add",
+					{
+						"$": [
+							"streetTrees",
+							{
+								"$": [
+									"WOODS.map",
+									{
+										"$fn": ["[x, z, height]", "i"],
+										"give": {
+											"kind": "=height > 7 ? \"coconut\" : \"shade\"",
+											"x": "=x",
+											"y": "=groundAt(x, z) - 0.1",
+											"z": "=z",
+											"height": "=height",
+											"turn": "=i * 1.9"
+										}
+									}
+								]
+							}
+						]
+					}
+				],
+				{
+					"let": {
+						"mat": {
+							"$": [
+								"mesh",
+								"=new T.PlaneGeometry(2.7, 1.72, 1, 1).rotateX(-Math.PI / 2)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"map": "=weave()",
+											"roughness": 0.95
+										}
+									]
+								},
+								[0, 0.006, 0.02]
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"mat.castShadow": false
+					}
+				},
+				{
+					"let": {
+						"stand": "=new T.Group()"
+					}
+				},
+				[
+					"stand.add",
+					"=mesh(box(0.62, 0.03, 0.5), \"#7a5a40\", [0, -0.015, 0])",
+					"=...[-1, 1].flatMap((x) => [-1, 1].map((z) => mesh(box(0.045, 0.21, 0.045), \"#6a4d36\", [x * 0.27, -0.135, z * 0.21])))"
+				],
+				{
+					"let": {
+						"machine": "=geared()"
+					}
+				},
+				["stand.position.set", "=...STAND"],
+				["stand.add", "=machine.root"],
+				{
+					"let": {
+						"flowers": {
+							"$": [
+								"beds.map",
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"pose": "=new T.Group()"
+											}
+										},
+										[
+											"pose.add",
+											{
+												"$": [
+													"built",
+													{
+														"$": [
+															"lotus",
+															{
+																"uneven": 0.6
+															},
+															"=i"
+														]
+													}
+												]
+											}
+										],
+										{
+											"give": "=pose"
+										}
+									]
+								}
+							]
+						},
+						"baskets": {
+							"$": [
+								"Array.from",
+								{
+									"length": "=BASKETS"
+								},
+								"=() => built(basket(usual))"
+							]
+						},
+						"blank": {
+							"$": [
+								"built",
+								{
+									"$": [
+										"card",
+										{
+											"stands": "propped",
+											"wide": 0.24,
+											"tall": 0.165
+										}
+									]
+								}
+							]
+						},
+						"heaven": {
+							"$": [
+								"numberSky",
+								{
+									"up": "=SKY_UP"
+								}
+							]
+						}
+					}
+				},
+				[
+					"scene.add",
+					"=mat",
+					"=stand",
+					"=...flowers",
+					"=...baskets",
+					"=blank",
+					"=heaven.root"
+				],
+				{
+					"let": {
+						"put": {
+							"$fn": ["it", "how"],
+							"do": [
+								{
+									"set": {
+										"it.visible": "=! !how"
+									}
+								},
+								{
+									"if": "!how",
+									"do": [
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								["it.position.set", "=...how.at"],
+								[
+									"it.rotation.set",
+									"=how.lean ?? 0",
+									"=how.turn ?? 0",
+									"=how.roll ?? 0",
+									"YXZ"
+								]
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"...": "=place",
+						"machine": "=machine",
+						"heaven": "=heaven",
+						"until": "=land.until",
+						"follow": "=(eye) => void heaven.root.position.set(...eye)",
+						"spot": {
+							"$fn": ["name"],
+							"do": [
+								{
+									"note": "星空は、カメラと一緒に動く。"
+								},
+								{
+									"note": "計算機の、その所の場所。台の上に置いた分をずらしてある。"
+								},
+								{
+									"let": {
+										"{ at }": "=machine.spot(name)"
+									}
+								},
+								{
+									"give": [
+										"=at[0] + STAND[0]",
+										"=at[1] + STAND[1]",
+										"=at[2] + STAND[2]"
+									]
+								}
+							],
+							"method": true
+						},
+						"set": {
+							"$fn": ["now"],
+							"do": [
+								["place.air", "=now.air ?? airs.day"],
+								["land.set", "=now.hills ?? 0"],
+								{
+									"for": "[i, it]",
+									"of": "=flowers.entries()",
+									"do": [["put", "=it", "=now.flowers?.[i]"]]
+								},
+								{
+									"for": "[i, it]",
+									"of": "=baskets.entries()",
+									"do": [["put", "=it", "=now.baskets?.[i]"]]
+								},
+								["put", "=blank", "=now.card"],
+								{
+									"set": {
+										"stand.visible": "=! !now.machine"
+									}
+								},
+								{
+									"if": "now.machine",
+									"do": [["machine.set", "=now.machine"]]
+								},
+								{
+									"set": {
+										"mat.visible": "=now.mat ?? true",
+										"heaven.root.visible": "=! !now.sky",
+										"place.dome.visible": "=!now.sky"
+									}
+								},
+								{
+									"if": "now.sky",
+									"do": [["heaven.set", "=now.sky"]]
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["land.dispose"],
+								["heaven.dispose"],
+								["released", "=scene"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

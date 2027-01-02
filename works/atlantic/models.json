@@ -1,0 +1,483 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/tabletop": ["pencil", "release"],
+		"three": ["* as T"],
+		"three/examples/jsm/loaders/GLTFLoader.js": ["GLTFLoader"],
+		"three/examples/jsm/libs/meshopt_decoder.module.js": ["MeshoptDecoder"],
+		"./assets": ["assets as original", "shared", "household"],
+		"../../src/parts/household/read": ["fetchThings"],
+		"./ships": ["vessels"]
+	},
+	"gives": ["models"],
+	"do": [
+		{
+			"let": {
+				"assets": {
+					"...": "=original",
+					"...1": "=shared"
+				}
+			}
+		},
+		{
+			"async": "models",
+			"takes": ["renderer", "canvas"],
+			"do": [
+				{
+					"let": {
+						"loader": "=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)",
+						"material": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"vertexColors": true,
+									"flatShading": true,
+									"roughness": 0.73,
+									"side": "=T.DoubleSide"
+								}
+							]
+						},
+						"bases": "=new Map()",
+						"shapes": "=new Set()"
+					}
+				},
+				[
+					"await Promise.all",
+					{
+						"$": [
+							"Object.keys(assets).map",
+							{
+								"$async": ["name"],
+								"do": [
+									{
+										"let": {
+											"{ scene }": "=await loader.loadAsync(assets[name].href)",
+											"root": "=new T.Group()"
+										}
+									},
+									{
+										"while": "scene.children.length",
+										"do": [
+											{
+												"let": {
+													"node": "=scene.children[0]"
+												}
+											},
+											{
+												"if": "!(node instanceof T.Mesh)",
+												"do": [
+													{
+														"fail": "=new Error(name)"
+													}
+												]
+											},
+											["shapes.add", "=node.geometry"],
+											["node.material.dispose"],
+											{
+												"set": {
+													"node.material": "=material"
+												}
+											},
+											{
+												"note": "Meshopt stores the decoding transform on the mesh. Rotate its parent."
+											},
+											{
+												"let": {
+													"pivot": "=new T.Group()"
+												}
+											},
+											{
+												"set": {
+													"pivot.name": "=node.name"
+												}
+											},
+											["pivot.add", "=node"],
+											["root.add", "=pivot"]
+										]
+									},
+									["bases.set", "=name", "=root"]
+								]
+							}
+						]
+					}
+				],
+				{
+					"note": "同じ画面の船は海面を共有する。水中の電線やかぎは切らず、船だけを喫水線で切る。"
+				},
+				{
+					"let": {
+						"water": "=new T.Plane(new T.Vector3(0, 1, 0))",
+						"shipMaterial": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"vertexColors": true,
+									"roughness": 0.71,
+									"side": "=T.DoubleSide",
+									"clippingPlanes": ["=water"]
+								}
+							]
+						},
+						"{ fleet, deck, bowLine }": "=vessels(renderer, shipMaterial)",
+						"[furniture, graphite]": "=await Promise.all([fetchThings(household), pencil()])"
+					}
+				},
+				{
+					"for": "{ name, model }",
+					"of": "=fleet",
+					"do": [["bases.set", "=name", "=model"]]
+				},
+				{
+					"let": {
+						"stage": "=new T.Scene()",
+						"bg": "=new T.CanvasTexture(canvas)"
+					}
+				},
+				{
+					"set": {
+						"bg.colorSpace": "=T.SRGBColorSpace",
+						"bg.generateMipmaps": false,
+						"bg.minFilter": "=T.LinearFilter",
+						"stage.background": "=bg"
+					}
+				},
+				{
+					"let": {
+						"camera": "=new T.OrthographicCamera(0, 1920, 1080, 0, 1, 8000)"
+					}
+				},
+				{
+					"set": {
+						"camera.position.z": 4000
+					}
+				},
+				{
+					"let": {
+						"key": "=new T.DirectionalLight(0xffebcc, 2.32)"
+					}
+				},
+				["key.position.set", -1.4, 1.8, 1.1],
+				{
+					"let": {
+						"rim": "=new T.DirectionalLight(0xb1e0ef, 1.83)"
+					}
+				},
+				["rim.position.set", 1, 1, -1],
+				{
+					"let": {
+						"group": "=new T.Group()"
+					}
+				},
+				[
+					"stage.add",
+					"=new T.HemisphereLight(0xfff9ef, 0xa6ccd5, 1.75)",
+					"=key",
+					"=rim",
+					"=group"
+				],
+				{
+					"let": {
+						"stock": "=new Map()",
+						"counts": "=new Map()",
+						"ropes": "=new Map()",
+						"used": []
+					}
+				},
+				{
+					"def": "put",
+					"takes": [
+						"name",
+						"x",
+						"y",
+						"size",
+						"tilt = 0",
+						"yaw = 0",
+						"roll = 0",
+						"z = 0"
+					],
+					"do": [
+						{
+							"let": {
+								"i": "=counts.get(name) ?? 0"
+							}
+						},
+						["counts.set", "=name", "=i + 1"],
+						{
+							"let": {
+								"list": "=stock.get(name) ?? []"
+							}
+						},
+						["stock.set", "=name", "=list"],
+						{
+							"let": {
+								"it": "=list[i] ??= i === 0 ? bases.get(name) : bases.get(name).clone(true)"
+							}
+						},
+						["it.position.set", "=x", "=1080 - y", "=z"],
+						["it.rotation.set", "=tilt", "=yaw", "=roll", "ZXY"],
+						["it.scale.setScalar", "=size"],
+						{
+							"if": "name in assets",
+							"do": [
+								{
+									"for": "child",
+									"of": "=it.children",
+									"do": [["child.rotation.set", 0, 0, 0]]
+								}
+							],
+							"else": [
+								{
+									"note": "俯瞰では海面も一緒に傾ける。船首と船尾が同じ深さまで沈む。"
+								},
+								["water.normal.set", 0, "=Math.cos(tilt)", "=Math.sin(tilt)"],
+								{
+									"set": {
+										"water.constant": "=-water.normal.dot(it.position)"
+									}
+								}
+							]
+						},
+						["group.add", "=it"],
+						{
+							"give": "=(part) => it.children.find((c) => c.name === part)"
+						}
+					]
+				},
+				{
+					"def": "cable",
+					"takes": ["points", "radius", "color = \"#efab56\""],
+					"do": [
+						{
+							"let": {
+								"path": "=new T.CatmullRomCurve3(points.map(([x, y, z]) => new T.Vector3(x, 1080 - y, z ?? 0)))",
+								"g": "=new T.TubeGeometry(path, points.length * 10, radius, 10)"
+							}
+						},
+						["used.push", "=g"],
+						{
+							"let": {
+								"mat": "=ropes.get(color)"
+							}
+						},
+						{
+							"if": "!mat",
+							"do": [
+								{
+									"set": {
+										"mat": {
+											"$": [
+												"new T.MeshStandardMaterial",
+												{
+													"color": "=color",
+													"roughness": 0.65
+												}
+											]
+										}
+									}
+								},
+								["ropes.set", "=color", "=mat"]
+							]
+						},
+						["group.add", "=new T.Mesh(g, mat)"]
+					]
+				},
+				{
+					"def": "clear",
+					"takes": [],
+					"do": [
+						["group.clear"],
+						["counts.clear"],
+						{
+							"for": "g",
+							"of": "=used",
+							"do": [["g.dispose"]]
+						},
+						{
+							"set": {
+								"used.length": 0
+							}
+						}
+					]
+				},
+				{
+					"give": {
+						"place": {
+							"$fn": ["node"],
+							"do": [["group.add", "=node"]],
+							"method": true
+						},
+						"deck": "=deck",
+						"bowLine": "=bowLine",
+						"furniture": "=furniture",
+						"graphite": "=graphite",
+						"prop": "=(name) => bases.get(name).clone(true)",
+						"put": "=put",
+						"cable": "=cable",
+						"render": {
+							"$fn": ["c", "art", "{ time, view }"],
+							"do": [
+								{
+									"let": {
+										"here": "=fleet.filter(({ model }) => model.parent === group)",
+										"moving": {
+											"$then": [
+												[
+													"title",
+													"eastern",
+													"wake",
+													"both",
+													"land",
+													"gale",
+													"ocean",
+													"storm",
+													"pay",
+													"parting",
+													"pulse",
+													"packet",
+													"laying",
+													"turn"
+												],
+												[".includes", "=view"]
+											]
+										}
+									}
+								},
+								{
+									"for": "boat",
+									"of": "=here",
+									"do": [
+										["boat.rotate", "=moving ? 0.91 * time : 0"],
+										[
+											"boat.sail",
+											"=time",
+											"=moving && boat.model.scale.x > 160",
+											"=art.night()",
+											"=canvas.height",
+											"=camera.position.z"
+										]
+									]
+								},
+								{
+									"set": {
+										"bg.needsUpdate": true
+									}
+								},
+								{
+									"let": {
+										"previous": "=renderer.localClippingEnabled"
+									}
+								},
+								{
+									"try": [
+										{
+											"set": {
+												"renderer.localClippingEnabled": "=here.length > 0"
+											}
+										},
+										["renderer.render", "=stage", "=camera"]
+									],
+									"finally": [
+										{
+											"set": {
+												"renderer.localClippingEnabled": "=previous"
+											}
+										}
+									]
+								},
+								{
+									"note": "かぎと浮きの下半分は、すでに描いた海の中に隠す。"
+								},
+								["c.save"],
+								{
+									"let": {
+										"surface": "=[\"surface\", \"slip\", \"rock\"].includes(view)",
+										"buoy": "=stock.get(\"buoy\")?.[0]",
+										"mark": "=buoy?.parent === group && buoy.scale.x >= 150"
+									}
+								},
+								{
+									"if": "surface || mark",
+									"do": [
+										{
+											"let": {
+												"y": "=surface ? 655 : 1080 - buoy.position.y + buoy.scale.x * 0.15",
+												"x": "=surface ? 960 : buoy.position.x",
+												"w": "=surface ? 2020 : buoy.scale.x * 1.7"
+											}
+										},
+										["c.beginPath"],
+										["c.rect", 0, 0, 1920, 1080],
+										["c.moveTo", "=x - w * 0.5", 1080],
+										{
+											"for": "i",
+											"from": 0,
+											"to": 48,
+											"do": [
+												{
+													"let": {
+														"at": "=x - w * 0.5 + w * i / 48"
+													}
+												},
+												[
+													"c.lineTo",
+													"=at",
+													"=y + 3.8 * Math.sin(at * 0.026 + time * 3.5) + 1.7 * Math.sin(at * 0.076 - time * 2)"
+												]
+											]
+										},
+										["c.lineTo", "=x + w * 0.5", 1080],
+										["c.lineTo", "=x - w * 0.5", 1080],
+										["c.closePath"],
+										["c.clip", "evenodd"]
+									]
+								},
+								["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080],
+								["c.restore"],
+								{
+									"if": "mark",
+									"do": [
+										[
+											"art.waves",
+											"=time",
+											"=buoy.position.x",
+											"=1080 - buoy.position.y + buoy.scale.x * 0.15",
+											"=buoy.scale.x * 1.4"
+										]
+									]
+								},
+								["clear"]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["clear"],
+								["release", "=graphite"],
+								["bg.dispose"],
+								["material.dispose"],
+								["shipMaterial.dispose"],
+								{
+									"for": "boat",
+									"of": "=fleet",
+									"do": [["boat.dispose"]]
+								},
+								{
+									"for": "g",
+									"of": "=shapes",
+									"do": [["g.dispose"]]
+								},
+								{
+									"for": "m",
+									"of": "=ropes.values()",
+									"do": [["m.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

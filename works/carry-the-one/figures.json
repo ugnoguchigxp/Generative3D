@@ -1,0 +1,540 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/tabletop": ["shelf"],
+		"three": ["* as T"],
+		"../../film/workbench/kit": [
+			"add",
+			"box",
+			"chance",
+			"picture",
+			"pin",
+			"serif"
+		]
+	},
+	"gives": ["windows", "steppedDrum", "library", "columns"],
+	"do": [
+		{
+			"note": "数字の窓、段つきの円筒、本の並ぶ棚、数の柱。"
+		},
+		{
+			"note": "数字の輪が回る窓。値は右はしが一の位で、端数のあいだは次の数字へ回る途中。"
+		},
+		{
+			"def": "windows",
+			"takes": ["stuff", "count"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"face": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"roughness": 0.6,
+									"map": {
+										"$": [
+											"picture",
+											10,
+											1,
+											2048,
+											{
+												"$fn": ["c", "w", "h"],
+												"do": [
+													{
+														"set": {
+															"c.fillStyle": "#e0d4ba"
+														}
+													},
+													["c.fillRect", 0, 0, "=w", "=h"],
+													{
+														"set": {
+															"c.fillStyle": "#2f2a28",
+															"c.textAlign": "center",
+															"c.textBaseline": "middle",
+															"c.font": "=`600 ${h * 0.7}px ${serif}`"
+														}
+													},
+													{
+														"for": "n",
+														"from": 0,
+														"below": 10,
+														"do": [
+															["c.save"],
+															["c.translate", "=(n + 0.5) * w / 10", "=h / 2"],
+															["c.rotate", "=Math.PI / 2"],
+															["c.fillText", "=String(n)", 0, 0],
+															["c.restore"]
+														]
+													}
+												]
+											}
+										]
+									}
+								}
+							]
+						},
+						"wheels": {
+							"$": [
+								"Array.from",
+								{
+									"length": "=count"
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"x": "=((count - 1) / 2 - i) * 0.62",
+												"wheel": "=add(root, new T.CylinderGeometry(0.42, 0.42, 0.42, 60, 1, true), face, [x, 0, -0.42])"
+											}
+										},
+										{
+											"set": {
+												"wheel.rotation.z": "=Math.PI / 2"
+											}
+										},
+										{
+											"let": {
+												"hub": "=new T.Group()"
+											}
+										},
+										["hub.position.copy", "=wheel.position"],
+										["wheel.position.set", 0, 0, 0],
+										["hub.add", "=wheel"],
+										["root.add", "=hub"],
+										{
+											"give": "=hub"
+										}
+									]
+								}
+							]
+						},
+						"w": "=count * 0.62 + 0.24",
+						"front": "=new T.Shape([new T.Vector2(-w / 2, -0.5), new T.Vector2(w / 2, -0.5), new T.Vector2(w / 2, 0.5), new T.Vector2(-w / 2, 0.5)])"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=count",
+					"do": [
+						{
+							"let": {
+								"x": "=((count - 1) / 2 - i) * 0.62",
+								"hole": "=new T.Path([new T.Vector2(x - 0.18, -0.17), new T.Vector2(x - 0.18, 0.17), new T.Vector2(x + 0.18, 0.17), new T.Vector2(x + 0.18, -0.17)])"
+							}
+						},
+						["front.holes.push", "=hole"]
+					]
+				},
+				[
+					"add",
+					"=root",
+					{
+						"$": [
+							"new T.ExtrudeGeometry",
+							"=front",
+							{
+								"depth": 0.03,
+								"bevelEnabled": false
+							}
+						]
+					},
+					"=stuff.brass",
+					[0, 0, 0.005]
+				],
+				{
+					"give": {
+						"root": "=root",
+						"pose": {
+							"$fn": ["digits"],
+							"do": [
+								{
+									"for": "[i, wheel]",
+									"of": "=wheels.entries()",
+									"do": [
+										{
+											"set": {
+												"wheel.rotation.x": "=facing(digits[i] ?? 0)"
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "その数字が正面を向く、輪の角度。"
+		},
+		{
+			"let": {
+				"facing": "=(digit) => (digit - 7) / 10 * Math.PI * 2 - Math.PI / 2"
+			}
+		},
+		{
+			"note": "歯が一本ずつ長くなる円筒と、横から当たる歯車、ハンドル。"
+		},
+		{
+			"def": "steppedDrum",
+			"takes": ["stuff"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"drum": "=new T.Group()"
+					}
+				},
+				["root.add", "=drum"],
+				[
+					"add",
+					"=drum",
+					"=new T.CylinderGeometry(0.42, 0.42, 2.4, 60).rotateZ(Math.PI / 2)",
+					"=stuff.oldBrass"
+				],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 9,
+					"do": [
+						{
+							"let": {
+								"long": "=0.24 * (i + 1)",
+								"a": "=i / 9 * Math.PI * 1.15",
+								"tooth": "=add(drum, box(long, 0.1, 0.07, 0.012), stuff.brass, [-1.2 + long / 2, 0.46 * Math.cos(a), 0.46 * Math.sin(a)])"
+							}
+						},
+						{
+							"set": {
+								"tooth.rotation.x": "=a"
+							}
+						}
+					]
+				},
+				[
+					"add",
+					"=root",
+					"=pin(0.06, 4.2).rotateY(Math.PI / 2)",
+					"=stuff.steel",
+					[0.3, 0, 0]
+				],
+				{
+					"let": {
+						"crank": "=new T.Group()"
+					}
+				},
+				{
+					"set": {
+						"crank.position.x": 2.42
+					}
+				},
+				["root.add", "=crank"],
+				[
+					"add",
+					"=crank",
+					"=box(0.08, 0.8, 0.14, 0.03)",
+					"=stuff.steel",
+					[0, 0.34, 0]
+				],
+				[
+					"add",
+					"=crank",
+					"=new T.CylinderGeometry(0.09, 0.075, 0.5, 28).rotateZ(Math.PI / 2)",
+					"=stuff.walnut",
+					[0.3, 0.68, 0]
+				],
+				{
+					"note": "決めた数の所に当たる歯車。7本ぶんだけ進む。"
+				},
+				{
+					"let": {
+						"gear": "=new T.Group()"
+					}
+				},
+				["gear.position.set", 0.3, 0.86, 0],
+				["root.add", "=gear"],
+				[
+					"add",
+					"=gear",
+					"=new T.CylinderGeometry(0.3, 0.3, 0.09, 48).rotateZ(Math.PI / 2)",
+					"=stuff.steel"
+				],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 10,
+					"do": [
+						{
+							"let": {
+								"a": "=i / 10 * Math.PI * 2"
+							}
+						},
+						{
+							"set": {
+								"add(gear, box(0.09, 0.13, 0.08, 0.012), stuff.steel, [0, 0.33 * Math.cos(a), 0.33 * Math.sin(a)]).rotation.x": "=a"
+							}
+						}
+					]
+				},
+				[
+					"add",
+					"=root",
+					"=pin(0.04, 1.9).rotateY(Math.PI / 2)",
+					"=stuff.steel",
+					[0.7, 0.86, 0]
+				],
+				{
+					"for": "x",
+					"of": [-1.55, 1.75],
+					"do": [
+						[
+							"add",
+							"=root",
+							"=box(0.14, 1.75, 0.95, 0.04)",
+							"=stuff.brass",
+							["=x", 0.16, 0]
+						]
+					]
+				},
+				[
+					"add",
+					"=root",
+					"=box(3.7, 0.14, 1.2, 0.03)",
+					"=stuff.walnut",
+					[0.1, -0.72, 0]
+				],
+				{
+					"give": {
+						"root": "=root",
+						"turn": {
+							"$fn": ["rounds"],
+							"do": [
+								{
+									"set": {
+										"drum.rotation.x": "=crank.rotation.x = rounds * Math.PI * 2",
+										"gear.rotation.x": "=-rounds * 0.7 * Math.PI * 2"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "数の表の本が、ぎっしり並ぶ棚。"
+		},
+		{
+			"def": "library",
+			"takes": ["stuff", "source"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"next": "=chance(1767)",
+						"tones": [
+							"=0x5f4a3b",
+							"=0x4c5a55",
+							"=0x6a5047",
+							"=0x4b4d5e",
+							"=0x71614a"
+						],
+						"books": []
+					}
+				},
+				{
+					"for": "r",
+					"from": 0,
+					"below": 4,
+					"do": [
+						[
+							"add",
+							"=root",
+							"=box(11, 0.1, 1.1, 0.02)",
+							"=stuff.walnut",
+							[0, "=r * 1.62 - 0.05", -0.3]
+						],
+						{
+							"let": {
+								"x": -5.4
+							}
+						},
+						{
+							"while": "x < 5.3",
+							"do": [
+								{
+									"let": {
+										"w": "=0.2 + 0.2 * next()",
+										"h": "=1.08 + 0.32 * next()"
+									}
+								},
+								[
+									"books.push",
+									{
+										"x": "=x + w / 2",
+										"y": "=r * 1.62",
+										"z": -0.24,
+										"w": "=w",
+										"h": "=h",
+										"d": 0.82,
+										"colour": "=tones[Math.floor(next() * tones.length)]"
+									}
+								],
+								{
+									"set": {
+										"x +": "=w + 0.015"
+									}
+								}
+							]
+						}
+					]
+				},
+				["root.add", "=shelf(source, books)"],
+				[
+					"add",
+					"=root",
+					"=box(11.2, 6.7, 0.1, 0.02)",
+					"=stuff.walnut",
+					[0, 3.2, -0.86]
+				],
+				{
+					"give": "=root"
+				}
+			]
+		},
+		{
+			"note": "差をためていく、数の輪の柱。`count` 本。"
+		},
+		{
+			"def": "columns",
+			"takes": ["stuff", "count", "high = 7"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"face": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"roughness": 0.5,
+									"metalness": 0.35,
+									"map": {
+										"$": [
+											"picture",
+											10,
+											1,
+											2048,
+											{
+												"$fn": ["c", "w", "h"],
+												"do": [
+													{
+														"set": {
+															"c.fillStyle": "#b79c6c"
+														}
+													},
+													["c.fillRect", 0, 0, "=w", "=h"],
+													{
+														"set": {
+															"c.fillStyle": "#33291d",
+															"c.textAlign": "center",
+															"c.textBaseline": "middle",
+															"c.font": "=`600 ${h * 0.62}px ${serif}`"
+														}
+													},
+													{
+														"for": "n",
+														"from": 0,
+														"below": 10,
+														"do": [
+															[
+																"c.fillText",
+																"=String(n)",
+																"=(n + 0.5) * w / 10",
+																"=h / 2"
+															]
+														]
+													}
+												]
+											}
+										]
+									}
+								}
+							]
+						},
+						"wheels": [],
+						"w": "=(count - 1) * 1.05",
+						"next": "=chance(1833)"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=count",
+					"do": [
+						{
+							"let": {
+								"x": "=i * 1.05 - w / 2"
+							}
+						},
+						[
+							"add",
+							"=root",
+							"=new T.CylinderGeometry(0.06, 0.06, high * 0.46 + 0.5, 20)",
+							"=stuff.steel",
+							["=x", "=high * 0.46 / 2", 0]
+						],
+						{
+							"for": "k",
+							"from": 0,
+							"below": "=high",
+							"do": [
+								{
+									"let": {
+										"wheel": "=add(root, new T.CylinderGeometry(0.36, 0.36, 0.25, 48), [face, stuff.oldBrass, stuff.oldBrass], [x, 0.22 + 0.46 * k, 0])"
+									}
+								},
+								{
+									"set": {
+										"wheel.rotation.y": "=Math.floor(next() * 10) * (Math.PI / 5)"
+									}
+								},
+								[
+									"add",
+									"=root",
+									"=new T.CylinderGeometry(0.44, 0.44, 0.05, 48)",
+									"=stuff.brass",
+									["=x", "=0.05 + 0.46 * k", 0]
+								],
+								["wheels.push", "=wheel"]
+							]
+						}
+					]
+				},
+				{
+					"for": "y",
+					"of": [-0.06, "=high * 0.46 + 0.06"],
+					"do": [
+						[
+							"add",
+							"=root",
+							"=box(w + 1.2, 0.12, 1.1, 0.03)",
+							"=stuff.oldBrass",
+							[0, "=y", 0]
+						]
+					]
+				},
+				{
+					"give": {
+						"root": "=root",
+						"wheels": "=wheels"
+					}
+				}
+			]
+		}
+	]
+}

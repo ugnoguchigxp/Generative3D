@@ -1,0 +1,90 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["Group", "Vector3"],
+		"../../film/ease": ["ease"],
+		"./timing": ["filterSeated"],
+		"./models/filter-frame": [
+			"filterFrame",
+			"filterStand",
+			"seatedHeight",
+			"handleHeight"
+		]
+	},
+	"gives": ["benchFilters"],
+	"do": [
+		{
+			"def": "benchFilters",
+			"takes": ["kit"],
+			"do": [
+				{
+					"let": {
+						"root": "=new Group()",
+						"entry": "=filterStand(kit)",
+						"side": "=filterStand(kit)",
+						"green": "=filterFrame(kit)",
+						"extra": "=filterFrame(kit,'violet')",
+						"table": 0.832,
+						"entryX": -0.343,
+						"sideZ": 0.126,
+						"level": "=table+seatedHeight"
+					}
+				},
+				["root.add", "=entry", "=side", "=green", "=extra"],
+				["entry.position.set", "=entryX", "=table", 0],
+				["side.position.set", 0, "=table", "=sideZ"],
+				{ "set": { "side.rotation.y": "=Math.PI/2" } },
+				{
+					"give": {
+						"root": "=root",
+						"set": {
+							"$fn": ["n", "u"],
+							"do": [
+								{
+									"let": {
+										"greenShot": "=[49,50,52,53,67,69,70,72].includes(n)",
+										"spectralShot": "=[75,78,81,84,85].includes(n)",
+										"transfer": "=n===50||n===67",
+										"seated": "=filterSeated[n] ?? 1",
+										"travel": "=ease(u,.32,.65)",
+										"sidePart": "=n===50?1-travel:n===67?travel:[49,69,70,72].includes(n)?1:0",
+										"lift": "=.265*ease(u,.16,.32)*(1-ease(u,.65,seated))",
+										"insert": "=ease(u,.44,seated)"
+									}
+								},
+								{
+									"set": {
+										"entry.visible": "=greenShot||spectralShot",
+										"side.visible": "=greenShot",
+										"green.visible": "=greenShot",
+										"extra.visible": "=n===85"
+									}
+								},
+								[
+									"green.position.set",
+									"=entryX*(1-sidePart)",
+									"=level+(transfer?lift:0)",
+									"=sideZ*sidePart+.055*Math.sin(sidePart*Math.PI)"
+								],
+								{ "set": { "green.rotation.y": "=sidePart*Math.PI/2" } },
+								["extra.position.set", "=entryX", "=level+.16*(1-insert)", 0],
+								{
+									"let": {
+										"held": "=n===85?extra:green",
+										"grasp": "=transfer?ease(u,.02,.16)*(1-ease(u,seated,.99)):n===85?1-ease(u,seated+.08,.96):0"
+									}
+								},
+								{
+									"give": {
+										"handle": "=held.position.clone().add(new Vector3(0,handleHeight,0))",
+										"grasp": "=grasp"
+									}
+								}
+							]
+						}
+					}
+				}
+			]
+		}
+	]
+}

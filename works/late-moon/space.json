@@ -1,0 +1,630 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/solar/model": [
+			"loadSun",
+			"loadJupiter",
+			"loadIo",
+			"loadEuropa",
+			"loadGanymede",
+			"loadCallisto"
+		],
+		"three": ["* as T"],
+		"./ink": ["GREY"],
+		"./kit": ["haze", "halo", "hoop", "letGo"],
+		"./orbit": ["earthAt", "JUPITER"],
+		"./scope": ["prepareScope"],
+		"./timing": ["clamp", "mix"]
+	},
+	"gives": [
+		"PLANET",
+		"IO",
+		"EDGE",
+		"ioAt",
+		"lit",
+		"otherAt",
+		"space",
+		"between"
+	],
+	"do": [
+		{
+			"note": "太陽、地球、木星、イオと、木星の影の模型。道のりは本当の比、星の大きさとイオの道は大きくしてある。"
+		},
+		{
+			"let": {
+				"PLANET": 0.36,
+				"IO": 0.92
+			}
+		},
+		{
+			"note": "影に入る角と、出る角。木星のまわりを、太陽と反対の側から左まわりに数える。"
+		},
+		{
+			"let": {
+				"EDGE": "=Math.asin(PLANET / IO)"
+			}
+		},
+		{
+			"note": "View\nwide: 画の横幅に入る長さ。\ntilt: 真上から見て0、真横から見て90。"
+		},
+		{
+			"note": "Sky\nearth: 地球の角。無ければ、地球も太陽も描かない。\nothers: ほかの三つの月。\nreach: 影の長さの割合。\nbare: 太陽と、地球の通り道を描かない。"
+		},
+		{
+			"let": {
+				"ioAt": "=(turn) => [JUPITER + IO * Math.cos(turn), IO * Math.sin(turn)]"
+			}
+		},
+		{
+			"note": "影の外にいるほど1。"
+		},
+		{
+			"def": "lit",
+			"takes": ["turn"],
+			"do": [
+				{
+					"let": {
+						"[x, y]": "=ioAt(turn)"
+					}
+				},
+				{
+					"give": "=x < JUPITER ? 1 : clamp((Math.abs(y) - PLANET) / 0.045 + 0.35)"
+				}
+			]
+		},
+		{
+			"let": {
+				"REST": [
+					[1.3, 0.62, 1.15],
+					[1.72, 0.3, 2.3],
+					[2.2, 0.13, 3.42]
+				],
+				"otherAt": {
+					"$fn": ["i", "more = 0"],
+					"do": [
+						{
+							"let": {
+								"[far, pace, from]": "=REST[i]"
+							}
+						},
+						{
+							"give": [
+								"=JUPITER + far * Math.cos(from + pace * more)",
+								"=far * Math.sin(from + pace * more)"
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"async": "space",
+			"takes": ["renderer", "c", "earthModel"],
+			"do": [
+				{
+					"let": {
+						"[star, jupiter, inner, ...outer]": {
+							"$await": {
+								"$": [
+									"Promise.all",
+									[
+										{
+											"$": [
+												"loadSun",
+												{
+													"air": 0.42
+												}
+											]
+										},
+										{
+											"$": [
+												"loadJupiter",
+												{
+													"fill": 0.12,
+													"exposure": 0.84
+												}
+											]
+										},
+										{
+											"$": [
+												"loadIo",
+												{
+													"fill": 0.32
+												}
+											]
+										},
+										{
+											"$": [
+												"loadEuropa",
+												{
+													"fill": 0.35
+												}
+											]
+										},
+										{
+											"$": [
+												"loadGanymede",
+												{
+													"fill": 0.45
+												}
+											]
+										},
+										{
+											"$": [
+												"loadCallisto",
+												{
+													"fill": 0.5
+												}
+											]
+										}
+									]
+								]
+							}
+						}
+					}
+				},
+				["prepareScope", "=c", "=renderer", "=jupiter", "=inner", "=outer"],
+				{
+					"set": {
+						"jupiter.state.fill": 0.24,
+						"jupiter.state.exposure": 1.1
+					}
+				},
+				{
+					"note": "Parallel rays in the orbit diagram keep Io's eclipse aligned with the shadow cylinder."
+				},
+				{
+					"for": "body",
+					"of": ["=jupiter", "=inner", "=...outer"],
+					"do": [["body.sun.set", -1, 0, 0]]
+				},
+				{
+					"let": {
+						"scene": "=new T.Scene()"
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=new T.Color(\"#171e2d\")"
+					}
+				},
+				{
+					"let": {
+						"camera": "=new T.PerspectiveCamera(18, 16 / 9, 0.1, 400)",
+						"put": "=(it, [x, y], up = 0) => it.position.set(x, up, -y)",
+						"seed": 23,
+						"next": "=() => (seed = seed * 16807 % 2147483647) / 2147483647",
+						"stars": {
+							"$": [
+								"new T.Points",
+								{
+									"$": [
+										"new T.BufferGeometry().setAttribute",
+										"position",
+										{
+											"$": [
+												"new T.BufferAttribute",
+												{
+													"$": [
+														"Float32Array.from",
+														{
+															"length": 2700
+														},
+														"=(_, i) => i % 3 === 1 ? -5 - 9 * next() : (next() - 0.4) * 26"
+													]
+												},
+												3
+											]
+										}
+									]
+								},
+								{
+									"$": [
+										"new T.PointsMaterial",
+										{
+											"color": "#aeb8cc",
+											"size": 2.6,
+											"sizeAttenuation": false,
+											"transparent": true,
+											"opacity": 0.7
+										}
+									]
+								}
+							]
+						},
+						"sun": "=new T.Group()"
+					}
+				},
+				["star.object.scale.setScalar", 0.2],
+				["sun.add", "=star.object", "=halo(\"#d9a85a\", 1.9)"],
+				{
+					"let": {
+						"planet": "=jupiter.object"
+					}
+				},
+				["planet.scale.setScalar", "=PLANET"],
+				["put", "=planet", ["=JUPITER", 0]],
+				{
+					"let": {
+						"io": "=new T.Group()"
+					}
+				},
+				["inner.object.scale.setScalar", 0.062],
+				{
+					"let": {
+						"gleam": "=halo(\"#e8cf94\", 0.42)"
+					}
+				},
+				["io.add", "=inner.object", "=gleam"],
+				{
+					"let": {
+						"ways": "=new T.Group()",
+						"way": {
+							"$fn": ["round", "thick", "colour", "a"],
+							"do": [
+								{
+									"let": {
+										"it": {
+											"$": [
+												"new T.Mesh",
+												"=hoop(round, thick, 160)",
+												{
+													"$": [
+														"new T.MeshBasicMaterial",
+														{
+															"color": "=colour",
+															"transparent": true,
+															"opacity": "=a"
+														}
+													]
+												}
+											]
+										}
+									}
+								},
+								{
+									"set": {
+										"it.rotation.x": "=Math.PI / 2"
+									}
+								},
+								{
+									"give": "=it"
+								}
+							]
+						},
+						"track": "=way(1, 0.0055, \"#8f9bb2\", 0.75)",
+						"near": "=way(IO, 0.006, \"#a8adb8\", 0.62)"
+					}
+				},
+				["put", "=near", ["=JUPITER", 0]],
+				{
+					"let": {
+						"rest": "=new T.Group()",
+						"moons": {
+							"$": [
+								"REST.map",
+								{
+									"$fn": ["[far]", "i"],
+									"do": [
+										{
+											"let": {
+												"line": "=way(far, 0.0045, \"#8f97a8\", 0.4)"
+											}
+										},
+										["put", "=line", ["=JUPITER", 0]],
+										{
+											"let": {
+												"moon": "=outer[i].object"
+											}
+										},
+										["moon.scale.setScalar", 0.055],
+										["rest.add", "=line", "=moon"],
+										{
+											"give": "=moon"
+										}
+									]
+								}
+							]
+						},
+						"long": 2.35,
+						"veil": {
+							"$": [
+								"new T.Mesh",
+								"=new T.CylinderGeometry(PLANET, PLANET, long, 48, 1, true)",
+								{
+									"$": [
+										"new T.MeshBasicMaterial",
+										{
+											"color": "#05070d",
+											"transparent": true,
+											"opacity": 0.55,
+											"depthWrite": false
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"veil.rotation.z": "=Math.PI / 2"
+					}
+				},
+				["put", "=veil", ["=long / 2", 0]],
+				{
+					"let": {
+						"edges": {
+							"$": [
+								"[-1, 1].map",
+								{
+									"$fn": ["s"],
+									"do": [
+										{
+											"let": {
+												"it": {
+													"$": [
+														"new T.Mesh",
+														"=new T.CylinderGeometry(0.0055, 0.0055, long, 8)",
+														{
+															"$": [
+																"new T.MeshBasicMaterial",
+																{
+																	"color": "=GREY",
+																	"transparent": true
+																}
+															]
+														}
+													]
+												}
+											}
+										},
+										{
+											"set": {
+												"it.rotation.z": "=Math.PI / 2"
+											}
+										},
+										["put", "=it", ["=long / 2", "=s * PLANET"]],
+										{
+											"give": "=it"
+										}
+									]
+								}
+							]
+						},
+						"shade": "=new T.Group()"
+					}
+				},
+				{
+					"set": {
+						"shade.position.x": "=JUPITER"
+					}
+				},
+				["shade.add", "=veil", "=...edges"],
+				{
+					"let": {
+						"home": "=earthModel.object"
+					}
+				},
+				["home.scale.setScalar", 0.125],
+				[
+					"scene.add",
+					"=stars",
+					"=sun",
+					"=planet",
+					"=io",
+					"=track",
+					"=near",
+					"=rest",
+					"=shade",
+					"=home",
+					"=ways"
+				],
+				{
+					"let": {
+						"spot": "=new T.Vector3()"
+					}
+				},
+				{
+					"def": "look",
+					"takes": ["{ x, y, wide, tilt = 0 }"],
+					"do": [
+						{
+							"let": {
+								"a": "=tilt * Math.PI / 180",
+								"far": "=wide / (2 * Math.tan(9 * Math.PI / 180) * (16 / 9))"
+							}
+						},
+						[
+							"camera.position.set",
+							"=x",
+							"=far * Math.cos(a)",
+							"=-y + far * Math.sin(a)"
+						],
+						["camera.up.set", 0, "=Math.sin(a)", "=-Math.cos(a)"],
+						["camera.lookAt", "=x", 0, "=-y"],
+						{
+							"set": {
+								"camera.far": "=far + 80",
+								"camera.near": "=Math.max(0.05, far - 40)"
+							}
+						},
+						["camera.updateProjectionMatrix"],
+						["camera.updateMatrixWorld", true]
+					]
+				},
+				{
+					"let": {
+						"at": {
+							"$fn": ["[x, y]", "up = 0"],
+							"do": [
+								["spot.set(x, up, -y).project", "=camera"],
+								{
+									"give": ["=960 * (1 + spot.x)", "=540 * (1 - spot.y)"]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"at": "=at",
+						"draw": {
+							"$fn": ["c", "now", "second = 0"],
+							"do": [
+								["look", "=now.view"],
+								{
+									"let": {
+										"turn": "=now.io ?? 0.9"
+									}
+								},
+								["put", "=io", "=ioAt(turn)"],
+								{
+									"let": {
+										"light": "=lit(turn)"
+									}
+								},
+								{
+									"set": {
+										"inner.state.exposure": "=1.2 * light",
+										"inner.state.fill": "=mix(0.045, 0.32, light)",
+										"star.state.time": "=second",
+										"gleam.material.opacity": "=0.75 * light",
+										"io.visible": "=now.io !== undefined",
+										"near.visible": "=(now.orbit ?? 1) > 0",
+										"near.material.opacity": "=0.62 * (now.orbit ?? 1)"
+									}
+								},
+								{
+									"let": {
+										"deep": "=now.shadow ?? 1"
+									}
+								},
+								{
+									"set": {
+										"shade.visible": "=deep > 0",
+										"shade.scale.x": "=now.reach ?? 1",
+										"veil.material.opacity": "=0.55 * deep"
+									}
+								},
+								{
+									"for": "it",
+									"of": "=edges",
+									"do": [
+										{
+											"set": {
+												"it.material.opacity": "=0.8 * deep"
+											}
+										}
+									]
+								},
+								{
+									"set": {
+										"planet.rotation.y": "=second * 0.12",
+										"rest.visible": "=(now.others ?? 0) > 0"
+									}
+								},
+								{
+									"for": "[i, moon]",
+									"of": "=moons.entries()",
+									"do": [["put", "=moon", "=otherAt(i)"]]
+								},
+								{
+									"let": {
+										"earth": "=now.earth"
+									}
+								},
+								{
+									"set": {
+										"home.visible": "=earth !== undefined",
+										"sun.visible": "=track.visible = home.visible && !now.bare"
+									}
+								},
+								{
+									"if": "earth !== undefined",
+									"do": [
+										["put", "=home", "=earthAt(earth)"],
+										{
+											"note": "The view looks down +Y with north towards -Z. Keep Europe"
+										},
+										{
+											"note": "facing the camera on the pullback from Paris and the return of the light."
+										},
+										[
+											"home.rotation.set",
+											"=-Math.PI / 2 + 0.67",
+											"=-0.17 - 0.12 * Math.sin(earth)",
+											0
+										],
+										["earthModel.sun.copy(home.position).negate"],
+										{
+											"set": {
+												"earthModel.state.time": "=second"
+											}
+										}
+									]
+								},
+								["renderer.setRenderTarget", null],
+								{
+									"set": {
+										"renderer.toneMapping": "=T.NoToneMapping",
+										"renderer.outputColorSpace": "=T.SRGBColorSpace",
+										"renderer.shadowMap.enabled": false
+									}
+								},
+								["renderer.setClearColor", "#171e2d", 1],
+								{
+									"set": {
+										"renderer.autoClear": true
+									}
+								},
+								[
+									"renderer.setViewport",
+									0,
+									0,
+									"=renderer.domElement.width",
+									"=renderer.domElement.height"
+								],
+								["renderer.render", "=scene", "=camera"],
+								["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "body",
+									"of": [
+										"=earthModel",
+										"=star",
+										"=jupiter",
+										"=inner",
+										"=...outer"
+									],
+									"do": [["body.dispose"]]
+								},
+								["letGo", "=scene"],
+								["haze"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"between": {
+					"$fn": ["a", "b", "u"],
+					"give": {
+						"x": "=mix(a.x, b.x, u)",
+						"y": "=mix(a.y, b.y, u)",
+						"wide": "=Math.exp(mix(Math.log(a.wide), Math.log(b.wide), u))",
+						"tilt": "=mix(a.tilt ?? 0, b.tilt ?? 0, u)"
+					}
+				}
+			}
+		}
+	]
+}

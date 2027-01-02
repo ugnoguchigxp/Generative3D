@@ -1,0 +1,344 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/parts/rockets/three": ["drawRocket"],
+		"../../src/algorithms/rocket/kit": ["Kit"],
+		"../../src/algorithms/rocket/stages": ["nozzle"],
+		"../../src/algorithms/rocket/solar": ["solarPanel"]
+	},
+	"gives": ["grapple", "strip", "bell", "fairing", "sleeve"],
+	"do": [
+		{
+			"def": "component",
+			"takes": ["name", "surfaces"],
+			"do": [
+				{
+					"give": "=drawRocket({units:[{name,point:[0,0,0],yaw:0,surfaces}]})"
+				}
+			]
+		},
+		{
+			"note": "シャトルの肩と肘のリンクを元の寸法のまま、手首側から鏡筒の把持位置に合わせる。アームの根元は画面の下に続く。"
+		},
+		{
+			"def": "grapple",
+			"takes": ["h", "shuttle"],
+			"do": [
+				{
+					"let": {
+						"{g,v,bar}": "=h",
+						"root": "=g()",
+						"mount": "=v(0,3,-2.18)",
+						"reach": "=v(0.08,0.05,1).normalize()"
+					}
+				},
+				{
+					"def": "link",
+					"takes": ["name", "length", "direction"],
+					"do": [
+						{
+							"let": {
+								"original": "=shuttle.getObjectByName('orbiter-'+name)",
+								"part": "=original.clone(false)",
+								"axis": "=direction.clone().normalize()"
+							}
+						},
+						{
+							"for": "node",
+							"of": "=original.children",
+							"do": [
+								{
+									"if": "node.isMesh",
+									"do": [
+										{
+											"run": "=part.add(node.clone())"
+										}
+									]
+								}
+							]
+						},
+						{
+							"run": "=part.quaternion.setFromUnitVectors(length.clone().normalize(),axis)"
+						},
+						{
+							"run": "=mount.addScaledVector(axis,-length.length())"
+						},
+						{
+							"run": "=part.position.copy(mount)"
+						},
+						{
+							"run": "=root.add(part)"
+						}
+					]
+				},
+				{
+					"let": {
+						"fore": "=shuttle.getObjectByName('orbiter-wrist')",
+						"upper": "=shuttle.getObjectByName('orbiter-elbow')"
+					}
+				},
+				{
+					"run": "=link('wrist',v(0.196,1.682,-0.0098),reach)"
+				},
+				{
+					"run": "=link('elbow',fore.position,v(5,4.4,2.7))"
+				},
+				{
+					"run": "=link('arm',upper.position,v(3,6.6,-1.8))"
+				},
+				{
+					"run": "=bar(root,v(0,3,-2.03),v(0,3,-2.26),0.24,'#9fa6a5')"
+				},
+				{
+					"run": "=bar(root,v(0,3,-2.26),v(-0.022,2.986,-2.51),0.164,'#514f4b')"
+				},
+				{
+					"give": "=root"
+				}
+			]
+		},
+		{
+			"note": "1990年の両巻きの翼には現行の剛体パネルの折り方を使わない。セルの幅を変えず、巻き軸までの長さだけを露出させる。"
+		},
+		{
+			"def": "strip",
+			"takes": ["dir"],
+			"do": [
+				{
+					"let": {
+						"kit": "=new Kit(2)",
+						"face": "={columns:[16,0.008,0.0014],rows:[40,0.004,0.001],cell:(i,j)=>j%5===0?'cell':'solar',wire:i=>i%4?'graphite':'brass'}"
+					}
+				},
+				{
+					"run": "=solarPanel(kit,'graphite',[-1.24,0,-0.012],[1.24,5.84,0.012],2,face,face)"
+				},
+				{
+					"for": "d",
+					"of": [-1, 1],
+					"do": [
+						{
+							"run": "=kit.rod('satin',[d*1.268,0,0],[d*1.268,5.84,0],0.052)"
+						},
+						{
+							"run": "=kit.rod('brass',[d*1.238,0,0.019],[d*1.238,5.84,0.019],0.017)"
+						}
+					]
+				},
+				{
+					"let": {
+						"wing": "=component('blanket',kit.surfaces())",
+						"mesh": "=wing.children[0].children",
+						"vertices": "=mesh.map(o=>o.geometry.attributes.position)",
+						"base": "=vertices.map(a=>a.array.slice())",
+						"roll": "=new Kit(2)"
+					}
+				},
+				{
+					"set": {
+						"wing.rotation.z": "=dir<0?Math.PI:0"
+					}
+				},
+				{
+					"run": "=roll.rod('alloy',[-1.34,0,0],[1.34,0,0],0.213)"
+				},
+				{
+					"run": "=roll.rod('graphite',[-1.24,0,0],[1.24,0,0],0.27)"
+				},
+				{
+					"for": "d",
+					"of": [-1, 1],
+					"do": [
+						{
+							"run": "=roll.box('steel',[d*1.26,-0.14,-0.145],[d*1.41,0.14,0.145],0.018)"
+						},
+						{
+							"run": "=roll.rod('brass',[d*1.19,0,0],[d*1.25,0,0],0.31)"
+						},
+						{
+							"run": "=roll.rod('satin',[d*1.41,0,0],[d*1.47,0,0],0.155)"
+						}
+					]
+				},
+				{
+					"let": {
+						"end": "=component('roller',roll.surfaces())",
+						"shown": -1
+					}
+				},
+				{
+					"run": "=mesh.forEach(o=>o.geometry.computeBoundingSphere())"
+				},
+				{
+					"def": "extend",
+					"takes": ["k"],
+					"do": [
+						{
+							"if": "shown===k",
+							"do": [
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"set": {
+								"shown": "=k"
+							}
+						},
+						{
+							"let": {
+								"length": "=5.84*k"
+							}
+						},
+						{
+							"set": {
+								"wing.visible": "=k>0.002",
+								"end.position.y": "=dir*(0.17+length)",
+								"end.rotation.x": "=dir*length/0.135"
+							}
+						},
+						{
+							"for": "m",
+							"from": 0,
+							"below": "=vertices.length",
+							"do": [
+								{
+									"let": {
+										"a": "=vertices[m]"
+									}
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": "=a.count",
+									"do": [
+										{
+											"run": "=a.setY(i,Math.min(length,base[m][3*i+1]))"
+										}
+									]
+								},
+								{
+									"set": {
+										"a.needsUpdate": true
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "={wing,end,extend}"
+				}
+			]
+		},
+		{
+			"def": "bell",
+			"takes": ["r", "high"],
+			"do": [
+				{
+					"give": "=component('engine',nozzle(new Kit(2),r,high))"
+				}
+			]
+		},
+		{
+			"note": "収納と分離を同じ半割りの覆いで見せる。頂部と外径を共通にする。"
+		},
+		{
+			"def": "fairing",
+			"takes": ["h", "d"],
+			"do": [
+				{
+					"let": {
+						"cap": "=h.g()",
+						"profile": "=[[2.69,36],[2.69,45.5],[2.6,47.3],[2.32,49],[1.85,50.55],[1.2,52],[0.58,52.86],[0.24,53.12],[0,53.18]].map(p=>new T.Vector2(...p))"
+					}
+				},
+				{
+					"run": "=h.place(cap,new T.LatheGeometry(profile,48,d>0?0:Math.PI,Math.PI),'#ede9dc',0,0,0)"
+				},
+				{
+					"for": "y",
+					"of": [36.09, 36.35, 38.81, 45.44],
+					"do": [
+						{
+							"run": "=h.place(cap,new T.CylinderGeometry(2.697,2.697,y<36.5?0.092:0.032,48,1,true,d>0?0:Math.PI,Math.PI),'#aea99e',0,y,0)"
+						}
+					]
+				},
+				{
+					"for": "s",
+					"of": [-1, 1],
+					"do": [
+						{
+							"for": "j",
+							"from": 0,
+							"below": "=profile.length-1",
+							"do": [
+								{
+									"let": {
+										"a": "=profile[j]",
+										"b": "=profile[j+1]"
+									}
+								},
+								{
+									"run": "=h.bar(cap,h.v(d*0.029,a.y,s*a.x),h.v(d*0.029,b.y,s*b.x),0.034,'#9e9d93')"
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=cap"
+				}
+			]
+		},
+		{
+			"def": "sleeve",
+			"takes": ["h"],
+			"do": [
+				{
+					"let": {
+						"root": "=h.g()"
+					}
+				},
+				{
+					"run": "=root.add(fairing(h,1),fairing(h,-1))"
+				},
+				{
+					"for": "cap",
+					"of": "=root.children",
+					"do": [
+						{
+							"for": "piece",
+							"of": "=cap.children",
+							"do": [
+								{
+									"let": {
+										"shell": "=piece.geometry.type==='LatheGeometry'",
+										"glass": "=piece.material.clone()"
+									}
+								},
+								{
+									"set": {
+										"glass.transparent": true,
+										"glass.opacity": "=shell?0.125:0.78",
+										"glass.depthWrite": false,
+										"piece.material": "=glass"
+									}
+								},
+								{
+									"run": "=glass.color.set(shell?0x89c8e8:0xc8e0f2)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=root"
+				}
+			]
+		}
+	]
+}

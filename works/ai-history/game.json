@@ -1,0 +1,453 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./table": ["backdrop", "ease", "heading", "stroke"]
+	},
+	"gives": ["game"],
+	"do": [
+		{
+			"def": "game",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"scene": "=new T.Scene()"
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=new T.Color(0x94a9ad)",
+						"scene.fog": "=new T.Fog(0x94a9ad, 11, 28)"
+					}
+				},
+				{
+					"let": {
+						"camera": "=new T.PerspectiveCamera(38, 16 / 9, 0.1, 42)",
+						"terrain": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x758267",
+									"roughness": 1
+								}
+							]
+						},
+						"dirt": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0xa68c70",
+									"roughness": 0.95
+								}
+							]
+						},
+						"rock": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x777c80",
+									"roughness": 0.88,
+									"flatShading": true
+								}
+							]
+						},
+						"dark": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x343f48",
+									"roughness": 0.81
+								}
+							]
+						},
+						"enamel": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0xb67b56",
+									"roughness": 0.34,
+									"metalness": 0.21
+								}
+							]
+						},
+						"glass": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x567f8e",
+									"roughness": 0.28,
+									"metalness": 0.45
+								}
+							]
+						},
+						"water": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x5d879c",
+									"roughness": 0.71
+								}
+							]
+						}
+					}
+				},
+				{
+					"def": "mesh",
+					"takes": ["geometry", "material", "x", "y", "z"],
+					"do": [
+						{
+							"let": {
+								"part": "=new T.Mesh(geometry, material)"
+							}
+						},
+						["part.position.set", "=x", "=y", "=z"],
+						{
+							"set": {
+								"part.castShadow": true,
+								"part.receiveShadow": true
+							}
+						},
+						["scene.add", "=part"],
+						{
+							"give": "=part"
+						}
+					]
+				},
+				{
+					"set": {
+						"mesh(new T.BoxGeometry(64, 0.2, 62), water, 0, -0.55, 0).castShadow": false
+					}
+				},
+				[
+					"mesh",
+					"=new T.CylinderGeometry(4.4, 5.8, 0.5, 10)",
+					"=dirt",
+					0,
+					-0.2,
+					0
+				],
+				[
+					"mesh",
+					"=new T.CylinderGeometry(4.32, 4.46, 0.14, 10)",
+					"=terrain",
+					0,
+					0.11,
+					0
+				],
+				{
+					"set": {
+						"mesh(new T.BoxGeometry(2.45, 0.013, 4.4), dirt, 0.14, 0.19, 0.26).rotation.y": -0.2
+					}
+				},
+				{
+					"for": "[i, [x, z, height]]",
+					"of": {
+						"$then": [
+							[
+								[-3.1, -1.45, 1.05],
+								[-2.6, -2, 0.6],
+								[3.45, -0.65, 1.58],
+								[2.75, 1.55, 0.48],
+								[-1.3, -3.12, 1.42],
+								[3.18, -2.03, 0.95]
+							],
+							[".entries"]
+						]
+					},
+					"do": [
+						{
+							"let": {
+								"boulder": "=mesh(new T.DodecahedronGeometry(1, 0), rock, x, height * 0.28, z)"
+							}
+						},
+						["boulder.scale.set", "=0.47 + i % 2 * 0.3", "=height", 0.59],
+						["boulder.rotation.set", "=0.13 * i", "=0.45 * i", "=-0.12 * i"]
+					]
+				},
+				{
+					"let": {
+						"robot": "=new T.Group()"
+					}
+				},
+				["scene.add", "=robot"],
+				{
+					"let": {
+						"robotPart": "=(g, mat, x, y, z) => robot.add(mesh(g, mat, x, y, z))"
+					}
+				},
+				[
+					"robotPart",
+					"=new T.BoxGeometry(0.7, 0.5, 0.62)",
+					"=enamel",
+					0,
+					0.69,
+					0
+				],
+				[
+					"robotPart",
+					"=new T.BoxGeometry(0.49, 0.26, 0.46)",
+					"=glass",
+					0,
+					1.07,
+					0.034
+				],
+				{
+					"for": "x",
+					"of": [-0.42, 0.42],
+					"do": [
+						[
+							"robotPart",
+							"=new T.BoxGeometry(0.21, 0.46, 0.67)",
+							"=dark",
+							"=x",
+							0.43,
+							0
+						]
+					]
+				},
+				[
+					"robotPart",
+					"=new T.CylinderGeometry(0.021, 0.021, 0.31, 8)",
+					"=dark",
+					0.23,
+					1.28,
+					-0.13
+				],
+				{
+					"let": {
+						"sun": "=new T.DirectionalLight(0xffd6a4, 2.6)"
+					}
+				},
+				{
+					"set": {
+						"sun.castShadow": true
+					}
+				},
+				["sun.shadow.mapSize.set", 1024, 1024],
+				{
+					"set": {
+						"sun.shadow.camera.left": -6,
+						"sun.shadow.camera.right": 6,
+						"sun.shadow.camera.top": 6,
+						"sun.shadow.camera.bottom": -6,
+						"sun.shadow.normalBias": 0.018
+					}
+				},
+				[
+					"scene.add",
+					"=sun",
+					"=new T.HemisphereLight(0xb4cedd, 0x6a7161, 1.9)"
+				],
+				{
+					"let": {
+						"samples": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"samples.width": 105,
+						"samples.height": 55
+					}
+				},
+				{
+					"let": {
+						"sample": {
+							"$": [
+								"samples.getContext",
+								"2d",
+								{
+									"alpha": false
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["c", "renderer", "t"],
+							"do": [
+								{
+									"let": {
+										"enabled": "=renderer.shadowMap.enabled"
+									}
+								},
+								{
+									"set": {
+										"renderer.shadowMap.enabled": true
+									}
+								},
+								{
+									"let": {
+										"turn": "=0.65 + ease(t, 0, 29) * 0.95"
+									}
+								},
+								[
+									"camera.position.set",
+									"=9 * Math.sin(turn)",
+									5.2,
+									"=9 * Math.cos(turn)"
+								],
+								["camera.lookAt", 0, 0.49, 0],
+								{
+									"set": {
+										"robot.rotation.y": "=Math.PI * 0.31 - t * 0.037"
+									}
+								},
+								[
+									"robot.position.set",
+									"=0.53 * Math.sin(t * 0.17)",
+									0,
+									"=-0.45 + ease(t, 0, 29) * 1.15"
+								],
+								["sun.position.set", "=3.1 - ease(t, 3, 22) * 6.2", 6, 3.5],
+								["renderer.render", "=scene", "=camera"],
+								{
+									"set": {
+										"renderer.shadowMap.enabled": "=enabled"
+									}
+								},
+								["backdrop", "=c", "lab"],
+								[
+									"heading",
+									"=c",
+									"ゲーム用のグラフィックス",
+									"=t < 13 ? \"一枚の絵を描く\" : \"小さな点は、一斉に色を変える\""
+								],
+								{
+									"let": {
+										"width": 1088,
+										"height": 612
+									}
+								},
+								[
+									"c.drawImage",
+									"=renderer.domElement",
+									416,
+									260,
+									"=width",
+									"=height"
+								],
+								{
+									"let": {
+										"fade": "=ease(t, 11, 17)"
+									}
+								},
+								{
+									"if": "fade > 0",
+									"do": [
+										{
+											"let": {
+												"from": "=0.08 + ease(t, 16, 31) * 0.13",
+												"source": "=renderer.domElement"
+											}
+										},
+										[
+											"sample.drawImage",
+											"=source",
+											"=source.width * from",
+											"=source.height * 0.18",
+											"=source.width * 0.62",
+											"=source.height * 0.66",
+											0,
+											0,
+											105,
+											55
+										],
+										["c.save"],
+										{
+											"set": {
+												"c.globalAlpha": "=fade",
+												"c.imageSmoothingEnabled": false
+											}
+										},
+										["c.drawImage", "=samples", 416, 260, "=width", "=height"],
+										{
+											"for": "x",
+											"from": 0,
+											"to": 21,
+											"do": [
+												{
+													"let": {
+														"at": "=416 + x * width / 21"
+													}
+												},
+												[
+													"stroke",
+													"=c",
+													[
+														["=at", 260],
+														["=at", 872]
+													],
+													"#12222b63",
+													2
+												]
+											]
+										},
+										{
+											"for": "y",
+											"from": 0,
+											"to": 11,
+											"do": [
+												{
+													"let": {
+														"at": "=260 + y * height / 11"
+													}
+												},
+												[
+													"stroke",
+													"=c",
+													[
+														[416, "=at"],
+														[1504, "=at"]
+													],
+													"#12222b63",
+													2
+												]
+											]
+										},
+										["c.restore"]
+									]
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								[
+									"scene.traverse",
+									{
+										"$fn": ["part"],
+										"do": [
+											{
+												"if": "part instanceof T.Mesh",
+												"do": [["part.geometry.dispose"]]
+											}
+										]
+									}
+								],
+								{
+									"for": "material",
+									"of": [
+										"=terrain",
+										"=dirt",
+										"=rock",
+										"=dark",
+										"=enamel",
+										"=glass",
+										"=water"
+									],
+									"do": [["material.dispose"]]
+								},
+								["sun.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

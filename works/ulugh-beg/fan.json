@@ -1,0 +1,271 @@
+{
+	"format": "film",
+	"needs": {
+		"./ink": [
+			"BLUE",
+			"disc",
+			"faded",
+			"GOLD",
+			"line",
+			"PALE",
+			"RED",
+			"ring",
+			"sunny",
+			"tag"
+		],
+		"./sun": ["SUMMER", "WINTER"]
+	},
+	"gives": ["toward", "fan", "noonSun", "protractor2d"],
+	"do": [
+		{
+			"note": "正午の空の、扇の形。足もとの水平線から、夏と冬の太陽まで。第3・7・8場で、いつも同じ形。"
+		},
+		{
+			"let": {
+				"DEG": "=Math.PI / 180",
+				"toward": "=([x, y], alt, far) => [x - far * Math.cos(alt * DEG), y - far * Math.sin(alt * DEG)]"
+			}
+		},
+		{
+			"note": "Fan\nsummer: 夏と冬の印の濃さ、水平線、夏と冬の角、二つのあいだの光。\ntold: 角の数字。"
+		},
+		{
+			"def": "fan",
+			"takes": [
+				"c",
+				"o",
+				"r",
+				"{ summer = 1, winter = 1, level = 1, high = 0, low = 0, gap = 0, told = 0, middle = \"\", words = 1 }"
+			],
+			"do": [
+				{
+					"let": {
+						"arc": "=(far, a, b, colour, thick) => ring(c, o, far, colour, thick, [], Math.PI + a * DEG, Math.PI + b * DEG)"
+					}
+				},
+				[
+					"faded",
+					"=c",
+					"=gap",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"set": {
+									"c.fillStyle": "=`${GOLD}66`"
+								}
+							},
+							["c.beginPath"],
+							["c.moveTo", "=...o"],
+							[
+								"c.arc",
+								"=...o",
+								"=r - 46",
+								"=Math.PI + WINTER * DEG",
+								"=Math.PI + SUMMER * DEG"
+							],
+							["c.closePath"],
+							["c.fill"],
+							["arc", "=r - 46", "=WINTER", "=SUMMER", "=GOLD", 8]
+						]
+					}
+				],
+				[
+					"faded",
+					"=c",
+					"=level",
+					"=() => line(c, [o, toward(o, 0, r + 420)], PALE, 5)"
+				],
+				{
+					"if": "high > 0",
+					"do": [
+						[
+							"line",
+							"=c",
+							["=o", "=toward(o, SUMMER, (r - 40) * Math.min(1, high * 2))"],
+							"=RED",
+							6
+						],
+						[
+							"arc",
+							"=r * 0.3",
+							0,
+							"=SUMMER * Math.max(0, Math.min(1, high * 1.6 - 0.6))",
+							"=RED",
+							9
+						]
+					]
+				},
+				{
+					"if": "low > 0",
+					"do": [
+						[
+							"line",
+							"=c",
+							["=o", "=toward(o, WINTER, (r - 40) * Math.min(1, low * 2))"],
+							"=BLUE",
+							6
+						],
+						[
+							"arc",
+							"=r * 0.44",
+							0,
+							"=WINTER * Math.max(0, Math.min(1, low * 1.6 - 0.6))",
+							"=BLUE",
+							9
+						]
+					]
+				},
+				{
+					"for": "[alpha, alt, colour, name, side]",
+					"of": [
+						["=summer", "=SUMMER", "=RED", "夏", 104],
+						["=winter", "=WINTER", "=BLUE", "冬", 104]
+					],
+					"do": [
+						[
+							"faded",
+							"=c",
+							"=alpha",
+							{
+								"$fn": [],
+								"do": [
+									{
+										"let": {
+											"p": "=toward(o, alt, r)"
+										}
+									},
+									["ring", "=c", "=p", 47, "=colour", 9],
+									{
+										"if": "words",
+										"do": [
+											[
+												"tag",
+												"=c",
+												"=name",
+												["=p[0] - side", "=p[1] - 28"],
+												56,
+												"=colour"
+											]
+										]
+									}
+								]
+							}
+						]
+					]
+				},
+				[
+					"faded",
+					"=c",
+					"=told",
+					{
+						"$fn": [],
+						"do": [
+							[
+								"tag",
+								"=c",
+								"74度",
+								"=toward(o, SUMMER * 0.42, r * 0.42)",
+								50,
+								"=RED"
+							],
+							[
+								"tag",
+								"=c",
+								"27度",
+								"=toward(o, WINTER * 0.5, r * 0.6)",
+								50,
+								"=BLUE"
+							]
+						]
+					}
+				],
+				{
+					"if": "middle",
+					"do": [
+						[
+							"tag",
+							"=c",
+							"=middle",
+							"=toward(o, (SUMMER + WINTER) / 2, r * 0.76)",
+							84,
+							"#fff0cc"
+						]
+					]
+				},
+				["disc", "=c", "=o", 9, "=PALE"]
+			]
+		},
+		{
+			"let": {
+				"noonSun": "=(c, o, r, alt) => sunny(c, toward(o, alt, r), 36)"
+			}
+		},
+		{
+			"note": "学校の分度器。`o` に真ん中を合わせる。"
+		},
+		{
+			"def": "protractor2d",
+			"takes": ["c", "[x, y]", "r"],
+			"do": [
+				["c.save"],
+				["c.translate", "=x", "=y"],
+				{
+					"set": {
+						"c.fillStyle": "#dfe9ee2e",
+						"c.strokeStyle": "#e8f0f3",
+						"c.lineWidth": 5
+					}
+				},
+				["c.beginPath"],
+				["c.arc", 0, 0, "=r", "=Math.PI", "=2 * Math.PI"],
+				["c.lineTo", "=r", 34],
+				["c.lineTo", "=-r", 34],
+				["c.closePath"],
+				["c.fill"],
+				["c.stroke"],
+				{
+					"for": "a",
+					"from": 0,
+					"to": 180,
+					"do": [
+						{
+							"let": {
+								"long": "=a % 10 === 0 ? 44 : a % 5 === 0 ? 32 : 20",
+								"[u, v]": ["=-Math.cos(a * DEG)", "=-Math.sin(a * DEG)"]
+							}
+						},
+						{
+							"set": {
+								"c.lineWidth": "=a % 10 ? 2 : 3.5"
+							}
+						},
+						["c.beginPath"],
+						["c.moveTo", "=u * r", "=v * r"],
+						["c.lineTo", "=u * (r - long)", "=v * (r - long)"],
+						["c.stroke"],
+						{
+							"if": "a % 10 === 0 && a > 0 && a < 180",
+							"do": [
+								["c.save"],
+								["c.translate", "=u * (r - 72)", "=v * (r - 72)"],
+								["c.rotate", "=(a - 90) * DEG"],
+								{
+									"set": {
+										"c.font": "600 30px \"Hiragino Sans\",sans-serif",
+										"c.textAlign": "center",
+										"c.textBaseline": "middle",
+										"c.fillStyle": "#e8f0f3"
+									}
+								},
+								["c.fillText", "=String(a)", 0, 0],
+								["c.restore"]
+							]
+						}
+					]
+				},
+				["c.restore"]
+			]
+		}
+	]
+}

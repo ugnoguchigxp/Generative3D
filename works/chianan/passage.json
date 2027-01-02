@@ -1,0 +1,328 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/workshop": ["group", "plain"],
+		"./light": ["stage", "soft"],
+		"../../src/algorithms/random": ["randomOf"],
+		"../../film/mine/index": ["gallery"],
+		"../../film/mine/section": ["lamp"],
+		"./timing": ["cue"]
+	},
+	"gives": ["passage"],
+	"do": [
+		{
+			"note": "共通の坑道を使う。衝撃、落石、消灯を同じ時刻から計算し、貫通のときは同じ坑奥を向いて土の向こうが光る。"
+		},
+		{
+			"def": "passage",
+			"takes": ["w"],
+			"do": [
+				{
+					"let": {
+						"frame": "=stage(6,true)",
+						"{scene,view,key,rim,fill}": "=frame",
+						"rock": "=gallery({reach:9,base:3.2,top:2.62,height:2.75},1930)"
+					}
+				},
+				{
+					"run": "=rock.at(0)"
+				},
+				{
+					"let": {
+						"beyond": "=gallery({reach:9,base:3.2,top:2.62,height:2.75,through:true},1930)"
+					}
+				},
+				{
+					"run": "=beyond.at(0)"
+				},
+				{
+					"for": "chunk",
+					"of": "=beyond.g.children",
+					"do": [
+						{
+							"set": {
+								"chunk.visible": "=chunk.position.z<0"
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"torch": "=new T.PointLight(0xffc777,18,8)"
+					}
+				},
+				{
+					"run": "=torch.position.set(-.48,2.13,-2.36)"
+				},
+				{
+					"run": "=beyond.g.add(torch)"
+				},
+				{
+					"run": "=scene.add(rock.g,beyond.g)"
+				},
+				{
+					"set": {
+						"scene.background": "=new T.Color(0xfff1cb)",
+						"scene.fog": "=new T.FogExp2(0x241e1c,.094)",
+						"key.visible": false,
+						"rim.visible": false
+					}
+				},
+				{
+					"let": {
+						"lamps": "=[]"
+					}
+				},
+				{
+					"loop": "let i=0",
+					"while": "i<2",
+					"then": "i++",
+					"do": [
+						{
+							"let": {
+								"{x,y,s}": "=lamp(rock.values,i)",
+								"light": "=new T.PointLight(0xffb560,8.8,6)"
+							}
+						},
+						{
+							"run": "=light.position.set(.82*x,y-.22,s)"
+						},
+						{
+							"run": "=lamps.push(light)"
+						},
+						{
+							"run": "=scene.add(light)"
+						}
+					]
+				},
+				{
+					"let": {
+						"flash": "=new T.PointLight(0xff8130,0,9)",
+						"hole": "=new T.PointLight(0xffeec1,0,8)"
+					}
+				},
+				{
+					"run": "=flash.position.set(.26,1.35,1.09)"
+				},
+				{
+					"run": "=hole.position.set(0,1.51,1.2)"
+				},
+				{
+					"run": "=scene.add(flash,hole)"
+				},
+				{
+					"let": {
+						"rnd": "=randomOf(1922,3)",
+						"cloud": "=group(scene)",
+						"geo": "=new T.DodecahedronGeometry(1,0)",
+						"stones": "=[]",
+						"dust": "=[]",
+						"ashes": "=new T.MeshBasicMaterial({color:0x7f6d5b,transparent:true,opacity:.47,depthWrite:false})"
+					}
+				},
+				{
+					"loop": "let i=0",
+					"while": "i<144",
+					"then": "i++",
+					"do": [
+						{
+							"let": {
+								"mesh": "=w.mesh(cloud,geo,[0x5c4639,0x695c4c,0x88684f][i%3],0,0,0)",
+								"r": "=.034+rnd()*.152"
+							}
+						},
+						{
+							"run": "=mesh.scale.set(r,r*(.4+rnd()*.68),r*1.17)"
+						},
+						{
+							"run": "=stones.push({mesh,r,x:rnd()*2.5-1.25,y:rnd()*2.5,z:1+rnd()*4.1,v:rnd()*3.5,a:rnd()-.5})"
+						},
+						{
+							"if": "i<45",
+							"do": [
+								{
+									"run": "=dust.push({o:w.mesh(cloud,geo,ashes,0,0,0),x:rnd()*3-1.5,y:rnd()*2.5,z:rnd()*6})"
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"ray": "=plain(0xfff5d0)",
+						"shard": "=group(scene,0,1.34,.5)"
+					}
+				},
+				{
+					"loop": "let i=0",
+					"while": "i<14",
+					"then": "i++",
+					"do": [
+						{
+							"let": {
+								"a": "=i*6.283/14",
+								"o": "=w.mesh(shard,geo,ray,.62*Math.cos(a),.62*Math.sin(a),0)"
+							}
+						},
+						{
+							"run": "=o.scale.set(.52+rnd()*.25,.67,.08)"
+						},
+						{
+							"set": {
+								"o.rotation.z": "=a"
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"boom": "=cue(308).to+.16",
+						"join": "=cue(602).from+.38"
+					}
+				},
+				{
+					"def": "draw",
+					"takes": ["mode", "pct", "time", "b"],
+					"do": [
+						{
+							"let": {
+								"late": "=b.key===601||b.key===602",
+								"age": "=b.key>602?-1:late?time-join:time-boom",
+								"u": "=soft(pct)",
+								"shock": "=Math.max(0,age)",
+								"glare": "=!late&&age>=0?Math.exp(-shock*5):0",
+								"fall": "=age<0?0:soft(shock,0,.75)"
+							}
+						},
+						{
+							"set": {
+								"flash.intensity": "=190*glare",
+								"hole.intensity": "=late?5*fall:0",
+								"beyond.g.visible": "=late&&fall>.7",
+								"fill.intensity": "=late?.39+1.46*fall:.28+glare*6-.055*fall"
+							}
+						},
+						{
+							"for": "[i,light]",
+							"of": "=lamps.entries()",
+							"do": [
+								{
+									"set": {
+										"light.intensity": "=(9+i*8)*(late?1:1-.942*fall+soft(shock,.61,4.3)*(i?.49:.16))"
+									}
+								}
+							]
+						},
+						{
+							"set": {
+								"shard.visible": "=late&&age>=0&&age<1.05"
+							}
+						},
+						{
+							"run": "=shard.scale.setScalar(fall*1.94*(1-soft(shock,.65,1.05)))"
+						},
+						{
+							"set": {
+								"rock.face.visible": "=!late||fall<.96",
+								"cloud.visible": "=age>=0",
+								"ashes.opacity": "=Math.max(0,Math.min(.46,1-shock*.24))*(late?.119:.7)"
+							}
+						},
+						{
+							"if": "cloud.visible",
+							"do": [
+								{
+									"for": "r",
+									"of": "=stones",
+									"do": [
+										{
+											"let": {
+												"dt": "=Math.min(shock,1.8)",
+												"a": "=late?.46:1"
+											}
+										},
+										{
+											"run": "=r.mesh.position.set(r.x+r.a*dt,Math.max(r.r*.72,r.y+(r.v*dt-4.9*dt*dt)),.33+Math.min(1.02,dt)*r.z*a)"
+										},
+										{
+											"run": "=r.mesh.rotation.set(r.y,Math.min(1,dt)*r.v*2,r.a)"
+										}
+									]
+								},
+								{
+									"for": "r",
+									"of": "=dust",
+									"do": [
+										{
+											"run": "=r.o.position.set(r.x,r.y+shock*.11,.36+Math.min(1.2,shock)*r.z)"
+										},
+										{
+											"run": "=r.o.scale.setScalar(.1+fall*1.29)"
+										}
+									]
+								}
+							]
+						},
+						{
+							"let": {
+								"tremor": "=age<0||late?0:.096*Math.sin(46*shock)*Math.exp(-shock*3)"
+							}
+						},
+						{
+							"if": "mode==='approach'",
+							"do": [
+								{
+									"run": "=view([.25,1.32,10-u*4],[0,1.4,0],42)"
+								}
+							],
+							"else": [
+								{
+									"if": "mode==='blast'",
+									"do": [
+										{
+											"run": "=view([.13+tremor,1.13-tremor,5.9-u],[0,1.46+tremor,0],42)"
+										}
+									],
+									"else": [
+										{
+											"if": "mode==='join'",
+											"do": [
+												{
+													"run": "=view([.29-u*.3,1.53,6-u*2.7],[0,1.35,.15],44)"
+												}
+											],
+											"else": [
+												{
+													"if": "mode==='empty'",
+													"do": [
+														{
+															"run": "=view([-.62,.41+.33*u,6.7+u*2],[.53,.68,1.3],38)"
+														}
+													],
+													"else": [
+														{
+															"run": "=view([-.33,1.38,4.1+u*1.6],[0,1.25,.13],42)"
+														}
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"def": "release",
+					"takes": [],
+					"do": [["rock.dispose"], ["beyond.dispose"]]
+				},
+				{
+					"give": "={...frame,draw,release}"
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,206 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/parts/household/read": ["fetchThings"],
+		"../../src/parts/household/pile": ["createPile"],
+		"../../src/parts/household/kinds": ["stuffNumber"],
+		"../atlantic/rooms": ["roomFinish"]
+	},
+	"gives": ["knitting"],
+	"do": [
+		{
+			"note": "ローマンの写真の横に置く編み物。居間の共用品を m 単位で載せ、住宅の編み目、籐、木の表面を使う。"
+		},
+		{
+			"async": "knitting",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"files": {
+							"P03": {
+								"$asset": "../../src/parts/household/assets/P03_basket.glb"
+							},
+							"P06": {
+								"$asset": "../../src/parts/household/assets/P06_knitted_throw.glb"
+							},
+							"D15": {
+								"$asset": "../../src/parts/household/assets/D15_yarn_ball.glb"
+							},
+							"L11": {
+								"$asset": "../../src/parts/household/assets/L11_knitting_needles.glb"
+							},
+							"L02": {
+								"$asset": "../../src/parts/household/assets/L02_side_table.glb"
+							},
+							"P05": {
+								"$asset": "../../src/parts/household/assets/P05_sofa.glb"
+							},
+							"L13": {
+								"$asset": "../../src/parts/household/assets/L13_yarn_label.glb"
+							}
+						},
+						"things": "=await fetchThings(files)",
+						"pile": "=createPile()",
+						"finish": "=roomFinish()"
+					}
+				},
+				{
+					"def": "setDown",
+					"takes": ["id", "x", "y", "z", "yaw=0", "tilt=0", "color=null"],
+					"do": [
+						{
+							"let": {
+								"to": "=new T.Matrix4().makeRotationFromEuler(new T.Euler(0,yaw,tilt,'YXZ')).setPosition(x,y,z).elements"
+							}
+						},
+						{
+							"for": "part",
+							"of": "=things[id].parts",
+							"do": [
+								{
+									"let": {
+										"stuff": "=color&&part.stuff===stuffNumber.yarn?stuffNumber[color]:part.stuff"
+									}
+								},
+								{
+									"run": "=pile.add(part,{to,stuff,sways:()=>1})"
+								}
+							]
+						}
+					]
+				},
+				{
+					"run": "=setDown('L02',0,-0.52,0)"
+				},
+				{
+					"run": "=setDown('P05',-0.14,-0.52,-1.156,Math.PI/2)"
+				},
+				{
+					"run": "=setDown('P06',0,0.064,-0.338)"
+				},
+				{
+					"run": "=setDown('P03',-0.052,0,-0.042,-0.17)"
+				},
+				{
+					"run": "=setDown('D15',-0.106,0.011,-0.067,0.64,0,'cotton-blue')"
+				},
+				{
+					"run": "=setDown('D15',-0.013,0.011,-0.012,-0.54)"
+				},
+				{
+					"run": "=setDown('D15',-0.064,0.069,-0.03,2.16,0,'cushion-red')"
+				},
+				{
+					"run": "=setDown('D15',0.119,0,0.063,2.52,0,'cotton-blue')"
+				},
+				{
+					"run": "=setDown('L13',-0.032,0.001,0.121,0.38)"
+				},
+				{
+					"run": "=setDown('L11',0.095,0.153,-0.076,0.18,1.03)"
+				},
+				{
+					"let": {
+						"heap": "=pile.heap()",
+						"g": "=new T.BufferGeometry()",
+						"n": "=new T.InterleavedBuffer(heap.normal,4)"
+					}
+				},
+				{
+					"run": "=g.setAttribute('position',new T.BufferAttribute(heap.position,3))"
+				},
+				{
+					"run": "=g.setAttribute('normal',new T.InterleavedBufferAttribute(n,3,0,true))"
+				},
+				{
+					"run": "=g.setAttribute('openness',new T.InterleavedBufferAttribute(n,1,3,true))"
+				},
+				{
+					"run": "=g.setAttribute('aOn',new T.BufferAttribute(heap.on,4))"
+				},
+				{
+					"run": "=g.setIndex(new T.BufferAttribute(heap.index,1))"
+				},
+				{
+					"let": {
+						"mesh": "=new T.Mesh(g,finish.material)",
+						"scene": "=new T.Scene()",
+						"camera": "=new T.PerspectiveCamera(27,16/9,0.05,5)",
+						"key": "=new T.DirectionalLight(0xffe1b7,2.8)",
+						"edge": "=new T.DirectionalLight(0xc6e3ff,1.9)",
+						"canvas": "=document.createElement('canvas')",
+						"c": "=canvas.getContext('2d')",
+						"w": "=renderer.domElement.width",
+						"h": "=renderer.domElement.height"
+					}
+				},
+				{
+					"run": "=scene.add(mesh,key,edge,new T.HemisphereLight(0xffefd4,0xb1a994,1.44))"
+				},
+				{
+					"run": "=key.position.set(0.27,0.71,0.38)"
+				},
+				{
+					"run": "=edge.position.set(-1,0.5,-0.5)"
+				},
+				{
+					"run": "=camera.position.set(0.31,0.565,1.01)"
+				},
+				{
+					"run": "=camera.lookAt(0,0.075,-0.065)"
+				},
+				{
+					"set": {
+						"scene.background": "=new T.Color(0x141e2f)",
+						"canvas.width": 840,
+						"canvas.height": 576,
+						"mesh.castShadow": true,
+						"mesh.receiveShadow": true,
+						"key.castShadow": true,
+						"renderer.shadowMap.enabled": true
+					}
+				},
+				{
+					"run": "=Object.assign(key.shadow.camera,{left:-0.52,right:0.52,top:0.5,bottom:-0.54,near:0.08,far:2})"
+				},
+				{
+					"run": "=key.shadow.camera.updateProjectionMatrix()"
+				},
+				{
+					"run": "=key.shadow.mapSize.set(1024,1024)"
+				},
+				{
+					"set": {
+						"key.shadow.normalBias": 0.0007,
+						"key.shadow.bias": -0.0002
+					}
+				},
+				{
+					"run": "=renderer.render(scene,camera)"
+				},
+				{
+					"run": "=c.drawImage(renderer.domElement,0.152*w,0.075*h,0.696*w,0.85*h,0,0,840,576)"
+				},
+				{
+					"set": {
+						"renderer.shadowMap.enabled": false
+					}
+				},
+				{
+					"run": "=g.dispose()"
+				},
+				{
+					"run": "=key.shadow.dispose()"
+				},
+				{
+					"run": "=finish.dispose()"
+				},
+				{
+					"give": "=canvas"
+				}
+			]
+		}
+	]
+}

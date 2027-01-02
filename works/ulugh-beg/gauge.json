@@ -1,0 +1,283 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./forms": ["ball", "band", "box", "joined", "mesh", "plainStuff"],
+		"./yard": ["RING"]
+	},
+	"gives": ["SMALL", "ONE", "gauge"],
+	"do": [
+		{
+			"note": "手のひらの分度器と、その一度の二本の線。線は、王の輪のふちまでのびる。"
+		},
+		{
+			"let": {
+				"DEG": "=Math.PI / 180",
+				"SMALL": 0.06
+			}
+		},
+		{
+			"note": "線を引く角。左の空のほう。"
+		},
+		{
+			"let": {
+				"ONE": 31
+			}
+		},
+		{
+			"def": "gauge",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"clear": {
+							"$": [
+								"new T.MeshBasicMaterial",
+								{
+									"color": "#d3e0e6",
+									"transparent": true,
+									"opacity": 0.34,
+									"depthWrite": false,
+									"side": "=T.DoubleSide"
+								}
+							]
+						},
+						"half": "=new T.Shape().absarc(0, 0, SMALL, 0, Math.PI, false).lineTo(-SMALL, -0.004).lineTo(SMALL, -0.004).closePath()"
+					}
+				},
+				[
+					"half.holes.push",
+					"=new T.Path().absarc(0, 0.0035, 0.018, 0, Math.PI, false).closePath()"
+				],
+				{
+					"let": {
+						"own": "=new T.Mesh(new T.ShapeGeometry(half, 120), clear)",
+						"lines": []
+					}
+				},
+				{
+					"for": "a",
+					"from": 0,
+					"to": 180,
+					"do": [
+						{
+							"let": {
+								"long": "=a % 10 === 0 ? 0.0062 : a % 5 === 0 ? 0.0046 : 0.003"
+							}
+						},
+						[
+							"lines.push",
+							"=box(long, a % 10 ? 0.00009 : 0.00015, 0.00006).translate(SMALL - long / 2, 0, 0.0002).rotateZ(a * DEG)"
+						]
+					]
+				},
+				{
+					"let": {
+						"ticks": {
+							"$": [
+								"new T.Mesh",
+								"=joined(lines)",
+								{
+									"$": [
+										"new T.MeshBasicMaterial",
+										{
+											"color": "#14202b"
+										}
+									]
+								}
+							]
+						},
+						"edge": {
+							"$": [
+								"new T.Mesh",
+								"=band([SMALL - 0.00008, SMALL + 0.00012], [-0.0001, 0.0001], [180, 360], 1)",
+								{
+									"$": [
+										"new T.MeshBasicMaterial",
+										{
+											"color": "#f2f6f7"
+										}
+									]
+								}
+							]
+						},
+						"plate": "=new T.Group()"
+					}
+				},
+				["plate.add", "=own", "=ticks", "=edge"],
+				{
+					"loop": "let a = 10",
+					"while": "a < 180",
+					"then": "a += 10",
+					"do": [
+						{
+							"let": {
+								"canvas": "=document.createElement(\"canvas\")"
+							}
+						},
+						{
+							"set": {
+								"canvas.height": 128,
+								"canvas.width": 128
+							}
+						},
+						{
+							"let": {
+								"c": "=canvas.getContext(\"2d\")"
+							}
+						},
+						{
+							"set": {
+								"c.font": "600 60px \"Hiragino Sans\",sans-serif",
+								"c.textAlign": "center",
+								"c.textBaseline": "middle",
+								"c.fillStyle": "#14202b"
+							}
+						},
+						["c.fillText", "=String(a)", 64, 66],
+						{
+							"let": {
+								"map": "=new T.CanvasTexture(canvas)"
+							}
+						},
+						{
+							"set": {
+								"map.colorSpace": "=T.SRGBColorSpace",
+								"map.anisotropy": 8
+							}
+						},
+						{
+							"let": {
+								"it": {
+									"$": [
+										"new T.Mesh",
+										"=new T.PlaneGeometry(0.0072, 0.0072)",
+										{
+											"$": [
+												"new T.MeshBasicMaterial",
+												{
+													"map": "=map",
+													"transparent": true,
+													"depthWrite": false
+												}
+											]
+										}
+									]
+								}
+							}
+						},
+						{
+							"note": "目もりの数は、左の水平から数える。"
+						},
+						{
+							"let": {
+								"at": "=(180 - a) * DEG"
+							}
+						},
+						[
+							"it.position.set",
+							"=(SMALL - 0.0092) * Math.cos(at)",
+							"=(SMALL - 0.0092) * Math.sin(at)",
+							0.0004
+						],
+						{
+							"set": {
+								"it.rotation.z": "=at - Math.PI / 2"
+							}
+						},
+						["plate.add", "=it"]
+					]
+				},
+				{
+					"note": "一度の二本の線。真ん中から遠いほど太くして、どこへ寄っても同じ細さに見せる。"
+				},
+				{
+					"let": {
+						"gold": {
+							"$": [
+								"new T.MeshBasicMaterial",
+								{
+									"color": "#ffd27a",
+									"side": "=T.DoubleSide",
+									"fog": false
+								}
+							]
+						},
+						"pale": {
+							"$": [
+								"new T.MeshBasicMaterial",
+								{
+									"color": "#ffd27a",
+									"transparent": true,
+									"opacity": 0.3,
+									"depthWrite": false,
+									"side": "=T.DoubleSide",
+									"fog": false
+								}
+							]
+						},
+						"wedge": {
+							"$fn": ["a0", "a1"],
+							"do": [
+								{
+									"let": {
+										"it": "=new T.BufferGeometry()",
+										"p": "=(a) => [RING.r * Math.cos(a * DEG), RING.r * Math.sin(a * DEG), 0]"
+									}
+								},
+								[
+									"it.setAttribute",
+									"position",
+									{
+										"$": [
+											"new T.Float32BufferAttribute",
+											[0, 0, 0, "=...p(a0)", "=...p(a1)"],
+											3
+										]
+									}
+								],
+								{
+									"give": "=it"
+								}
+							]
+						},
+						"rays": "=new T.Group()",
+						"at": "=180 - ONE"
+					}
+				},
+				[
+					"rays.add",
+					"=new T.Mesh(wedge(at - 1.05, at - 0.95), gold)",
+					"=new T.Mesh(wedge(at - 0.05, at + 0.05), gold)",
+					"=new T.Mesh(wedge(at - 1, at), pale)"
+				],
+				{
+					"set": {
+						"rays.position.z": 0.0008
+					}
+				},
+				{
+					"let": {
+						"pong": "=mesh(ball(0.0192, 40), plainStuff(\"#ece9e0\", 0.55))"
+					}
+				},
+				[
+					"pong.position.set",
+					"=RING.r * Math.cos((at - 0.5) * DEG)",
+					"=RING.r * Math.sin((at - 0.5) * DEG)",
+					"=RING.thick / 2 + 0.0195"
+				],
+				["root.add", "=plate", "=rays", "=pong"],
+				{
+					"give": {
+						"root": "=root",
+						"plate": "=plate",
+						"rays": "=rays",
+						"pong": "=pong"
+					}
+				}
+			]
+		}
+	]
+}

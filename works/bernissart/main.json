@@ -1,0 +1,174 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/caption": ["drawCaption", "drawDialogue"],
+		"./timing": ["duration", "fps", "beatAt", "moment"],
+		"./stage": ["stage"],
+		"../../film/poster": ["poster"],
+		"./cast.json": ["default as roles"],
+		"./script": ["announced", "credit"],
+		"./cuts": ["cutAt"],
+		"./titles": ["overlay"]
+	},
+	"do": [],
+	"film": {
+		"size": [1920, 1080],
+		"fps": "=fps",
+		"duration": "=duration",
+		"seed": 1878,
+		"create": {
+			"$async": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=width",
+						"canvas.height": "=height"
+					}
+				},
+				{
+					"let": {
+						"c": {
+							"$": [
+								"canvas.getContext",
+								"2d",
+								{
+									"alpha": false
+								}
+							]
+						},
+						"set": "=await stage(renderer)",
+						"cover": {
+							"$await": {
+								"$": [
+									"poster",
+									"=renderer",
+									{
+										"...": "=announced",
+										"who": "=roles.miner",
+										"feels": "surprised"
+									}
+								]
+							}
+						}
+					}
+				},
+				{
+					"give": {
+						"canvas": "=canvas",
+						"inspect": "=set.inspect",
+						"prepare": {
+							"$async": ["progress"],
+							"do": [
+								{
+									"note": "Upload the cast and costumes before starting the sound clock."
+								},
+								{
+									"let": {
+										"shots": [
+											"strike",
+											"gold",
+											"host",
+											"pull",
+											"desk",
+											"predict",
+											"dinner",
+											"stand",
+											"skin"
+										]
+									}
+								},
+								{
+									"for": "[i, id]",
+									"of": "=shots.entries()",
+									"do": [
+										{
+											"let": {
+												"b": "=beatAt(moment(id))",
+												"part": "=id === \"host\" ? 0.32 : 0.73"
+											}
+										},
+										[
+											"set.draw",
+											"=b",
+											"=part",
+											"=b.start + part * (b.end - b.start)"
+										],
+										["progress", "=(i + 1) / shots.length"],
+										{
+											"run": "=await new Promise((resolve) => setTimeout(resolve, 0))"
+										}
+									]
+								}
+							],
+							"method": true
+						},
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								{
+									"let": {
+										"beat": "=beatAt(time)",
+										"t": "=Math.max(0, Math.min(1, (time - beat.start) / (beat.end - beat.start)))"
+									}
+								},
+								["set.draw", "=beat", "=t", "=time"],
+								[
+									"c.drawImage",
+									"=renderer.domElement",
+									0,
+									0,
+									"=width",
+									"=height"
+								],
+								["c.save"],
+								["c.scale", "=width / 1920", "=height / 1080"],
+								{
+									"if": "beat.id === \"opening\"",
+									"do": [["cover.over", "=c", "=time", "=t"]],
+									"else": [
+										{
+											"if": "cutAt(time).view === \"source\" || beat.id === \"host\" || beat.id === \"guess\" && cutAt(time).view === \"boy\"",
+											"do": [["overlay", "=c", "=beat", "=t"]]
+										}
+									]
+								},
+								{
+									"if": "beat.id === \"credit\"",
+									"do": [["drawCaption", "=c", "=credit"]],
+									"else": [
+										{
+											"if": "beat.speech && time >= beat.speech.start - 0.07 && time < beat.speech.start + beat.speech.take.seconds + 0.18",
+											"do": [
+												[
+													"drawDialogue",
+													"=c",
+													"=beat.text",
+													{
+														"speaker": "=beat.voice === \"語り\" ? undefined : beat.voice"
+													}
+												]
+											]
+										}
+									]
+								},
+								["c.restore"]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["cover.dispose"], ["set.dispose"]],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

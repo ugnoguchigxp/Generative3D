@@ -1,0 +1,339 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/workshop": ["lens"],
+		"../../src/algorithms/random": ["randomOf"]
+	},
+	"gives": [
+		"stage",
+		"batch",
+		"material",
+		"canvasOf",
+		"sheet",
+		"board",
+		"shadow",
+		"soft",
+		"scuff",
+		"bank"
+	],
+	"do": [
+		{
+			"note": "一組の舞台に一台のカメラ。畦、町家、駅の反復する木組みは、動く物を取り分けてから同じ形と材質ごとに一つに束ねる。"
+		},
+		{
+			"let": {
+				"soft": "=(p,a=0,b=1)=>T.MathUtils.smoothstep(p,a,b)"
+			}
+		},
+		{
+			"def": "stage",
+			"takes": ["size", "night=false", "far=85"],
+			"do": [
+				{
+					"let": {
+						"scene": "=new T.Scene()",
+						"cam": "=new T.PerspectiveCamera(36,16/9,.02,far*3)",
+						"key": "=new T.DirectionalLight(night?0xf7ae65:0xffe3b4,night?1.68:2.42)"
+					}
+				},
+				{
+					"run": "=key.position.set(-.84*size,1.55*size,1.1*size)"
+				},
+				{
+					"set": {
+						"key.castShadow": true
+					}
+				},
+				{
+					"run": "=key.shadow.mapSize.set(1536,1536)"
+				},
+				{
+					"set": {
+						"key.shadow.bias": "=-.00022",
+						"key.shadow.normalBias": "=size*.0018"
+					}
+				},
+				{
+					"run": "=Object.assign(key.shadow.camera,{left:-size,right:size,bottom:-size,top:size,near:.02,far:size*4})"
+				},
+				["key.shadow.camera.updateProjectionMatrix"],
+				{
+					"let": {
+						"fill": "=new T.HemisphereLight(night?0x9ec1ef:0xe6f4ff,night?0x967466:0xb49877,night?.96:1.7)",
+						"rim": "=new T.DirectionalLight(night?0x90c2ee:0xffeed6,night?1.65:1.25)"
+					}
+				},
+				{
+					"run": "=rim.position.set(3,2,-5)"
+				},
+				{
+					"run": "=scene.add(fill,key,rim)"
+				},
+				{
+					"set": {
+						"scene.background": "=new T.Color(night?0x24384b:0xf2dfbb)"
+					}
+				},
+				{
+					"let": {
+						"view": "=(eye,at,angle=36)=>lens(cam,eye,at,angle)"
+					}
+				},
+				{
+					"give": "={scene,cam,view,key,fill,rim}"
+				}
+			]
+		},
+		{
+			"def": "canvasOf",
+			"takes": ["w", "h"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=w",
+						"canvas.height": "=h"
+					}
+				},
+				{
+					"give": "=canvas"
+				}
+			]
+		},
+		{
+			"def": "sheet",
+			"takes": ["paper"],
+			"do": [
+				{
+					"let": {
+						"map": "=new T.CanvasTexture(paper)"
+					}
+				},
+				{
+					"set": {
+						"map.colorSpace": "=T.SRGBColorSpace",
+						"map.anisotropy": 8
+					}
+				},
+				{
+					"give": "=map"
+				}
+			]
+		},
+		{
+			"let": {
+				"material": "=(color,map=null)=>new T.MeshStandardMaterial({color,map,roughness:.87,side:T.DoubleSide})"
+			}
+		},
+		{
+			"def": "board",
+			"takes": [
+				"w",
+				"g",
+				"paper",
+				"x",
+				"y",
+				"z",
+				"width",
+				"height",
+				"floor=false"
+			],
+			"do": [
+				{
+					"let": {
+						"m": "=material(0xfffafa,sheet(paper))",
+						"o": "=w.mesh(g,new T.PlaneGeometry(width,height),m,x,y,z)"
+					}
+				},
+				{
+					"if": "floor",
+					"do": [
+						{
+							"set": {
+								"o.rotation.x": "=-Math.PI/2"
+							}
+						}
+					]
+				},
+				{
+					"set": {
+						"o.castShadow": false
+					}
+				},
+				{
+					"give": "=o"
+				}
+			]
+		},
+		{
+			"def": "batch",
+			"takes": ["g"],
+			"do": [
+				{
+					"run": "=g.updateWorldMatrix(true,true)"
+				},
+				{
+					"let": {
+						"inv": "=g.matrixWorld.clone().invert()",
+						"bins": "=new Map()"
+					}
+				},
+				{
+					"def": "collect",
+					"takes": ["o"],
+					"do": [
+						{
+							"if": "!o.isMesh||o.isInstancedMesh||o.material.transparent",
+							"do": [
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"let": {
+								"id": "=o.material.uuid+o.geometry.uuid"
+							}
+						},
+						{
+							"if": "!bins.has(id)",
+							"do": [
+								{
+									"run": "=bins.set(id,[])"
+								}
+							]
+						},
+						{
+							"run": "=bins.get(id).push(o)"
+						}
+					]
+				},
+				{
+					"run": "=g.traverse(collect)"
+				},
+				{
+					"for": "list",
+					"of": "=bins.values()",
+					"do": [
+						{
+							"if": "list.length<3",
+							"do": ["continue"]
+						},
+						{
+							"let": {
+								"first": "=list[0]",
+								"combined": "=new T.InstancedMesh(first.geometry,first.material,list.length)"
+							}
+						},
+						{
+							"set": {
+								"combined.castShadow": "=first.castShadow",
+								"combined.receiveShadow": "=first.receiveShadow"
+							}
+						},
+						{
+							"for": "[i,item]",
+							"of": "=list.entries()",
+							"do": [
+								{
+									"run": "=combined.setMatrixAt(i,new T.Matrix4().multiplyMatrices(inv,item.matrixWorld))"
+								},
+								["item.removeFromParent"]
+							]
+						},
+						{
+							"run": "=g.add(combined)"
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "scuff",
+			"takes": ["c", "width", "height", "seed", "n=3200"],
+			"do": [
+				{
+					"let": {
+						"rand": "=randomOf(1930,seed)"
+					}
+				},
+				{
+					"loop": "let i=0",
+					"while": "i<n",
+					"then": "i++",
+					"do": [
+						{
+							"set": {
+								"c.fillStyle": "=i%2?'rgba(43,32,19,.11)':'rgba(255,255,236,.17)'"
+							}
+						},
+						{
+							"run": "=c.fillRect(rand()*width,rand()*height,.4+rand()*4,.4+rand()*1.5)"
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "shadow",
+			"takes": ["w", "g", "x", "y", "z", "rx", "rz", "alpha=.42"],
+			"do": [
+				{
+					"let": {
+						"tile": "=canvasOf(96,96)",
+						"p": "=tile.getContext('2d')",
+						"shade": "=p.createRadialGradient(48,48,0,48,48,48)"
+					}
+				},
+				{
+					"run": "=shade.addColorStop(0,'#271b12')"
+				},
+				{
+					"run": "=shade.addColorStop(1,'rgba(35,22,11,0)')"
+				},
+				{
+					"set": {
+						"p.fillStyle": "=shade"
+					}
+				},
+				{
+					"run": "=p.fillRect(0,0,96,96)"
+				},
+				{
+					"let": {
+						"m": "=new T.MeshBasicMaterial({map:sheet(tile),transparent:true,opacity:alpha,depthWrite:false})",
+						"o": "=w.mesh(g,new T.PlaneGeometry(rx*2,rz*2),m,x,y,z)"
+					}
+				},
+				{
+					"set": {
+						"o.rotation.x": "=-Math.PI/2"
+					}
+				},
+				{
+					"give": "=o"
+				}
+			]
+		},
+		{
+			"def": "bank",
+			"takes": ["w", "g", "points", "depth", "color", "offset=[0,0,0]"],
+			"do": [
+				{
+					"let": {
+						"polygon": "=new T.Shape(points.map(([x,y])=>new T.Vector2(x,y)))",
+						"geo": "=new T.ExtrudeGeometry(polygon,{depth,bevelEnabled:false,steps:1})"
+					}
+				},
+				{
+					"give": "=w.mesh(g,geo,color,...offset)"
+				}
+			]
+		}
+	]
+}

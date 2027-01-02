@@ -1,0 +1,953 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/parts/household/kinds": ["stuffOf"],
+		"./timing": ["clamp", "mix"]
+	},
+	"gives": [
+		"tones",
+		"mix3",
+		"dolly",
+		"rolls",
+		"mesh",
+		"plain",
+		"painted",
+		"sans",
+		"mono",
+		"faded",
+		"tag",
+		"nameplate",
+		"far",
+		"along",
+		"part",
+		"push",
+		"pull",
+		"gauge",
+		"photo",
+		"ring",
+		"edge",
+		"dark",
+		"flag",
+		"built"
+	],
+	"do": [
+		{
+			"note": "画の上に描く物と、短い計算。どの場でも使う物だけを置く。"
+		},
+		{
+			"note": "画の約束。橙は押す力、青は引く力。"
+		},
+		{
+			"let": {
+				"tones": {
+					"push": "#e2965a",
+					"pull": "#79a9c9",
+					"cord": "#b9604f",
+					"pale": "#f4eedf",
+					"ink": "#2b2624",
+					"worn": "#b07a62"
+				},
+				"mix3": "=(a, b, u) => [mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u)]",
+				"dolly": {
+					"$fn": ["a", "b", "u"],
+					"give": {
+						"eye": "=mix3(a.eye, b.eye, u)",
+						"to": "=mix3(a.to, b.to, u)",
+						"fov": "=mix(a.fov, b.fov, u)"
+					}
+				}
+			}
+		},
+		{
+			"note": "種から決まる乱数。"
+		},
+		{
+			"def": "rolls",
+			"takes": ["seed"],
+			"do": [
+				{
+					"let": {
+						"s": "=seed >>> 0"
+					}
+				},
+				{
+					"give": {
+						"$fn": [],
+						"do": [
+							{
+								"set": {
+									"s": "=s + 0x6d2b79f5 >>> 0"
+								}
+							},
+							{
+								"let": {
+									"t": "=Math.imul(s ^ s >>> 15, 1 | s)"
+								}
+							},
+							{
+								"set": {
+									"t": "=t + Math.imul(t ^ t >>> 7, 61 | t) ^ t"
+								}
+							},
+							{
+								"give": "=((t ^ t >>> 14) >>> 0) / 4294967296"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"def": "mesh",
+			"takes": ["shape", "material"],
+			"do": [
+				{
+					"let": {
+						"it": "=new T.Mesh(shape, material)"
+					}
+				},
+				{
+					"set": {
+						"it.receiveShadow": true,
+						"it.castShadow": true
+					}
+				},
+				{
+					"give": "=it"
+				}
+			]
+		},
+		{
+			"let": {
+				"plain": {
+					"$fn": ["color", "roughness = 0.85", "more = {  }"],
+					"give": {
+						"$": [
+							"new T.MeshStandardMaterial",
+							{
+								"color": "=color",
+								"roughness": "=roughness",
+								"...": "=more"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"def": "painted",
+			"takes": ["wide", "high", "run"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=wide",
+						"canvas.height": "=high"
+					}
+				},
+				["run", "=canvas.getContext(\"2d\")", "=wide", "=high"],
+				{
+					"let": {
+						"map": "=new T.CanvasTexture(canvas)"
+					}
+				},
+				{
+					"set": {
+						"map.colorSpace": "=T.SRGBColorSpace",
+						"map.anisotropy": 8
+					}
+				},
+				{
+					"give": "=map"
+				}
+			]
+		},
+		{
+			"let": {
+				"sans": "\"Hiragino Sans\",\"Yu Gothic\",sans-serif",
+				"mono": "\"SF Mono\",\"Menlo\",monospace"
+			}
+		},
+		{
+			"def": "faded",
+			"takes": ["c", "alpha", "run"],
+			"do": [
+				{
+					"if": "alpha <= 0.002",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				["c.save"],
+				{
+					"set": {
+						"c.globalAlpha *": "=Math.min(1, alpha)"
+					}
+				},
+				["run"],
+				["c.restore"]
+			]
+		},
+		{
+			"note": "画の上の札。字の下に、うすい影を敷く。"
+		},
+		{
+			"def": "tag",
+			"takes": [
+				"c",
+				"text",
+				"[x, y]",
+				"alpha = 1",
+				"{ size = 44, align = \"left\", colour = tones.pale } = {  }"
+			],
+			"do": [
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"set": {
+									"c.font": "=`600 ${size}px ${sans}`",
+									"c.textAlign": "=align",
+									"c.textBaseline": "middle",
+									"c.shadowColor": "rgba(16,14,14,.85)",
+									"c.shadowBlur": "=size * 0.36",
+									"c.lineJoin": "round",
+									"c.strokeStyle": "rgba(34,26,24,.62)",
+									"c.lineWidth": "=size * 0.15"
+								}
+							},
+							["c.strokeText", "=text", "=x", "=y"],
+							{
+								"set": {
+									"c.shadowBlur": 0,
+									"c.fillStyle": "=colour"
+								}
+							},
+							["c.fillText", "=text", "=x", "=y"]
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "人の名札。仕事を小さく、名前を大きく。"
+		},
+		{
+			"def": "nameplate",
+			"takes": ["c", "work", "name", "alpha"],
+			"do": [
+				[
+					"tag",
+					"=c",
+					"=work",
+					[112, 116],
+					"=alpha",
+					{
+						"size": 34,
+						"colour": "#dccfb8"
+					}
+				],
+				[
+					"tag",
+					"=c",
+					"=name",
+					[112, 172],
+					"=alpha",
+					{
+						"size": 52
+					}
+				]
+			]
+		},
+		{
+			"let": {
+				"trace": {
+					"$fn": ["c", "points"],
+					"do": [
+						["c.beginPath"],
+						["points.forEach", "=(p, i) => i ? c.lineTo(...p) : c.moveTo(...p)"]
+					]
+				},
+				"far": "=(a, b) => Math.hypot(b[0] - a[0], b[1] - a[1])"
+			}
+		},
+		{
+			"note": "折れ線の、0から1の所。"
+		},
+		{
+			"def": "along",
+			"takes": ["points", "u"],
+			"do": [
+				{
+					"let": {
+						"long": "=points.slice(1).reduce((sum, p, i) => sum + far(points[i], p), 0)",
+						"left": "=clamp(u) * long"
+					}
+				},
+				{
+					"for": "i",
+					"from": 1,
+					"below": "=points.length",
+					"do": [
+						{
+							"let": {
+								"step": "=far(points[i - 1], points[i])"
+							}
+						},
+						{
+							"if": "left <= step || i === points.length - 1",
+							"do": [
+								{
+									"let": {
+										"k": "=step ? left / step : 0"
+									}
+								},
+								{
+									"give": [
+										"=mix(points[i - 1][0], points[i][0], k)",
+										"=mix(points[i - 1][1], points[i][1], k)"
+									]
+								}
+							]
+						},
+						{
+							"set": {
+								"left -": "=step"
+							}
+						}
+					]
+				},
+				{
+					"give": "=points[0]"
+				}
+			]
+		},
+		{
+			"note": "折れ線の、始めから u まで。"
+		},
+		{
+			"def": "part",
+			"takes": ["points", "u"],
+			"do": [
+				{
+					"let": {
+						"n": 40
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"Array.from",
+							{
+								"length": "=n + 1"
+							},
+							"=(_, i) => along(points, u * i / n)"
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "押す力の、太い矢。力の大きさは `size`、光が先へ流れる秒は `t`。"
+		},
+		{
+			"def": "push",
+			"takes": [
+				"c",
+				"points",
+				"alpha = 1",
+				"{ size = 16, t = 0, grown = 1, colour = tones.push } = {  }"
+			],
+			"do": [
+				{
+					"if": "size < 0.6 || grown <= 0",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"let": {
+						"way": "=part(points, grown)",
+						"tip": "=way.at(-1)",
+						"before": "=along(points, Math.max(0, grown - 0.06))",
+						"a": "=Math.atan2(tip[1] - before[1], tip[0] - before[0])",
+						"head": "=size * 2.1",
+						"neck": [
+							"=tip[0] - Math.cos(a) * head * 0.9",
+							"=tip[1] - Math.sin(a) * head * 0.9"
+						],
+						"line": "=way.filter((p) => far(p, tip) > head * 0.8)"
+					}
+				},
+				["line.push", "=neck"],
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"set": {
+									"c.lineJoin": "round",
+									"c.lineCap": "round"
+								}
+							},
+							{
+								"for": "[grow, tone]",
+								"of": [
+									["=size * 0.55", "rgba(40,24,16,.6)"],
+									[0, "=colour"]
+								],
+								"do": [
+									{
+										"set": {
+											"c.strokeStyle": "=c.fillStyle = tone",
+											"c.lineWidth": "=size + grow"
+										}
+									},
+									["trace", "=c", "=line"],
+									["c.stroke"],
+									["c.beginPath"],
+									[
+										"c.moveTo",
+										"=tip[0] + Math.cos(a) * grow / 1.4",
+										"=tip[1] + Math.sin(a) * grow / 1.4"
+									],
+									{
+										"for": "s",
+										"of": [-1, 1],
+										"do": [
+											[
+												"c.lineTo",
+												"=neck[0] - Math.cos(a) * grow * 0.4 - Math.sin(a) * s * (head * 0.72 + grow / 2)",
+												"=neck[1] - Math.sin(a) * grow * 0.4 + Math.cos(a) * s * (head * 0.72 + grow / 2)"
+											]
+										]
+									},
+									["c.closePath"],
+									["c.fill"]
+								]
+							},
+							{
+								"set": {
+									"c.strokeStyle": "rgba(255,240,214,.62)",
+									"c.lineWidth": "=size * 0.3"
+								}
+							},
+							["c.setLineDash", ["=size * 1.1", "=size * 3.2"]],
+							{
+								"set": {
+									"c.lineDashOffset": "=-t * size * 7"
+								}
+							},
+							["trace", "=c", "=line"],
+							["c.stroke"],
+							["c.setLineDash", []]
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "引く力の、ぴんと張ったひも。物の側に結び目、先に小さな輪。"
+		},
+		{
+			"def": "pull",
+			"takes": [
+				"c",
+				"points",
+				"alpha = 1",
+				"{ size = 11, t = 0, colour = tones.pull } = {  }"
+			],
+			"do": [
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"set": {
+									"c.lineJoin": "round",
+									"c.lineCap": "round"
+								}
+							},
+							{
+								"for": "[grow, tone]",
+								"of": [
+									["=size * 0.7", "rgba(18,26,34,.6)"],
+									[0, "=colour"]
+								],
+								"do": [
+									{
+										"set": {
+											"c.strokeStyle": "=tone",
+											"c.lineWidth": "=size + grow"
+										}
+									},
+									["trace", "=c", "=points"],
+									["c.stroke"],
+									["c.beginPath"],
+									["c.arc", "=...points[0]", "=size * 1.25 + grow / 2", 0, 7],
+									{
+										"set": {
+											"c.fillStyle": "=tone"
+										}
+									},
+									["c.fill"]
+								]
+							},
+							{
+								"note": "よった糸の目が、引く方へ動く。"
+							},
+							{
+								"set": {
+									"c.strokeStyle": "rgba(226,240,250,.6)",
+									"c.lineWidth": "=size * 0.36"
+								}
+							},
+							["c.setLineDash", ["=size * 0.7", "=size * 1.4"]],
+							{
+								"set": {
+									"c.lineDashOffset": "=-t * size * 5"
+								}
+							},
+							["trace", "=c", "=points"],
+							["c.stroke"],
+							["c.setLineDash", []]
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "車輪の回る速さの計器。`value` は0から1、右のはしが、めいっぱい。"
+		},
+		{
+			"def": "gauge",
+			"takes": [
+				"c",
+				"[x, y]",
+				"r",
+				"value",
+				"alpha = 1",
+				"{ name = \"\", marked = false } = {  }"
+			],
+			"do": [
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"let": {
+									"[from, to]": ["=Math.PI * 0.86", "=Math.PI * 2.14"]
+								}
+							},
+							["c.beginPath"],
+							["c.arc", "=x", "=y", "=r * 1.18", 0, 7],
+							{
+								"set": {
+									"c.fillStyle": "=marked ? \"rgba(70,40,26,.93)\" : \"rgba(28,25,26,.9)\""
+								}
+							},
+							["c.fill"],
+							{
+								"set": {
+									"c.lineWidth": "=r * 0.06",
+									"c.strokeStyle": "=marked ? tones.push : \"#857b70\""
+								}
+							},
+							["c.stroke"],
+							{
+								"set": {
+									"c.lineWidth": "=r * 0.13",
+									"c.strokeStyle": "#5e5a56"
+								}
+							},
+							["c.beginPath"],
+							["c.arc", "=x", "=y", "=r * 0.88", "=from", "=to"],
+							["c.stroke"],
+							{
+								"set": {
+									"c.strokeStyle": "=tones.push"
+								}
+							},
+							["c.beginPath"],
+							["c.arc", "=x", "=y", "=r * 0.88", "=mix(from, to, 0.9)", "=to"],
+							["c.stroke"],
+							{
+								"for": "i",
+								"from": 0,
+								"to": 10,
+								"do": [
+									{
+										"let": {
+											"a": "=mix(from, to, i / 10)"
+										}
+									},
+									{
+										"set": {
+											"c.strokeStyle": "#cfc5b4",
+											"c.lineWidth": "=r * (i % 5 ? 0.025 : 0.05)"
+										}
+									},
+									["c.beginPath"],
+									[
+										"c.moveTo",
+										"=x + Math.cos(a) * r * 0.8",
+										"=y + Math.sin(a) * r * 0.8"
+									],
+									[
+										"c.lineTo",
+										"=x + Math.cos(a) * r * 0.66",
+										"=y + Math.sin(a) * r * 0.66"
+									],
+									["c.stroke"]
+								]
+							},
+							{
+								"let": {
+									"a": "=mix(from, to, clamp(value, 0, 1.01))"
+								}
+							},
+							{
+								"set": {
+									"c.strokeStyle": "=tones.pale",
+									"c.lineCap": "round",
+									"c.lineWidth": "=r * 0.07"
+								}
+							},
+							["c.beginPath"],
+							[
+								"c.moveTo",
+								"=x - Math.cos(a) * r * 0.14",
+								"=y - Math.sin(a) * r * 0.14"
+							],
+							[
+								"c.lineTo",
+								"=x + Math.cos(a) * r * 0.74",
+								"=y + Math.sin(a) * r * 0.74"
+							],
+							["c.stroke"],
+							{
+								"set": {
+									"c.fillStyle": "#cfc5b4"
+								}
+							},
+							["c.beginPath"],
+							["c.arc", "=x", "=y", "=r * 0.09", 0, 7],
+							["c.fill"],
+							{
+								"if": "name",
+								"do": [
+									{
+										"set": {
+											"c.font": "=`600 ${r * 0.27}px ${sans}`",
+											"c.textAlign": "center",
+											"c.textBaseline": "middle",
+											"c.fillStyle": "=tones.pale"
+										}
+									},
+									["c.fillText", "=name", "=x", "=y + r * 0.56"]
+								]
+							}
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "白いふちの写真。`draw` は、左上を0とした枠の中を描く。"
+		},
+		{
+			"def": "photo",
+			"takes": ["c", "{ x, y, w, h, roll = 0 }", "draw", "alpha = 1"],
+			"do": [
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							["c.translate", "=x + w / 2", "=y + h / 2"],
+							["c.rotate", "=roll"],
+							["c.translate", "=-w / 2", "=-h / 2"],
+							{
+								"set": {
+									"c.shadowColor": "rgba(8,6,6,.55)",
+									"c.shadowBlur": 34,
+									"c.shadowOffsetY": 12,
+									"c.fillStyle": "#ebe6da"
+								}
+							},
+							["c.fillRect", -16, -16, "=w + 32", "=h + 32"],
+							{
+								"set": {
+									"c.shadowColor": "transparent"
+								}
+							},
+							["c.beginPath"],
+							["c.rect", 0, 0, "=w", "=h"],
+							["c.clip"],
+							["draw", "=w", "=h"]
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "二つの所を結ぶ、白い輪。"
+		},
+		{
+			"def": "ring",
+			"takes": ["c", "[x, y]", "r", "grown", "size = 9"],
+			"do": [
+				{
+					"if": "grown <= 0",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				["c.save"],
+				{
+					"set": {
+						"c.lineCap": "round"
+					}
+				},
+				{
+					"for": "[wide, tone]",
+					"of": [
+						["=size * 1.9", "rgba(20,16,16,.5)"],
+						["=size", "#fbf6ea"]
+					],
+					"do": [
+						{
+							"set": {
+								"c.strokeStyle": "=tone",
+								"c.lineWidth": "=wide"
+							}
+						},
+						["c.beginPath"],
+						[
+							"c.arc",
+							"=x",
+							"=y",
+							"=r",
+							-1.9,
+							"=-1.9 + 2 * Math.PI * clamp(grown)"
+						],
+						["c.stroke"]
+					]
+				},
+				["c.restore"]
+			]
+		},
+		{
+			"note": "画のふちを、うすく落とす。"
+		},
+		{
+			"def": "edge",
+			"takes": ["c", "much = 0.3"],
+			"do": [
+				{
+					"let": {
+						"g": "=c.createRadialGradient(960, 520, 520, 960, 540, 1180)"
+					}
+				},
+				["g.addColorStop", 0, "rgba(16,12,12,0)"],
+				["g.addColorStop", 1, "=`rgba(16,12,12,${much})`"],
+				{
+					"set": {
+						"c.fillStyle": "=g"
+					}
+				},
+				["c.fillRect", 0, 0, 1920, 1080]
+			]
+		},
+		{
+			"def": "dark",
+			"takes": ["c", "much", "tone = \"14,12,14\""],
+			"do": [
+				{
+					"if": "much <= 0",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"set": {
+						"c.fillStyle": "=`rgba(${tone},${clamp(much)})`"
+					}
+				},
+				["c.fillRect", 0, 0, 1920, 1080]
+			]
+		},
+		{
+			"note": "小さな旗。根もとが (x, y)。"
+		},
+		{
+			"def": "flag",
+			"takes": ["c", "[x, y]", "high", "words", "alpha = 1"],
+			"do": [
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"set": {
+									"c.strokeStyle": "#e6dcc9",
+									"c.lineWidth": 7,
+									"c.lineCap": "round"
+								}
+							},
+							["c.beginPath"],
+							["c.moveTo", "=x", "=y"],
+							["c.lineTo", "=x", "=y - high"],
+							["c.stroke"],
+							{
+								"set": {
+									"c.font": "=`600 40px ${sans}`"
+								}
+							},
+							{
+								"let": {
+									"wide": "=c.measureText(words).width + 58"
+								}
+							},
+							{
+								"set": {
+									"c.fillStyle": "#b5695a"
+								}
+							},
+							["c.beginPath"],
+							["c.moveTo", "=x", "=y - high"],
+							["c.lineTo", "=x + wide", "=y - high + 4"],
+							["c.lineTo", "=x + wide - 20", "=y - high + 38"],
+							["c.lineTo", "=x + wide", "=y - high + 72"],
+							["c.lineTo", "=x", "=y - high + 72"],
+							["c.fill"],
+							{
+								"set": {
+									"c.fillStyle": "#fbf3e2",
+									"c.textAlign": "left",
+									"c.textBaseline": "middle"
+								}
+							},
+							["c.fillText", "=words", "=x + 18", "=y - high + 38"]
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "共通の小物の関数が返した形を、継ぎ目の付いた物にする。"
+		},
+		{
+			"def": "built",
+			"takes": ["thing"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"joints": "=new Map()"
+					}
+				},
+				{
+					"for": "{ name, at }",
+					"of": "=thing.joints ?? []",
+					"do": [
+						{
+							"let": {
+								"it": "=new T.Group()"
+							}
+						},
+						["it.position.set", "=...at"],
+						["joints.set", "=name", "=it"],
+						["root.add", "=it"]
+					]
+				},
+				{
+					"for": "{ stuff, shape, on }",
+					"of": "=thing.parts",
+					"do": [
+						{
+							"let": {
+								"it": "=new T.BufferGeometry()"
+							}
+						},
+						[
+							"it.setAttribute",
+							"position",
+							"=new T.BufferAttribute(shape.position, 3)"
+						],
+						[
+							"it.setAttribute",
+							"normal",
+							"=new T.BufferAttribute(shape.normal, 3)"
+						],
+						["it.setIndex", "=new T.BufferAttribute(shape.index, 1)"],
+						{
+							"let": {
+								"{ colour, rough, metal }": "=stuffOf(stuff)",
+								"own": {
+									"$": [
+										"mesh",
+										"=it",
+										{
+											"$": [
+												"new T.MeshStandardMaterial",
+												{
+													"color": "=new T.Color().setRGB(...colour.map((v) => v / 255), T.SRGBColorSpace)",
+													"roughness": "=Math.max(0.32, rough)",
+													"metalness": "=metal ? 0.45 : 0"
+												}
+											]
+										}
+									]
+								},
+								"joint": "=on ? joints.get(on) : undefined"
+							}
+						},
+						{
+							"if": "joint",
+							"do": [["own.position.copy(joint.position).negate"]]
+						},
+						["(joint ?? root).add", "=own"]
+					]
+				},
+				{
+					"give": {
+						"root": "=root",
+						"joints": "=joints"
+					}
+				}
+			]
+		}
+	]
+}

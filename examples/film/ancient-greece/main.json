@@ -1,0 +1,619 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../../film/ancient-greece/galley": ["cradle", "galley", "keelDepth"],
+		"../../../film/ancient-greece/cell": ["prison"],
+		"../../../film/ancient-greece/maze": ["labyrinth", "walk", "way"],
+		"../../../film/ancient-greece/shed": ["shed", "stored", "timberShed"],
+		"../../../film/ancient-greece/props": [
+			"chain",
+			"couch",
+			"lamp",
+			"stool",
+			"thread"
+		],
+		"./people": ["people"],
+		"./small": ["smalls"],
+		"../../../film/ancient-greece/sea": ["sea"],
+		"../../../src/algorithms/greek-town": ["centre", "greekTown"],
+		"../../../src/stages/greek-town": ["createGreekStage"]
+	},
+	"gives": ["takes"],
+	"do": [
+		{
+			"note": "古代ギリシャの船と小物の見本。"
+		},
+		{
+			"def": "lit",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"scene": "=new T.Scene()"
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=new T.Color(\"#c9cfc6\")"
+					}
+				},
+				{
+					"let": {
+						"sun": "=new T.DirectionalLight(\"#ffe2b8\", 3)"
+					}
+				},
+				["sun.position.set", 14, 17, 9],
+				{
+					"set": {
+						"sun.castShadow": true
+					}
+				},
+				["sun.shadow.mapSize.set", 4096, 4096],
+				{
+					"set": {
+						"sun.shadow.normalBias": 0.03
+					}
+				},
+				[
+					"Object.assign",
+					"=sun.shadow.camera",
+					{
+						"left": -16,
+						"right": 16,
+						"top": 14,
+						"bottom": -14,
+						"far": 60
+					}
+				],
+				[
+					"scene.add",
+					"=sun",
+					"=new T.HemisphereLight(\"#dbe8f2\", \"#8c7a5f\", 1.5)"
+				],
+				{
+					"set": {
+						"renderer.shadowMap.enabled": true,
+						"renderer.shadowMap.type": "=T.PCFShadowMap"
+					}
+				},
+				{
+					"give": {
+						"scene": "=scene",
+						"sun": "=sun"
+					}
+				}
+			]
+		},
+		{
+			"def": "ships",
+			"takes": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"{ scene }": "=lit(renderer)",
+						"camera": "=new T.PerspectiveCamera(30, width / height, 0.05, 200)",
+						"ground": {
+							"$": [
+								"new T.Mesh",
+								"=new T.PlaneGeometry(120, 120).rotateX(-Math.PI / 2)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": "#a99a7c",
+											"roughness": 1
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"ground.receiveShadow": true
+					}
+				},
+				{
+					"let": {
+						"[ship, frame]": ["=galley()", "=cradle()"]
+					}
+				},
+				{
+					"set": {
+						"ship.root.position.y": "=keelDepth + 0.55"
+					}
+				},
+				["scene.add", "=ground", "=ship.root", "=frame.root"],
+				{
+					"let": {
+						"views": [
+							[
+								[25, 7, 17],
+								[0, 2.4, 0],
+								"=() => (ship.state(0, 0), ship.sail(\"black\", 1), ship.row(0.3))"
+							],
+							[
+								[23, 6, -20],
+								[0, 2.4, 0],
+								"=() => (ship.state(0.9, 0), ship.sail(\"furled\"), ship.ship())"
+							],
+							[
+								[21, 5, 14],
+								[0, 1.8, 0],
+								"=() => (ship.state(1, 55), ship.sail(\"none\"), ship.ship())"
+							],
+							[
+								[4.3, 2.75, 0.4],
+								[1.4, 2.25, 0.05],
+								"=() => (ship.state(1, ship.count - 1), ship.sail(\"none\"), ship.ship())"
+							],
+							[
+								[4, 8, 13],
+								[0, 1.4, 0],
+								"=() => (ship.state(0.2, 0), ship.sail(\"furled\"), ship.row(0, 0))"
+							],
+							[
+								[6, 3.4, 15],
+								[0, 2.2, 9],
+								"=() => (ship.state(0, 0), ship.sail(\"furled\"), ship.ship())"
+							]
+						]
+					}
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								{
+									"let": {
+										"[eye, to, set]": "=views[Math.min(views.length - 1, Math.floor(time))]"
+									}
+								},
+								["ship.whole"],
+								["set"],
+								["camera.position.set", "=...eye"],
+								["camera.lookAt", "=...to"],
+								["renderer.render", "=scene", "=camera"]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["ship.dispose"], ["frame.dispose"]],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"async": "harbours",
+			"takes": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"world": {
+							"$": [
+								"sea",
+								"=renderer",
+								{
+									"level": -0.68,
+									"within": [-3000, "=centre.z + 9.9", 3000, 6000]
+								}
+							]
+						},
+						"camera": "=new T.PerspectiveCamera(36, width / height, 0.1, 9000)",
+						"town": {
+							"$": [
+								"greekTown",
+								{
+									"polis": "syracuse"
+								},
+								73
+							]
+						},
+						"ship": "=galley()"
+					}
+				},
+				["world.scene.add", "=ship.root"],
+				{
+					"let": {
+						"kinds": ["landmark", "square", "market", "homes"],
+						"all": []
+					}
+				},
+				{
+					"for": "scene",
+					"of": "=kinds",
+					"do": [
+						{
+							"let": {
+								"it": {
+									"$await": {
+										"$": [
+											"createGreekStage",
+											"=town",
+											{
+												"number": 12,
+												"scene": "=scene"
+											}
+										]
+									}
+								}
+							}
+						},
+						["world.scene.add", "=it.place.group"],
+						["all.push", "=it"]
+					]
+				},
+				{
+					"let": {
+						"middle": "=(it) => it.plan.entry[0] - it.origin"
+					}
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								{
+									"let": {
+										"n": "=Math.min(kinds.length * 2 - 1, Math.floor(time))",
+										"it": "=all[n >> 1]"
+									}
+								},
+								{
+									"for": "other",
+									"of": "=all",
+									"do": [
+										{
+											"set": {
+												"other.place.group.visible": "=other === it"
+											}
+										}
+									]
+								},
+								{
+									"let": {
+										"x": "=middle(it) + 10"
+									}
+								},
+								["ship.root.position.set", "=x + 4", -0.68, "=centre.z + 13.4"],
+								{
+									"set": {
+										"ship.root.rotation.y": "=Math.PI / 2"
+									}
+								},
+								["ship.state", 0],
+								["ship.sail", "black", "=time"],
+								["ship.ship"],
+								{
+									"if": "n % 2",
+									"do": [
+										["camera.position.set", "=x - 24", 7, "=centre.z + 34"]
+									],
+									"else": [
+										["camera.position.set", "=x - 26", 3, "=centre.z + 2"]
+									]
+								},
+								["camera.lookAt", "=x + 6", 2, "=centre.z + 8"],
+								[
+									"world.render",
+									"=camera",
+									"=time",
+									"day",
+									{
+										"at": ["=x", 0, "=centre.z + 8"],
+										"half": 30
+									}
+								]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["ship.dispose"],
+								{
+									"for": "it",
+									"of": "=all",
+									"do": [["it.place.dispose"]]
+								},
+								["world.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"def": "props",
+			"takes": ["context"],
+			"do": [
+				{
+					"let": {
+						"{ scene, sun }": "=lit(context.renderer)"
+					}
+				},
+				[
+					"Object.assign",
+					"=sun.shadow.camera",
+					{
+						"left": -3,
+						"right": 3,
+						"top": 3,
+						"bottom": -3
+					}
+				],
+				{
+					"set": {
+						"sun.shadow.normalBias": 0.006
+					}
+				},
+				{
+					"let": {
+						"table": "=smalls(scene, context)"
+					}
+				},
+				{
+					"give": {
+						"draw": "=({ time }) => table.draw(Math.min(table.pages - 1, Math.floor(time)))",
+						"dispose": "=() => table.dispose()"
+					}
+				}
+			]
+		},
+		{
+			"note": "牢、迷宮、小屋。"
+		},
+		{
+			"def": "rooms",
+			"takes": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"{ scene, sun }": "=lit(renderer)",
+						"camera": "=new T.PerspectiveCamera(50, width / height, 0.05, 200)",
+						"[jail, bed, seat, iron]": [
+							"=prison()",
+							"=couch()",
+							"=stool()",
+							"=chain()"
+						],
+						"cells": "=new T.Group()"
+					}
+				},
+				["bed.root.position.set", -0.7, 0, -1.72],
+				["seat.root.position.set", 0.1, 0, -0.75],
+				[
+					"iron.set",
+					"=jail.ring.clone().add(new T.Vector3(0, -0.04, 0.05))",
+					"=new T.Vector3(-0.35, 0.1, -1.05)"
+				],
+				["iron.cuffs[0].position.set", -0.3, 0.1, -1.05],
+				["iron.cuffs[1].position.set", -0.12, 0.1, -1.05],
+				["cells.add", "=jail.root", "=bed.root", "=seat.root", "=iron.root"],
+				{
+					"let": {
+						"[lab, line, torch]": ["=labyrinth()", "=thread()", "=lamp()"],
+						"mazes": "=new T.Group()"
+					}
+				},
+				["mazes.add", "=lab.root", "=line.root", "=torch.root"],
+				{
+					"let": {
+						"path": "=walk(way())",
+						"[barn, ship]": ["=timberShed()", "=galley()"],
+						"barns": "=new T.Group()",
+						"places": "=stored(ship)"
+					}
+				},
+				["ship.state", 1],
+				{
+					"set": {
+						"ship.eyes.visible": false,
+						"ship.gear.visible": false
+					}
+				},
+				{
+					"for": "p",
+					"of": "=ship.pieces",
+					"do": [
+						{
+							"let": {
+								"it": "=places.get(p)"
+							}
+						},
+						["p.mesh.position.copy", "=it.at"],
+						["p.mesh.quaternion.copy", "=it.turn"]
+					]
+				},
+				{
+					"let": {
+						"earth": {
+							"$": [
+								"new T.Mesh",
+								"=new T.PlaneGeometry(60, 60).rotateX(-Math.PI / 2)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": "#a99a7c",
+											"roughness": 1
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"earth.receiveShadow": true
+					}
+				},
+				["barns.add", "=barn.root", "=ship.root", "=earth"],
+				["scene.add", "=cells", "=mazes", "=barns"],
+				{
+					"let": {
+						"fill": "=scene.children.find((o) => o instanceof T.HemisphereLight)"
+					}
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								{
+									"let": {
+										"n": "=Math.floor(time)"
+									}
+								},
+								{
+									"set": {
+										"cells.visible": "=n < 3",
+										"mazes.visible": "=n > 2 && n < 6",
+										"barns.visible": "=n > 5",
+										"fill.intensity": "=n < 3 ? 0.55 : n === 3 ? 1.4 : n < 6 ? 0.1 : 1.3"
+									}
+								},
+								["torch.burn", "=time", 0],
+								["jail.door", "=n === 2 ? 0.7 : 0"],
+								{
+									"if": "n < 3",
+									"do": [
+										{
+											"let": {
+												"at": "=jail.sunFor([0.4, -0.7, 0.9][n], [-0.6, 0.5, 0.9][n])"
+											}
+										},
+										["sun.position.copy", "=at.multiplyScalar(20)"],
+										[
+											"camera.position.set",
+											"=...[[2.3, 1.6, 1.9], [1.6, 1.3, -1.9], [-2.2, 1.7, -1.8]][n]"
+										],
+										[
+											"camera.lookAt",
+											"=...[[-1.2, 0.8, -1.2], [-2.6, 1.2, 0.2], [1.2, 0.9, 1.8]][n]"
+										]
+									],
+									"else": [
+										{
+											"if": "n < 6",
+											"do": [
+												["sun.position.set", 9, 14, 18],
+												{
+													"if": "n === 3",
+													"do": [
+														[
+															"camera.position.set",
+															-2.4,
+															1.7,
+															"=lab.face + 7.5"
+														],
+														["camera.lookAt", 0.2, 1.7, "=lab.face"]
+													],
+													"else": [
+														{
+															"let": {
+																"u": "=n === 4 ? 0.2 : 0.62",
+																"[a, b, c]": [
+																	"=path.at(u)",
+																	"=path.at(u + 1.6 / path.long)",
+																	"=path.at(u + 3 / path.long)"
+																]
+															}
+														},
+														["camera.position.copy(a).setY", 1.65],
+														["camera.lookAt", "=b.x", 1.4, "=b.z"],
+														["torch.root.position.copy(c).setY", 1.2],
+														["torch.burn", "=time", 2]
+													]
+												},
+												[
+													"line.set",
+													[
+														"=lab.knot",
+														{
+															"$...": {
+																"$": [
+																	"Array.from",
+																	{
+																		"length": 60
+																	},
+																	"=(_, k) => path.at(k / 90).setY(0.9)"
+																]
+															}
+														}
+													]
+												]
+											],
+											"else": [
+												["sun.position.set", -8, 12, 20],
+												["barn.door", "=n === 6 ? 0 : 1"],
+												[
+													"camera.position.set",
+													"=...[[-7, 2.4, 13], [0.6, 1.8, shed.deep / 2 + 4.5]][n - 6]"
+												],
+												["camera.lookAt", 0, 1.6, 0]
+											]
+										}
+									]
+								},
+								["renderer.render", "=scene", "=camera"]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "it",
+									"of": [
+										"=jail",
+										"=bed",
+										"=seat",
+										"=iron",
+										"=lab",
+										"=line",
+										"=torch",
+										"=barn",
+										"=ship"
+									],
+									"do": [["it.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"shot": {
+					"$fn": ["duration", "create"],
+					"give": {
+						"fps": 24,
+						"size": [1920, 1080],
+						"seed": 23,
+						"duration": "=duration",
+						"create": "=create"
+					}
+				},
+				"takes": {
+					"ships": "=shot(8, ships)",
+					"harbours": "=shot(8, harbours)",
+					"props": "=shot(8, props)",
+					"rooms": "=shot(8, rooms)",
+					"people": "=shot(8, (context) => people(context, lit(context.renderer).scene))"
+				}
+			}
+		}
+	],
+	"film": "=takes.ships"
+}

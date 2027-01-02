@@ -1,0 +1,45 @@
+{
+	"format": "film",
+	"needs": {
+		"./script": ["title"],
+		"./timing": ["chapters", "lines"]
+	},
+	"gives": ["episode"],
+	"do": [
+		{
+			"let": {
+				"episode": {
+					"title": "=title",
+					"about": "遠近法とフェルメール",
+					"titleAt": 2,
+					"revealOnCue": true,
+					"props": [],
+					"scenes": {
+						"$": [
+							"chapters.map",
+							{
+								"$fn": ["c"],
+								"give": {
+									"...": "=c",
+									"lines": {
+										"$": [
+											"lines.filter((l) => l.from >= c.from && l.from < c.to).map",
+											{
+												"$fn": ["{ from, to, text }"],
+												"give": {
+													"from": "=from",
+													"to": "=to",
+													"text": "=text"
+												}
+											}
+										]
+									}
+								}
+							}
+						]
+					}
+				}
+			}
+		}
+	]
+}

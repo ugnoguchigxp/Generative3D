@@ -1,0 +1,365 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/ease": ["clamp", "mix"],
+		"../../film/jointed": ["jointed"],
+		"../../film/rope": ["hung", "rope"],
+		"../../film/stillwater": ["stillWater"],
+		"../../film/strata/kit": [
+			"box",
+			"joined",
+			"mesh",
+			"plain",
+			"rod",
+			"rolls",
+			"rough",
+			"soft",
+			"woven"
+		],
+		"../../film/strata/set": ["setOf"],
+		"../../src/parts/trees/grove": ["grove"],
+		"../../src/things/boatcart": ["boatcart"],
+		"./crew": ["company", "play"],
+		"./houses": ["homesOn"],
+		"./paints": ["ashlar", "grass", "gravel"],
+		"./slope-parts": ["laden"],
+		"./trains": ["rails", "steamTrain"],
+		"three": ["* as T"]
+	},
+	"gives": ["canal"],
+	"do": [
+		{
+			"note": "水の道と、すぐ横の線路。アメリカ（jersey）と、のちの京都（kyoto）を、同じ構図で撮るための、一つの場所。水面が y=0、水の道は x に沿う。人は手前の岸（z=4.6）に立つ。"
+		},
+		{
+			"let": {
+				"BANK": 0.62,
+				"RAILS": -9,
+				"canalAirs": {
+					"jersey": {
+						"low": "#dcd3bd",
+						"high": "#8ba0ab",
+						"glow": "#f0d6a2",
+						"cloud": 0.75,
+						"from": [-0.42, 0.52, 0.74],
+						"sun": "#ffe6c4",
+						"power": 2.7,
+						"above": "#c6d2d8",
+						"below": "#8f8464",
+						"soft": 1.3,
+						"fog": 0.004
+					},
+					"kyoto": {
+						"low": "#d6d8d2",
+						"high": "#8fa6b6",
+						"glow": "#f0dcb4",
+						"cloud": 0.7,
+						"from": [-0.42, 0.56, 0.7],
+						"sun": "#ffeed6",
+						"power": 2.6,
+						"above": "#c9d6de",
+						"below": "#8d8468",
+						"soft": 1.3,
+						"fog": 0.004
+					}
+				}
+			}
+		},
+		{
+			"def": "rise",
+			"takes": ["x"],
+			"do": [{ "give": "=clamp((x - 26) / 8.5, -0.6, 7)" }]
+		},
+		{
+			"def": "ground",
+			"takes": ["ramp"],
+			"do": [
+				{
+					"give": "=woven(150, 90, (u, v, x = mix(-90, 110, u), k = v * 2 - 1, z = 4 * k + 76 * Math.sign(k) * Math.abs(k) ** 3, a = Math.abs(z), side = mix(-1.5, BANK, soft(3.35, 3.9, a)), hills = 11 * soft(26, 78, -z) * (0.4 + rough(x * 0.03, z * 0.04)) + 0.22 * (rough(x * 0.4, z * 0.4) - 0.5) * soft(4.6, 6.5, a), bed = 0.5 * soft(3.4, 1.9, Math.abs(z - RAILS))) => [x, Math.max(side + hills + bed, ramp ? mix(-1.6, rise(x) - 0.2 + 0.45 * soft(3, 3.9, a), soft(8.6, 5, a)) : -5), z], () => new T.Color('#ffffff'))"
+				}
+			]
+		},
+		{
+			"async": "canal",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"place": "=setOf(canalAirs.jersey)",
+						"scene": "=place.scene",
+						"shade": "=Object.assign(place.key.shadow, { normalBias: 0.1, bias: -0.0007 })",
+						"crew": { "$await": "=company()" },
+						"jersey": "=new T.Group()",
+						"kyoto": "=new T.Group()",
+						"rnd": "=rolls(1888)"
+					}
+				},
+				["scene.add", "=crew.holder", "=jersey", "=kyoto"],
+				["jersey.add", "=mesh(ground(true), grass(0.55))"],
+				["kyoto.add", "=mesh(ground(false), grass(0.35))"],
+				{
+					"let": {
+						"water": "=stillWater(new T.PlaneGeometry(190, 7.7).rotateX(-Math.PI / 2).translate(0, 0, 0), { colour: '#3c4a3b', thick: 0.7, flow: [0.05, 0.02] })"
+					}
+				},
+				["scene.add", "=water.object"],
+				["jersey.add", "=rails(-90, 110, BANK + 0.72, RAILS)"],
+				["kyoto.add", "=rails(-90, 110, BANK + 0.72, RAILS, 1.067)"],
+				[
+					"scene.add",
+					"=mesh(woven(120, 8, (u, v) => [mix(-90, 110, u), BANK + 0.5 - 0.6 * soft(1.1, 2.1, Math.abs(v * 4.4 - 2.2)), RAILS + v * 4.4 - 2.2]), gravel('#7d766c'))"
+				],
+				[
+					"scene.add",
+					"=mesh(woven(120, 4, (u, v) => [mix(-90, 110, u), BANK + 0.02 + 0.03 * Math.sin(v * 3.14), 4.3 + v * 2.3]), gravel('#9a8a70'))"
+				],
+				{ "note": "岸ぎわの草と、水草の葉。" },
+				{
+					"let": {
+						"reeds": "=new T.InstancedMesh(new T.ConeGeometry(0.02, 1, 4).translate(0, 0.5, 0), plain('#6d7448', 0.9), 1500)",
+						"pads": "=new T.InstancedMesh(new T.CircleGeometry(0.17, 12, 0.3, 5.7).rotateX(-Math.PI / 2), plain('#5d7148', 0.6, { side: T.DoubleSide }), 460)",
+						"m": "=new T.Matrix4()",
+						"q": "=new T.Quaternion()",
+						"e": "=new T.Euler()"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"to": 1499,
+					"do": [
+						{ "let": { "clump": "=Math.floor(i / 12)" } },
+						{
+							"let": {
+								"x": "=-60 + ((clump * 37.7) % 100) + (rnd() - 0.5) * 1.3",
+								"z": "=(clump % 3 ? -1 : 1) * (3.45 + 0.3 * rnd())",
+								"s": "=0.4 + 0.75 * rnd()"
+							}
+						},
+						[
+							"q.setFromEuler",
+							"=e.set((rnd() - 0.5) * 0.5, 0, (rnd() - 0.5) * 0.5)"
+						],
+						[
+							"reeds.setMatrixAt",
+							"=i",
+							"=m.compose(new T.Vector3(x, -0.1, z), q, new T.Vector3(1, s, 1))"
+						]
+					]
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"to": 459,
+					"do": [
+						{ "let": { "clump": "=Math.floor(i / 18)" } },
+						[
+							"pads.setMatrixAt",
+							"=i",
+							"=m.makeRotationY(rnd() * 6.28).setPosition(-30 + ((clump * 23.3) % 74) + (rnd() - 0.5) * 3.4, 0.012 + 0.004 * rnd(), (clump % 2 ? -1 : 1) * (2.2 + 1.1 * rnd()))"
+						]
+					]
+				},
+				{
+					"for": "it",
+					"of": "=[reeds, pads]",
+					"do": [
+						{ "set": { "it.frustumCulled": false, "it.receiveShadow": true } }
+					]
+				},
+				["scene.add", "=reeds"],
+				["jersey.add", "=pads"],
+				{ "note": "アメリカの運河の、船の坂。台車が、船を乗せてのぼる。" },
+				[
+					"jersey.add",
+					"=mesh(joined([-1, 1].map((s) => box(Math.hypot(76, 76 / 8.5), 0.14, 0.09).rotateZ(Math.atan(1 / 8.5)).translate(60, rise(60) + 0.02, s * 0.9))), plain('#6d6660', 0.4, { metalness: 0.5 }))",
+					"=mesh(joined(Array.from({ length: 70 }, (_, i) => box(0.26, 0.14, 2.8).rotateZ(Math.atan(1 / 8.5)).translate(24 + i * 0.95, rise(24 + i * 0.95) - 0.12, 0))), plain('#66543f', 0.9))"
+				],
+				{
+					"let": {
+						"lift": "=new T.Group()",
+						"cart": "=jointed(boatcart({}, 8), { along: 2, rust: 0.4 })",
+						"cargo": "=laden('cloth', 5, 'walnut')",
+						"line": "=rope({ round: 0.05, colour: '#6f6351' })"
+					}
+				},
+				{ "set": { "cart.object.rotation.y": "=Math.PI / 2" } },
+				["cargo.position.set", 0, 0.7, 0],
+				["lift.add", "=cart.object", "=cargo"],
+				{ "set": { "lift.rotation.z": "=Math.atan(1 / 8.5)" } },
+				["jersey.add", "=lift", "=line.object"],
+				[
+					"jersey.add",
+					"=grove('maple', Array.from({ length: 26 }, (_, i) => ({ x: -74 + i * 6.4 + 5 * rnd(), z: -17 - 22 * rnd(), y: 0.5 + 1.2 * rnd(), high: 8 + 5 * rnd(), turn: rnd() * 6 })), { dress: 'leaf' })"
+				],
+				[
+					"kyoto.add",
+					"=grove('pine', Array.from({ length: 12 }, (_, i) => ({ x: -70 + i * 13 + 5 * rnd(), z: -13.6 - 2 * rnd(), y: 0.5, high: 6 + 3 * rnd(), turn: rnd() * 6 })))",
+					"=homesOn(Array.from({ length: 44 }, (_, i) => ({ x: -84 + (i % 22) * 8.6 + rnd(), y: 0.62, z: -21 - 11 * Math.floor(i / 22) - rnd() })), 3).object"
+				],
+				[
+					"kyoto.add",
+					"=mesh(joined([-1, 1].map((s) => box(200, 1.5, 0.5).translate(10, 0.02, s * 3.85))), ashlar('#8f887c', 0.7))"
+				],
+				{ "note": "走っていく汽車。" },
+				{
+					"let": {
+						"freight": "=steamTrain({ goods: 15 })",
+						"kyotoFreight": "=steamTrain({ goods: 7, japanese: true })"
+					}
+				},
+				[
+					"scene.add",
+					"=freight.object",
+					"=freight.puff",
+					"=kyotoFreight.object",
+					"=kyotoFreight.puff"
+				],
+				{ "note": "水の道の、船。" },
+				{
+					"let": {
+						"boats": "=[laden('cloth', 4, 'cedar'), laden('nothing', 6, 'walnut'), laden('nothing', 9, 'bark')]",
+						"ties": "=[0, 1].map(() => rope({ round: 0.018 }))"
+					}
+				},
+				[
+					"kyoto.add",
+					"=...ties.map((it) => it.object)",
+					"=mesh(joined([[-4.2], [6.2]].map(([x]) => rod(0.07, 0.9, 12).translate(x, BANK + 0.4, 4.1))), plain('#5f4d3c', 0.9))"
+				],
+				["scene.add", "=...boats"],
+				{
+					"give": {
+						"...": "=place",
+						"crew": "=crew",
+						"trainLong": "=freight.long",
+						"set": {
+							"$fn": [
+								"t",
+								"{ where = 'jersey', people, s = t, train, boat, moored = false, rock = 0, climb, speed = 11, focus = [0, 0.5, 0], half = 13 }"
+							],
+							"do": [
+								{
+									"let": {
+										"west": "=where === 'jersey'",
+										"air": "=canalAirs[where]"
+									}
+								},
+								["place.air", "=air", "=t"],
+								["play", "=crew", "=people", "=s", "=t"],
+								{
+									"set": {
+										"jersey.visible": "=west",
+										"kyoto.visible": "=!west"
+									}
+								},
+								{
+									"for": "it",
+									"of": "=[freight, kyotoFreight]",
+									"do": [
+										{
+											"let": {
+												"on": "=train !== undefined && (it === freight) === west"
+											}
+										},
+										{
+											"set": {
+												"it.object.visible": "=on",
+												"it.puff.visible": "=on"
+											}
+										},
+										{
+											"if": "on",
+											"do": [
+												[
+													"it.put",
+													"=train",
+													"=BANK + 0.72",
+													"=RAILS",
+													"=t",
+													"=speed"
+												]
+											]
+										}
+									]
+								},
+								{
+									"for": "[i, it]",
+									"of": "=boats.entries()",
+									"do": [
+										{
+											"let": {
+												"x": "=i ? (moored ? [0, 15.4, -13.8][i] : undefined) : moored ? 0.8 : boat",
+												"sway": "=rock * Math.sin(t * 3.1 + i)"
+											}
+										},
+										{ "set": { "it.visible": "=x !== undefined" } },
+										[
+											"it.position.set",
+											"=x ?? 0",
+											"=-0.32 + 0.05 * rock * Math.sin(t * 4.2 + i * 2) + 0.008 * Math.sin(t * 1.1 + i)",
+											"=moored ? 2 + 0.05 * i : -0.4"
+										],
+										{
+											"set": {
+												"it.rotation.x": "=0.085 * sway + 0.006 * Math.sin(t * 0.9)"
+											}
+										}
+									]
+								},
+								{
+									"for": "[i, it]",
+									"of": "=ties.entries()",
+									"do": [
+										[
+											"it.lay",
+											"=hung(i ? [6.2, BANK + 0.72, 4.1] : [-4.2, BANK + 0.72, 4.1], [i ? 4.9 : -3.4, 0.36 + 0.05 * rock * Math.sin(t * 4.2), 2.2], 0.12, 10)",
+											0
+										]
+									]
+								},
+								{
+									"set": {
+										"lift.visible": "=climb !== undefined",
+										"line.object.visible": "=climb !== undefined"
+									}
+								},
+								{
+									"if": "climb !== undefined",
+									"do": [
+										{ "let": { "x": "=mix(27, 78, climb)" } },
+										["lift.position.set", "=x", "=rise(x) + 0.05", 0],
+										[
+											"line.lay",
+											"=[[x + 4.4, rise(x + 4.4) + 0.62, 0], [x + 8, rise(x + 8) + 0.34, 0], [96, rise(96) + 0.5, 0]]",
+											"=-x"
+										]
+									]
+								},
+								["water.light", "=air.from", "=air.sun", "=place.fog"],
+								[
+									"water.at",
+									"=t",
+									"=boat === undefined && !rock ? [] : [{ at: [(boat ?? 0) - 3, moored ? 2 : -0.4], high: 0.4 + rock }, { at: [0, -3.4], high: rock * 0.9 }]"
+								],
+								{
+									"note": "影の細かさは広さで変わる。広い時ほど、面から離して、しまを出さない。"
+								},
+								{
+									"set": {
+										"place.key.shadow.normalBias": "=0.03 + 0.0045 * (half)"
+									}
+								},
+								["place.focus", "=focus", "=half"]
+							]
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["water.dispose"], ["crew.dispose"]]
+						}
+					}
+				}
+			]
+		}
+	]
+}

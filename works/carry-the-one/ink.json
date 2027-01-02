@@ -1,0 +1,357 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./old-desk": ["page"]
+	},
+	"gives": ["strokes", "row", "sheet", "asked", "slip"],
+	"do": [
+		{
+			"note": "手書きの数字と、それを書いていくペン先の道。"
+		},
+		{
+			"note": "高さ1の枠（左下が原点）に書く、一筆ごとの点。"
+		},
+		{
+			"let": {
+				"signs": "={ \"0\": [[[0.32, 0.98], [0.1, 0.8], [0.04, 0.45], [0.16, 0.08], [0.36, 0.02], [0.56, 0.2], [0.6, 0.55], [0.5, 0.88], [0.3, 0.99]]], \"1\": [[[0.18, 0.8], [0.32, 0.98], [0.32, 0.5], [0.31, 0.02]]], \"2\": [[[0.08, 0.78], [0.22, 0.96], [0.46, 0.94], [0.54, 0.74], [0.4, 0.46], [0.18, 0.2], [0.06, 0.04], [0.3, 0.06], [0.6, 0.05]]], \"3\": [[[0.1, 0.86], [0.3, 0.98], [0.5, 0.86], [0.46, 0.64], [0.24, 0.54], [0.5, 0.46], [0.58, 0.24], [0.4, 0.04], [0.16, 0.05], [0.05, 0.18]]], \"4\": [[[0.4, 0.97], [0.05, 0.36], [0.62, 0.36]], [[0.44, 0.62], [0.42, 0.02]]], \"5\": [[[0.5, 0.95], [0.18, 0.95], [0.12, 0.58], [0.36, 0.62], [0.56, 0.42], [0.5, 0.12], [0.26, 0.02], [0.06, 0.12]]], \"6\": [[[0.46, 0.94], [0.2, 0.7], [0.08, 0.32], [0.2, 0.04], [0.44, 0.06], [0.54, 0.28], [0.38, 0.48], [0.14, 0.36]]], \"7\": [[[0.06, 0.92], [0.34, 0.95], [0.58, 0.94], [0.42, 0.55], [0.26, 0.02]]], \"8\": [[[0.5, 0.84], [0.3, 0.98], [0.12, 0.8], [0.3, 0.56], [0.52, 0.32], [0.44, 0.06], [0.2, 0.03], [0.08, 0.24], [0.3, 0.52], [0.48, 0.74], [0.48, 0.86]]], \"9\": [[[0.52, 0.76], [0.36, 0.97], [0.14, 0.86], [0.1, 0.62], [0.28, 0.5], [0.48, 0.62], [0.53, 0.84], [0.5, 0.42], [0.42, 0.02]]], \"+\": [[[0.06, 0.48], [0.56, 0.5]], [[0.31, 0.76], [0.3, 0.22]]], \"=\": [[[0.06, 0.62], [0.56, 0.63]], [[0.06, 0.36], [0.56, 0.37]]], \"-\": [[[0, 0.5], [1, 0.5]]] }"
+			}
+		},
+		{
+			"note": "紙の上の、書く順に並んだ字。座標は紙の左下からで、紙の長さと同じ単位。"
+		},
+		{
+			"def": "strokes",
+			"takes": ["marks"],
+			"do": [
+				{
+					"let": {
+						"clock": 0,
+						"lines": {
+							"$": [
+								"marks.flatMap",
+								{
+									"$fn": ["{ sign, x, y, high, wide = high }"],
+									"give": {
+										"$": [
+											"signs[sign].map",
+											{
+												"$fn": ["points"],
+												"do": [
+													{
+														"let": {
+															"curve": "=new T.SplineCurve(points.map(([px, py]) => new T.Vector2(x + px * wide, y + py * high)))"
+														}
+													},
+													{
+														"note": "次の字へ移るあいだ、ペンは紙を離れる。"
+													},
+													{
+														"let": {
+															"from": "=clock + 0.2",
+															"long": "=0.12 + 0.34 * curve.getLength() / Math.max(high, 0.2)"
+														}
+													},
+													{
+														"set": {
+															"clock": "=from + long"
+														}
+													},
+													{
+														"give": {
+															"curve": "=curve",
+															"from": "=from",
+															"long": "=long",
+															"at": "=curve.getSpacedPoints(48)"
+														}
+													}
+												]
+											}
+										]
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"lines": "=lines",
+						"seconds": "=clock",
+						"tip": {
+							"$fn": ["t"],
+							"do": [
+								{
+									"note": "`t` 秒でのペン先と、紙からの浮き。"
+								},
+								{
+									"let": {
+										"k": "=lines.findIndex(({ from, long }) => t < from + long)",
+										"line": "=lines[k] ?? lines.at(-1)"
+									}
+								},
+								{
+									"if": "t >= line.from",
+									"do": [
+										{
+											"let": {
+												"at": "=line.curve.getPointAt(Math.min(1, (t - line.from) / line.long))"
+											}
+										},
+										{
+											"give": {
+												"x": "=at.x",
+												"y": "=at.y",
+												"up": "=k < 0 ? 1 : 0"
+											}
+										}
+									]
+								},
+								{
+									"let": {
+										"last": "=lines[k - 1]?.at.at(-1) ?? line.at[0]",
+										"p": "=Math.max(0, 1 - (line.from - t) / 0.2)"
+									}
+								},
+								{
+									"give": {
+										"x": "=last.x + (line.at[0].x - last.x) * p",
+										"y": "=last.y + (line.at[0].y - last.y) * p",
+										"up": "=Math.sin(Math.PI * p)"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"row": {
+					"$fn": ["text", "x", "y", "high", "step = 0.72"],
+					"give": {
+						"$": [
+							"Array.from",
+							"=text",
+							{
+								"$fn": ["sign", "i"],
+								"give": {
+									"sign": "=sign",
+									"x": "=x + i * high * step",
+									"y": "=y",
+									"high": "=high"
+								}
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "書いた所までが見える紙。`rules` は、薄い罫線の間隔。"
+		},
+		{
+			"def": "sheet",
+			"takes": ["w", "h", "stuff", "look = {  }"],
+			"do": [
+				{
+					"let": {
+						"{ rules = 0, back = \"#e8dfca\", ink = \"#3a3836\", line = 0.026 }": "=look",
+						"canvas": "=document.createElement(\"canvas\")",
+						"px": "=1400 / Math.max(w, h)"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=Math.round(w * px)",
+						"canvas.height": "=Math.round(h * px)"
+					}
+				},
+				{
+					"let": {
+						"c": "=canvas.getContext(\"2d\")",
+						"map": "=new T.CanvasTexture(canvas)"
+					}
+				},
+				{
+					"set": {
+						"map.colorSpace": "=T.SRGBColorSpace",
+						"map.anisotropy": 8
+					}
+				},
+				{
+					"let": {
+						"root": {
+							"$": [
+								"page",
+								"=w",
+								"=h",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"map": "=map",
+											"roughness": 0.94
+										}
+									]
+								},
+								"=stuff"
+							]
+						},
+						"shown": ""
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"at": {
+							"$fn": ["x", "y", "up = 0"],
+							"do": [
+								{
+									"note": "紙の上の点を、置いた紙の親の座標で。"
+								},
+								["root.updateMatrix"],
+								{
+									"give": "=new T.Vector3(x - w / 2, 0.004 + up, h / 2 - y).applyMatrix4(root.matrix)"
+								}
+							],
+							"method": true
+						},
+						"write": {
+							"$fn": ["all"],
+							"do": [
+								{
+									"let": {
+										"key": "=all.map(({ ink, until }) => Math.min(ink.seconds, Math.max(0, until)).toFixed(3)).join()"
+									}
+								},
+								{
+									"if": "key === shown",
+									"do": [
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"set": {
+										"shown": "=key",
+										"c.fillStyle": "=back"
+									}
+								},
+								["c.fillRect", 0, 0, "=canvas.width", "=canvas.height"],
+								{
+									"if": "rules",
+									"do": [
+										{
+											"set": {
+												"c.strokeStyle": "#a9b4b8",
+												"c.lineWidth": 1.6
+											}
+										},
+										{
+											"loop": "let y = rules",
+											"while": "y < h",
+											"then": "y += rules",
+											"do": [
+												["c.beginPath"],
+												["c.moveTo", 0, "=(h - y) * px"],
+												["c.lineTo", "=w * px", "=(h - y) * px"],
+												["c.stroke"]
+											]
+										}
+									]
+								},
+								{
+									"set": {
+										"c.lineJoin": "round",
+										"c.lineCap": "round",
+										"c.lineWidth": "=line * px"
+									}
+								},
+								{
+									"for": "{ ink: { lines }, until, color = ink }",
+									"of": "=all",
+									"do": [
+										{
+											"set": {
+												"c.strokeStyle": "=color"
+											}
+										},
+										{
+											"for": "{ at, from, long }",
+											"of": "=lines",
+											"do": [
+												{
+													"if": "until <= from",
+													"do": ["continue"]
+												},
+												{
+													"let": {
+														"n": "=Math.ceil(Math.min(1, (until - from) / long) * (at.length - 1))"
+													}
+												},
+												["c.beginPath"],
+												{
+													"for": "[i, { x, y }]",
+													"of": "=at.slice(0, n + 1).entries()",
+													"do": [
+														[
+															"c[i ? \"lineTo\" : \"moveTo\"]",
+															"=x * px",
+															"=(h - y) * px"
+														]
+													]
+												},
+												["c.stroke"]
+											]
+										}
+									]
+								},
+								{
+									"set": {
+										"map.needsUpdate": true
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "旅をする紙きれ。いつも「999＋1＝」とだけ書いてある。"
+		},
+		{
+			"let": {
+				"asked": "=strokes(row(\"999+1=\", 0.22, 0.24, 0.42))"
+			}
+		},
+		{
+			"def": "slip",
+			"takes": ["stuff"],
+			"do": [
+				{
+					"let": {
+						"paper": "=sheet(2.5, 0.92, stuff)"
+					}
+				},
+				[
+					"paper.write",
+					[
+						{
+							"ink": "=asked",
+							"until": "=asked.seconds"
+						}
+					]
+				],
+				{
+					"give": "=paper"
+				}
+			]
+		}
+	]
+}

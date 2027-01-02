@@ -1,0 +1,220 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/algorithms/random": ["randomOf"]
+	},
+	"gives": ["outlets"],
+	"do": [
+		{
+			"note": "六つの吐口の鋳鉄管を断面から作る。水は手前の縁から流れ出し、奥の陰とボルトの頭は斜めから見える。"
+		},
+		{
+			"def": "outlets",
+			"takes": ["w", "g"],
+			"do": [
+				{
+					"let": {
+						"rnd": "=randomOf(1930,515)",
+						"cement": "=0xaba18b",
+						"cap": "=0xd2c5a8",
+						"cast": "=new T.MeshStandardMaterial({color:0x43555a,metalness:.24,roughness:.56})",
+						"rim": "=new T.MeshStandardMaterial({color:0xb1a388,metalness:.41,roughness:.36})",
+						"bore": "=new T.MeshStandardMaterial({color:0x273134,roughness:.58,metalness:.32})",
+						"nut": "=new T.CylinderGeometry(.066,.071,.088,6)",
+						"bolt": "=new T.CylinderGeometry(.033,.033,.038,14)"
+					}
+				},
+				{
+					"def": "lathe",
+					"takes": ["points"],
+					"do": [
+						{
+							"give": "=new T.LatheGeometry(points.map(([r,z])=>new T.Vector2(r,z)),64)"
+						}
+					]
+				},
+				{
+					"let": {
+						"seat": "=lathe([[1.29,.285],[1.29,.749],[1.244,.811],[1.022,.811],[1.022,.28]])",
+						"socket": "=lathe([[1.113,.71],[1.113,.878],[1.075,.914],[.835,.914],[.835,1.356],[.767,1.356],[.767,.71]])",
+						"throat": "=lathe([[.769,1.521],[.724,1.502],[.701,1.448],[.688,.941],[.643,.382],[.62,-.28]])",
+						"flange": "=lathe([[.823,1.252],[1.015,1.252],[1.048,1.288],[1.048,1.386],[1.014,1.424],[.84,1.424],[.815,1.509],[.766,1.521],[.762,1.301]])",
+						"band": "=lathe([[1.047,1.323],[1.052,1.323],[1.052,1.354],[1.047,1.354]])",
+						"washer": "=lathe([[.812,1.461],[.833,1.461],[.833,1.497],[.818,1.531],[.754,1.531],[.716,1.5],[.724,1.453]])",
+						"edge": "=new T.TorusGeometry(.999,.011,6,64)"
+					}
+				},
+				{
+					"loop": "let i=0",
+					"while": "i<6",
+					"then": "i++",
+					"do": [
+						{
+							"let": {
+								"x": "=-7.5+i*3"
+							}
+						},
+						{
+							"run": "=w.box(g,0x101d20,x,1.79,-.27,2.76,3.8,.066)"
+						},
+						{
+							"for": "[geo,m]",
+							"of": "=[[seat,cement],[socket,cast],[throat,bore],[flange,cast],[band,0x886b48],[washer,rim]]",
+							"do": [
+								{
+									"set": {
+										"w.mesh(g,geo,m,x,1.79,0).rotation.x": "=Math.PI/2"
+									}
+								}
+							]
+						},
+						{
+							"run": "=w.mesh(g,edge,rim,x,1.79,1.423)"
+						},
+						{
+							"run": "=w.box(g,cement,x,.176,.513,2.66,.55,.823)"
+						},
+						{
+							"run": "=w.box(g,cap,x,.439,.607,2.632,.095,.84)"
+						},
+						{
+							"run": "=w.box(g,0x5e6255,x,.06,.931,2.61,.27,.011)"
+						},
+						{
+							"run": "=w.box(g,0x8c806b,x,3.431,.71,2.71,.423,1.003)"
+						},
+						{
+							"run": "=w.box(g,cap,x,3.548,.923,2.68,.112,1.226)"
+						},
+						{
+							"for": "s",
+							"of": "=[-1,1]",
+							"do": [
+								{
+									"run": "=w.box(g,0x877968,x+s*1.252,1.808,.089,.202,2.741,.689)"
+								},
+								{
+									"run": "=w.box(g,0x5c5346,x+s*1.269,.446,1.983,.294,.642,.03)"
+								},
+								{
+									"loop": "let j=0",
+									"while": "j<5",
+									"then": "j++",
+									"do": [
+										{
+											"let": {
+												"y": "=.814+j*.597"
+											}
+										},
+										{
+											"run": "=w.box(g,0x7e725d,x+s*1.5,y,1.987,.347,.017,.014)"
+										}
+									]
+								},
+								{
+									"loop": "let j=0",
+									"while": "j<17",
+									"then": "j++",
+									"do": [
+										{
+											"let": {
+												"h": "=rnd()**2*.481+.012"
+											}
+										},
+										{
+											"run": "=w.box(g,j%3?0x857954:0x696348,x+s*(1.354+rnd()*.289),.551+h/2,1.992,.005+rnd()*.033,h,.008)"
+										}
+									]
+								}
+							]
+						},
+						{
+							"loop": "let j=0",
+							"while": "j<16",
+							"then": "j++",
+							"do": [
+								{
+									"let": {
+										"a": "=(j+.5)*Math.PI/8",
+										"px": "=x+.923*Math.cos(a)",
+										"py": "=1.79+.923*Math.sin(a)"
+									}
+								},
+								{
+									"set": {
+										"w.disc(g,0x75543c,px,py,1.431,.082,.018).rotation.x": "=Math.PI/2"
+									}
+								},
+								{
+									"run": "=w.mesh(g,nut,rim,px,py,1.476).rotation.set(Math.PI/2,a,0)"
+								},
+								{
+									"set": {
+										"w.mesh(g,bolt,bore,px,py,1.531).rotation.x": "=Math.PI/2"
+									}
+								},
+								{
+									"if": "j%2===0",
+									"do": [
+										{
+											"let": {
+												"web": "=w.box(g,cast,x+.935*Math.cos(a),1.79+.935*Math.sin(a),1.062,.264,.075,.36)"
+											}
+										},
+										{
+											"set": {
+												"web.rotation.z": "=a"
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"loop": "let k=-6",
+					"while": "k<=6",
+					"then": "k++",
+					"do": [
+						{
+							"let": {
+								"x": "=k*1.5"
+							}
+						},
+						{
+							"run": "=w.box(g,cast,x,4.244,1.889,.044,.807,.051)"
+						},
+						{
+							"run": "=w.box(g,0x68614f,x,3.945,1.889,.123,.167,.103)"
+						},
+						{
+							"if": "k%2===0",
+							"do": [
+								{
+									"run": "=w.box(g,cement,x,3.53,1.494,.54,.236,.965)"
+								},
+								{
+									"run": "=w.box(g,cap,x,3.432,1.564,.442,.118,.901)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"for": "y",
+					"of": "=[4.205,4.634]",
+					"do": [
+						{
+							"run": "=w.box(g,cast,0,y,1.889,18.37,.048,.05)"
+						},
+						{
+							"run": "=w.box(g,rim,0,y+.026,1.889,18.37,.009,.04)"
+						}
+					]
+				}
+			]
+		}
+	]
+}

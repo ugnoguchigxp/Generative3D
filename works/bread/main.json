@@ -1,0 +1,311 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/audio": ["sound"],
+		"../../film/caption": ["drawCaption"],
+		"../../film/poster": ["poster"],
+		"three": ["PCFShadowMap"],
+		"./early": ["* as early"],
+		"./cast.json": ["default as roles"],
+		"./effects": ["effects"],
+		"./ink": ["inks"],
+		"./late": ["* as late"],
+		"./music": ["music"],
+		"./script": ["announced", "credit", "familyNote", "scenes"],
+		"./stage": ["openStage"],
+		"./timing": ["at", "beats", "duration", "fps", "starts"]
+	},
+	"do": [
+		{
+			"let": {
+				"{ opening, cold, purpose, wheatAir, molecule, rootSip, grain }": "=early",
+				"{ nature, taken, nitre, crisis, idea, attempt, again }": "=early",
+				"{ bigger, trial, suspects }": "=early",
+				"{ soak, jobs, vessel, escape, proof, simple }": "=late",
+				"{ plant, chase, plates, shadow, looksBack, ways, ending }": "=late"
+			}
+		},
+		{
+			"note": "台本の一行ごとの絵。"
+		},
+		{
+			"let": {
+				"pictures": {
+					"title": "=opening",
+					"tube": "=cold",
+					"bang": "=cold",
+					"tubeWhy": "=cold",
+					"promise": "=purpose",
+					"stake": "=purpose",
+					"wheatAir": "=wheatAir",
+					"wheatAsk": "=wheatAir",
+					"pair": "=molecule",
+					"tug": "=molecule",
+					"drift": "=molecule",
+					"rootSip": "=rootSip",
+					"rise": "=grain",
+					"nature": "=nature",
+					"taken": "=taken",
+					"ship": "=nitre",
+					"limit": "=crisis",
+					"worry": "=crisis",
+					"crisis": "=crisis",
+					"idea": "=idea",
+					"haber": "=attempt",
+					"ammonia": "=attempt",
+					"trace": "=attempt",
+					"quit": "=attempt",
+					"again": "=again",
+					"press": "=again",
+					"drop": "=again",
+					"bigger": "=bigger",
+					"believe": "=bigger",
+					"steel": "=bigger",
+					"bunker": "=trial",
+					"run": "=trial",
+					"burst": "=trial",
+					"brittle": "=suspects",
+					"suspects": "=suspects",
+					"blame": "=suspects",
+					"guess": "=suspects",
+					"noNitrogen": "=suspects",
+					"scopeGood": "=suspects",
+					"scopeBad": "=suspects",
+					"culprit": "=suspects",
+					"sneak": "=soak",
+					"crack": "=soak",
+					"dilemma": "=soak",
+					"tried": "=soak",
+					"stuck": "=soak",
+					"jobs": "=jobs",
+					"splitQuote": "=jobs",
+					"liner": "=vessel",
+					"seep": "=vessel",
+					"jacket": "=vessel",
+					"drill": "=vessel",
+					"why": "=vessel",
+					"without": "=escape",
+					"with": "=escape",
+					"hold": "=escape",
+					"free": "=escape",
+					"safe": "=proof",
+					"simpleQuote": "=simple",
+					"onward": "=simple",
+					"works": "=plant",
+					"mark": "=plant",
+					"convert": "=chase",
+					"fert": "=chase",
+					"soak": "=chase",
+					"climb": "=chase",
+					"bake": "=chase",
+					"found": "=chase",
+					"half": "=plates",
+					"powder": "=shadow",
+					"war": "=shadow",
+					"vow": "=shadow",
+					"gas": "=shadow",
+					"loss": "=shadow",
+					"years": "=looksBack",
+					"regret": "=looksBack",
+					"progress": "=looksBack",
+					"path": "=ways",
+					"roads": "=ways",
+					"choose": "=ways",
+					"notice": "=ending",
+					"holdEnd": "=ending",
+					"fadeEnd": "=ending"
+				}
+			}
+		}
+	],
+	"film": {
+		"fps": "=fps",
+		"size": [1920, 1080],
+		"seed": 1913,
+		"duration": "=duration",
+		"create": {
+			"$async": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=width",
+						"canvas.height": "=height"
+					}
+				},
+				{
+					"let": {
+						"c": {
+							"$": [
+								"canvas.getContext",
+								"2d",
+								{
+									"alpha": false
+								}
+							]
+						}
+					}
+				},
+				["c.scale", "=width / 1920", "=height / 1080"],
+				{
+					"let": {
+						"before": {
+							"on": "=renderer.shadowMap.enabled",
+							"type": "=renderer.shadowMap.type"
+						}
+					}
+				},
+				{
+					"set": {
+						"renderer.shadowMap.enabled": true,
+						"renderer.shadowMap.type": "=PCFShadowMap"
+					}
+				},
+				{
+					"let": {
+						"stage": "=await openStage()",
+						"front": {
+							"$await": {
+								"$": [
+									"poster",
+									"=renderer",
+									{
+										"...": "=announced",
+										"who": "=roles.bosch",
+										"feels": "grave"
+									}
+								]
+							}
+						},
+						"ink": "=inks(c)",
+						"now": "=at(0)"
+					}
+				},
+				{
+					"give": {
+						"canvas": "=canvas",
+						"audio": {
+							"$": [
+								"sound",
+								[
+									"=...music",
+									"=...effects",
+									{
+										"$...": {
+											"$": [
+												"beats.flatMap",
+												{
+													"$fn": ["{ speech }"],
+													"give": {
+														"$if": "speech",
+														"then": [
+															{
+																"url": "=speech.take.url",
+																"start": "=speech.start",
+																"offset": "=speech.take.offset",
+																"duration": "=speech.take.seconds",
+																"gain": "=speech.take.gain"
+															}
+														],
+														"else": []
+													}
+												}
+											]
+										}
+									}
+								]
+							]
+						},
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								{
+									"note": "出典の字幕を出す間は、食卓の最後の絵を止めておく。"
+								},
+								{
+									"set": {
+										"now": "=at(time)"
+									}
+								},
+								{
+									"let": {
+										"still": "=Math.min(time, starts.holdEnd - 1 / fps)",
+										"over": {
+											"$": [
+												"pictures[now.view]",
+												{
+													"...": "=now",
+													"time": "=still"
+												},
+												"=stage"
+											]
+										}
+									}
+								},
+								["stage.ready"],
+								["renderer.render", "=stage.scene", "=stage.camera"],
+								["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080],
+								{
+									"if": "now.view === \"title\"",
+									"do": [["front.over", "=c", "=now.local", "=now.local / 5"]]
+								},
+								{
+									"if": "now.view !== \"title\" && time < starts.notice",
+									"do": [["ink.heading", "=now", "=scenes[now.scene - 1].name"]]
+								},
+								["over", "=ink"],
+								{
+									"if": "now.speech && time >= now.speech.start && time < now.speech.start + now.speech.take.seconds",
+									"do": [["ink.caption", "=now"]]
+								},
+								{
+									"if": "now.view === \"notice\"",
+									"do": [["drawCaption", "=c", "=familyNote"]]
+								},
+								{
+									"if": "time >= starts.holdEnd",
+									"do": [["drawCaption", "=c", "=credit"]]
+								},
+								{
+									"let": {
+										"dark": "=(time - starts.fadeEnd) / 1.9"
+									}
+								},
+								{
+									"if": "dark > 0",
+									"do": [["ink.veil", "=dark", "#000"]]
+								}
+							],
+							"method": true
+						},
+						"inspect": {
+							"$fn": [],
+							"give": {
+								"...": "=now"
+							}
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["stage.dispose"],
+								["front.dispose"],
+								{
+									"set": {
+										"renderer.shadowMap.enabled": "=before.on",
+										"renderer.shadowMap.type": "=before.type"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

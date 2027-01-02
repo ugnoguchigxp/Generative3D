@@ -1,0 +1,316 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/strata/kit": [
+			"rough",
+			"mesh",
+			"plain",
+			"skinned",
+			"woven",
+			"tinted",
+			"joined",
+			"box"
+		],
+		"../../film/ease": ["mix", "ease"],
+		"../../src/algorithms/random": ["randomOf"],
+		"../../src/parts/trees/grove": ["grove"],
+		"../../film/stillwater": ["stillWater"],
+		"./masonry": ["rock"],
+		"../../src/algorithms/farmland": ["terracePlan"],
+		"../../film/farmland/terraces": ["terraceFields"]
+	},
+	"gives": ["valley"],
+	"do": [
+		{
+			"note": "橋を横切る流れと両岸。岸辺から奥山へ勾配と木の丈を変える。奥は霞ませ、橋の左右だけ葉のついた木を植える。"
+		},
+		{
+			"def": "valley",
+			"takes": ["place"],
+			"do": [
+				{
+					"let": {
+						"random": "=randomOf(6213,2)",
+						"scene": "=place.scene"
+					}
+				},
+				{
+					"let": {
+						"slope": "=(x,z)=>-2.1+ease(Math.abs(x)+Math.sin(z*.14)*1.4,6,44)*(25+5*(rough(.09*x,.08*z)-.5))+ease(-z,24,155)*(18+41*rough(x*.022,z*.023))+ease(Math.abs(x),45,92)*(22+52*rough(x*.022,z*.02))+1.25*rough(.17*x,.17*z)"
+					}
+				},
+				{
+					"let": {
+						"meet": "=(x,z)=>mix(slope(x,z),21.66+.04*(Math.abs(x)-37.8)+.046*rough(x,z),ease(Math.abs(x),35.1,38.62)*(1-ease(Math.abs(x),41,49))*(1-ease(Math.abs(z),3.51,11.2)))"
+					}
+				},
+				{
+					"let": {
+						"height": "=(x,z)=>mix(meet(x,z),26.02+.108*(x-43)+.265*rough(x,z),ease(x,38.13,42.72)*(1-ease(x,55,69))*(1-ease(Math.abs(z),7.45,16.72)))"
+					}
+				},
+				{
+					"let": {
+						"ground": "=woven(172,135,(u,v)=>[u*260-130,height(u*260-130,90-v*282),90-v*282],(u,v,[x,y,z])=>new T.Color('#65704a').lerp(new T.Color('#3c6053'),ease(y,9,34)).multiplyScalar(.41+rough(x*.11,z*.11)))"
+					}
+				},
+				{
+					"run": "=scene.add(mesh(ground,skinned({vertexColors:true,bump:.038,paint:'float g=n3(p*.7)*.55+n3(p*7.)*.45;c*=.44+g;b=g;'})))"
+				},
+				{
+					"note": "台地の縁に見える三枚の田。谷から見た高さを保ち、少しずつ曲がる畦を法面に沿わせる。"
+				},
+				{
+					"let": {
+						"tiers": "=terracePlan({at:[42.42,-1],turn:-Math.PI/2,base:26.51,verge:.1,slope:.37,steps:[{wide:14.6,deep:3.38,rise:.53,bow:.42,finish:'stone'},{wide:14.2,deep:3.55,rise:.47,offset:.18,bow:.55},{wide:13.5,deep:3.31,rise:.47,offset:.35,bow:.65}]})",
+						"paddies": "=terraceFields(tiers,tiers.fields.map(()=>({kind:'rice',waterDepth:.077,row:.47,spacing:.44,growth:.88,scale:1.1})),1854,{close:false})"
+					}
+				},
+				["scene.add", "=paddies.object"],
+				{
+					"let": {
+						"revetment": "=[]",
+						"rand": "=randomOf(104,13)",
+						"rim": "=[]"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=14",
+					"do": [
+						{
+							"let": {
+								"z": "=-7.991+i*1.07"
+							}
+						},
+						{
+							"for": "j",
+							"from": 0,
+							"below": "=8",
+							"do": [
+								{
+									"let": {
+										"g": "=box(.54,.635,1.039).rotateX((rand()-.5)*.067).translate(39.66+.401*j,21.95+.662*j,z)"
+									}
+								},
+								{
+									"run": "=revetment.push(tinted(g,new T.Color(j===7?'#7a8f44':'#857969').multiplyScalar(.69+.398*rand())))"
+								}
+							]
+						}
+					]
+				},
+				{
+					"for": "n",
+					"from": 0,
+					"below": "=172",
+					"do": [
+						{
+							"let": {
+								"z": "=-8.37+16.18*rand()",
+								"x": "=42.31-.518*rand()",
+								"h": "=.23+.33*rand()"
+							}
+						},
+						{
+							"run": "=rim.push(tinted(new T.IcosahedronGeometry(h,1).scale(.81,.84,1.26).translate(x,26.9-.19*rand(),z),new T.Color(n%2?'#658336':'#90a84c').multiplyScalar(.53+.47*rand())))"
+						}
+					]
+				},
+				{
+					"run": "=scene.add(mesh(joined(revetment),rock('#ffffff',true,.047)),mesh(joined(rim),rock('#ffffff',true,.026)))"
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": "=4",
+					"do": [
+						{
+							"let": {
+								"ridge": "=woven(96,6,(u,v)=>[(u-.5)*680,-10+v*(62+j*15+55*rough(14*u,j*38)+14*Math.sin(17*u+j*4)),-115-j*54-35*v])"
+							}
+						},
+						{
+							"let": {
+								"m": "=mesh(ridge,plain('#37574b',1,{side:T.DoubleSide}))"
+							}
+						},
+						{
+							"set": {
+								"m.castShadow": "=false"
+							}
+						},
+						{
+							"run": "=scene.add(m)"
+						}
+					]
+				},
+				{
+					"let": {
+						"shrubs": "=[]",
+						"shores": "=[]",
+						"front": "=[]",
+						"sides": "=[]",
+						"far": "=[]",
+						"blob": "=new T.IcosahedronGeometry(1,1)"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=370",
+					"do": [
+						{
+							"let": {
+								"side": "=i%2===0?1:-1",
+								"z": "=random()*86-59",
+								"x": "=side*(5+random()*19)",
+								"y": "=height(x,z)",
+								"r": "=.3+random()*(Math.abs(x)<12?1.5:2.4)"
+							}
+						},
+						{
+							"let": {
+								"g": "=blob.clone().scale(r*1.27,r*.8,r).rotateY(random()*6).rotateZ(random()*.5-.25).translate(x,y+.14,z)"
+							}
+						},
+						{
+							"run": "=shores.push(tinted(g,new T.Color(i%3===0?'#6b705a':'#7b7569').multiplyScalar(.65+random()*.41)))"
+						}
+					]
+				},
+				{
+					"run": "=scene.add(mesh(joined(shores),rock('#ffffff',true,.09)))"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=165",
+					"do": [
+						{
+							"let": {
+								"side": "=i%2===0?1:-1",
+								"z": "=-51+random()*75",
+								"x": "=side*(14+random()*42)"
+							}
+						},
+						{
+							"if": "(Math.abs(z)>6.5||Math.abs(x)>44)&&!(x>36&&z>-12&&z<12)",
+							"do": [
+								{
+									"let": {
+										"high": "=3.4+random()*8",
+										"which": "=i%3===0?front:sides"
+									}
+								},
+								{
+									"run": "=which.push({x,y:height(x,z)-.25,z,high,turn:random()*6.28})"
+								}
+							]
+						}
+					]
+				},
+				{
+					"run": "=scene.add(grove('maple',front,{dress:'fresh'}),grove('cedar',sides))"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=770",
+					"do": [
+						{
+							"let": {
+								"z": "=random()*104-88",
+								"x": "=(random()-.5)*162",
+								"y": "=height(x,z)"
+							}
+						},
+						{
+							"if": "z< -8&&Math.abs(x)>13&&z< -26||Math.abs(x)>37&&z>8",
+							"do": [
+								{
+									"let": {
+										"h": "=.85+random()*3.1",
+										"g": "=blob.clone().scale(h,h*.91,h).rotateY(random()*6).translate(x,y+h*.56,z)"
+									}
+								},
+								{
+									"run": "=far.push(tinted(g,new T.Color(['#3c6046','#556e44','#78834a','#406856'][i%4]).multiplyScalar(.6+random()*.48)))"
+								}
+							]
+						}
+					]
+				},
+				{
+					"run": "=scene.add(mesh(joined(far),skinned({vertexColors:true,bump:.063,paint:'float p1=n3(p*3.2)*.6+n3(p*12.)*.4;b=p1;c*=.44+1.04*p1;'})))"
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": "=250",
+					"do": [
+						{
+							"let": {
+								"x": "=(j%2===0?1:-1)*(9+random()*19)",
+								"z": "=10+random()*23",
+								"y": "=height(x,z)"
+							}
+						},
+						{
+							"if": "y>-.55",
+							"do": [
+								{
+									"let": {
+										"r": "=.25+random()*.62"
+									}
+								},
+								{
+									"for": "n",
+									"from": 0,
+									"below": "=5",
+									"do": [
+										{
+											"let": {
+												"g": "=blob.clone().scale(r*.9,r*.89,r*.92).translate(x+r*(random()-.5)*1.45,y-.18+r*.23+random()*.28*r,z+random()*r)"
+											}
+										},
+										{
+											"run": "=shrubs.push(tinted(g,new T.Color(n===3&&j%6===0?'#c09967':j%2===0?'#68823f':'#42643e').multiplyScalar(.7+.4*random())))"
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"run": "=scene.add(mesh(joined(shrubs),skinned({vertexColors:true,bump:.013,paint:'float g=n3(p*16.)*.5+n3(p*23.)*.5;b=g;c*=.26+1.25*g;'})))"
+				},
+				{
+					"run": "=blob.dispose()"
+				},
+				{
+					"let": {
+						"river": "=stillWater(new T.PlaneGeometry(48,154).rotateX(-Math.PI/2),{colour:'#30605c',thick:1,ripple:1.5,flow:[.15,.94],wide:640})"
+					}
+				},
+				{
+					"run": "=scene.add(river.object)"
+				},
+				{
+					"def": "at",
+					"takes": ["t", "wakes"],
+					"do": [
+						["paddies.at", "=t"],
+						["river.at", "=t", "=wakes"]
+					]
+				},
+				{
+					"give": "={...river,at}"
+				}
+			]
+		}
+	]
+}

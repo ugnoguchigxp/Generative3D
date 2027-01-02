@@ -1,0 +1,238 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/open-sea/ocean": ["noise"],
+		"../../film/strata/kit": ["pointer", "tag"]
+	},
+	"gives": ["seaReflection"],
+	"do": [
+		{
+			"note": "共通の海の波を下地にする。空と海面には一つの雲の形を使い、海面だけ上下を反転して波でゆがめ、偏光筒を回すにつれて反射の成分を弱める。"
+		},
+		{
+			"def": "seaReflection",
+			"takes": ["renderer", "c", "camera"],
+			"do": [
+				{
+					"let": {
+						"texture": "=new T.CanvasTexture(c.canvas)",
+						"scene": "=new T.Scene()",
+						"flat": "=new T.Camera()",
+						"uniforms": {
+							"water": {
+								"value": "=texture"
+							},
+							"horizon": {
+								"value": 0.56
+							},
+							"second": {
+								"value": 0
+							},
+							"reflected": {
+								"value": 1
+							}
+						},
+						"geometry": "=new T.PlaneGeometry(2,2)"
+					}
+				},
+				{
+					"set": {
+						"texture.generateMipmaps": false,
+						"texture.minFilter": "=T.LinearFilter"
+					}
+				},
+				{
+					"let": {
+						"material": "=new T.ShaderMaterial({ uniforms, vertexShader: 'varying vec2 surface; void main(){surface=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader:skyShader.join(\"\\n\"), depthTest:false, depthWrite:false, toneMapped:false })",
+						"mesh": "=new T.Mesh(geometry,material)"
+					}
+				},
+				{
+					"set": {
+						"mesh.frustumCulled": false
+					}
+				},
+				["scene.add", "=mesh"],
+				{
+					"def": "picture",
+					"takes": ["visible", "x", "y", "width", "height"],
+					"do": [
+						{
+							"set": {
+								"uniforms.reflected.value": "=visible"
+							}
+						},
+						["renderer.render", "=scene", "=flat"],
+						[
+							"c.drawImage",
+							"=renderer.domElement",
+							"=x",
+							"=y",
+							"=width",
+							"=height"
+						]
+					]
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["n", "time", "angle"],
+							"do": [
+								{
+									"let": {
+										"level": "=new T.Vector3(0,camera.position.y,-5000).project(camera).y*.5+.5",
+										"visible": "=.10+.90*Math.cos(angle)**2"
+									}
+								},
+								{
+									"set": {
+										"uniforms.horizon.value": "=level",
+										"uniforms.second.value": "=time",
+										"texture.needsUpdate": true
+									}
+								},
+								["renderer.initTexture", "=texture"],
+								{
+									"if": "n===7||n===8||n===41",
+									"do": [
+										["c.save"],
+										{
+											"set": {
+												"c.fillStyle": "#14232e"
+											}
+										},
+										["c.fillRect", 0, 0, 1920, 1080],
+										[
+											"tag",
+											"=c",
+											"そのまま見た海",
+											[60, 190],
+											1,
+											{
+												"size": 42
+											}
+										],
+										[
+											"tag",
+											"=c",
+											"偏光筒を通して見た海",
+											[990, 190],
+											1,
+											{
+												"size": 42
+											}
+										],
+										["picture", 1, 60, 235, 870, 489.375],
+										["picture", "=visible", 990, 235, 870, 489.375],
+										["c.restore"]
+									],
+									"else": [["picture", "=visible", 0, 0, 1920, 1080]]
+								},
+								{
+									"if": "n===1||n===2||n===5",
+									"do": [
+										["c.save"],
+										{
+											"set": {
+												"c.lineCap": "round"
+											}
+										},
+										{
+											"let": {
+												"waterY": "=1080*(1-level+.13)",
+												"skyY": "=1080*(1-level-.13)"
+											}
+										},
+										{
+											"if": "n!==1",
+											"do": [
+												[
+													"tag",
+													"=c",
+													"雲の切れ間から見える青空",
+													[115, "=skyY-20"],
+													1,
+													{
+														"size": 38
+													}
+												],
+												["pointer", "=c", [552, "=skyY"], [1010, "=skyY"]]
+											]
+										},
+										[
+											"tag",
+											"=c",
+											"海面に映った空",
+											[115, "=waterY+31"],
+											1,
+											{
+												"size": 39
+											}
+										],
+										["pointer", "=c", [412, "=waterY+25"], [1020, "=waterY"]],
+										["c.restore"]
+									]
+								}
+							]
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["texture.dispose"],
+								["material.dispose"],
+								["geometry.dispose"]
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"skyShader": [
+					"uniform sampler2D water;",
+					"uniform float horizon, second, reflected;",
+					"varying vec2 surface;",
+					"=noise",
+					"vec3 clouds(vec2 p) {",
+					"  float grain = mist(p * vec2(16., 27.) + vec2(second * .01, 0.));",
+					"  float folds = mist(p * vec2(5., 10.) - vec2(.33, .05));",
+					"  vec2 gap = p - vec2(.535, 0.);",
+					"  gap.x += (mist(p * vec2(12., 23.)) - .5) * .078;",
+					"  gap.y += (grain - .5) * .046;",
+					"  float side = .173 - .68 * (gap.y - .065);",
+					"  float opening = min((side - abs(gap.x)) * .85, gap.y - .072);",
+					"  float white = smoothstep(-.033, .028, -opening);",
+					"  white *= (1. - smoothstep(.30, .45, p.y + .038 * folds));",
+					"  white *= smoothstep(.23, .59, folds + .16);",
+					"  vec3 clear = mix(vec3(.62, .77, .84), vec3(.16, .52, .77), smoothstep(0., .33, p.y));",
+					"  vec3 bank = mix(vec3(.64, .70, .74), vec3(.97, .97, .94),",
+					"                  smoothstep(.25, .74, .60 * grain + .50 * folds + .18 * p.y));",
+					"  vec3 farSky = mix(vec3(.68, .79, .84), clear, smoothstep(0., .055, p.y));",
+					"  return mix(farSky, bank, white);",
+					"}",
+					"vec3 seaColour(vec2 p) {",
+					"  float y = horizon - p.y;",
+					"  vec3 base = texture2D(water, p).rgb;",
+					"  float wave = sin(160. * y + second * 1.8 + p.x * 17.)",
+					"             + sin(288. * y - second * 2.25 + p.x * 41.);",
+					"  float waves = mist(vec2(p.x * 12., y * 96. - second * .6));",
+					"  vec2 ripple = vec2(.031 * wave + .082 * (waves - .5), .012 * wave);",
+					"  vec3 reflection = clouds(vec2(p.x, y) + ripple * smoothstep(0., .13, y));",
+					"  float glare = smoothstep(.42, .82, dot(base, vec3(.25, .56, .19)));",
+					"  vec3 body = mix(base * vec3(.71, .89, 1.), vec3(.09, .37, .51) + base * .26, glare * .84);",
+					"  float shine = reflected * (.46 + .24 * waves) * mix(1., .41, smoothstep(.19, .48, y));",
+					"  vec3 sea = mix(mix(body, base, reflected * .53), reflection, shine);",
+					"  return mix(sea, clouds(vec2(p.x, 0.)), 1. - smoothstep(0., .019, y));",
+					"}",
+					"void main() {",
+					"  float h = surface.y - horizon;",
+					"  vec3 colour = h >= 0. ? clouds(vec2(surface.x, h)) : seaColour(surface);",
+					"  gl_FragColor = vec4(colour, 1.);",
+					"}"
+				]
+			}
+		}
+	]
+}

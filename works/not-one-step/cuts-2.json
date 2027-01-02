@@ -1,0 +1,522 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/strata/kit": ["dolly", "edge", "faded"],
+		"./crag": ["skies"],
+		"./ledge": ["onLedge", "shoot"],
+		"./stone": ["BELOW", "inside", "LID"],
+		"./times": [
+			"ASH",
+			"BURIED",
+			"DARK",
+			"FRONT",
+			"ISLE",
+			"OUTSIDE",
+			"RAIN",
+			"RAY",
+			"SCRAPES",
+			"SEA",
+			"SNAIL",
+			"SQUEEZES",
+			"STORM",
+			"THUDS",
+			"UNDER",
+			"WAVES",
+			"WHITE"
+		],
+		"./timing": ["clamp", "during", "ease", "mix", "off", "on", "ramp"],
+		"./views": ["PLAIN_VIEW", "SKY_VIEW"]
+	},
+	"gives": ["blank", "squeezed", "since", "second", "opened"],
+	"do": [
+		{
+			"note": "第2場。海の底から、石の中へ。石の中では、同じ画のまま、音だけが変わる。"
+		},
+		{
+			"let": {
+				"blank": {
+					"$fn": ["kit", "colour", "much"],
+					"give": {
+						"$": [
+							"faded",
+							"=kit.c",
+							"=much",
+							{
+								"$fn": [],
+								"do": [
+									{
+										"set": {
+											"kit.c.fillStyle": "=colour"
+										}
+									},
+									["kit.c.fillRect", 0, 0, 1920, 1080]
+								]
+							}
+						]
+					}
+				},
+				"water": {
+					"$fn": ["kit", "t", "round"],
+					"do": [
+						{
+							"let": {
+								"it": "=kit.at.sea"
+							}
+						},
+						["it.focus", [0, 0, 0.6], 4.4],
+						["it.roll", "=t", "=round"],
+						{
+							"give": "=it"
+						}
+					]
+				},
+				"MUD": "=STORM + 1.5"
+			}
+		},
+		{
+			"note": "押される強さ。押して、少しこらえて、ゆるむ。"
+		},
+		{
+			"let": {
+				"squeezed": "=(t, starts) => Math.max(0, ...starts.map((at) => ease(t, at, at + 0.45) * (1 - ease(t, at + 0.85, at + 1.5))))"
+			}
+		},
+		{
+			"note": "いちばん新しい足音からの秒。"
+		},
+		{
+			"let": {
+				"since": {
+					"$fn": ["t", "all"],
+					"do": [
+						{
+							"let": {
+								"at": "=all.findLast((it) => it <= t)"
+							}
+						},
+						{
+							"give": "=at === undefined ? -1 : t - at"
+						}
+					]
+				},
+				"second": [
+					{
+						"at": "=SEA",
+						"fade": 0.9,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "波が来るたび、小石が転がり、角が取れていく。"
+								},
+								{
+									"let": {
+										"it": "=water(kit, t, ease(t, SEA + 1.8, off(\"2-1\") + 0.8))"
+									}
+								},
+								[
+									"it.set",
+									"=t",
+									{
+										"gone": -30
+									}
+								],
+								["it.grains", "=t", 0.12, 0],
+								[
+									"kit.lens.shoot",
+									"=kit.c",
+									"=it",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [0.5, 0.78, 4.1],
+												"to": [0, 0.3, 0.4],
+												"fov": 34
+											},
+											{
+												"eye": [-0.5, 0.9, 4.3],
+												"to": [-0.1, 0.24, 0.3],
+												"fov": 34
+											},
+											"=ramp(t, SEA, SNAIL)"
+										]
+									},
+									0.05
+								],
+								["edge", "=kit.c", 0.3],
+								["blank", "=kit", "#eef3f1", "=1 - ease(t, SEA, SEA + 1.3)"]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=SNAIL",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "生きていたころの、語り手。"
+								},
+								{
+									"let": {
+										"it": "=water(kit, t, 1)",
+										"s": "=t - SNAIL",
+										"gone": "=-0.7 + 0.13 * s",
+										"dim": "=ease(t, STORM, STORM + 1.2)"
+									}
+								},
+								[
+									"it.set",
+									"=t",
+									{
+										"gone": "=gone",
+										"out": "=mix(1, 0.3, dim)"
+									}
+								],
+								["it.grains", "=t", "=mix(0.12, 1, dim)", 0],
+								[
+									"kit.lens.shoot",
+									"=kit.c",
+									"=it",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [0.7, 0.62, 2.9],
+												"to": [-0.1, 0.3, 0],
+												"fov": 36
+											},
+											{
+												"eye": [1.1, 0.7, 2.7],
+												"to": [0.15, 0.3, 0],
+												"fov": 36
+											},
+											"=ease(s, 0, 8)"
+										]
+									},
+									0.05
+								],
+								["edge", "=kit.c", 0.3],
+								["blank", "=kit", "#1b2a30", "=0.5 * dim"]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=MUD",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "嵐。砂が、どっと、かぶさる。"
+								},
+								{
+									"let": {
+										"it": "=water(kit, t, 1)",
+										"u": "=ramp(t, on(\"2-3\") + 1.2, BURIED)",
+										"s": "=t - MUD"
+									}
+								},
+								[
+									"it.set",
+									"=t",
+									{
+										"gone": 0.02,
+										"out": 0,
+										"under": "=u ** 1.4"
+									}
+								],
+								["it.grains", "=t", 1, 1],
+								{
+									"let": {
+										"shake": "=0.03 * during(t, MUD, BURIED, 0.5)"
+									}
+								},
+								[
+									"kit.lens.shoot",
+									"=kit.c",
+									"=it",
+									{
+										"eye": [
+											"=1 + shake * Math.sin(t * 13)",
+											"=0.74 + shake * Math.sin(t * 17)",
+											2.7
+										],
+										"to": ["=0.1 + shake * Math.sin(t * 11)", 0.32, 0],
+										"fov": 37
+									},
+									0.05
+								],
+								["edge", "=kit.c", 0.4],
+								[
+									"blank",
+									"=kit",
+									"#5b4d38",
+									"=0.24 + 0.2 * Math.sin(s * 5) ** 2"
+								],
+								["blank", "=kit", "#0b0a08", "=ease(t, BURIED - 1.2, BURIED)"]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=ISLE",
+						"fade": 0.6,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"it": "=kit.at.isle"
+									}
+								},
+								["it.set", "=t"],
+								["it.focus", [-30, 30, -300], 170],
+								[
+									"kit.lens.shoot",
+									"=kit.c",
+									"=it",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [18, 5.5, 14],
+												"to": [4, 40, -300],
+												"fov": 44
+											},
+											{
+												"eye": [18, 5, 14],
+												"to": [12, 44, -300],
+												"fov": 44
+											},
+											"=ramp(t, ISLE, ASH)"
+										]
+									},
+									0.2
+								],
+								["edge", "=kit.c", 0.4]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=ASH",
+						"fade": 0.6,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "灰が、しんしんと降る。"
+								},
+								{
+									"let": {
+										"it": "=water(kit, t * 0.4, 1)"
+									}
+								},
+								[
+									"it.set",
+									"=t",
+									{
+										"gone": -30
+									}
+								],
+								["it.grains", "=t", 1, 0],
+								[
+									"kit.lens.shoot",
+									"=kit.c",
+									"=it",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [0, 1.1, 4.4],
+												"to": [0, 0.6, 0],
+												"fov": 38
+											},
+											{
+												"eye": [0, 0.7, 4.2],
+												"to": [0, 0.1, 0],
+												"fov": 38
+											},
+											"=ramp(t, ASH, DARK)"
+										]
+									},
+									0.05
+								],
+								["edge", "=kit.c", 0.4],
+								["blank", "=kit", "#3f4649", 0.3],
+								["blank", "=kit", "#07080a", "=ease(t, DARK - 0.7, DARK + 0.4)"]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=DARK",
+						"fade": 1,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "頭の上の、波。近い時だけ、貝の輪郭が、少し明るくなる。"
+								},
+								{
+									"let": {
+										"near": [1, 0.3, 0.8, 0.12]
+									}
+								},
+								[
+									"inside",
+									"=kit",
+									"=t - DARK",
+									{
+										"seen": "=ease(t, DARK, DARK + 2.4)",
+										"tide": "=Math.max(...WAVES.map((at, i) => near[i] * during(t, at, at + 1.6, 0.7)))"
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=UNDER",
+						"fade": 0.7,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "草の音。それから、上を通る、大きな足音。"
+								},
+								[
+									"inside",
+									"=kit",
+									"=t - UNDER",
+									{
+										"view": "=BELOW",
+										"thud": "=since(t, THUDS)"
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=FRONT",
+						"fade": 0.5,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "横から、ぎゅう。"
+								},
+								[
+									"inside",
+									"=kit",
+									"=20 + t - FRONT",
+									{
+										"squeeze": "=squeezed(t, SQUEEZES)"
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=RAIN",
+						"fade": 0.7,
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "上から、雨。かり、かり。ひとすじの光。"
+								},
+								{
+									"let": {
+										"near": "=SCRAPES.map((at) => t >= at ? Math.exp(-(t - at) * 6) : 0)"
+									}
+								},
+								[
+									"inside",
+									"=kit",
+									"=t - RAIN",
+									{
+										"view": "=LID",
+										"squeeze": "=0.25 * Math.max(...near)",
+										"light": "=0.3 * ease(t, RAY, RAY + 0.15) + 0.7 * ease(t, on(\"2-13\") + 0.4, WHITE) ** 2",
+										"white": "=ease(t, WHITE - 0.5, WHITE + 0.3)"
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=OUTSIDE",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "青い。海かと思うと、空。"
+								},
+								["opened", "=kit", "=t", "=OUTSIDE", "=on(\"2-14\") + 0.4"]
+							],
+							"method": true
+						}
+					}
+				]
+			}
+		},
+		{
+			"note": "目がなれて、空、それから、はるか下の平らな土地。第6場でも、同じ画を見る。"
+		},
+		{
+			"def": "opened",
+			"takes": ["kit", "t", "from", "down"],
+			"do": [
+				["onLedge", "=kit"],
+				{
+					"let": {
+						"u": "=ease(t, down - 1.9, down + 0.5)"
+					}
+				},
+				[
+					"shoot",
+					"=kit",
+					"=t",
+					"=dolly(SKY_VIEW, PLAIN_VIEW, u)",
+					{
+						"sky": {
+							"...": "=skies.clear",
+							"cloud": 0.12,
+							"fog": 0.0007
+						},
+						"half": 40,
+						"near": 0.1
+					}
+				],
+				{
+					"let": {
+						"white": "=1 - ease(t, from, from + 1.5)"
+					}
+				},
+				{
+					"if": "white > 0",
+					"do": [
+						{
+							"set": {
+								"kit.c.filter": "=`blur(${(14 * clamp(white)).toFixed(1)}px)`"
+							}
+						},
+						["kit.c.drawImage", "=kit.c.canvas", 0, 0, 1920, 1080],
+						{
+							"set": {
+								"kit.c.filter": "none"
+							}
+						},
+						["blank", "=kit", "#fbfaf5", "=white"]
+					]
+				}
+			]
+		}
+	]
+}

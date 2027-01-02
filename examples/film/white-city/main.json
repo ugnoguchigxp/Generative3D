@@ -1,0 +1,132 @@
+{
+	"format": "film",
+	"needs": {
+		"../../../src/stages/white-city": ["whiteCity"]
+	},
+	"gives": ["takes"],
+	"do": [
+		{
+			"note": "The World's Columbian Exposition of 1893: the whole of it from the air, the court of honour, and its lamps as they come on."
+		},
+		{
+			"let": {
+				"over": {
+					"eye": [-250, 210, 330],
+					"to": [90, 0, -330],
+					"fov": 42
+				},
+				"terrace": {
+					"eye": [-24, 2.7, 22],
+					"to": [-22, 13, -60],
+					"fov": 48
+				},
+				"LONG": 8,
+				"SEED": 1893
+			}
+		},
+		{
+			"def": "shot",
+			"takes": ["time", "from", "to = from", "lamps = () => 0"],
+			"do": [
+				{
+					"let": {
+						"size": [1920, 1080]
+					}
+				},
+				{
+					"give": {
+						"duration": "=LONG",
+						"fps": 24,
+						"size": "=size",
+						"seed": "=SEED",
+						"create": {
+							"$async": ["{ renderer, width, height }"],
+							"do": [
+								{
+									"let": {
+										"stage": {
+											"$": [
+												"whiteCity",
+												"=renderer",
+												{
+													"seed": "=SEED",
+													"values": {},
+													"name": "white-city"
+												}
+											]
+										}
+									}
+								},
+								["stage.resize", "=width", "=height", 1],
+								[
+									"await stage.prepare",
+									"=undefined",
+									[
+										{
+											"time": "=time",
+											"weather": "clear"
+										}
+									]
+								],
+								{
+									"give": {
+										"draw": {
+											"$fn": ["{ time: t }"],
+											"do": [
+												{
+													"let": {
+														"s": "=(t / LONG) ** 2 * (3 - 2 * t / LONG)",
+														"go": "=(a, b) => a.map((v, i) => v + (b[i] - v) * s)"
+													}
+												},
+												[
+													"stage.draw",
+													{
+														"eye": "=go(from.eye, to.eye)",
+														"to": "=go(from.to, to.to)",
+														"fov": "=from.fov + (to.fov - from.fov) * s"
+													},
+													"=t",
+													{
+														"time": "=time",
+														"weather": "clear"
+													},
+													[],
+													"=new Map([[\"lamps\", lamps(t)]])"
+												]
+											],
+											"method": true
+										},
+										"dispose": "=() => stage.dispose()"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"takes": {
+					"air": {
+						"$": [
+							"shot",
+							"day",
+							"=over",
+							{
+								"...": "=over",
+								"eye": [-150, 170, 300]
+							}
+						]
+					},
+					"court": "=shot(\"day\", terrace)",
+					"evening": "=shot(\"evening\", terrace)",
+					"night": "=shot(\"night\", terrace, terrace, (t) => Math.min(1, t / 6))"
+				}
+			}
+		}
+	],
+	"film": "=takes.air"
+}

@@ -1,0 +1,325 @@
+{
+	"format": "film",
+	"needs": {
+		"./script": ["scenes"],
+		"./takes": ["takes"]
+	},
+	"gives": ["fps", "chapters", "duration", "beats", "startOf", "cuts", "at"],
+	"do": [
+		{
+			"let": {
+				"fps": 24
+			}
+		},
+		{
+			"note": "人が移動する時間、点を集める時間、手紙を目で追う時間を残す。"
+		},
+		{
+			"let": {
+				"hold": {
+					"first": 4,
+					"pitch": 3,
+					"follow": 4.8,
+					"rewind": 4.8,
+					"post": 4.8,
+					"return": 4.8,
+					"gather": 5.2,
+					"count": 6,
+					"cheat": 5,
+					"small": 4.7,
+					"bet": 6,
+					"second": 6,
+					"august": 7,
+					"reply": 6,
+					"clock": 6,
+					"answer": 2.6,
+					"welcome": 5
+				}
+			}
+		},
+		{
+			"note": "後半の言葉を先に読ませない。二枚目の頭と、そこまでに聞こえる句の数。"
+		},
+		{
+			"let": {
+				"turns": {
+					"point": ["カイは", 1],
+					"guess": ["次は", 1],
+					"electron": ["電気の", 2],
+					"screen": ["本物の", 1],
+					"scope": ["電子を", 1],
+					"gather": ["模型で", 1],
+					"source": ["およそ", 2],
+					"plates": ["両側は", 1],
+					"louis": ["ド・ブロイ", 1],
+					"meaning": ["届いた", 2],
+					"both": ["色を", 2],
+					"model": ["下の段", 1],
+					"which": ["右の", 2],
+					"frames": ["同じ幅", 2],
+					"again": ["看板の", 1],
+					"edge": ["端では", 1],
+					"winner": ["……あれ", 2],
+					"small": ["山と山", 2],
+					"luck": ["今のは", 1],
+					"record": ["機械に", 2],
+					"machine": ["機械ごと", 2],
+					"august": ["アインシュタイン", 1],
+					"blast": ["爆発した場合", 1],
+					"paperCat": ["火薬の", 2],
+					"box": ["小さな", 2],
+					"clock": ["ちょうど", 2],
+					"safe": ["じゃあ", 2],
+					"risk": ["猫は死んで", 3],
+					"linked": ["点の代わり", 1],
+					"sum": ["生きた", 1],
+					"remember": ["山と谷", 2],
+					"different": ["左右の", 1],
+					"ask": ["こんな式で", 2],
+					"open": ["測った", 1],
+					"bet": ["点が", 1],
+					"second": ["条件は", 2],
+					"compare": ["縞は", 1],
+					"promise": ["当てて", 2],
+					"newName": ["題は", 1],
+					"welcome": ["一緒に", 1]
+				},
+				"byView": "=new Map(takes.map((t) => [t.view, t]))",
+				"elapsed": 0,
+				"chapters": {
+					"$": [
+						"scenes.map",
+						{
+							"$fn": ["{ name, lines }", "i"],
+							"do": [
+								{
+									"let": {
+										"start": "=elapsed / fps",
+										"scene": "=i + 1",
+										"shots": {
+											"$": [
+												"lines.map",
+												{
+													"$fn": [
+														"[view, seconds, voice, text, source, lens, change]",
+														"j"
+													],
+													"do": [
+														{
+															"let": {
+																"from": "=elapsed",
+																"take": "=byView.get(view)"
+															}
+														},
+														{
+															"if": "! !take !== ! !text",
+															"do": [
+																{
+																	"fail": "=Error(\"台詞と録音が一致しません。\" + view)"
+																}
+															]
+														},
+														{
+															"note": "場面をまたぐ時は1秒以上。試す直前は語尾から間を数える。"
+														},
+														{
+															"let": {
+																"last": "=j === lines.length - 1",
+																"lead": "=j === 0 ? 0.38 : 0.16",
+																"tail": "=last ? view === \"machine\" ? 1.15 : 0.7 : view === \"safe\" ? 0.92 : view === \"tooBig\" || view === \"ouch\" ? 0.5 : 0.26",
+																"length": "=take ? Math.max(lead + take.seconds + tail, hold[view] ?? seconds * 0.78) : seconds"
+															}
+														},
+														{
+															"note": "総尺が十進の秒でも過不足なく表せるよう、暗転の後だけ最大2コマ延ばす。"
+														},
+														{
+															"let": {
+																"frames": "=Math.ceil(length * fps) + (view === \"fade\" ? (3 - from % 3) % 3 : 0)"
+															}
+														},
+														{
+															"set": {
+																"elapsed +": "=frames"
+															}
+														},
+														{
+															"let": {
+																"end": "=elapsed / fps",
+																"delay": {
+																	"$then": [
+																		[
+																			"guess",
+																			"small",
+																			"gather",
+																			"choose",
+																			"trough",
+																			"newName",
+																			"promise"
+																		],
+																		[".includes", "=view"]
+																	]
+																},
+																"speech": {
+																	"$if": "take",
+																	"then": {
+																		"take": "=take",
+																		"start": "=delay ? end - tail - take.seconds : from / fps + lead"
+																	},
+																	"else": "=undefined"
+																},
+																"turn": "=turns[view]",
+																"next": "=undefined"
+															}
+														},
+														{
+															"if": "turn && speech",
+															"do": [
+																{
+																	"let": {
+																		"[word, n]": "=turn",
+																		"index": "=text.indexOf(word)",
+																		"{ phrases }": "=speech.take",
+																		"pause": "=phrases[n]"
+																	}
+																},
+																{
+																	"if": "index < 1 || !pause",
+																	"do": [
+																		{
+																			"fail": "=Error(\"字幕の区切りを確認してください。\" + view)"
+																		}
+																	]
+																},
+																{
+																	"set": {
+																		"next": {
+																			"index": "=index",
+																			"at": "=speech.start + Math.max(phrases[n - 1][1], pause[0] - 0.16)"
+																		}
+																	}
+																}
+															]
+														},
+														{
+															"note": "言い直しに先回りして聞き手に切る。寄りで読む時間の要る手紙は台本の比率を使う。"
+														},
+														{
+															"let": {
+																"reverse": {
+																	"$then": [
+																		[
+																			"guess",
+																			"electron",
+																			"meaning",
+																			"winner",
+																			"machine",
+																			"paperCat",
+																			"risk",
+																			"promise"
+																		],
+																		[".includes", "=view"]
+																	]
+																},
+																"cut": "=change ? next && reverse ? Math.max(from + 22, Math.min(elapsed - 22, Math.round(next.at * fps) - 4)) : from + Math.round(frames * change[0] / seconds) : elapsed",
+																"cuts": [
+																	{
+																		"lens": "=lens",
+																		"from": "=from",
+																		"to": "=cut"
+																	}
+																]
+															}
+														},
+														{
+															"if": "change",
+															"do": [
+																[
+																	"cuts.push",
+																	{
+																		"lens": "=change[1]",
+																		"from": "=cut",
+																		"to": "=elapsed"
+																	}
+																]
+															]
+														},
+														{
+															"give": {
+																"scene": "=scene",
+																"id": "=scene + \"-\" + (j + 1)",
+																"view": "=view",
+																"start": "=from / fps",
+																"end": "=end",
+																"text": "=text",
+																"voice": "=voice",
+																"source": "=source",
+																"next": "=next",
+																"cuts": "=cuts",
+																"speech": "=speech"
+															}
+														}
+													]
+												}
+											]
+										}
+									}
+								},
+								{
+									"give": {
+										"scene": "=scene",
+										"name": "=name",
+										"start": "=start",
+										"end": "=elapsed / fps",
+										"shots": "=shots"
+									}
+								}
+							]
+						}
+					]
+				},
+				"duration": "=elapsed / fps",
+				"beats": "=chapters.flatMap((chapter) => chapter.shots)",
+				"startOf": "=Object.fromEntries(beats.map((b) => [b.view, b.start]))",
+				"cuts": "=beats.flatMap((b) => b.cuts)"
+			}
+		},
+		{
+			"def": "at",
+			"takes": ["time"],
+			"do": [
+				{
+					"let": {
+						"beat": "=beats.find((b) => time < b.end) ?? beats.at(-1)",
+						"local": "=time - beat.start",
+						"spoken": "=beat.speech ? time - beat.speech.start : -1",
+						"phrase": "=beat.speech?.take.phrases.find(([a, b]) => a <= spoken && spoken < b)",
+						"saying": {
+							"$if": "phrase",
+							"then": {
+								"since": "=spoken - phrase[0]",
+								"long": "=phrase[1] - phrase[0]"
+							},
+							"else": "=undefined"
+						},
+						"subtitle": "=!beat.speech || spoken < -0.26 || spoken >= beat.speech.take.seconds + 0.2 ? \"\" : !beat.next ? beat.text : time < beat.next.at ? beat.text.slice(0, beat.next.index) : beat.text.slice(beat.next.index)",
+						"frame": "=Math.round(time * fps)",
+						"cut": "=beat.cuts.find((c) => frame < c.to) ?? beat.cuts.at(-1)"
+					}
+				},
+				{
+					"give": {
+						"...": "=beat",
+						"subtitle": "=subtitle",
+						"saying": "=saying",
+						"time": "=time",
+						"local": "=local",
+						"lens": "=cut.lens",
+						"from": "=cut.from",
+						"u": "=(frame - cut.from) / (cut.to - cut.from)"
+					}
+				}
+			]
+		}
+	]
+}

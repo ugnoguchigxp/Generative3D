@@ -1,0 +1,148 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"]
+	},
+	"gives": ["lensOf"],
+	"do": [
+		{
+			"note": "カメラ。画の全体にも、写真の枠や上下に分けた画の一つにも撮る。"
+		},
+		{
+			"note": "Place: 撮れる場所。`before` は、撮る前にカメラに合わせて動かす物（空など）。"
+		},
+		{
+			"let": {
+				"FULL": {
+					"x": 0,
+					"y": 0,
+					"w": 1920,
+					"h": 1080
+				}
+			}
+		},
+		{
+			"def": "lensOf",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"camera": "=new T.PerspectiveCamera(35, 16 / 9, 0.03, 12000)"
+					}
+				},
+				{
+					"set": {
+						"renderer.shadowMap.enabled": true,
+						"renderer.shadowMap.type": "=T.PCFShadowMap"
+					}
+				},
+				{
+					"let": {
+						"size": "=new T.Vector2()",
+						"last": "=FULL",
+						"it": {
+							"camera": "=camera",
+							"renderer": "=renderer",
+							"shoot": {
+								"$fn": [
+									"c",
+									"place",
+									"{ eye, to, fov }",
+									"rect = FULL",
+									"near = 0.03"
+								],
+								"do": [
+									{
+										"note": "その場所を、画の `rect` に撮る。"
+									},
+									{
+										"set": {
+											"last": "=rect"
+										}
+									},
+									["camera.position.set", "=...eye"],
+									{
+										"set": {
+											"camera.fov": "=fov",
+											"camera.near": "=near",
+											"camera.aspect": "=rect.w / rect.h"
+										}
+									},
+									["camera.updateProjectionMatrix"],
+									["camera.lookAt", "=...to"],
+									["camera.updateMatrixWorld", true],
+									["place.before?.", "=camera"],
+									["renderer.getSize", "=size"],
+									{
+										"let": {
+											"k": "=size.x / 1920",
+											"[w, h]": [
+												"=Math.round(rect.w * k)",
+												"=Math.round(rect.h * k)"
+											]
+										}
+									},
+									["renderer.setRenderTarget", null],
+									{
+										"set": {
+											"renderer.toneMapping": "=T.ACESFilmicToneMapping",
+											"renderer.toneMappingExposure": "=place.exposure ?? 1"
+										}
+									},
+									["renderer.setViewport", 0, 0, "=w", "=h"],
+									["renderer.setScissor", 0, 0, "=w", "=h"],
+									["renderer.setScissorTest", true],
+									["renderer.render", "=place.scene", "=camera"],
+									["renderer.setScissorTest", false],
+									["renderer.setViewport", 0, 0, "=size.x", "=size.y"],
+									{
+										"let": {
+											"{ domElement }": "=renderer",
+											"ratio": "=domElement.width / size.x"
+										}
+									},
+									[
+										"c.drawImage",
+										"=domElement",
+										0,
+										"=domElement.height - h * ratio",
+										"=w * ratio",
+										"=h * ratio",
+										"=rect.x",
+										"=rect.y",
+										"=rect.w",
+										"=rect.h"
+									]
+								],
+								"method": true
+							},
+							"spot": {
+								"$fn": ["[x, y, z]"],
+								"do": [
+									{
+										"note": "今撮った画の中で、その点がある所。"
+									},
+									{
+										"let": {
+											"p": "=new T.Vector3(x, y, z).project(camera)"
+										}
+									},
+									{
+										"give": [
+											"=last.x + last.w / 2 * (1 + p.x)",
+											"=last.y + last.h / 2 * (1 - p.y)"
+										]
+									}
+								],
+								"method": true
+							}
+						}
+					}
+				},
+				{
+					"give": "=it"
+				}
+			]
+		}
+	]
+}

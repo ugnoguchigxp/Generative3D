@@ -1,0 +1,135 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../../film/mine": ["gallery"],
+		"../../../film/mine/section": ["lamp"]
+	},
+	"do": [],
+	"film": {
+		"duration": 24,
+		"fps": 24,
+		"size": [1920, 1080],
+		"seed": 1878,
+		"create": {
+			"$fn": ["{ renderer, width, height, seed }"],
+			"do": [
+				{
+					"note": "坑道の継続生成。Walk along a mine gallery across zero, seeking to any frame."
+				},
+				{
+					"let": {
+						"scene": "=new T.Scene()",
+						"cam": "=new T.PerspectiveCamera(53, width / height, 0.025, 18)",
+						"mine": {
+							"$": [
+								"gallery",
+								{
+									"through": true,
+									"reach": 16
+								},
+								"=seed"
+							]
+						},
+						"p": "=mine.values"
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=new T.Color(0x141619)",
+						"scene.fog": "=new T.Fog(scene.background, 5, 14)"
+					}
+				},
+				[
+					"scene.add",
+					"=mine.g",
+					"=new T.HemisphereLight(0xc1d4ea, 0x907463, 0.53)"
+				],
+				{
+					"let": {
+						"carry": "=new T.PointLight(0xffdfad, 3.8, 4.6)",
+						"lights": {
+							"$": [
+								"Array.from",
+								{
+									"length": 4
+								},
+								"=() => new T.PointLight(0xffbe73, 6, 5.4)"
+							]
+						}
+					}
+				},
+				["scene.add", "=carry", "=...lights"],
+				{
+					"let": {
+						"distance": 0,
+						"origin": 0
+					}
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								{
+									"set": {
+										"distance": "=-6 + 1.5 * time",
+										"origin": "=mine.at(distance)"
+									}
+								},
+								{
+									"let": {
+										"z": "=distance - origin",
+										"t": "=time * 9"
+									}
+								},
+								[
+									"cam.position.set",
+									"=0.13 * Math.cos(0.32 * time)",
+									"=1.51 + 0.013 * Math.sin(t)",
+									"=z"
+								],
+								["cam.lookAt", 0.05, 1.34, "=z + 5"],
+								["carry.position.set", 0.34, 1.26, "=z + 0.55"],
+								{
+									"let": {
+										"first": "=Math.floor((distance - lamp(p, 0).s) / (5 * p.spacing))"
+									}
+								},
+								{
+									"for": "[i, light]",
+									"of": "=lights.entries()",
+									"do": [
+										{
+											"let": {
+												"q": "=lamp(p, first + i)"
+											}
+										},
+										[
+											"light.position.set",
+											"=q.x * 0.89",
+											"=q.y - 0.06",
+											"=q.s - origin"
+										]
+									]
+								},
+								["renderer.render", "=scene", "=cam"]
+							],
+							"method": true
+						},
+						"inspect": {
+							"$fn": [],
+							"give": {
+								"distance": "=distance",
+								"origin": "=origin",
+								"sections": "=mine.g.children.length"
+							}
+						},
+						"dispose": "=mine.dispose"
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

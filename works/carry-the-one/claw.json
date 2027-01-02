@@ -1,0 +1,625 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/workbench/kit": [
+			"add",
+			"box",
+			"picture",
+			"pin",
+			"plate",
+			"serif"
+		]
+	},
+	"gives": ["train", "claws"],
+	"do": [
+		{
+			"note": "パスカルの計算機の、しくみの模型。残っている機械の爪（ソトワール）と同じ考えで動く。\n爪は左どなりの歯車の軸につるしてあり、右の歯車のピンが5から9まで持ち上げる。9を過ぎるとピンが爪の先から外れ、\n爪は自分の重さで落ちて、左どなりの歯車のピンを一つ分だけ押す。角度は全部、この形から計算する。"
+		},
+		{
+			"let": {
+				"STEP": "=Math.PI / 5"
+			}
+		},
+		{
+			"note": "歯車どうしの間、爪を持ち上げるピンの輪、押されるピンの輪、数字の輪。"
+		},
+		{
+			"let": {
+				"apart": 1.5,
+				"lifter": "=0.38 * apart",
+				"pushed": 0.3,
+				"ring": 0.66,
+				"rim": 0.742
+			}
+		},
+		{
+			"note": "5のとき、持ち上げるピンがいる向き。一つ進むと STEP だけ時計回り。"
+		},
+		{
+			"let": {
+				"FIVE": "=259 / 180 * Math.PI",
+				"armOn": {
+					"$fn": ["digit"],
+					"do": [
+						{
+							"let": {
+								"a": "=FIVE - STEP * (digit - 5)"
+							}
+						},
+						{
+							"give": "=Math.atan2(lifter * Math.sin(a), apart + lifter * Math.cos(a))"
+						}
+					]
+				},
+				"REST": "=armOn(5)",
+				"TOP": "=armOn(9)"
+			}
+		},
+		{
+			"note": "9から0への途中、ここでピンが爪の先から外れる。"
+		},
+		{
+			"let": {
+				"LET_GO": 0.42,
+				"FALL": 0.17
+			}
+		},
+		{
+			"note": "落ち始めてから、となりのピンに当たるまで。"
+		},
+		{
+			"let": {
+				"TOUCH": "=Math.max(0, (TOP - REST - STEP) / (TOP - REST))",
+				"ease": {
+					"$fn": ["x"],
+					"do": [
+						{
+							"let": {
+								"k": "=Math.min(1, Math.max(0, x))"
+							}
+						},
+						{
+							"give": "=k * k * (3 - 2 * k)"
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "落ちる物は、だんだん速くなる。"
+		},
+		{
+			"let": {
+				"fallen": "=(x) => Math.min(1, Math.max(0, x)) ** 2"
+			}
+		},
+		{
+			"note": "右はしの歯車を回す時刻から、全部の歯車と爪の動きを決める。"
+		},
+		{
+			"def": "train",
+			"takes": ["starts", "turns", "long = 0.5", "clawed = true"],
+			"do": [
+				{
+					"note": "爪が無ければ、となりへは伝わらない。"
+				},
+				{
+					"let": {
+						"wheels": [
+							{
+								"$": [
+									"turns.map",
+									{
+										"$fn": ["from"],
+										"give": {
+											"from": "=from",
+											"long": "=long"
+										}
+									}
+								]
+							}
+						],
+						"drops": []
+					}
+				},
+				{
+					"note": "爪を外した歯車が、0まで回りきる時刻。"
+				},
+				{
+					"let": {
+						"rounds": []
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=starts.length - 1",
+					"do": [
+						{
+							"let": {
+								"over": "=wheels[i].filter((_, k) => clawed && (starts[i] + k) % 10 === 9)",
+								"falls": "=over.map(({ from, long }) => from + LET_GO * long)"
+							}
+						},
+						["drops.push", "=falls"],
+						["rounds.push", "=over.map(({ from, long }) => from + long)"],
+						[
+							"wheels.push",
+							{
+								"$": [
+									"falls.map",
+									{
+										"$fn": ["at"],
+										"give": {
+											"from": "=at + FALL * Math.sqrt(TOUCH)",
+											"long": "=FALL * (1 - Math.sqrt(TOUCH))"
+										}
+									}
+								]
+							}
+						]
+					]
+				},
+				{
+					"let": {
+						"shown": "=(i, t) => wheels[i].reduce((sum, { from, long }) => sum + (i ? fallen : ease)((t - from) / long), starts[i])"
+					}
+				},
+				{
+					"give": {
+						"shown": "=shown",
+						"arm": {
+							"$fn": ["i", "t"],
+							"do": [
+								{
+									"note": "歯車が指す数。途中では端数になる。"
+								},
+								{
+									"let": {
+										"k": "=drops[i].findLastIndex((at) => at <= t)",
+										"fell": "=(t - (drops[i][k] ?? 0)) / FALL"
+									}
+								},
+								{
+									"if": "k >= 0 && fell < 1",
+									"do": [
+										{
+											"give": "=TOP + (REST - TOP) * fallen(fell)"
+										}
+									]
+								},
+								{
+									"if": "k >= 0 && t < rounds[i][k]",
+									"do": [
+										{
+											"give": "=REST"
+										}
+									]
+								},
+								{
+									"let": {
+										"digit": "=shown(i, t) % 10"
+									}
+								},
+								{
+									"note": "外れたあとは、次の5まで台に乗って休む。"
+								},
+								{
+									"give": "=digit < 5 ? REST : armOn(Math.min(digit, 9 + LET_GO / 2))"
+								}
+							],
+							"method": true
+						},
+						"drops": "=drops"
+					}
+				}
+			]
+		},
+		{
+			"note": "爪が落ちた時刻。音もここで鳴る。"
+		},
+		{
+			"note": "`count` 個の歯車。右はしが一の位。"
+		},
+		{
+			"def": "claws",
+			"takes": ["stuff", "count"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"face": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"roughness": 0.5,
+									"map": {
+										"$": [
+											"picture",
+											1,
+											1,
+											1024,
+											{
+												"$fn": ["c", "w"],
+												"do": [
+													["c.translate", "=w / 2", "=w / 2"],
+													{
+														"let": {
+															"k": "=w / 2 / rim"
+														}
+													},
+													{
+														"set": {
+															"c.fillStyle": "#d9cbb0"
+														}
+													},
+													["c.beginPath"],
+													["c.arc", 0, 0, "=w / 2", 0, 7],
+													["c.fill"],
+													{
+														"set": {
+															"c.strokeStyle": "#8d7a5a",
+															"c.lineWidth": 3
+														}
+													},
+													{
+														"for": "r",
+														"of": ["=ring - 0.085", "=rim - 0.006"],
+														"do": [
+															["c.beginPath"],
+															["c.arc", 0, 0, "=r * k", 0, 7],
+															["c.stroke"]
+														]
+													},
+													{
+														"set": {
+															"c.fillStyle": "#2f2a28",
+															"c.textAlign": "center",
+															"c.textBaseline": "middle",
+															"c.font": "=`600 ${0.165 * k}px ${serif}`"
+														}
+													},
+													{
+														"for": "n",
+														"from": 0,
+														"below": 10,
+														"do": [
+															["c.save"],
+															["c.rotate", "=-n * STEP"],
+															["c.fillText", "=String(n)", 0, "=-ring * k"],
+															["c.restore"]
+														]
+													}
+												]
+											}
+										]
+									}
+								}
+							]
+						},
+						"middle": "=(count - 1) * apart / 2",
+						"lifters": [],
+						"wheels": {
+							"$": [
+								"Array.from",
+								{
+									"length": "=count"
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"wheel": "=new T.Group()"
+											}
+										},
+										{
+											"set": {
+												"wheel.position.x": "=middle - i * apart"
+											}
+										},
+										["root.add", "=wheel"],
+										{
+											"let": {
+												"disc": "=add(wheel, pin(rim, 0.05, 96), stuff.oldBrass, [0, 0, -0.03])"
+											}
+										},
+										{
+											"set": {
+												"disc.receiveShadow": true
+											}
+										},
+										{
+											"let": {
+												"front": "=add(wheel, new T.CircleGeometry(rim - 0.004, 96), face)"
+											}
+										},
+										{
+											"set": {
+												"front.castShadow": false,
+												"front.position.z": -0.0035
+											}
+										},
+										[
+											"add",
+											"=wheel",
+											"=pin(0.44, 0.03, 80)",
+											"=stuff.brass",
+											[0, 0, 0.012]
+										],
+										{
+											"for": "n",
+											"from": 0,
+											"below": 10,
+											"do": [
+												{
+													"let": {
+														"a": "=n * STEP + Math.PI / 2"
+													}
+												},
+												[
+													"add",
+													"=wheel",
+													"=pin(0.026, 0.11, 20)",
+													"=stuff.steel",
+													[
+														"=pushed * Math.cos(a)",
+														"=pushed * Math.sin(a)",
+														0.07
+													]
+												]
+											]
+										},
+										{
+											"if": "i < count - 1",
+											"do": [
+												[
+													"lifters.push",
+													"=add(wheel, pin(0.034, 0.2, 24), stuff.red, [lifter * Math.cos(FIVE + 5 * STEP), lifter * Math.sin(FIVE + 5 * STEP), 0.1])"
+												]
+											]
+										},
+										{
+											"give": "=wheel"
+										}
+									]
+								}
+							]
+						},
+						"arms": {
+							"$": [
+								"wheels.slice(1).map",
+								{
+									"$fn": ["next"],
+									"do": [
+										{
+											"let": {
+												"arm": "=new T.Group()"
+											}
+										},
+										["arm.position.set", "=next.position.x", 0, 0.155],
+										["root.add", "=arm"],
+										{
+											"note": "先は、9を過ぎたピンがちょうど外れる長さ。上がりきったピンが下から支える。"
+										},
+										{
+											"let": {
+												"edge": "=FIVE - STEP * (4 + LET_GO / 2)",
+												"reach": "=Math.hypot(apart + lifter * Math.cos(edge), lifter * Math.sin(edge))",
+												"bar": "=new T.Shape()"
+											}
+										},
+										["bar.moveTo", 0, 0.1],
+										["bar.lineTo", 0.3, 0.085],
+										["bar.lineTo", "=reach", 0.085],
+										["bar.lineTo", "=reach", 0.034],
+										["bar.lineTo", 0.3, 0.034],
+										["bar.lineTo", 0.12, -0.05],
+										["bar.absarc", 0, 0, 0.12, -0.4, "=Math.PI / 2", true],
+										["add", "=arm", "=plate(bar, 0.045)", "=stuff.red"],
+										[
+											"add",
+											"=arm",
+											"=pin(0.055, 0.13)",
+											"=stuff.brass",
+											[0, 0, 0.02]
+										],
+										[
+											"add",
+											"=arm",
+											"=box(0.2, 0.2, 0.12, 0.02)",
+											"=stuff.lead",
+											[0.79, 0.06, 0.03]
+										],
+										{
+											"note": "となりのピンを押す指。上がるときは、ばねで次のピンをよける。"
+										},
+										{
+											"let": {
+												"finger": "=new T.Group()"
+											}
+										},
+										["finger.position.set", "=pushed", 0.06, -0.02],
+										["arm.add", "=finger"],
+										{
+											"let": {
+												"claw": "=new T.Shape()"
+											}
+										},
+										["claw.moveTo", -0.035, 0.03],
+										["claw.lineTo", 0.05, 0.03],
+										["claw.lineTo", 0.03, -0.034],
+										["claw.lineTo", -0.03, -0.034],
+										[
+											"add",
+											"=finger",
+											"=plate(claw, 0.07)",
+											"=stuff.steel",
+											[0, 0, -0.045]
+										],
+										{
+											"give": {
+												"arm": "=arm",
+												"finger": "=finger"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "窓の付いた桁。下は、しくみが見えるように開けてある。"
+				},
+				{
+					"let": {
+						"wide": "=count * apart + 0.12",
+						"beam": "=new T.Shape([new T.Vector2(-wide / 2, 0.572), new T.Vector2(wide / 2, 0.572), new T.Vector2(wide / 2, 0.93), new T.Vector2(-wide / 2, 0.93)])"
+					}
+				},
+				{
+					"for": "{ position }",
+					"of": "=wheels",
+					"do": [
+						{
+							"let": {
+								"hole": "=new T.Path()"
+							}
+						},
+						["hole.moveTo", "=position.x - 0.1", 0.584],
+						["hole.lineTo", "=position.x + 0.1", 0.584],
+						["hole.lineTo", "=position.x + 0.1", 0.738],
+						["hole.lineTo", "=position.x - 0.1", 0.738],
+						["beam.holes.push", "=hole"]
+					]
+				},
+				[
+					"add",
+					"=root",
+					"=plate(beam, 0.03, 0.005)",
+					"=stuff.brass",
+					[0, 0, 0.004]
+				],
+				[
+					"add",
+					"=root",
+					"=box(wide, 1.86, 0.1)",
+					"=stuff.walnut",
+					[0, 0, -0.14]
+				],
+				[
+					"add",
+					"=root",
+					"=box(wide + 0.16, 0.12, 0.62, 0.02)",
+					"=stuff.walnut",
+					[0, -0.93, 0.05]
+				],
+				{
+					"give": {
+						"root": "=root",
+						"show": {
+							"$fn": ["clawed"],
+							"do": [
+								{
+									"note": "爪と、爪を持ち上げるピンを見せるか。"
+								},
+								{
+									"for": "{ arm }",
+									"of": "=arms",
+									"do": [
+										{
+											"set": {
+												"arm.visible": "=clawed"
+											}
+										}
+									]
+								},
+								{
+									"for": "it",
+									"of": "=lifters",
+									"do": [
+										{
+											"set": {
+												"it.visible": "=clawed"
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						},
+						"point": {
+							"$fn": ["digits"],
+							"do": [
+								{
+									"note": "爪を使わず、歯車の数だけを決める。"
+								},
+								{
+									"for": "[i, wheel]",
+									"of": "=wheels.entries()",
+									"do": [
+										{
+											"set": {
+												"wheel.rotation.z": "=-(digits[i] ?? 0) * STEP"
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						},
+						"pose": {
+							"$fn": ["now", "t"],
+							"do": [
+								{
+									"for": "[i, wheel]",
+									"of": "=wheels.entries()",
+									"do": [
+										{
+											"set": {
+												"wheel.rotation.z": "=-now.shown(i, t) * STEP"
+											}
+										}
+									]
+								},
+								{
+									"for": "[i, { arm, finger }]",
+									"of": "=arms.entries()",
+									"do": [
+										{
+											"let": {
+												"lean": "=now.arm(i, t)"
+											}
+										},
+										{
+											"set": {
+												"arm.rotation.z": "=lean"
+											}
+										},
+										{
+											"note": "次のピンの上を越えるあいだだけ、指が引っこむ。"
+										},
+										{
+											"let": {
+												"up": "=(lean - REST) / (TOP - REST)",
+												"past": "=up * (TOP - REST) / STEP"
+											}
+										},
+										{
+											"set": {
+												"finger.rotation.z": "=0.5 * Math.max(0, 1 - Math.abs(past - 0.93) / 0.16)"
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

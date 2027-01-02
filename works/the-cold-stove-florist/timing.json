@@ -1,0 +1,293 @@
+{
+	"format": "film",
+	"needs": {
+		"./script": ["scenes", "N"],
+		"./takes": ["takes"]
+	},
+	"gives": [
+		"fps",
+		"beats",
+		"freeze",
+		"duration",
+		"chapters",
+		"marks",
+		"cuts",
+		"shotAt",
+		"caption"
+	],
+	"do": [
+		{
+			"let": {
+				"fps": 24,
+				"recorded": "=new Map(takes.map((t) => [t.view, t]))",
+				"beats": [],
+				"total": 0
+			}
+		},
+		{
+			"for": "[i, s]",
+			"of": "=scenes.entries()",
+			"do": [
+				{
+					"for": "[j, row]",
+					"of": "=s.lines.entries()",
+					"do": [
+						{
+							"let": {
+								"[view, who, text, lens, after, lead = 0.19]": "=row",
+								"take": "=recorded.get(view)"
+							}
+						},
+						{
+							"if": "Boolean(text) !== Boolean(take)",
+							"do": [
+								{
+									"fail": "=Error(\"録音との対応 \" + view)"
+								}
+							]
+						},
+						{
+							"let": {
+								"start": "=total / fps",
+								"pause": "=after ?? (j === s.lines.length - 1 ? 1.07 : 0.34)"
+							}
+						},
+						{
+							"set": {
+								"total +": "=Math.ceil(fps * (pause + (take ? lead + take.seconds : 0)))"
+							}
+						},
+						[
+							"beats.push",
+							{
+								"view": "=view",
+								"start": "=start",
+								"end": "=total / fps",
+								"scene": "=i + 1",
+								"voice": "=who === N ? undefined : who",
+								"text": "=text",
+								"angles": "=lens.split(\"/\")",
+								"speech": {
+									"$if": "take",
+									"then": {
+										"start": "=start + lead",
+										"take": "=take"
+									},
+									"else": "=undefined"
+								}
+							}
+						]
+					]
+				}
+			]
+		},
+		{
+			"note": "Make the running time exact in samples and in decimal seconds, too."
+		},
+		{
+			"set": {
+				"total": "=Math.ceil(total / 3) * 3"
+			}
+		},
+		{
+			"let": {
+				"freeze": "=total / fps",
+				"duration": "=freeze + 12",
+				"chapters": {
+					"$": [
+						"scenes.map",
+						{
+							"$fn": ["{ name }", "i"],
+							"do": [
+								{
+									"let": {
+										"lines": "=beats.filter((b) => b.scene === i + 1)"
+									}
+								},
+								{
+									"give": {
+										"scene": "=i + 1",
+										"name": "=name",
+										"start": "=lines[0].start",
+										"end": "=i === scenes.length - 1 ? duration : lines.at(-1).end"
+									}
+								}
+							]
+						}
+					]
+				},
+				"marks": "=Object.fromEntries(beats.map((b) => [b.view, b]))",
+				"pivot": {
+					"done": 0.52,
+					"record": 0.66,
+					"more": 0.46,
+					"limit": [0.28, 0.73],
+					"forty": 0.43,
+					"microphone": 0.28,
+					"refuse": 0.53,
+					"order": 0.5,
+					"sugar": 0.41,
+					"howMany": 0.63,
+					"every": 0.78,
+					"empty": 0.58,
+					"reminds": 0.57,
+					"learn": 0.45,
+					"cold": [0.335, 0.581, 0.738],
+					"me": 0.638,
+					"today": 0.61,
+					"test": [0.325, 0.717],
+					"timer": [0.33, 0.662],
+					"manual": 0.53,
+					"read": 0.525,
+					"mismatch": [0.32, 0.56, 0.77],
+					"second": 0.58,
+					"again": 0.65,
+					"different": 0.47,
+					"plan": 0.47,
+					"seven": [0.23, 0.69],
+					"stores": 0.39,
+					"next": 0.59,
+					"last": 0.6,
+					"send": 0.44,
+					"smile": 0.54,
+					"save": 0.66
+				},
+				"cuts": {
+					"$": [
+						"beats.flatMap",
+						{
+							"$fn": ["beat", "index"],
+							"do": [
+								{
+									"let": {
+										"first": "=Math.round(beat.start * fps)",
+										"last": "=Math.round(beat.end * fps)",
+										"at": "=pivot[beat.view]",
+										"turns": "=at === undefined ? [] : Array.isArray(at) ? at : [at]"
+									}
+								},
+								{
+									"if": "turns.length !== beat.angles.length - 1",
+									"do": [
+										{
+											"fail": "=Error(\"切り返し \" + beat.view)"
+										}
+									]
+								},
+								{
+									"let": {
+										"frames": [
+											"=first",
+											"=...turns.map((p) => first + Math.round((last - first) * p))",
+											"=last"
+										]
+									}
+								},
+								{
+									"give": {
+										"$": [
+											"beat.angles.map",
+											{
+												"$fn": ["lens", "i"],
+												"give": {
+													"index": "=index",
+													"beat": "=beat",
+													"lens": "=lens",
+													"from": "=frames[i]",
+													"to": "=frames[i + 1]"
+												}
+											}
+										]
+									}
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"def": "shotAt",
+			"takes": ["frame"],
+			"do": [
+				{
+					"let": {
+						"f": "=Math.min(Math.round(beats.at(-1).end * fps) - 1, frame)",
+						"t": "=f / fps",
+						"{ beat, lens, index, from, to }": "=cuts.find((c) => c.to > f)",
+						"local": "=t - beat.start"
+					}
+				},
+				{
+					"give": {
+						"...": "=beat",
+						"index": "=index",
+						"t": "=t",
+						"local": "=local",
+						"from": "=from",
+						"to": "=to",
+						"lens": "=lens",
+						"p": "=local / (beat.end - beat.start)",
+						"u": "=(f - from) / (to - from)"
+					}
+				}
+			]
+		},
+		{
+			"def": "caption",
+			"takes": ["b"],
+			"do": [
+				{
+					"if": "!b.speech",
+					"do": [
+						{
+							"give": ""
+						}
+					]
+				},
+				{
+					"let": {
+						"dt": "=b.t - b.speech.start",
+						"{ seconds, split }": "=b.speech.take"
+					}
+				},
+				{
+					"if": "dt < 0 || dt >= seconds + 0.12",
+					"do": [
+						{
+							"give": ""
+						}
+					]
+				},
+				{
+					"note": "Let the lifted paw and the handwritten total register before the answer."
+				},
+				{
+					"if": "b.view === \"cold\" || b.view === \"seven\"",
+					"do": [
+						{
+							"let": {
+								"end": "=b.text.lastIndexOf(b.view === \"cold\" ? \"、\" : \"。\") + 1",
+								"[, resume]": "=b.speech.take.rests.at(-1)"
+							}
+						},
+						{
+							"give": "=dt < resume ? b.text.slice(0, end) : b.text.slice(end)"
+						}
+					]
+				},
+				{
+					"if": "split",
+					"do": [
+						{
+							"give": "=dt < split[1] ? b.text.slice(0, split[0]) : b.text.slice(split[0]).trim()"
+						}
+					]
+				},
+				{
+					"give": "=b.text"
+				}
+			]
+		}
+	]
+}

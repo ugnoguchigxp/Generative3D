@@ -1,0 +1,278 @@
+{
+	"format": "film",
+	"needs": {
+		"./script": ["plates", "names"],
+		"./timing": ["ease", "roomAt", "rooms"]
+	},
+	"gives": ["notes"],
+	"do": [
+		{
+			"let": {
+				"serif": "\"Hiragino Mincho ProN\",\"Yu Mincho\",serif",
+				"sans": "\"Hiragino Sans\",\"Yu Gothic\",sans-serif"
+			}
+		},
+		{
+			"def": "write",
+			"takes": ["c", "text", "x", "y", "size", "width", "color", "face = sans"],
+			"do": [
+				{
+					"set": {
+						"c.fillStyle": "=color",
+						"c.font": "=\"600 \" + size + \"px \" + face"
+					}
+				},
+				["c.fillText", "=text", "=x", "=y", "=width"]
+			]
+		},
+		{
+			"def": "lines",
+			"takes": ["s", "n"],
+			"do": [
+				{
+					"if": "s.length <= n",
+					"do": [
+						{
+							"give": ["=s"]
+						}
+					]
+				},
+				{
+					"if": "s.includes(\"グラツィエ\")",
+					"do": [
+						{
+							"give": "=s.split(/(?=グラツィエ)/)"
+						}
+					]
+				},
+				{
+					"let": {
+						"i": "=Math.ceil(s.length / 2)",
+						"breakAt": "=s.indexOf(\"、\")",
+						"k": "=breakAt > 0 && breakAt < n ? breakAt + 1 : i"
+					}
+				},
+				{
+					"give": ["=s.slice(0, k)", "=s.slice(k)"]
+				}
+			]
+		},
+		{
+			"def": "card",
+			"takes": ["c", "n", "t"],
+			"do": [
+				{
+					"let": {
+						"plate": "=plates[n - 1]",
+						"[artist, work]": "=plate.title.split(\"《\")",
+						"title": "=work.replace(\"》\", \"\")",
+						"[year, method]": "=plate.medium.split(\"　\")",
+						"extras": {
+							"1": ["写真　JoJan / Tetraktys", "CC BY 4.0"],
+							"13": ["描かれた事件　1808年"],
+							"18": ["1874年　パリで出品"],
+							"20": ["みかけはこわいが、", "とんだいいひとだ"]
+						},
+						"wall": "=n === 14 && t >= 460",
+						"protest": "=n === 26 && t >= 859",
+						"event": "=wall || protest",
+						"extrasHere": "=extras[n] ?? []",
+						"top": "=event ? [wall ? \"パリの壁画\" : \"絵の前での抗議\"] : lines(title, 11)",
+						"detail": "=event ? [wall ? \"Nikita Kravtsov\" : \"ニューヨーク近代美術館\"] : [year + (n === 18 || n === 13 ? \"制作\" : \"\"), method, ...lines(plate.place, 15)]",
+						"size": "=174 + top.length * 55 + detail.length * 42 + (extrasHere.length ? extrasHere.length * 37 + 28 : 0)",
+						"x": 1393,
+						"y": "=465 - size / 2"
+					}
+				},
+				["c.save"],
+				["c.translate", "=x", "=y"],
+				{
+					"set": {
+						"c.shadowBlur": "=16 * c.canvas.width / 1920",
+						"c.shadowColor": "#0d070670",
+						"c.shadowOffsetY": 6,
+						"c.fillStyle": "#f5eedf"
+					}
+				},
+				["c.fillRect", 0, 0, 467, "=size"],
+				{
+					"set": {
+						"c.shadowColor": "transparent",
+						"c.fillStyle": "#ad8044"
+					}
+				},
+				["c.fillRect", 0, 0, 467, 7],
+				[
+					"write",
+					"=c",
+					"=event ? wall ? \"2022年\" : \"1970年1月8日\" : artist || \"作者不詳\"",
+					31,
+					65,
+					31,
+					405,
+					"#754f2a"
+				],
+				{
+					"let": {
+						"at": 136
+					}
+				},
+				{
+					"for": "s",
+					"of": "=top",
+					"do": [
+						["write", "=c", "=s", 29, "=at", 41, 409, "#231e19", "=serif"],
+						{
+							"set": {
+								"at +": 55
+							}
+						}
+					]
+				},
+				{
+					"set": {
+						"c.fillStyle": "#c2af91"
+					}
+				},
+				["c.fillRect", 31, "=at - 26", 406, 2],
+				{
+					"for": "row",
+					"of": "=detail",
+					"do": [
+						["write", "=c", "=row", 31, "=at + 21", 28, 409, "#413934"],
+						{
+							"set": {
+								"at +": 42
+							}
+						}
+					]
+				},
+				{
+					"for": "line",
+					"of": "=extrasHere",
+					"do": [
+						["write", "=c", "=line", 31, "=at + 41", 27, 409, "#805022"],
+						{
+							"set": {
+								"at +": 37
+							}
+						}
+					]
+				},
+				["c.restore"]
+			]
+		},
+		{
+			"def": "pairLabel",
+			"takes": ["c", "n", "x"],
+			"do": [
+				{
+					"let": {
+						"{ title, medium, place }": "=plates[n - 1]"
+					}
+				},
+				["c.save"],
+				{
+					"set": {
+						"c.textAlign": "center",
+						"c.fillStyle": "rgba(24,21,18,.93)"
+					}
+				},
+				["c.fillRect", "=x - 396", 782, 792, 115],
+				["write", "=c", "=title", "=x", 828, 36, 758, "#fff1d3", "=serif"],
+				[
+					"write",
+					"=c",
+					"=medium + \"　\" + place",
+					"=x",
+					873,
+					27,
+					764,
+					"#ebd7b2"
+				],
+				["c.restore"]
+			]
+		},
+		{
+			"def": "notes",
+			"takes": ["c", "n", "t", "space"],
+			"do": [
+				{
+					"let": {
+						"room": "=roomAt(t)",
+						"entrance": "=room === 0 ? 5 : rooms[room]",
+						"since": "=t - entrance"
+					}
+				},
+				["c.save"],
+				{
+					"if": "since >= 0 && since < 4.6",
+					"do": [
+						{
+							"set": {
+								"c.globalAlpha": "=ease(since, 0, 0.42) * (1 - ease(since, 3.9, 4.6))"
+							}
+						},
+						{
+							"let": {
+								"w": "=102 + names[room].length * 32"
+							}
+						},
+						{
+							"set": {
+								"c.fillStyle": "#1e1916e8"
+							}
+						},
+						["c.fillRect", 0, 44, "=w", 70],
+						[
+							"write",
+							"=c",
+							"=\"0\" + (room + 1)",
+							23,
+							90,
+							30,
+							46,
+							"#edc17f",
+							"=serif"
+						],
+						[
+							"write",
+							"=c",
+							"=names[room]",
+							81,
+							91,
+							30,
+							"=w - 95",
+							"#fff5e2",
+							"=serif"
+						]
+					]
+				},
+				["c.restore"],
+				{
+					"if": "n === 17 && t >= 541 || n === 22 && t >= 698 && t < 722",
+					"do": [
+						["pairLabel", "=c", "=n === 17 ? 13 : 21", 519],
+						["pairLabel", "=c", "=n", 1401]
+					]
+				},
+				{
+					"if": "space <= 0.75 || n === 0 || t >= 592 && t < 595",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				["c.save"],
+				{
+					"set": {
+						"c.globalAlpha": "=ease(space, 0.75, 1)"
+					}
+				},
+				["card", "=c", "=n", "=t"],
+				["c.restore"]
+			]
+		}
+	]
+}

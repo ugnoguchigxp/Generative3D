@@ -1,0 +1,192 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/parts/undergrowth/atlas": ["plantPicture"],
+		"../../src/parts/undergrowth/kinds": ["plantKinds"],
+		"../../src/parts/undergrowth/shape": ["plantShape"],
+		"../../src/algorithms/random": ["randomOf"]
+	},
+	"gives": ["planting"],
+	"do": [
+		{
+			"note": "The garden and the path share a single leaf atlas. Both receive the actors' shadows."
+		},
+		{
+			"def": "planting",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"map": "=plantPicture()"
+					}
+				},
+				{
+					"set": {
+						"map.colorSpace": "=T.SRGBColorSpace",
+						"map.premultiplyAlpha": false
+					}
+				},
+				{
+					"note": "Fold the flower heads onto their stalks before making the mipmaps."
+				},
+				{
+					"let": {
+						"sheet": "=map.image",
+						"c": "=sheet.getContext(\"2d\")",
+						"w": "=sheet.width"
+					}
+				},
+				{
+					"for": "kind",
+					"of": ["silver", "white", "violet", "yellow"],
+					"do": [
+						{
+							"let": {
+								"[left, right]": "=plantKinds[kind].spot",
+								"x": "=w * left",
+								"span": "=w * (right - left)"
+							}
+						},
+						[
+							"c.drawImage",
+							"=sheet",
+							"=x",
+							0,
+							"=span",
+							"=w / 2",
+							"=x",
+							"=w / 2",
+							"=span",
+							"=w / 2"
+						]
+					]
+				},
+				{
+					"let": {
+						"material": {
+							"$": [
+								"new T.MeshLambertMaterial",
+								{
+									"map": "=map",
+									"side": "=T.DoubleSide",
+									"alphaTest": 0.42
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "Use a fixed cutout so a held shot keeps the same leaf edges on every draw."
+				},
+				{
+					"let": {
+						"shapes": "=new Map()",
+						"batches": []
+					}
+				},
+				{
+					"give": {
+						"place": {
+							"$fn": ["parent", "plants"],
+							"do": [
+								{
+									"let": {
+										"random": "=randomOf(1648)"
+									}
+								},
+								{
+									"for": "[kind, group]",
+									"of": "=Map.groupBy(plants, (plant) => plant.kind)",
+									"do": [
+										{
+											"let": {
+												"shape": "=shapes.get(kind)"
+											}
+										},
+										{
+											"if": "!shape",
+											"do": [
+												{
+													"let": {
+														"data": "=plantShape(kind)"
+													}
+												},
+												{
+													"set": {
+														"shape": "=new T.BufferGeometry()"
+													}
+												},
+												{
+													"for": "key",
+													"of": ["position", "normal", "uv"],
+													"do": [
+														[
+															"shape.setAttribute",
+															"=key",
+															"=new T.Float32BufferAttribute(data[key], key === \"uv\" ? 2 : 3)"
+														]
+													]
+												},
+												["shape.setIndex", "=data.index"],
+												["shapes.set", "=kind", "=shape"]
+											]
+										},
+										{
+											"let": {
+												"plantsOfKind": "=new T.InstancedMesh(shape, material, group.length)"
+											}
+										},
+										{
+											"for": "[i, { x, y, z, size }]",
+											"of": "=group.entries()",
+											"do": [
+												[
+													"plantsOfKind.setMatrixAt",
+													"=i",
+													"=new T.Matrix4().makeRotationY(random() * 2 * Math.PI).scale(new T.Vector3(size, size * (0.85 + random() * 0.3), size)).setPosition(x, y, z)"
+												],
+												[
+													"plantsOfKind.setColorAt",
+													"=i",
+													"=new T.Color(1, 0.93, 0.81).multiplyScalar(0.87 + random() * 0.36)"
+												]
+											]
+										},
+										{
+											"set": {
+												"plantsOfKind.receiveShadow": true,
+												"plantsOfKind.castShadow": true
+											}
+										},
+										["parent.add", "=plantsOfKind"],
+										["batches.push", "=plantsOfKind"]
+									]
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "batch",
+									"of": "=batches",
+									"do": [["batch.dispose"]]
+								},
+								{
+									"for": "shape",
+									"of": "=shapes.values()",
+									"do": [["shape.dispose"]]
+								},
+								["material.dispose"],
+								["map.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

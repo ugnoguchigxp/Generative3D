@@ -1,0 +1,97 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/algorithms/house": ["house"],
+		"./library": ["put"],
+		"./kit": ["G"],
+		"./solids": ["maps"]
+	},
+	"gives": ["camp", "table"],
+	"do": [
+		{
+			"def": "table",
+			"takes": ["g", "x", "y", "z"],
+			"do": [
+				{
+					"let": {
+						"top": "=G(g,x,y,z)"
+					}
+				},
+				{
+					"run": "=put(top,'table',0,-y,0,[1.53,y/.72,1])"
+				},
+				{
+					"give": "=top"
+				}
+			]
+		},
+		{
+			"def": "camp",
+			"takes": ["p"],
+			"do": [
+				{
+					"note": " 共通の山小屋。正面の位置は窓下の腰壁の位置を基準にする。"
+				},
+				{
+					"let": {
+						"lodge": "=G(p)"
+					}
+				},
+				{
+					"let": {
+						"{shape}": "=house({style:'log',wide:6.84,deep:5.9,roof:'eaves',floors:1,shop:false},38)"
+					}
+				},
+				{
+					"let": {
+						"colours": "=new Float32Array(shape.tint.length)"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=shape.tint.length",
+					"do": [
+						{
+							"set": {
+								"colours[i]": "=Math.pow(shape.tint[i],2.2)*(.45+.55*shape.look[Math.floor(i/3)*3+2]/255)"
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"geo": "=new T.BufferGeometry()"
+					}
+				},
+				{
+					"run": "=geo.setAttribute('position',new T.Float32BufferAttribute(shape.position,3))"
+				},
+				{
+					"run": "=geo.setAttribute('normal',new T.Float32BufferAttribute(shape.normal,3))"
+				},
+				{
+					"run": "=geo.setAttribute('color',new T.BufferAttribute(colours,3))"
+				},
+				{
+					"run": "=geo.setIndex(shape.index)"
+				},
+				{
+					"let": {
+						"skin": "=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.86})"
+					}
+				},
+				{
+					"run": "=maps.push(geo,skin)"
+				},
+				{
+					"run": "=lodge.add(new T.Mesh(geo,skin))"
+				},
+				{
+					"give": "=lodge"
+				}
+			]
+		}
+	]
+}

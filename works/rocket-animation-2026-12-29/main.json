@@ -1,0 +1,959 @@
+{
+	"format": "film",
+	"needs": {
+		"three": [
+			"Box3",
+			"Object3D",
+			"OrthographicCamera",
+			"Quaternion",
+			"Scene",
+			"Vector3"
+		],
+		"three/examples/jsm/loaders/GLTFLoader.js": ["GLTFLoader"],
+		"../../src/algorithms/rocket": ["rocket", "partsOf"],
+		"../../src/parts/rockets/three": [
+			"drawRocket",
+			"disposeRocket",
+			"controlRocket"
+		],
+		"../../src/algorithms/vector": ["smooth as ease"],
+		"../../film/animation": ["trajectory"],
+		"../../film/rockets/flight": ["engines", "flight"],
+		"../../film/rockets/motion": ["maneuver"],
+		"../../film/rockets/orbit": ["reentry", "orbitLight"],
+		"./setting": ["sky", "platform"],
+		"./satellite": ["satellite"]
+	},
+	"gives": ["takes"],
+	"do": [
+		{
+			"let": {
+				"y": "=new Vector3(0, 1, 0)",
+				"z": "=new Vector3(0, 0, 1)",
+				"turn": "=(axis, radians) => new Quaternion().setFromAxisAngle(axis, radians)"
+			}
+		},
+		{
+			"def": "make",
+			"takes": ["showEffects"],
+			"do": [
+				{
+					"give": {
+						"size": [1920, 1080],
+						"fps": 24,
+						"seed": 19,
+						"duration": 58,
+						"subtitle": {
+							"$fn": ["{ time }"],
+							"do": [
+								{
+									"let": {
+										"labels": [
+											[0, "サターン V　点火と氷の剥離"],
+											[4.5, "サターン V　離昇"],
+											[9, "M-V　固体ロケットの噴煙"],
+											[12, "M-V　凝結雲"],
+											[14, "Falcon 9　第1段の分離"],
+											[17.65, "フェアリングの分離"],
+											[20, "第2段の再点火"],
+											[22, "スペースシャトル　姿勢制御"],
+											[27.2, "衛星への接近"],
+											[31, "はやぶさ　太陽電池パネルの展開"],
+											[35.8, "日陰から出る探査機と帰還カプセル"],
+											[38, "Starship　降下と機体の引き起こし"],
+											[45, "Falcon 9　着陸脚の展開"],
+											[51, "はやぶさ　大気圏再突入"]
+										],
+										"label": "=labels.findLast(([start]) => time >= start)"
+									}
+								},
+								{
+									"give": "=label && time - label[0] < 1.75 ? label[1] : undefined"
+								}
+							],
+							"method": true
+						},
+						"create": {
+							"$async": ["{ renderer, width, height, seed }"],
+							"do": [
+								{
+									"let": {
+										"cuts": [],
+										"models": []
+									}
+								},
+								{
+									"def": "cut",
+									"takes": ["start", "name", "space", "view", "day = () => 1"],
+									"do": [
+										{
+											"let": {
+												"scene": "=new Scene()",
+												"layers": []
+											}
+										},
+										[
+											"cuts.push",
+											{
+												"start": "=start",
+												"name": "=name",
+												"scene": "=scene",
+												"view": "=view",
+												"layers": "=layers"
+											}
+										],
+										{
+											"def": "add",
+											"takes": ["l"],
+											"do": [
+												["layers.push", "=l"],
+												["scene.add", "=l.root"]
+											]
+										},
+										["add", "=sky(space)"],
+										[
+											"add",
+											"=orbitLight([-0.64, 0.77, 0.64], day, () => space ? 1 : 0.47)"
+										],
+										{
+											"give": "=add"
+										}
+									]
+								},
+								{
+									"def": "travel",
+									"takes": ["model", "plan"],
+									"do": [
+										["models.push", "=model"],
+										{
+											"give": {
+												"$": [
+													"flight",
+													"=model",
+													{
+														"$if": "showEffects",
+														"then": {
+															"seed": "=seed",
+															"...": "=plan"
+														},
+														"else": {
+															"course": "=plan.course",
+															"releases": "=plan.releases"
+														}
+													}
+												]
+											}
+										}
+									]
+								},
+								{
+									"def": "build",
+									"takes": ["preset", "only"],
+									"do": [
+										{
+											"if": "!only",
+											"do": [
+												{
+													"give": {
+														"$": [
+															"drawRocket",
+															{
+																"$": [
+																	"rocket",
+																	{
+																		"preset": "=preset",
+																		"detail": 1
+																	},
+																	"=seed"
+																]
+															}
+														]
+													}
+												}
+											]
+										},
+										{
+											"let": {
+												"body": "=partsOf(preset).find((p) => p.id === only)"
+											}
+										},
+										{
+											"give": {
+												"$": [
+													"drawRocket",
+													{
+														"$": [
+															"rocket",
+															{
+																"preset": "custom",
+																"parts": [
+																	{
+																		"...": "=body",
+																		"at": "=undefined",
+																		"parent": null,
+																		"motion": {}
+																	}
+																],
+																"detail": 2
+															},
+															"=seed"
+														]
+													}
+												]
+											}
+										}
+									]
+								},
+								{
+									"do": [
+										{
+											"let": {
+												"rise": "=trajectory([[0, 0, 0], [1.48, 0, 0], [4.5, 10, 7], [9, 99, 31]])",
+												"add": {
+													"$": [
+														"cut",
+														0,
+														"Saturn V",
+														false,
+														{
+															"$fn": ["t"],
+															"give": {
+																"$if": "t < 4.5",
+																"then": [13, 2.5, "=34.6 + 0.43 * rise(t)"],
+																"else": [
+																	157,
+																	0,
+																	"=52 + 0.78 * rise(t)",
+																	0.12,
+																	0.036
+																]
+															}
+														}
+													]
+												}
+											}
+										},
+										["add", "=platform(true)"],
+										{
+											"let": {
+												"body": "=build(\"saturn-v\")"
+											}
+										},
+										[
+											"add",
+											{
+												"$": [
+													"travel",
+													"=body",
+													{
+														"course": {
+															"$fn": ["t"],
+															"give": {
+																"position": [0, "=rise(t)", 0],
+																"rotation": "=turn(y, 0.24)"
+															}
+														},
+														"jets": {
+															"$": [
+																"engines",
+																"=body",
+																"stage-1",
+																{
+																	"power": "=(t) => ease(0.29, 1, t)",
+																	"radius": 1.48,
+																	"length": 68
+																}
+															]
+														},
+														"floor": 0,
+														"frost": [
+															{
+																"part": "stage-1",
+																"radius": 5.05,
+																"band": [26, 33.56],
+																"arc": [-1.94, 1.54],
+																"start": 0.42,
+																"end": 3.65,
+																"patches": 135
+															}
+														],
+														"smoke": [
+															{
+																"part": "stage-1",
+																"point": [-5, 32.7, 0],
+																"start": -2,
+																"end": 2.3,
+																"radius": 1.19,
+																"wind": [-3.4, 0.54, 0]
+															},
+															{
+																"$...": {
+																	"$": [
+																		"[-1, 1].map",
+																		{
+																			"$fn": ["s"],
+																			"give": {
+																				"point": ["=s * 5", 0, 1],
+																				"start": 0.57,
+																				"end": 6,
+																				"radius": 11,
+																				"wind": ["=s * 14", 1, 0]
+																			}
+																		}
+																	]
+																}
+															}
+														]
+													}
+												]
+											}
+										]
+									]
+								},
+								{
+									"do": [
+										{
+											"let": {
+												"rise": "=trajectory([[0, 0, 0], [0.48, 0, 0], [2.4, 18, 21], [5, 128, 63]])",
+												"add": {
+													"$": [
+														"cut",
+														9,
+														"M-V",
+														false,
+														{
+															"$fn": ["t"],
+															"give": [50, 0, "=11 + rise(t)", -0.2, 0.06]
+														}
+													]
+												},
+												"body": "=build(\"mv-5\")"
+											}
+										},
+										["add", "=platform(true, 0.27)"],
+										[
+											"add",
+											{
+												"$": [
+													"travel",
+													"=body",
+													{
+														"course": {
+															"$fn": ["t"],
+															"give": {
+																"position": [0, "=rise(t)", 0]
+															}
+														},
+														"jets": {
+															"$": [
+																"engines",
+																"=body",
+																"stage-1",
+																{
+																	"radius": 0.94,
+																	"length": 25,
+																	"power": "=(t) => ease(0.18, 0.5, t)"
+																}
+															]
+														},
+														"floor": 0,
+														"smoke": [
+															{
+																"point": [0, 0, 0],
+																"radius": 4.6,
+																"start": 0.19,
+																"end": 2.5
+															},
+															{
+																"part": "stage-1-engine-1",
+																"point": [0, -7, 0],
+																"radius": 3.6,
+																"start": 0.48,
+																"end": 5,
+																"wind": [0, -10, 0]
+															}
+														],
+														"condensation": {
+															"part": "stage-2",
+															"point": [0, 3, 0],
+															"radius": 1.65,
+															"start": 3.04,
+															"end": 4.18
+														}
+													}
+												]
+											}
+										]
+									]
+								},
+								{
+									"do": [
+										{
+											"let": {
+												"body": "=build(\"falcon-9\")",
+												"rise": "=trajectory([[0, 0, 4], [3, 12, 4], [5, 25, 9], [8, 54, 11]])",
+												"add": {
+													"$": [
+														"cut",
+														14,
+														"Falcon 9",
+														true,
+														{
+															"$fn": ["t"],
+															"give": [
+																"=93 - 24 * ease(2.7, 5, t)",
+																0,
+																"=32 + rise(t) + 17 * ease(2, 5, t)",
+																0.18,
+																0
+															]
+														}
+													]
+												},
+												"power": "=(t) => 1 - ease(0.65, 1.05, t)",
+												"ignite": "=(t) => ease(2.51, 2.96, t) - ease(4.46, 4.86, t) + ease(6.21, 6.67, t)"
+											}
+										},
+										[
+											"add",
+											{
+												"$": [
+													"travel",
+													"=body",
+													{
+														"course": {
+															"$fn": ["t"],
+															"give": {
+																"position": [0, "=rise(t)", 0]
+															}
+														},
+														"altitude": "=(t) => 20000 + 28000 * t",
+														"jets": [
+															{
+																"$...": {
+																	"$": [
+																		"engines",
+																		"=body",
+																		"stage-1",
+																		{
+																			"power": "=power",
+																			"radius": 0.39,
+																			"length": 15
+																		}
+																	]
+																}
+															},
+															{
+																"$...": {
+																	"$": [
+																		"engines",
+																		"=body",
+																		"stage-2",
+																		{
+																			"power": "=ignite",
+																			"radius": 0.93,
+																			"length": 17
+																		}
+																	]
+																}
+															}
+														],
+														"releases": [
+															{
+																"part": "stage-1",
+																"time": 1.13,
+																"pivot": [0, 20, 0],
+																"push": [0, -6, 0],
+																"spin": [0, 0.04, 0.026]
+															},
+															{
+																"$...": {
+																	"$": [
+																		"[-1, 1].map",
+																		{
+																			"$fn": ["s"],
+																			"give": {
+																				"part": "=s < 0 ? \"fairing-left\" : \"fairing-right\"",
+																				"time": 3.75,
+																				"pivot": [0, 6, 0],
+																				"push": ["=s * 4.6", 0, 0],
+																				"spin": [0, 0.14, "=-s * 0.35"]
+																			}
+																		}
+																	]
+																}
+															}
+														]
+													}
+												]
+											}
+										]
+									]
+								},
+								{
+									"do": [
+										{
+											"let": {
+												"add": {
+													"$": [
+														"cut",
+														22,
+														"Orbiter",
+														true,
+														{
+															"$fn": ["t"],
+															"give": [
+																"=42 + 4 * ease(4.9, 6.9, t)",
+																0,
+																2.3,
+																0.26,
+																-0.56
+															]
+														}
+													]
+												},
+												"body": {
+													"$then": [
+														{
+															"$await": {
+																"$": [
+																	"new GLTFLoader().loadAsync",
+																	{
+																		"$then": [
+																			{
+																				"$asset": "../../models/rockets/orbiter-close.glb"
+																			},
+																			".href"
+																		]
+																	}
+																]
+															}
+														},
+														".scene"
+													]
+												},
+												"yaw": "=maneuver(0.55, 0.4, 3.08, 0.91)",
+												"trim": "=maneuver(3.92, 0.21, 4.74, -0.073)",
+												"slide": "=maneuver(5.37, 0.34, 7.56, 7.3)",
+												"face": "=(t) => turn(z, -1.91 + yaw.at(t) + trim.at(t))",
+												"shift": "=new Vector3(-1, 0, 0).applyQuaternion(face(6))",
+												"jets": {
+													"$": [
+														"[-1, 1].flatMap",
+														{
+															"$fn": ["end"],
+															"give": {
+																"$": [
+																	"[-1, 1].map",
+																	{
+																		"$fn": ["s"],
+																		"give": {
+																			"part": "orbiter",
+																			"port": "=end > 0 ? [s * 1.58, 34.93, -0.52] : [s * 3.26, 2.68, 1.82]",
+																			"direction": ["=s", 0, 0],
+																			"cold": true,
+																			"radius": 0.15,
+																			"length": 8.2,
+																			"power": "=(t) => s * (end * (yaw.jet(t) + 0.48 * trim.jet(t)) + 0.71 * slide.jet(t))"
+																		}
+																	}
+																]
+															}
+														}
+													]
+												}
+											}
+										},
+										[
+											"add",
+											{
+												"$": [
+													"travel",
+													"=body",
+													{
+														"course": {
+															"$fn": ["t"],
+															"give": {
+																"position": "=shift.clone().multiplyScalar(slide.at(t) - 4).toArray()",
+																"pivot": [0, 17.5, 0],
+																"rotation": "=face(t)"
+															}
+														},
+														"jets": "=jets"
+													}
+												]
+											}
+										],
+										[
+											"add",
+											"=satellite(shift.clone().multiplyScalar(19.7).addScaledVector(new Vector3(0, 1, 0).applyQuaternion(face(6)), 6))"
+										]
+									]
+								},
+								{
+									"do": [
+										{
+											"let": {
+												"add": {
+													"$": [
+														"cut",
+														31,
+														"Hayabusa",
+														true,
+														{
+															"$fn": ["t"],
+															"give": [4.9, 0.2, 0, "=0.48 - 0.225 * t", 0.24]
+														},
+														"=(t) => 1 - 0.94 * ease(3.1, 4.46, t) + 0.94 * ease(5.3, 6.8, t)"
+													]
+												},
+												"body": {
+													"$then": [
+														{
+															"$await": {
+																"$": [
+																	"new GLTFLoader().loadAsync",
+																	{
+																		"$then": [
+																			{
+																				"$asset": "../../models/rockets/hayabusa-close.glb"
+																			},
+																			".href"
+																		]
+																	}
+																]
+															}
+														},
+														".scene"
+													]
+												}
+											}
+										},
+										[
+											"add",
+											{
+												"$": [
+													"travel",
+													"=body",
+													{
+														"course": {
+															"$fn": ["t"],
+															"give": {
+																"pivot": [0, 0.94, 0],
+																"rotation": "=turn(z, 0.12 + t * 0.028)",
+																"parts": {
+																	"hayabusa-solar-left": "=ease(0.27, 2.92, t)",
+																	"hayabusa-solar-right": "=ease(0.27, 2.92, t)",
+																	"hayabusa-horn": "=ease(1.72, 3.31, t)"
+																}
+															}
+														},
+														"releases": [
+															{
+																"part": "hayabusa-capsule",
+																"time": 5.02,
+																"push": [0, 0, -1.32],
+																"spin": [0, 0, 0.6]
+															}
+														]
+													}
+												]
+											}
+										]
+									]
+								},
+								{
+									"do": [
+										{
+											"let": {
+												"add": {
+													"$": [
+														"cut",
+														38,
+														"Starship",
+														false,
+														{
+															"$fn": ["t"],
+															"give": [82, 0, "=34 + drop(t)", 0.3, 0.1]
+														}
+													]
+												},
+												"body": "=build(\"starship-stack\", \"ship\")",
+												"drop": "=trajectory([[0, 96, -22], [3.3, 26, -17], [5.5, 2, -4], [6.64, 0, 0]])",
+												"pivot": [0, 23, 0],
+												"rot": "=(t) => turn(z, 1.46 * (1 - ease(2.1, 4.5, t)) - 0.064 * (ease(3.54, 4.42, t) - ease(4.42, 5.52, t)))",
+												"floor": "=-new Box3().setFromObject(body, true).min.y"
+											}
+										},
+										["add", "=platform(false)"],
+										[
+											"add",
+											{
+												"$": [
+													"travel",
+													"=body",
+													{
+														"course": {
+															"$fn": ["t"],
+															"give": {
+																"pivot": "=pivot",
+																"rotation": "=rot(t)",
+																"position": [0, "=drop(t) + 23 + floor", 0],
+																"parts": "=Object.fromEntries([\"forward\", \"aft\"].flatMap((slot, i) => [\"left\", \"right\"].map((side) => [\"ship-\" + slot + \"-\" + side, 0.72 * (1 - ease(1.94 + i * 0.32, 4.8, t))])))"
+															}
+														},
+														"jets": {
+															"$then": [
+																{
+																	"$": [
+																		"engines",
+																		"=body",
+																		"ship",
+																		{
+																			"radius": 0.84,
+																			"length": 28,
+																			"power": "=(t) => ease(2.37, 2.73, t) * (1 - ease(6.34, 6.65, t))"
+																		}
+																	]
+																},
+																[".slice", 0, 3]
+															]
+														},
+														"floor": 0,
+														"smoke": [
+															{
+																"start": 4.52,
+																"end": 6.55,
+																"point": [0, 0, 0],
+																"radius": 3.6,
+																"life": 1.14,
+																"wind": [6, 0, 1]
+															}
+														]
+													}
+												]
+											}
+										]
+									]
+								},
+								{
+									"do": [
+										{
+											"let": {
+												"body": "=build(\"falcon-9\", \"stage-1\")",
+												"legs": "=(t) => Object.fromEntries([1, 2, 3, 4].flatMap((n) => [[\"stage-1-grid-\" + n, 1], [\"stage-1-leg-\" + n, ease(1.5, 3.8, t)]]))",
+												"rig": "=controlRocket(body)"
+											}
+										},
+										["rig.pose", "=legs(6)"],
+										{
+											"let": {
+												"floor": "=-new Box3().setFromObject(body, true).min.y"
+											}
+										},
+										["rig.pose"],
+										{
+											"let": {
+												"drop": "=trajectory([[0, 48, -18], [2.4, 12, -10], [4.81, 0, 0]])",
+												"add": {
+													"$": [
+														"cut",
+														45,
+														"Falcon landing",
+														false,
+														{
+															"$fn": ["t"],
+															"give": [59, 0, "=21 + drop(t)", 0.17, 0.09]
+														}
+													]
+												}
+											}
+										},
+										["add", "=platform(false)"],
+										[
+											"add",
+											{
+												"$": [
+													"travel",
+													"=body",
+													{
+														"course": {
+															"$fn": ["t"],
+															"give": {
+																"position": [0, "=drop(t) + floor", 0],
+																"parts": "=legs(t)"
+															}
+														},
+														"floor": 0,
+														"jets": [
+															{
+																"part": "stage-1-engine-1",
+																"radius": 0.53,
+																"length": 22,
+																"power": "=(t) => ease(0.22, 0.6, t) * (1 - ease(4.56, 4.82, t))"
+															}
+														],
+														"smoke": [
+															{
+																"start": 2.22,
+																"end": 4.8,
+																"point": [0, 0, 0],
+																"radius": 2.6,
+																"life": 1.12,
+																"wind": [5, 0, 0]
+															}
+														]
+													}
+												]
+											}
+										]
+									]
+								},
+								{
+									"do": [
+										{
+											"let": {
+												"add": "=cut(51, \"Entry\", true, (t) => [88, -15 + 12 * t, 0])"
+											}
+										},
+										{
+											"if": "showEffects",
+											"do": [
+												[
+													"add",
+													{
+														"$": [
+															"reentry",
+															{
+																"position": "=(t) => [-68 + 21 * t, 28 - t * 4.1, 0]",
+																"radius": 1.05,
+																"trail": 2.93,
+																"breakup": 2.13,
+																"strength": "=(t) => ease(0, 0.65, t)"
+															}
+														]
+													}
+												],
+												[
+													"add",
+													{
+														"$": [
+															"reentry",
+															{
+																"position": "=(t) => [-51 + 22 * t, 17 - t * 4.84, 0]",
+																"radius": 0.56,
+																"trail": 2.45,
+																"strength": "=(t) => ease(0, 0.52, t)",
+																"face": "=() => [1, -0.22, 0]"
+															}
+														]
+													}
+												]
+											]
+										}
+									]
+								},
+								{
+									"let": {
+										"camera": "=new OrthographicCamera(-1, 1, 1, -1, 0.01, 1000)",
+										"name": ""
+									}
+								},
+								{
+									"give": {
+										"draw": {
+											"$fn": ["{ time }"],
+											"do": [
+												{
+													"let": {
+														"cut": "=cuts.findLast((c) => time >= c.start)",
+														"t": "=time - cut.start"
+													}
+												},
+												{
+													"set": {
+														"name": "=cut.name"
+													}
+												},
+												{
+													"let": {
+														"[span, u, v, yaw = 0, pitch = 0]": "=cut.view(t)"
+													}
+												},
+												{
+													"set": {
+														"camera.top": "=span / 2",
+														"camera.bottom": "=-span / 2",
+														"camera.right": "=camera.top * width / height",
+														"camera.left": "=-camera.right"
+													}
+												},
+												["camera.updateProjectionMatrix"],
+												{
+													"let": {
+														"aim": "=new Vector3(u, v, 0)"
+													}
+												},
+												[
+													"camera.position.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(355).add",
+													"=aim"
+												],
+												["camera.lookAt", "=aim"],
+												{
+													"for": "layer",
+													"of": "=cut.layers",
+													"do": [["layer.draw", "=t"]]
+												},
+												["renderer.render", "=cut.scene", "=camera"]
+											],
+											"method": true
+										},
+										"inspect": {
+											"$fn": [],
+											"give": {
+												"name": "=name",
+												"showEffects": "=showEffects"
+											}
+										},
+										"dispose": {
+											"$fn": [],
+											"do": [
+												{
+													"for": "c",
+													"of": "=cuts",
+													"do": [
+														{
+															"for": "l",
+															"of": "=c.layers",
+															"do": [["l.dispose"]]
+														}
+													]
+												},
+												{
+													"for": "m",
+													"of": "=models",
+													"do": [["disposeRocket", "=m"]]
+												}
+											],
+											"method": true
+										}
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"sample": "=make(true)",
+				"takes": {
+					"off": "=make(false)"
+				}
+			}
+		}
+	],
+	"film": "=sample"
+}

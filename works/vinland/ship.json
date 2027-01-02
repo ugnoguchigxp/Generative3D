@@ -1,0 +1,572 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/algorithms/boat/norse": ["norse"],
+		"../../src/algorithms/boat/small": ["small as smallBoat"],
+		"../../src/things/boat": ["boat"],
+		"./craft": ["group"],
+		"../../film/open-sea/offshore": ["wave"]
+	},
+	"gives": ["ship"],
+	"do": [
+		{
+			"let": {
+				"skiff": "=smallBoat(\"rowing\")",
+				"relative": "=norse(\"knarr\").long / skiff.own.long"
+			}
+		},
+		{
+			"note": "The same timber and sail colours identify Bjarni's ship after the sale."
+		},
+		{
+			"let": {
+				"colours": {
+					"keel": "=0x41281e",
+					"gunwale": "=0x512f20",
+					"planks": "=0x995532",
+					"strakes": "=0x763c27",
+					"inside": "=0x935339",
+					"inlay": "=0xd69958",
+					"mast": "=0x965831",
+					"stays": "=0x4f3022",
+					"yard": "=0x623a2c",
+					"sheets": "=0x9a643a",
+					"sail-light": "=0xf2dfb3",
+					"sail-red": "=0xb43d2b",
+					"pennant": "=0xad392b",
+					"hull": "=0x844429",
+					"rim": "=0x54311e"
+				}
+			}
+		},
+		{
+			"def": "decking",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"c": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"c.width": 512,
+						"c.height": 512
+					}
+				},
+				{
+					"let": {
+						"ctx": "=c.getContext(\"2d\")"
+					}
+				},
+				{
+					"set": {
+						"ctx.fillStyle": "#432e26"
+					}
+				},
+				["ctx.fillRect", 0, 0, 512, 512],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 8,
+					"do": [
+						{
+							"set": {
+								"ctx.fillStyle": {
+									"$then": [
+										["#95613e", "#a3744e", "#94603e", "#b57c4d", "#986844"],
+										"[i % 5]"
+									]
+								}
+							}
+						},
+						["ctx.fillRect", 0, "=i * 64 + 1", 512, 62],
+						{
+							"for": "j",
+							"from": 0,
+							"below": 31,
+							"do": [
+								{
+									"set": {
+										"ctx.fillStyle": "=j % 2 ? \"#eed3a117\" : \"#45242128\""
+									}
+								},
+								["ctx.fillRect", 0, "=i * 64 + j * 2 + 1", 512, 0.7]
+							]
+						},
+						{
+							"let": {
+								"x": "=(i * 157 + 83) % 503"
+							}
+						},
+						{
+							"set": {
+								"ctx.fillStyle": "#4b2b20"
+							}
+						},
+						["ctx.fillRect", "=x", "=i * 64", 1.7, 64],
+						{
+							"for": "side",
+							"of": [-1, 1],
+							"do": [
+								{
+									"for": "y",
+									"of": [13, 47],
+									"do": [["ctx.fillRect", "=x + side * 6", "=i * 64 + y", 3, 3]]
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"map": "=new T.CanvasTexture(c)"
+					}
+				},
+				{
+					"set": {
+						"map.colorSpace": "=T.SRGBColorSpace",
+						"map.wrapS": "=map.wrapT = T.RepeatWrapping",
+						"map.anisotropy": 4
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"new T.MeshStandardMaterial",
+							{
+								"map": "=map",
+								"roughness": 0.89
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"def": "drawn",
+			"takes": ["s", "parent", "{ name, shape }", "lowered"],
+			"do": [
+				{
+					"let": {
+						"cloth": "=name.startsWith(\"sail-\")",
+						"paint": "=colours[name] ?? 0x916449",
+						"mat": "=name === \"deck\" ? decking() : cloth || name === \"pennant\" ? s.cloth(paint) : s.wood(paint)"
+					}
+				},
+				{
+					"set": {
+						"mat.side": "=T.FrontSide"
+					}
+				},
+				{
+					"let": {
+						"g": "=new T.BufferGeometry()"
+					}
+				},
+				["g.setIndex", "=new T.BufferAttribute(shape.index, 1)"],
+				[
+					"g.setAttribute",
+					"position",
+					"=new T.BufferAttribute(shape.position, 3)"
+				],
+				["g.setAttribute", "normal", "=new T.BufferAttribute(shape.normal, 3)"],
+				{
+					"let": {
+						"uv": []
+					}
+				},
+				{
+					"loop": "let i = 0",
+					"while": "i < shape.position.length",
+					"then": "i += 3",
+					"do": [
+						{
+							"let": {
+								"x": "=shape.position[i]",
+								"y": "=shape.position[i + 1]",
+								"z": "=shape.position[i + 2]"
+							}
+						},
+						{
+							"if": "cloth",
+							"do": [["uv.push", "=x / 2", "=y / 2"]],
+							"else": [
+								{
+									"if": "name === \"deck\"",
+									"do": [["uv.push", "=z / 4", "=x / 2"]],
+									"else": [["uv.push", "=z / 3 + x * 0.1", "=y / 1.4"]]
+								}
+							]
+						}
+					]
+				},
+				["g.setAttribute", "uv", "=new T.Float32BufferAttribute(uv, 2)"],
+				{
+					"if": "lowered",
+					"do": [
+						{
+							"note": "Fixed topology: the yard, its slings, the clews and the folded"
+						},
+						{
+							"note": "cloth share one hoist. The hull never moves relative to the mast."
+						},
+						{
+							"set": {
+								"g.morphAttributes.position": [
+									"=new T.BufferAttribute(lowered.shape.position, 3)"
+								],
+								"g.morphAttributes.normal": [
+									"=new T.BufferAttribute(lowered.shape.normal, 3)"
+								]
+							}
+						},
+						{
+							"if": "cloth",
+							"do": [
+								{
+									"let": {
+										"gust": "=shape.position.slice()"
+									}
+								},
+								{
+									"note": "In the folded sail, x spans the whole yard. The change in y"
+								},
+								{
+									"note": "vanishes at the foot and is greatest at the yard."
+								},
+								{
+									"let": {
+										"folded": "=lowered.shape.position",
+										"half": 0,
+										"lift": 0
+									}
+								},
+								{
+									"loop": "let i = 0",
+									"while": "i < gust.length",
+									"then": "i += 3",
+									"do": [
+										{
+											"set": {
+												"half": "=Math.max(half, Math.abs(folded[i]))",
+												"lift": "=Math.max(lift, gust[i + 1] - folded[i + 1])"
+											}
+										}
+									]
+								},
+								{
+									"loop": "let i = 0",
+									"while": "i < gust.length",
+									"then": "i += 3",
+									"do": [
+										{
+											"let": {
+												"across": "=1 - (folded[i] / half) ** 2",
+												"height": "=(gust[i + 1] - folded[i + 1]) / lift"
+											}
+										},
+										{
+											"set": {
+												"gust[i + 2] +": "=0.18 * across * Math.sin(Math.PI * height)"
+											}
+										}
+									]
+								},
+								[
+									"g.morphAttributes.position.push",
+									"=new T.BufferAttribute(gust, 3)"
+								],
+								[
+									"g.morphAttributes.normal.push",
+									"=new T.BufferAttribute(shape.normal, 3)"
+								]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"mesh": "=s.mesh(parent, g, mat)"
+					}
+				},
+				{
+					"set": {
+						"mesh.name": "=name"
+					}
+				},
+				{
+					"give": "=mesh"
+				}
+			]
+		},
+		{
+			"def": "ship",
+			"takes": ["parent", "s", "kind"],
+			"do": [
+				{
+					"let": {
+						"root": "=group(parent)",
+						"small": "=kind === \"boat\"",
+						"full": "=kind === \"merchant\"",
+						"cloth": "=full || small ? \"striped\" : kind",
+						"settings": {
+							"kind": "sail",
+							"rig": "knarr",
+							"cloth": "=cloth"
+						},
+						"model": {
+							"$if": "small",
+							"then": {
+								"$": [
+									"boat",
+									{
+										"kind": "rowing",
+										"paint": "bare"
+									}
+								]
+							},
+							"else": "=boat(settings)"
+						},
+						"lowered": {
+							"$if": "full",
+							"then": {
+								"$": [
+									"boat",
+									{
+										"...": "=settings",
+										"hoist": 0
+									}
+								]
+							},
+							"else": "=undefined"
+						},
+						"draught": "=model.draught",
+						"body": "=group(root, 0, -draught, 0)"
+					}
+				},
+				{
+					"note": "The script uses -Z for travel. The common model faces +Z."
+				},
+				{
+					"set": {
+						"body.rotation.y": "=Math.PI"
+					}
+				},
+				{
+					"let": {
+						"moving": []
+					}
+				},
+				{
+					"for": "part",
+					"of": "=model.parts",
+					"do": [
+						{
+							"let": {
+								"rigging": "=[\"yard\", \"sheets\", \"sail-red\", \"sail-light\"].includes(part.name)",
+								"low": "=rigging ? lowered?.parts.find((other) => other.name === part.name) : undefined",
+								"mesh": "=drawn(s, body, part, low)"
+							}
+						},
+						{
+							"if": "low",
+							"do": [["moving.push", "=mesh"]]
+						}
+					]
+				},
+				{
+					"let": {
+						"cargo": "=group(body)"
+					}
+				},
+				{
+					"if": "full",
+					"do": [
+						{
+							"let": {
+								"floor": "=model.spots.hold.at[1]"
+							}
+						},
+						{
+							"for": "side",
+							"of": [-1, 1],
+							"do": [
+								{
+									"let": {
+										"logs": "=group(cargo, side * 0.93, floor, 0)"
+									}
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": 6,
+									"do": [
+										[
+											"s.trunk",
+											"=logs",
+											"=(i % 3 - 1) * 0.419",
+											"=0.213 + 0.405 * Math.floor(i / 3)",
+											0,
+											0.208,
+											"=3.56 + 0.16 * (i % 2)"
+										]
+									]
+								},
+								{
+									"for": "z",
+									"of": [-1.16, 1.16],
+									"do": [
+										[
+											"s.rope",
+											"=logs",
+											"=0xba925e",
+											[
+												[-0.66, 0.01, "=z"],
+												[-0.55, 0.79, "=z"],
+												[0, 0.84, "=z"],
+												[0.55, 0.79, "=z"],
+												[0.66, 0.01, "=z"]
+											],
+											0.032
+										]
+									]
+								}
+							]
+						},
+						["s.batch", "=cargo"]
+					]
+				},
+				{
+					"def": "place",
+					"takes": [
+						"t",
+						"x",
+						"y",
+						"z",
+						"yaw",
+						"size = small ? 0.31 : full ? 1 : 0.58",
+						"swell = 0.56",
+						"hoist = 1",
+						"loaded = false",
+						"sailing = true"
+					],
+					"do": [
+						{
+							"set": {
+								"root.visible": true
+							}
+						},
+						["root.position.set", "=x", "=y + swell * wave(x, z, t)", "=z"],
+						[
+							"root.rotation.set",
+							"=swell * 0.039 * Math.sin(1.7 * t)",
+							"=yaw",
+							"=swell * 0.069 * Math.sin(t * 1.46)",
+							"YXZ"
+						],
+						["root.scale.setScalar", "=size * (small ? relative : 1)"],
+						{
+							"set": {
+								"cargo.visible": "=loaded",
+								"root.userData.sailing": "=sailing"
+							}
+						},
+						{
+							"for": "mesh",
+							"of": "=moving",
+							"do": [
+								{
+									"let": {
+										"weights": "=mesh.morphTargetInfluences"
+									}
+								},
+								{
+									"set": {
+										"weights[0]": "=1 - hoist"
+									}
+								},
+								{
+									"if": "weights.length > 1",
+									"do": [
+										{
+											"set": {
+												"weights[1]": "=hoist * Math.sin(t * 2.5)"
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"def": "aboard",
+					"takes": ["t", "hoist", "aft"],
+					"do": [
+						{
+							"if": "small",
+							"do": [
+								{
+									"let": {
+										"size": 0.37,
+										"bench": "=skiff.boards[1]",
+										"water": "=(draught - bench.high) * size * relative"
+									}
+								},
+								[
+									"place",
+									"=t",
+									1,
+									"=water",
+									"=bench.at * size * relative",
+									0,
+									"=size",
+									0,
+									1,
+									false,
+									false
+								],
+								{
+									"give": "=water"
+								}
+							]
+						},
+						{
+							"let": {
+								"[, floor, z]": "=model.spots[aft ? \"aft\" : \"deck\"].at",
+								"water": "=draught - floor"
+							}
+						},
+						[
+							"place",
+							"=t",
+							"=-z",
+							"=water",
+							0,
+							"=-Math.PI / 2",
+							1,
+							0,
+							"=hoist",
+							false,
+							false
+						],
+						{
+							"give": "=water"
+						}
+					]
+				},
+				{
+					"give": {
+						"place": "=place",
+						"aboard": "=aboard",
+						"root": "=root",
+						"body": "=body",
+						"cargo": "=cargo"
+					}
+				}
+			]
+		}
+	]
+}

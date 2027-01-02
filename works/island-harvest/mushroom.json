@@ -1,0 +1,323 @@
+{
+	"format": "film",
+	"needs": {
+		"./kit": ["G", "V", "jitter"],
+		"./surface": ["skin", "surface", "pigment"]
+	},
+	"gives": ["fungi", "peelSkin"],
+	"do": [
+		{
+			"note": " 柄から傘の縁に向かって伸びるひだ。表皮と裏面は同一の縁を通る。"
+		},
+		{
+			"def": "mushroom",
+			"takes": ["type"],
+			"do": [
+				{
+					"let": {
+						"shape": "=surface()"
+					}
+				},
+				{
+					"let": {
+						"r": "=jitter(142)"
+					}
+				},
+				{
+					"let": {
+						"moon": "=type==='moon'"
+					}
+				},
+				{
+					"let": {
+						"peel": "=type==='peel'"
+					}
+				},
+				{
+					"let": {
+						"shiitake": "=type==='shiitake'"
+					}
+				},
+				{
+					"let": {
+						"offset": "=shiitake?0:-.091"
+					}
+				},
+				{
+					"let": {
+						"colour": "=moon?'#925533':peel?'#ad873e':shiitake?'#784024':'#766860'"
+					}
+				},
+				{
+					"let": {
+						"underside": "=peel?'#e4c576':'#f3e1c5'"
+					}
+				},
+				{
+					"let": {
+						"tip": "=shiitake?.091:peel?.061:.048"
+					}
+				},
+				{
+					"def": "rim",
+					"takes": ["a"],
+					"do": [
+						{
+							"let": {
+								"w": "=1+.022*Math.sin(6*a)+.033*Math.cos(3*a)+.011*Math.sin(17*a)+.026*Math.cos(9*a+.4)"
+							}
+						},
+						{
+							"give": "=V(.171*Math.sin(a)*w,.108+.006*Math.sin(4*a+.5)+.004*Math.sin(7*a)+.002*Math.cos(19*a),.128*w*Math.cos(a))"
+						}
+					]
+				},
+				{
+					"def": "cap",
+					"takes": ["u", "v"],
+					"do": [
+						{
+							"let": {
+								"a": "=Math.PI*2*u"
+							}
+						},
+						{
+							"let": {
+								"f": "=v*1.772"
+							}
+						},
+						{
+							"let": {
+								"t": "=Math.sin(f)/Math.sin(1.772)"
+							}
+						},
+						{
+							"let": {
+								"endPt": "=rim(a)"
+							}
+						},
+						{
+							"let": {
+								"veining": "=.04*Math.cos(89*a+.41*Math.sin(15*v))+.039*Math.sin(141*a+8*v)"
+							}
+						},
+						{
+							"let": {
+								"y": "=.104+tip*(Math.cos(f)-Math.cos(1.772))+(.0027*Math.cos(9*a+v*4)*(1-v)+endPt.y-.108)*t*t"
+							}
+						},
+						{
+							"let": {
+								"c": "=pigment(colour,.71+.23*t+.14*Math.sin(5*a+4*v)*t+.36*r()+veining*t)"
+							}
+						},
+						{
+							"run": "=c.lerp(pigment(underside),.83*Math.pow(v,19))"
+						},
+						{
+							"give": "=[V(endPt.x*t+offset*.45*(1-t),y,endPt.z*t),c]"
+						}
+					]
+				},
+				{
+					"run": "=shape.grid(282,42,cap)"
+				},
+				{
+					"def": "fan",
+					"takes": ["a", "t"],
+					"do": [
+						{
+							"let": {
+								"endPt": "=rim(a)"
+							}
+						},
+						{
+							"let": {
+								"yy": "=.083+(.025+endPt.y-.108)*t+.014*Math.sin(t*Math.PI)-.004*Math.pow(t,4)"
+							}
+						},
+						{
+							"give": "=V(offset+(endPt.x-offset)*t,yy,endPt.z*t)"
+						}
+					]
+				},
+				{
+					"run": "=shape.grid(188,18,(u,v)=>[fan(u*2*Math.PI,v),pigment(underside,.52+.11*r())])"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=131",
+					"do": [
+						{
+							"let": {
+								"a": "=2*Math.PI*i/131"
+							}
+						},
+						{
+							"let": {
+								"start": "=i%3===1?.34+.25*r():.06+r()*.038"
+							}
+						},
+						{
+							"let": {
+								"drop": "=.013+.006*r()"
+							}
+						},
+						{
+							"def": "lamella",
+							"takes": ["u", "v"],
+							"do": [
+								{
+									"let": {
+										"t": "=start+(.992-start)*u"
+									}
+								},
+								{
+									"let": {
+										"roll": "=Math.sin(v*Math.PI)"
+									}
+								},
+								{
+									"let": {
+										"dir": "=a+.014*Math.cos(v*Math.PI)+.018*Math.sin(4*t+a)"
+									}
+								},
+								{
+									"let": {
+										"pt": "=fan(dir,t)"
+									}
+								},
+								{
+									"set": {
+										"pt.y": "=pt.y-drop*roll*(.26+.76*Math.pow(Math.sin(Math.PI*u),.52))+.001*Math.sin(u*17+a)"
+									}
+								},
+								{
+									"give": "=[pt,pigment(underside,.55+.64*roll+.12*r())]"
+								}
+							]
+						},
+						{
+							"run": "=shape.grid(17,4,lamella)"
+						}
+					]
+				},
+				{
+					"def": "stem",
+					"takes": ["u", "v"],
+					"do": [
+						{
+							"let": {
+								"a": "=u*2*Math.PI"
+							}
+						},
+						{
+							"let": {
+								"ring": "=moon?.0104*Math.exp(-(((v-.763)*37)**2)):0"
+							}
+						},
+						{
+							"let": {
+								"w": "=.025+.007*v**3+.004*Math.cos(4*v)+.00096*Math.sin(27*a+v*3)+ring"
+							}
+						},
+						{
+							"let": {
+								"c": "=pigment(peel?'#d1a949':'#e2caa8',.83+.11*Math.sin(a*34+v*2)+.21*r())"
+							}
+						},
+						{
+							"give": "=[V(offset-.017*(1-v)**2+w*Math.sin(a),.103*v-.002,w*Math.cos(a)),c]"
+						}
+					]
+				},
+				{
+					"run": "=shape.grid(120,89,stem)"
+				},
+				{
+					"run": "=shape.grid(120,4,(u,v)=>[stem(u,0)[0].lerp(V(offset-.017,-.004,0),v),pigment(underside,.75+.31*r())])"
+				},
+				{
+					"if": "peel||type==='oyster'",
+					"do": [
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=1450",
+							"do": [
+								{
+									"let": {
+										"a": "=6.283*r()"
+									}
+								},
+								{
+									"let": {
+										"pt": "=stem(a/6.283,r()*(peel?.73:.35))[0]"
+									}
+								},
+								{
+									"run": "=shape.fibre(pt,pt.clone().add(V(.003*Math.sin(a),.003+r()*.006,.003*Math.cos(a))),.00056,pigment(peel?'#a46e21':'#ded1af'),pigment(peel?'#ffe094':'#fff7de'),3)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=shape.finish()"
+				}
+			]
+		},
+		{
+			"def": "fungi",
+			"takes": ["p", "type"],
+			"do": [
+				{
+					"let": {
+						"g": "=G(p)"
+					}
+				},
+				{
+					"run": "=skin(g,'mushroom-'+type,()=>mushroom(type),type==='peel'?.43:.76)"
+				},
+				{
+					"give": "=g"
+				}
+			]
+		},
+		{
+			"def": "peelSkin",
+			"takes": ["p"],
+			"do": [
+				{
+					"let": {
+						"g": "=G(p,.125,.15,.031,0,-.68,-.06)"
+					}
+				},
+				{
+					"def": "curl",
+					"takes": [],
+					"do": [
+						{
+							"let": {
+								"s": "=surface()"
+							}
+						},
+						{
+							"run": "=s.grid(24,16,(u,v)=>[V(.048*u,.034*u*u+.011*u-.004*Math.cos(v*3.14159),.051*(v-.5)*(1-.29*u)),pigment('#e8cb81',.88+.12*v)])"
+						},
+						{
+							"give": "=s.finish()"
+						}
+					]
+				},
+				{
+					"run": "=skin(g,'peel',curl)"
+				},
+				{
+					"give": "=g"
+				}
+			]
+		}
+	]
+}

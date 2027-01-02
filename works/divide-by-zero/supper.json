@@ -1,0 +1,357 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/counting/baskets": ["usual"],
+		"../../film/counting/kit": ["built", "drawn", "put", "released"],
+		"../../src/things/basket": ["basket"],
+		"../../src/things/card": ["card"],
+		"./lab": ["shellOf"],
+		"./set": ["airs", "box", "halo", "mesh", "placeOf"]
+	},
+	"gives": ["TABLE", "NEAR", "FAR", "supper"],
+	"do": [
+		{
+			"note": "今夜の食卓。手前に見ている人、向かいに、手品を見る人。どちらも手だけを映す。"
+		},
+		{
+			"let": {
+				"TABLE": 0.72
+			}
+		},
+		{
+			"note": "二人の、すわる所。"
+		},
+		{
+			"let": {
+				"NEAR": {
+					"at": [0, 0.8],
+					"yaw": "=Math.PI",
+					"sits": 0.44
+				},
+				"FAR": {
+					"at": [0, -0.8],
+					"yaw": 0,
+					"sits": 0.44
+				}
+			}
+		},
+		{
+			"note": "部屋の全体も、ほんのり見える夜の食卓。"
+		},
+		{
+			"let": {
+				"tonight": {
+					"...": "=airs.lamp",
+					"power": 0.55,
+					"above": "#a5a3a4",
+					"below": "#7d6c5d",
+					"soft": 1.5
+				}
+			}
+		},
+		{
+			"def": "supper",
+			"takes": ["models"],
+			"do": [
+				{
+					"let": {
+						"place": "=placeOf(tonight)",
+						"{ scene }": "=place",
+						"room": {
+							"$": [
+								"shellOf",
+								{
+									"style": "western",
+									"wide": 4.6,
+									"deep": 4.6,
+									"high": 2.5,
+									"windows": 1,
+									"doors": 0,
+									"curtain": "none",
+									"lamps": 0
+								},
+								5
+							]
+						}
+					}
+				},
+				["scene.add", "=room"],
+				{
+					"let": {
+						"wood": "#806a56"
+					}
+				},
+				[
+					"scene.add",
+					"=mesh(box(1.5, 0.036, 0.95), wood, [0, TABLE - 0.018, 0])",
+					"=mesh(box(1.34, 0.07, 0.79), \"#6b5a4a\", [0, TABLE - 0.071, 0])",
+					"=...[-1, 1].flatMap((x) => [-1, 1].map((z) => mesh(box(0.06, TABLE - 0.036, 0.06), \"#6b5a4a\", [x * 0.66, (TABLE - 0.036) / 2, z * 0.39])))"
+				],
+				{
+					"let": {
+						"mugs": {
+							"$": [
+								"[[0.52, -0.2, 1], [-0.56, 0.24, 4]].map",
+								{
+									"$fn": ["[x, z, turn]"],
+									"do": [
+										{
+											"let": {
+												"it": "=models.mug.clone()"
+											}
+										},
+										["it.position.set", "=x", "=TABLE", "=z"],
+										{
+											"set": {
+												"it.rotation.y": "=turn"
+											}
+										},
+										{
+											"give": "=it"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "食卓の上の、つり下げの灯り。"
+				},
+				{
+					"let": {
+						"shade": {
+							"$": [
+								"mesh",
+								{
+									"$": [
+										"new T.LatheGeometry",
+										{
+											"$then": [
+												[
+													[0.03, 0.2],
+													[0.05, 0.19],
+													[0.19, 0.03],
+													[0.2, 0],
+													[0.19, 0.002],
+													[0.045, 0.18]
+												],
+												[".map", "=([x, y]) => new T.Vector2(x, y)"]
+											]
+										},
+										40
+									]
+								},
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": "#c9b795",
+											"roughness": 0.9,
+											"side": "=T.DoubleSide"
+										}
+									]
+								},
+								[0, 1.52, 0]
+							]
+						},
+						"beam": "=new T.SpotLight(\"#ffe6c8\", 6.2, 4, 1.12, 0.6, 1.3)"
+					}
+				},
+				["beam.position.set", 0, 1.62, 0],
+				["beam.target.position.set", 0, 0, 0],
+				{
+					"set": {
+						"beam.castShadow": true
+					}
+				},
+				["beam.shadow.mapSize.set", 2048, 2048],
+				{
+					"set": {
+						"beam.shadow.normalBias": 0.01
+					}
+				},
+				{
+					"let": {
+						"glow": "=halo(\"#ffe0b4\", 0.4)"
+					}
+				},
+				["glow.position.set", 0, 1.55, 0],
+				{
+					"let": {
+						"blank": "=built(card())",
+						"sheet": {
+							"$": [
+								"drawn",
+								840,
+								600,
+								{
+									"$fn": ["c"],
+									"do": [
+										{
+											"set": {
+												"c.fillStyle": "#e9e3d3"
+											}
+										},
+										["c.fillRect", 0, 0, 840, 600],
+										[
+											"put",
+											"=c",
+											"0÷0",
+											[420, 300],
+											230,
+											{
+												"colour": "#35322f",
+												"heavy": 500
+											}
+										]
+									]
+								}
+							]
+						},
+						"paper": {
+							"$": [
+								"mesh",
+								"=new T.PlaneGeometry(0.21, 0.15).rotateX(-Math.PI / 2)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"map": "=sheet.map",
+											"roughness": 0.9
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"paper.castShadow": false
+					}
+				},
+				{
+					"let": {
+						"own": {
+							"...": "=usual",
+							"wide": 0.2,
+							"high": 0.085
+						},
+						"small": {
+							"$": [
+								"[0, 1].map",
+								{
+									"$fn": [],
+									"do": [
+										{
+											"let": {
+												"hold": "=new T.Group()",
+												"it": "=built(basket(usual))"
+											}
+										},
+										["it.scale.setScalar", "=own.wide / 0.36"],
+										["hold.add", "=it"],
+										{
+											"give": "=hold"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				[
+					"scene.add",
+					"=...mugs",
+					"=shade",
+					"=beam",
+					"=beam.target",
+					"=glow",
+					"=blank",
+					"=paper",
+					"=...small"
+				],
+				{
+					"give": {
+						"...": "=place",
+						"set": {
+							"$fn": ["now"],
+							"do": [
+								["place.air", "=tonight"],
+								{
+									"set": {
+										"blank.visible": "=! !now.card"
+									}
+								},
+								{
+									"if": "now.card",
+									"do": [
+										["blank.position.set", "=...now.card.at"],
+										{
+											"set": {
+												"blank.rotation.y": "=now.card.turn ?? 0"
+											}
+										}
+									]
+								},
+								{
+									"set": {
+										"paper.visible": "=! !now.paper"
+									}
+								},
+								{
+									"if": "now.paper",
+									"do": [
+										{
+											"let": {
+												"[x, y, z]": "=now.paper.at"
+											}
+										},
+										["paper.position.set", "=x", "=y + 0.0015", "=z"],
+										{
+											"set": {
+												"paper.rotation.y": "=now.paper.turn ?? 0"
+											}
+										}
+									]
+								},
+								{
+									"for": "[i, it]",
+									"of": "=small.entries()",
+									"do": [
+										{
+											"let": {
+												"how": "=now.baskets?.[i]"
+											}
+										},
+										{
+											"set": {
+												"it.visible": "=! !how"
+											}
+										},
+										{
+											"if": "!how",
+											"do": ["continue"]
+										},
+										["it.position.set", "=...how.at"],
+										[
+											"it.rotation.set",
+											"=how.lean ?? 0",
+											"=how.turn ?? 0",
+											0,
+											"YXZ"
+										]
+									]
+								}
+							],
+							"method": true
+						},
+						"dispose": "=() => released(scene)"
+					}
+				}
+			]
+		}
+	]
+}

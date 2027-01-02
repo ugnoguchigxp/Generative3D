@@ -1,0 +1,188 @@
+{
+	"format": "film",
+	"needs": {
+		"./plain": ["facing", "grounds", "onto", "plain"],
+		"./timing": ["BEAT"]
+	},
+	"gives": ["once", "shoot", "chart", "alive", "beatOf"],
+	"do": [
+		{
+			"note": "Cut: 始まりの秒と画。`fade` 秒をかけて、前の画から溶ける。`t` は通しの秒。"
+		},
+		{
+			"note": "一度だけ作り、あとは同じ物を返す。"
+		},
+		{
+			"def": "once",
+			"takes": ["make"],
+			"do": [
+				{
+					"let": {
+						"it": "=undefined"
+					}
+				},
+				{
+					"give": {
+						"$fn": ["from"],
+						"give": {
+							"$then": [
+								{
+									"$set": "it",
+									"by": "??=",
+									"is": {
+										"made": "=make(from)"
+									}
+								},
+								".made"
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "場所に人を立てて、一枚写す。`near` は、影を細かくする所と広さ。"
+		},
+		{
+			"def": "shoot",
+			"takes": [
+				"{ c, eye, crew }",
+				"place",
+				"view",
+				"acts",
+				"s",
+				"t",
+				"near = [view.to, 7]"
+			],
+			"do": [
+				["crew.clear"],
+				["place.scene.add", "=crew.holder"],
+				{
+					"let": {
+						"heads": "=new Map()"
+					}
+				},
+				{
+					"for": "[role, act]",
+					"of": "=Object.entries(acts)",
+					"do": [["heads.set", "=role", "=crew.pose(role, act, s, t)"]]
+				},
+				["place.focus", "=...near"],
+				["eye.shoot", "=c", "=place", "=view"],
+				{
+					"give": "=heads"
+				}
+			]
+		},
+		{
+			"let": {
+				"plainOf": "=once(({ env }) => plain(env))"
+			}
+		},
+		{
+			"note": "白い地か暗い地の前の、心臓と肺の模型。重ねる字や線の置き場所を返す。"
+		},
+		{
+			"def": "chart",
+			"takes": [
+				"kit",
+				"state",
+				"{ at = [0, 0], near = 1, side = 0, lift = 0, ground = \"white\", one = false } = {  }"
+			],
+			"do": [
+				{
+					"note": "もう片方の肺を、うすくする。たどる道が見えるように。"
+				},
+				{
+					"let": {
+						"it": "=plainOf(kit)"
+					}
+				},
+				["it.ground", "=ground"],
+				["it.model.set", "=state"],
+				["kit.eye.shoot", "=kit.c", "=it", "=facing(at, near, side, lift)"],
+				{
+					"let": {
+						"to": "=onto(at, near)"
+					}
+				},
+				{
+					"if": "one",
+					"do": [
+						{
+							"let": {
+								"{ c }": "=kit",
+								"[from]": "=to([2.3, 0])",
+								"veil": "=c.createLinearGradient(from, 0, from + 330 * near, 0)",
+								"tone": "=grounds[ground].low"
+							}
+						},
+						["veil.addColorStop", 0, "=`${tone}00`"],
+						["veil.addColorStop", 1, "=`${tone}c4`"],
+						{
+							"set": {
+								"c.fillStyle": "=veil"
+							}
+						},
+						["c.fillRect", "=from", 0, "=1920 - from", 1080]
+					]
+				},
+				{
+					"give": "=to"
+				}
+			]
+		},
+		{
+			"note": "血が、ひとまわり流れている時の、管と部屋。"
+		},
+		{
+			"let": {
+				"alive": {
+					"$fn": ["second"],
+					"give": {
+						"second": "=second",
+						"rooms": {
+							"right": 1,
+							"left": 1,
+							"rightTop": 1,
+							"leftTop": 1
+						},
+						"flow": {
+							"out": 1,
+							"outRight": 1,
+							"back": 1,
+							"backRight": 1,
+							"body": 1,
+							"fromHigh": 1,
+							"fromLow": 1
+						},
+						"twigs": {
+							"out": 1,
+							"back": 1
+						}
+					}
+				}
+			}
+		},
+		{
+			"note": "とん、とん。`from` で、ひと打ち目。"
+		},
+		{
+			"let": {
+				"beatOf": {
+					"$fn": ["t", "from = 0"],
+					"do": [
+						{
+							"let": {
+								"u": "=((t - from) % BEAT + BEAT) % BEAT"
+							}
+						},
+						{
+							"give": "=Math.exp(-(((u - 0.1) / 0.07) ** 2)) + 0.55 * Math.exp(-(((u - 0.36) / 0.08) ** 2))"
+						}
+					]
+				}
+			}
+		}
+	]
+}

@@ -1,0 +1,829 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./cuts-a": ["yardOf"],
+		"./book": ["book"],
+		"./earth": ["earth"],
+		"./fan": ["fan", "noonSun", "protractor2d"],
+		"./gauge": ["gauge", "ONE", "SMALL"],
+		"./hill": ["hill", "heightAt"],
+		"./ink": ["board", "faded", "GOLD", "place as label", "ring", "tag"],
+		"./kinds": ["once", "shoot"],
+		"./set": ["airs", "dolly"],
+		"./side": ["measure"],
+		"./sheets": ["tablePage"],
+		"./sun": ["onDay", "WINTER"],
+		"./timing": ["during", "ease", "off", "on", "ramp"],
+		"./yard": ["FIRST", "RING"]
+	},
+	"gives": ["wildOf", "gaugeOf", "O", "FAR", "cutsC"],
+	"do": [
+		{
+			"note": "第3場。夏と冬の角と、一度のはば。"
+		},
+		{
+			"let": {
+				"DEG": "=Math.PI / 180"
+			}
+		},
+		{
+			"note": "まだ、だれもほっていない丘。"
+		},
+		{
+			"let": {
+				"wildOf": {
+					"$": [
+						"once",
+						{
+							"$fn": [],
+							"give": {
+								"$": [
+									"hill",
+									"=airs.day",
+									{
+										"open": false
+									}
+								]
+							}
+						}
+					]
+				},
+				"gaugeOf": {
+					"$": [
+						"once",
+						{
+							"$fn": ["kit"],
+							"do": [
+								{
+									"let": {
+										"it": "=gauge()"
+									}
+								},
+								[
+									"it.root.position.set",
+									"=FIRST[0]",
+									"=FIRST[1]",
+									"=RING.thick / 2 + 0.005"
+								],
+								["yardOf(kit.env).scene.add", "=it.root"],
+								{
+									"give": "=it"
+								}
+							]
+						}
+					]
+				},
+				"NIGHT": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=wildOf(kit)"
+							}
+						},
+						["it.air", "=airs.night"],
+						["it.blow", "=t"],
+						{
+							"let": {
+								"s": "=t - on(\"3-1\") + 1.6",
+								"[y0, y1]": ["=heightAt(4, 6)", "=heightAt(5.1, 6.3)"],
+								"near": "=t > on(\"3-2\") - 0.4",
+								"point": [-60, 62, -90]
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$if": "near",
+								"then": {
+									"$": [
+										"dolly",
+										{
+											"eye": [3.1, "=y0 + 1.42", 4.2],
+											"to": [4.75, "=y0 + 1.72", 6.3],
+											"fov": 34
+										},
+										{
+											"eye": [3.3, "=y0 + 1.42", 4.1],
+											"to": [4.75, "=y0 + 1.72", 6.3],
+											"fov": 34
+										},
+										"=ease(t, on(\"3-2\"), off(\"3-2\"))"
+									]
+								},
+								"else": {
+									"$": [
+										"dolly",
+										{
+											"eye": [5, "=y0 + 1.0", 10.8],
+											"to": [3.8, "=y0 + 3.0", 0],
+											"fov": 42
+										},
+										{
+											"eye": [4.9, "=y0 + 1.1", 10.2],
+											"to": [3.8, "=y0 + 3.4", 0],
+											"fov": 42
+										},
+										"=ease(s, 0, 5)"
+									]
+								}
+							},
+							{
+								"ulugh": {
+									"at": [4, 6],
+									"yaw": "=near ? Math.PI + 0.5 : Math.PI - 0.1",
+									"look": "=point",
+									"feel": "glad",
+									"ground": "=y0",
+									"gesture": {
+										"how": "point",
+										"at": 0.8,
+										"long": 7,
+										"to": "=point"
+									}
+								},
+								"kashi": {
+									"at": [5.1, 6.3],
+									"yaw": "=near ? Math.PI + 0.75 : Math.PI + 0.2",
+									"look": "=point",
+									"from": [4, "=y0 + 1.6", 6],
+									"turn": 1.2,
+									"feel": "calm",
+									"ground": "=y1"
+								}
+							},
+							"=s",
+							"=t",
+							[[4.5, 0.6, 6], 4]
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "扇の要の所。足もとの水平線の、右の端。"
+		},
+		{
+			"let": {
+				"O": [1330, 850],
+				"FAR": 690,
+				"SEASON": ["=on(\"3-5\") + 0.4", "=on(\"3-5\") + 3.3"],
+				"daylit": {
+					"eye": [-2.6, 1.72, 12],
+					"to": [-2.6, 4.22, 0],
+					"fov": 40
+				},
+				"NOON": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=wildOf(kit)"
+							}
+						},
+						["it.air", "=airs.day"],
+						["it.blow", "=t"],
+						{
+							"let": {
+								"{ c }": "=kit",
+								"y": "=heightAt(0.45, 0)",
+								"lift": "=heightAt(-2.6, 12)",
+								"day": "=182.6 * ease(t, ...SEASON)",
+								"alt": "=onDay(day)",
+								"f": "=540 / Math.tan(daylit.fov * DEG / 2)",
+								"sunAt": [
+									"=O[0] - FAR * Math.cos(alt * DEG)",
+									"=O[1] - FAR * Math.sin(alt * DEG)",
+									0
+								]
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"...": "=daylit",
+								"eye": ["=daylit.eye[0]", "=daylit.eye[1] + lift", 12],
+								"to": ["=daylit.to[0]", "=daylit.to[1] + lift", 0]
+							},
+							{
+								"kashi": {
+									"at": [0.45, 0],
+									"yaw": "=-Math.PI / 2 + 0.25",
+									"look": [
+										"=daylit.eye[0] + (sunAt[0] - 960) / f * 12",
+										"=1.7 + (850 - sunAt[1]) / f * 12",
+										0.6
+									],
+									"feel": "calm",
+									"ground": "=y"
+								}
+							},
+							"=t - on(\"3-3\")",
+							"=t",
+							[[0, 0.6, 0], 5]
+						],
+						{
+							"set": {
+								"c.fillStyle": "#23344f33"
+							}
+						},
+						["c.fillRect", 0, 0, 1920, 1080],
+						{
+							"let": {
+								"red": "=ease(t, on(\"3-4\") + 0.8, on(\"3-4\") + 1.3)",
+								"blue": "=ease(t, SEASON[1] - 0.1, SEASON[1] + 0.4)",
+								"open": "=on(\"3-6\") - 1"
+							}
+						},
+						{
+							"if": "t < SEASON[1] + 0.3",
+							"do": [["noonSun", "=c", "=O", "=FAR", "=alt"]],
+							"else": [["noonSun", "=c", "=O", "=FAR", "=WINTER"]]
+						},
+						[
+							"fan",
+							"=c",
+							"=O",
+							"=FAR",
+							{
+								"summer": "=red",
+								"winter": "=blue",
+								"level": "=ease(t, on(\"3-4\"), on(\"3-4\") + 0.6)",
+								"high": "=ramp(t, open, open + 0.9)",
+								"low": "=ramp(t, open + 0.6, open + 1.5)",
+								"gap": "=ease(t, on(\"3-6\") + 0.8, on(\"3-6\") + 1.5)",
+								"middle": "=t > on(\"3-6\") + 1 ? \"？\" : \"\""
+							}
+						],
+						[
+							"label",
+							"=c",
+							"正午",
+							"=during(t, on(\"3-4\") - 0.1, on(\"3-7\"))"
+						],
+						[
+							"faded",
+							"=c",
+							"=during(t, on(\"3-7\") + 0.2, on(\"3-8\") - 0.4)",
+							{
+								"$fn": [],
+								"do": [
+									[
+										"earth",
+										"=kit.globe",
+										"=c",
+										[1530, 400],
+										150,
+										{
+											"tilt": "=ease(t, on(\"3-7\") + 1.2, on(\"3-7\") + 1.9)",
+											"told": "何度？"
+										}
+									],
+									["tag", "=c", "地球の傾き", [1530, 690], 56, "#fff0cc"]
+								]
+							}
+						],
+						{
+							"let": {
+								"p": "=ease(t, on(\"3-8\") - 0.4, on(\"3-8\") + 0.9)"
+							}
+						},
+						{
+							"if": "p > 0",
+							"do": [
+								["faded", "=c", "=0.72 * p", "=() => board(c)"],
+								[
+									"faded",
+									"=c",
+									"=p",
+									{
+										"$fn": [],
+										"give": {
+											"$": [
+												"fan",
+												"=c",
+												"=O",
+												"=FAR",
+												{
+													"high": 1,
+													"low": 1,
+													"gap": 1,
+													"middle": ""
+												}
+											]
+										}
+									}
+								],
+								[
+									"faded",
+									"=c",
+									"=p",
+									"=() => protractor2d(c, [O[0], O[1] + 90 * (1 - p)], 560)"
+								]
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "分度器の、一度のすきまから、輪のふちまで。`rho` は真ん中からのメートル。"
+		},
+		{
+			"let": {
+				"angle": "=(180 - ONE - 0.5) * DEG",
+				"along": "=(rho, up = 0) => [FIRST[0] + rho * Math.cos(angle), FIRST[1] + rho * Math.sin(angle), RING.thick / 2 + 0.003 + up]"
+			}
+		},
+		{
+			"note": "玉を、一度のはばの所に置く。`up` は、輪からの高さ。"
+		},
+		{
+			"def": "rest",
+			"takes": ["pong", "up = 0"],
+			"do": [
+				{
+					"let": {
+						"base": "=along(RING.r, 0.017)"
+					}
+				},
+				[
+					"pong.position.set",
+					"=base[0] - FIRST[0]",
+					"=base[1] - FIRST[1] + up",
+					"=RING.thick / 2 - 0.002"
+				]
+			]
+		},
+		{
+			"let": {
+				"TRIP": ["=on(\"3-11\") + 0.7", "=on(\"3-12\") - 1.1"],
+				"MACRO": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=yardOf(kit.env)",
+								"g": "=gaugeOf(kit)"
+							}
+						},
+						[
+							"it.set",
+							"=t",
+							{
+								"flame": 0.8
+							}
+						],
+						{
+							"set": {
+								"it.hammer.visible": false,
+								"g.root.visible": true
+							}
+						},
+						{
+							"let": {
+								"go": "=ease(t, ...TRIP)",
+								"rho": "=SMALL * (RING.r / SMALL) ** go"
+							}
+						},
+						["g.rays.scale.setScalar", "=Math.max(SMALL * 1.0, rho) / RING.r"],
+						{
+							"let": {
+								"close": "=1 - 0.45 * ease(t, on(\"3-9\") + 1.6, on(\"3-10\")) * (1 - go)",
+								"far": "=0.078 * (rho / SMALL) ** 0.72 * close",
+								"pong": "=ease(t, on(\"3-12\") + 0.5, on(\"3-12\") + 1.1)"
+							}
+						},
+						{
+							"set": {
+								"g.pong.visible": "=pong > 0"
+							}
+						},
+						["rest", "=g.pong", "=0.3 * (1 - pong)"],
+						{
+							"let": {
+								"to": "=along(rho * 0.985)",
+								"view": {
+									"eye": [
+										"=to[0] + 0.12 * far",
+										"=to[1] - 0.1 * far",
+										"=to[2] + far"
+									],
+									"to": "=to",
+									"fov": 20
+								}
+							}
+						},
+						["shoot", "=kit", "=it", "=view", {}, 0, "=t", ["=to", 3]],
+						{
+							"set": {
+								"g.root.visible": false
+							}
+						},
+						{
+							"let": {
+								"{ c, eye }": "=kit",
+								"gap": {
+									"$fn": ["r"],
+									"give": {
+										"$": [
+											"[-0.5, 0.5].map",
+											{
+												"$fn": ["d"],
+												"do": [
+													{
+														"let": {
+															"a": "=angle + d * DEG"
+														}
+													},
+													{
+														"give": "=eye.spot([FIRST[0] + r * Math.cos(a), FIRST[1] + r * Math.sin(a), RING.thick / 2 + 0.003])"
+													}
+												]
+											}
+										]
+									}
+								},
+								"small": "=during(t, on(\"3-9\") + 1.7, TRIP[0] + 0.2)"
+							}
+						},
+						{
+							"if": "small > 0",
+							"do": [
+								{
+									"let": {
+										"[a, b]": "=gap(SMALL * 1.03)"
+									}
+								},
+								[
+									"measure",
+									"=c",
+									"=a",
+									"=b",
+									"",
+									{
+										"alpha": "=small"
+									}
+								],
+								[
+									"faded",
+									"=c",
+									"=small",
+									"=() => tag(c, \"1ミリ\", [(a[0] + b[0]) / 2 - 150, (a[1] + b[1]) / 2 - 50], 70, GOLD)"
+								]
+							]
+						},
+						{
+							"let": {
+								"large": "=ease(t, on(\"3-12\") + 1.5, on(\"3-12\") + 2)"
+							}
+						},
+						{
+							"if": "large > 0",
+							"do": [
+								{
+									"let": {
+										"[a, b]": "=gap(RING.r * 1.012)"
+									}
+								},
+								[
+									"measure",
+									"=c",
+									"=a",
+									"=b",
+									"",
+									{
+										"alpha": "=large"
+									}
+								],
+								[
+									"faded",
+									"=c",
+									"=large",
+									"=() => tag(c, \"4センチ\", [(a[0] + b[0]) / 2 - 190, (a[1] + b[1]) / 2 - 66], 70, GOLD)"
+								]
+							]
+						}
+					]
+				},
+				"WIDE": {
+					"eye": [0.35, 1.7, 8.3],
+					"to": [0.3, 2.2, 0],
+					"fov": 38
+				},
+				"SIZE": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=yardOf(kit.env)",
+								"g": "=gaugeOf(kit)"
+							}
+						},
+						["it.set", "=t", {}],
+						{
+							"set": {
+								"it.hammer.visible": false
+							}
+						},
+						["g.rays.scale.setScalar", 1],
+						{
+							"set": {
+								"g.pong.visible": true
+							}
+						},
+						["rest", "=g.pong"],
+						{
+							"let": {
+								"start": "=along(RING.r)",
+								"from": {
+									"eye": ["=start[0]", "=start[1]", 1.6],
+									"to": "=start",
+									"fov": 20
+								}
+							}
+						},
+						{
+							"set": {
+								"g.root.visible": true
+							}
+						},
+						{
+							"let": {
+								"s": "=t - off(\"3-12\") - 0.8"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							"=dolly(from, WIDE, ease(s, 0, 1.6))",
+							{
+								"smith": {
+									"at": [2.95, 0.35],
+									"yaw": -1.2,
+									"look": [0, 3.2, 0],
+									"feel": "calm"
+								}
+							},
+							"=s",
+							"=t",
+							[[0.8, 1.5, 0], 6]
+						],
+						{
+							"let": {
+								"{ c, eye }": "=kit"
+							}
+						},
+						[
+							"measure",
+							"=c",
+							"=eye.spot([-RING.r, FIRST[1], 0.03])",
+							"=eye.spot([RING.r, FIRST[1], 0.03])",
+							"端から端まで　4メートルあまり",
+							{
+								"alpha": "=ease(s, 1.7, 2.3)",
+								"side": -46
+							}
+						],
+						{
+							"set": {
+								"g.root.visible": false
+							}
+						}
+					]
+				},
+				"tomeOf": {
+					"$": [
+						"once",
+						{
+							"$fn": [],
+							"do": [
+								{
+									"let": {
+										"it": "=book(tablePage(4), tablePage(5))"
+									}
+								},
+								["it.set", 1],
+								{
+									"give": "=it"
+								}
+							]
+						}
+					]
+				},
+				"READ": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=yardOf(kit.env)",
+								"tome": "=tomeOf(kit)"
+							}
+						},
+						["it.scene.add", "=tome.root"],
+						["it.set", "=t", {}],
+						{
+							"set": {
+								"it.hammer.visible": false,
+								"tome.root.visible": true
+							}
+						},
+						{
+							"let": {
+								"s": "=t - on(\"3-14\") + 0.4",
+								"[x, z]": [1, 1.75]
+							}
+						},
+						["tome.root.position.set", "=x - 0.06", 1.12, "=z + 0.32"],
+						["tome.root.rotation.set", 0.62, "=-0.18 + Math.PI", 0],
+						["tome.root.scale.setScalar", 0.86],
+						{
+							"let": {
+								"hand": {
+									"$fn": ["side"],
+									"give": {
+										"side": "=side",
+										"to": "=new T.Vector3(x - 0.06 + (side === \"left\" ? 0.2 : -0.2), 1.09, z + 0.33)",
+										"fingers": "=new T.Vector3(side === \"left\" ? -0.5 : 0.5, 0.15, 0.85)",
+										"palm": "=new T.Vector3(side === \"left\" ? -0.35 : 0.35, 0.9, 0)",
+										"curl": 0.4
+									}
+								}
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [0.1, 1.62, 4.7],
+										"to": [0.75, 1.85, 0.9],
+										"fov": 33
+									},
+									{
+										"eye": [-0.2, 1.4, 4.9],
+										"to": [0.55, 2.1, 0.6],
+										"fov": 34
+									},
+									"=ease(s, 0.5, 5)"
+								]
+							},
+							{
+								"ulugh": {
+									"at": ["=x", "=z"],
+									"yaw": -0.1,
+									"look": [-1.2, 3.4, 0.4],
+									"from": ["=x - 0.06", 1.1, "=z + 0.35"],
+									"turn": 2.1,
+									"feel": "glad",
+									"before": "calm",
+									"react": 2.3,
+									"reaches": "=() => [hand(\"left\"), hand(\"right\")]"
+								}
+							},
+							"=s",
+							"=t",
+							[[0.8, 1.4, 1], 3.4]
+						],
+						{
+							"set": {
+								"tome.root.visible": false
+							}
+						}
+					]
+				},
+				"GROW": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"it": "=yardOf(kit.env)"
+							}
+						},
+						["it.set", "=t", {}],
+						{
+							"set": {
+								"it.hammer.visible": false
+							}
+						},
+						{
+							"let": {
+								"s": "=t - on(\"3-15\") + 0.7"
+							}
+						},
+						[
+							"shoot",
+							"=kit",
+							"=it",
+							{
+								"$": [
+									"dolly",
+									"=WIDE",
+									{
+										"...": "=WIDE",
+										"eye": [0.35, 1.7, 11.5]
+									},
+									"=ease(s, 0, 6)"
+								]
+							},
+							{
+								"smith": {
+									"at": [2.95, 0.35],
+									"yaw": -1.2,
+									"look": [0, 6, 0],
+									"from": [0, 3.2, 0],
+									"turn": 1.4,
+									"feel": "surprised",
+									"before": "calm",
+									"react": 1.4
+								}
+							},
+							"=s",
+							"=t",
+							[[0.8, 1.5, 0], 6]
+						],
+						{
+							"let": {
+								"{ c, eye }": "=kit",
+								"o": "=eye.spot(FIRST)",
+								"r": "=eye.spot([RING.r, FIRST[1], 0])[0] - o[0]"
+							}
+						},
+						[
+							"faded",
+							"=c",
+							"=0.35 * ease(s, 0.5, 2)",
+							{
+								"$fn": [],
+								"do": [
+									{
+										"set": {
+											"c.fillStyle": "#101a2c"
+										}
+									},
+									["c.fillRect", 0, 0, 1920, 1080]
+								]
+							}
+						],
+						{
+							"for": "i",
+							"from": 1,
+							"to": 7,
+							"do": [
+								{
+									"let": {
+										"u": "=ease(s, 0.5 + 0.55 * i, 1.4 + 0.55 * i)",
+										"swell": "=1 + 0.34 * i * (0.6 + 0.4 * u) + 0.12 * i * ramp(s, 1, 8)"
+									}
+								},
+								[
+									"faded",
+									"=c",
+									"=u * 0.95",
+									"=() => ring(c, o, r * swell, GOLD, 9)"
+								]
+							]
+						}
+					]
+				},
+				"cutsC": [
+					{
+						"at": "=on(\"3-1\") - 1.6",
+						"draw": "=NIGHT"
+					},
+					{
+						"at": "=on(\"3-3\") - 1.1",
+						"draw": "=NOON",
+						"fade": 0.6
+					},
+					{
+						"at": "=on(\"3-9\") - 0.5",
+						"draw": "=MACRO",
+						"fade": 0.35
+					},
+					{
+						"at": "=off(\"3-12\") + 0.8",
+						"draw": "=SIZE"
+					},
+					{
+						"at": "=on(\"3-14\") - 0.4",
+						"draw": "=READ"
+					},
+					{
+						"at": "=on(\"3-15\") - 0.7",
+						"draw": "=GROW"
+					}
+				]
+			}
+		}
+	]
+}

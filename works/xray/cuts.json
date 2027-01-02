@@ -1,0 +1,231 @@
+{
+	"format": "film",
+	"needs": {
+		"./timing": ["at", "beats", "ease", "fps"]
+	},
+	"gives": ["cuts", "sceneAt"],
+	"do": [
+		{
+			"note": "Lens: 秒は各録音を含む行の頭から。カットをまたいでも芝居・実験と音は進み続ける。"
+		},
+		{
+			"let": {
+				"edit": {
+					"title": ["title"],
+					"opening": ["room", [2.7, "tube"]],
+					"bookShadow": ["edge", [2.4, "across"]],
+					"handShadow": ["sample", [2.2, "light"]],
+					"question": ["yui", [3.72, "overYui"]],
+					"lab": ["diary", [4.6, "track"]],
+					"sleeveOn": ["tube", [4.2, "across"]],
+					"glow": ["room", [3.3, "light"], [5.1, "yui"]],
+					"glowFar": ["diary", [4.7, "toko"], [7.1, "light"]],
+					"paper1": ["tube", [3.4, "across"], [6.8, "room"]],
+					"whatGoes": ["overToko", [3.3, "yui"]],
+					"quizNote": ["pair", [3.9, "overYui"]],
+					"cardsAsk": ["above", [3.8, "edge"], [7.3, "yui"]],
+					"cardsWait": ["pair"],
+					"cardsShow": ["light", [2.1, "across"], [5.1, "overToko"]],
+					"bookShow": ["edge", [4, "across"]],
+					"metalAsk": ["pair", [2.5, "edge"], [6.2, "above"]],
+					"metalAsk2": ["sample", [2.8, "yui"]],
+					"metalWait": ["pair"],
+					"aluShow": ["light", [2.2, "yui"], [4.9, "across"]],
+					"leadShow": ["edge", [2.5, "light"], [5.1, "overToko"]],
+					"densityAsk": ["pair", [2.6, "yui"]],
+					"paper3": ["diary", [4.4, "toko"]],
+					"modelGrain": ["pair", [3.4, "grains"]],
+					"modelCompare": ["grains", [5.65, "overYui"], [7.45, "grains"]],
+					"foilShow": ["edge", [3.3, "sample"], [6.8, "light"]],
+					"boxIntro": ["pair", [3.1, "sample"]],
+					"boxAsk": ["edge", [3.3, "yui"], [5.9, "light"]],
+					"boxWait": ["light"],
+					"boxOpen": ["light", [4.96, "above"], [8.1, "pair"]],
+					"boxNote": ["sample", [3.5, "diary"]],
+					"handBack": ["pair", [2.7, "edge"], [5.6, "sample"]],
+					"handDensity": ["sample", [5, "light"], [7.1, "yui"]],
+					"paperHand": ["across", [3.4, "light"]],
+					"mirrorTest": ["overYui", [3.8, "optics"]],
+					"magnetTest": ["toko", [2.67, "optics"], [8.42, "overToko"]],
+					"nameX": ["chalk", [4.3, "yui"]],
+					"paperX": ["diary", [3.7, "chalk"]],
+					"plateIntro": ["track", [3.9, "negative"], [7.3, "overToko"]],
+					"wifeHand": ["diary", [4.2, "sample"], [8.2, "rings"]],
+					"polarityAsk": ["negative", [3.3, "pair"], [5.9, "yui"]],
+					"polarityWait": ["pair"],
+					"polarityShow": ["negative", [3.4, "toko"], [6.1, "negative"]],
+					"polarityCompare": ["light", [3.3, "negative"], [6.8, "compare"]],
+					"printNote": ["compare", [5.4, "overToko"]],
+					"blackPaper": ["track", [2.6, "tube"]],
+					"blackExplain": ["across", [3.7, "yui"]],
+					"blackReveal": ["tube", [3.5, "edge"], [6.1, "light"], [8.2, "pair"]],
+					"publish": ["diary", [4.15, "follow"], [7.95, "pickup"]],
+					"hospital": ["negative", [3.5, "shoulder"], [6.6, "window"]],
+					"shield": ["window", [2.4, "shoulder"], [5.55, "apron"]],
+					"leadAgain": ["lining", [5.4, "apron"]],
+					"hospitalEnd": ["discovery", [3.7, "compare"]],
+					"recap": ["room", [2.25, "edge"], [4.15, "sample"], [6.15, "light"]],
+					"recap2": ["overYui", [3.2, "grains"]],
+					"boardEnd": ["pair", [3.4, "yui"], [6.6, "end"]],
+					"notice": ["end"],
+					"holdEnd": ["end"],
+					"fadeEnd": ["end"]
+				},
+				"spansByLine": {
+					"$": [
+						"beats.flatMap",
+						{
+							"$fn": ["beat"],
+							"do": [
+								{
+									"let": {
+										"[first, ...rest]": "=edit[beat.view]",
+										"spans": [[0, "=first"], "=...rest"]
+									}
+								},
+								{
+									"give": {
+										"$": [
+											"spans.map",
+											{
+												"$fn": ["[offset, lens]", "i"],
+												"give": {
+													"view": "=beat.view",
+													"lens": "=lens",
+													"start": "=Math.round((beat.start + offset) * fps) / fps",
+													"end": "=i === rest.length ? beat.end : Math.round((beat.start + spans[i + 1][0]) * fps) / fps"
+												}
+											}
+										]
+									}
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "同じ構図で行をまたぐ場合、次の台詞の頭でカメラを巻き戻さない。"
+		},
+		{
+			"let": {
+				"cuts": {
+					"$": [
+						"spansByLine.reduce",
+						{
+							"$fn": ["list", "span"],
+							"do": [
+								{
+									"let": {
+										"before": "=list.at(-1)"
+									}
+								},
+								{
+									"if": "before?.lens === span.lens && [\"light\", \"sample\", \"window\", \"end\"].includes(span.lens)",
+									"do": [
+										{
+											"set": {
+												"before.end": "=span.end"
+											}
+										}
+									],
+									"else": [
+										[
+											"list.push",
+											{
+												"...": "=span"
+											}
+										]
+									]
+								},
+								{
+									"give": "=list"
+								}
+							]
+						},
+						[]
+					]
+				}
+			}
+		},
+		{
+			"note": "One decision drives both the object on the bench and the shadow on its screen."
+		},
+		{
+			"def": "sampleAt",
+			"takes": ["view", "lens"],
+			"do": [
+				{
+					"if": "lens === \"title\" || lens === \"end\"",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "view === \"handBack\" || view === \"recap\"",
+					"do": [
+						{
+							"give": "=lens === \"sample\" || lens === \"light\" ? \"hand\" : \"book\""
+						}
+					]
+				},
+				{
+					"if": "[\"bookShadow\", \"bookShow\", \"blackReveal\"].includes(view)",
+					"do": [
+						{
+							"give": "book"
+						}
+					]
+				},
+				{
+					"if": {
+						"$then": [
+							[
+								"handShadow",
+								"question",
+								"handDensity",
+								"paperHand",
+								"wifeHand",
+								"recap2",
+								"boardEnd"
+							],
+							[".includes", "=view"]
+						]
+					},
+					"do": [
+						{
+							"give": "hand"
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "sceneAt",
+			"takes": ["time"],
+			"do": [
+				{
+					"let": {
+						"beat": "=at(time)",
+						"cut": "=cuts.find((c) => beat.time < c.end)",
+						"sample": "=sampleAt(beat.view, cut.lens)"
+					}
+				},
+				{
+					"give": {
+						"...": "=beat",
+						"hand": "=sample === \"hand\"",
+						"book": "=sample === \"book\"",
+						"lens": "=cut.lens",
+						"cutStart": "=cut.start",
+						"cutEnd": "=cut.end",
+						"push": "=ease((beat.time - cut.start) / (cut.end - cut.start))"
+					}
+				}
+			]
+		}
+	]
+}

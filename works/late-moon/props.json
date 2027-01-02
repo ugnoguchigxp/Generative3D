@@ -1,0 +1,865 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./ink": ["dial", "LATIN", "MINCHO", "word"],
+		"./kit": ["ball", "bar", "box", "hoop", "made", "painted", "rod", "turned"]
+	},
+	"gives": [
+		"TUBE",
+		"RISE",
+		"telescope",
+		"standClock",
+		"timetable",
+		"SHEET",
+		"sheet",
+		"stool",
+		"stand",
+		"FLAME",
+		"lantern"
+	],
+	"do": [
+		{
+			"note": "庭、島、集まりの部屋に置く物。"
+		},
+		{
+			"note": "筒の長さ。接眼の端が原点で、先は +z を上へ向く。"
+		},
+		{
+			"let": {
+				"TUBE": 4.6
+			}
+		},
+		{
+			"note": "木星の高さ。11月9日の夕方の計算は16.4度。"
+		},
+		{
+			"let": {
+				"RISE": "=17 * Math.PI / 180"
+			}
+		},
+		{
+			"note": "長い望遠鏡。原点は、のぞく人の目が来る所。`eye` は、その地面からの高さ。"
+		},
+		{
+			"def": "telescope",
+			"takes": ["eye"],
+			"do": [
+				{
+					"let": {
+						"wood": "#8a6242",
+						"parts": [
+							{
+								"shape": "=rod(0.062, TUBE - 0.5, 14, 0.074)",
+								"colour": "=wood",
+								"at": [0, 0, "=0.32 + (TUBE - 0.5) / 2"],
+								"turn": ["=Math.PI / 2", 0, 0]
+							}
+						],
+						"metal": [],
+						"collar": {
+							"$fn": ["z", "r", "deep"],
+							"give": {
+								"$": [
+									"metal.push",
+									{
+										"shape": "=rod(r, deep, 20)",
+										"colour": "#b08a4c",
+										"at": [0, 0, "=z"],
+										"turn": ["=Math.PI / 2", 0, 0]
+									}
+								]
+							}
+						}
+					}
+				},
+				["collar", 0.32, 0.07, 0.05],
+				["collar", 1.5, 0.074, 0.05],
+				["collar", 2.9, 0.077, 0.05],
+				["collar", "=TUBE - 0.2", 0.084, 0.09],
+				{
+					"note": "引き出す細い筒と、目を当てる所。"
+				},
+				[
+					"metal.push",
+					{
+						"shape": "=rod(0.036, 0.28, 18)",
+						"colour": "#c19a57",
+						"at": [0, 0, 0.18],
+						"turn": ["=Math.PI / 2", 0, 0]
+					},
+					{
+						"shape": "=turned([[0.012, 0], [0.034, 0.002], [0.036, 0.018], [0.022, 0.05]], 20)",
+						"colour": "#4a3a2c",
+						"at": [0, 0, 0.012],
+						"turn": ["=Math.PI / 2", 0, 0]
+					}
+				],
+				{
+					"let": {
+						"lean": {
+							"$fn": ["list"],
+							"give": {
+								"$": [
+									"list.map",
+									{
+										"$fn": ["it"],
+										"do": [
+											{
+												"let": {
+													"shape": "=it.shape.clone()",
+													"at": "=new T.Matrix4().compose(new T.Vector3(...it.at ?? [0, 0, 0]), new T.Quaternion().setFromEuler(new T.Euler(...it.turn ?? [0, 0, 0])), new T.Vector3(1, 1, 1))"
+												}
+											},
+											["shape.applyMatrix4", "=at"],
+											["it.shape.dispose"],
+											[
+												"shape.applyMatrix4",
+												"=new T.Matrix4().makeRotationX(-RISE)"
+											],
+											{
+												"give": {
+													"shape": "=shape",
+													"colour": "=it.colour"
+												}
+											}
+										]
+									}
+								]
+							}
+						},
+						"along": "=(z, down = 0) => [0, z * Math.sin(RISE) - down, z * Math.cos(RISE)]"
+					}
+				},
+				{
+					"note": "支柱は二本。手前は低い叉、奥は高い柱に渡した腕。"
+				},
+				{
+					"let": {
+						"near": "=along(0.85, 0.08)",
+						"far": "=along(3.3, 0.09)",
+						"post": "#6b4c34",
+						"stand": []
+					}
+				},
+				{
+					"for": "[x, y, z]",
+					"of": ["=near", "=far"],
+					"do": [
+						{
+							"for": "s",
+							"of": [-1, 1],
+							"do": [
+								[
+									"stand.push",
+									"=bar([s * 0.36, -eye, z - 0.12], [x, y, z], 0.024, post)"
+								],
+								[
+									"stand.push",
+									"=bar([x, y - 0.03, z], [s * 0.1, y + 0.12, z], 0.02, post)"
+								]
+							]
+						},
+						["stand.push", "=bar([0, -eye, z + 0.42], [x, y, z], 0.024, post)"],
+						[
+							"stand.push",
+							"=bar([-0.2, -eye + (y + eye) * 0.42, z - 0.07], [0.2, -eye + (y + eye) * 0.42, z - 0.07], 0.016, post)"
+						]
+					]
+				},
+				{
+					"give": {
+						"$": [
+							"made",
+							["=...lean(parts)", "=...stand"],
+							{
+								"metal": "=lean(metal)",
+								"bulks": [
+									{
+										"from": "=along(0.3)",
+										"to": "=along(TUBE - 0.1)",
+										"round": 0.09
+									},
+									{
+										"from": [0, "=-eye", "=near[2]"],
+										"to": "=near",
+										"round": 0.14
+									},
+									{
+										"from": [0, "=-eye", "=far[2]"],
+										"to": "=far",
+										"round": 0.16
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "台に立てた振り子時計。文字盤は +z を向く。`set` で時刻と振り子を動かす。"
+		},
+		{
+			"def": "standClock",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"body": "#6a4830",
+						"print": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"print.height": 512,
+						"print.width": 512
+					}
+				},
+				{
+					"let": {
+						"c": "=print.getContext(\"2d\")",
+						"map": "=new T.CanvasTexture(print)"
+					}
+				},
+				{
+					"set": {
+						"map.colorSpace": "=T.SRGBColorSpace"
+					}
+				},
+				{
+					"let": {
+						"it": {
+							"$": [
+								"made",
+								[
+									{
+										"shape": "=box(0.34, 0.5, 0.16)",
+										"colour": "=body",
+										"at": [0, 0.27, -0.09]
+									},
+									{
+										"shape": "=box(0.4, 0.04, 0.2)",
+										"colour": "#7d573a",
+										"at": [0, 0.02, -0.08]
+									},
+									{
+										"shape": "=box(0.4, 0.035, 0.2)",
+										"colour": "#7d573a",
+										"at": [0, 0.53, -0.08]
+									},
+									{
+										"shape": "=box(0.26, 0.05, 0.15)",
+										"colour": "=body",
+										"at": [0, 0.57, -0.08]
+									},
+									{
+										"shape": "=box(0.22, 0.15, 0.01)",
+										"colour": "#2f231b",
+										"at": [0, 0.13, -0.008]
+									},
+									{
+										"$...": {
+											"$": [
+												"[-0.19, 0.19].map",
+												{
+													"$fn": ["x"],
+													"give": {
+														"shape": "=ball(0.022, 14)",
+														"colour": "#b08a4c",
+														"at": ["=x * 0.85", 0.57, -0.02]
+													}
+												}
+											]
+										}
+									}
+								],
+								{
+									"prints": [
+										{
+											"wide": 0.3,
+											"high": 0.3,
+											"at": [0, 0.36, -0.004],
+											"map": "=map"
+										}
+									],
+									"bulks": [
+										{
+											"from": [0, 0, -0.08],
+											"to": [0, 0.55, -0.08],
+											"round": 0.2
+										}
+									]
+								}
+							]
+						},
+						"swing": "=new T.Group()",
+						"bob": {
+							"$": [
+								"made",
+								[],
+								{
+									"metal": [
+										{
+											"shape": "=rod(0.003, 0.12, 8)",
+											"colour": "#c9a35c",
+											"at": [0, -0.06, 0]
+										},
+										{
+											"shape": "=rod(0.022, 0.008, 20)",
+											"colour": "#d8b066",
+											"at": [0, -0.115, 0],
+											"turn": ["=Math.PI / 2", 0, 0]
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["swing.add", "=bob.object"],
+				["swing.position.set", 0, 0.2, 0.004],
+				["it.object.add", "=swing"],
+				{
+					"let": {
+						"last": -1
+					}
+				},
+				{
+					"give": {
+						"...": "=it",
+						"set": {
+							"$fn": ["minutes", "second"],
+							"do": [
+								{
+									"set": {
+										"swing.rotation.z": "=0.24 * Math.sin(Math.PI * second)"
+									}
+								},
+								{
+									"let": {
+										"now": "=Math.floor(minutes * 4)"
+									}
+								},
+								{
+									"if": "now === last",
+									"do": [
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"set": {
+										"last": "=now",
+										"c.fillStyle": "#6a4830"
+									}
+								},
+								["c.fillRect", 0, 0, 512, 512],
+								["dial", "=c", [256, 256], 218, "=minutes"],
+								{
+									"set": {
+										"map.needsUpdate": true
+									}
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["map.dispose"], ["bob.dispose"], ["it.dispose"]],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "時刻表の行。記録で確かめた二行だけを読めるように書き、ほかはインクの跡にする。"
+		},
+		{
+			"def": "timetable",
+			"takes": ["c", "wide", "high", "lit = 0"],
+			"do": [
+				{
+					"let": {
+						"u": "=wide / 700"
+					}
+				},
+				{
+					"set": {
+						"c.fillStyle": "#eadfc6"
+					}
+				},
+				["c.fillRect", 0, 0, "=wide", "=high"],
+				{
+					"let": {
+						"g": "=c.createRadialGradient(wide * 0.45, high * 0.4, wide * 0.2, wide / 2, high / 2, high * 0.75)"
+					}
+				},
+				["g.addColorStop", 0, "#fff6e000"],
+				["g.addColorStop", 1, "#a7865840"],
+				{
+					"set": {
+						"c.fillStyle": "=g"
+					}
+				},
+				["c.fillRect", 0, 0, "=wide", "=high"],
+				{
+					"set": {
+						"c.strokeStyle": "#5b4a38",
+						"c.lineWidth": "=3 * u"
+					}
+				},
+				[
+					"c.strokeRect",
+					"=38 * u",
+					"=38 * u",
+					"=wide - 76 * u",
+					"=high - 76 * u"
+				],
+				{
+					"set": {
+						"c.lineWidth": "=1.2 * u"
+					}
+				},
+				[
+					"c.strokeRect",
+					"=46 * u",
+					"=46 * u",
+					"=wide - 92 * u",
+					"=high - 92 * u"
+				],
+				[
+					"word",
+					"=c",
+					"木星の一つ目の月が",
+					["=wide / 2", "=100 * u"],
+					"=38 * u",
+					"#3a2f26",
+					{
+						"face": "=MINCHO"
+					}
+				],
+				[
+					"word",
+					"=c",
+					"影から出てくる時刻",
+					["=wide / 2", "=150 * u"],
+					"=38 * u",
+					"#3a2f26",
+					{
+						"face": "=MINCHO"
+					}
+				],
+				[
+					"word",
+					"=c",
+					"PARIS　1676",
+					["=wide / 2", "=200 * u"],
+					"=26 * u",
+					"#6a5743",
+					{
+						"face": "=LATIN"
+					}
+				],
+				{
+					"let": {
+						"rows": 13,
+						"top": "=268 * u",
+						"step": "=(high - top - 78 * u) / (rows - 1)",
+						"seed": 7,
+						"next": "=() => (seed = seed * 16807 % 2147483647) / 2147483647"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=rows",
+					"do": [
+						{
+							"let": {
+								"y": "=top + i * step"
+							}
+						},
+						{
+							"if": "i === 11 && lit > 0",
+							"do": [
+								{
+									"set": {
+										"c.fillStyle": "=`rgba(232,193,112,${0.55 * lit})`"
+									}
+								},
+								[
+									"c.fillRect",
+									"=64 * u",
+									"=y - step * 0.46",
+									"=wide - 128 * u",
+									"=step * 0.92"
+								]
+							]
+						},
+						{
+							"if": "i === 0 || i === 11",
+							"do": [
+								{
+									"let": {
+										"[day, time]": "=i ? [\"11月9日\", \"5時27分\"] : [\"8月7日\", \"見えた時刻\"]"
+									}
+								},
+								[
+									"word",
+									"=c",
+									"=day",
+									["=260 * u", "=y"],
+									"=(i ? 44 : 36) * u",
+									"#2c241d",
+									{
+										"face": "=MINCHO",
+										"align": "right",
+										"heavy": 700
+									}
+								],
+								[
+									"word",
+									"=c",
+									"=time",
+									["=330 * u", "=y"],
+									"=(i ? 44 : 30) * u",
+									"#2c241d",
+									{
+										"face": "=MINCHO",
+										"align": "left",
+										"heavy": 700
+									}
+								]
+							],
+							"else": [
+								{
+									"for": "[from, to]",
+									"of": [
+										[118, 250],
+										[338, 520]
+									],
+									"do": [
+										{
+											"let": {
+												"x": "=from * u"
+											}
+										},
+										{
+											"while": "x < to * u",
+											"do": [
+												{
+													"let": {
+														"w": "=(9 + 13 * next()) * u"
+													}
+												},
+												{
+													"set": {
+														"c.fillStyle": "=`rgba(70,56,44,${0.32 + 0.26 * next()})`"
+													}
+												},
+												["c.beginPath"],
+												[
+													"c.roundRect",
+													"=x",
+													"=y - (8 + 3 * next()) * u",
+													"=w",
+													"=(15 + 5 * next()) * u",
+													"=4 * u"
+												],
+												["c.fill"],
+												{
+													"set": {
+														"x +": "=w + (5 + 3 * next()) * u"
+													}
+												}
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"set": {
+								"c.strokeStyle": "#5b4a3840",
+								"c.lineWidth": "=u"
+							}
+						},
+						["c.beginPath"],
+						["c.moveTo", "=70 * u", "=y + step / 2"],
+						["c.lineTo", "=wide - 70 * u", "=y + step / 2"],
+						["c.stroke"]
+					]
+				}
+			]
+		},
+		{
+			"note": "その紙を、両手で持てる物として。"
+		},
+		{
+			"let": {
+				"SHEET": {
+					"wide": 0.21,
+					"high": 0.3
+				}
+			}
+		},
+		{
+			"def": "sheet",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"map": "=painted(700, 1000, (c, w, h) => timetable(c, w, h))",
+						"back": {
+							"$": [
+								"painted",
+								64,
+								64,
+								{
+									"$fn": ["c"],
+									"do": [
+										{
+											"set": {
+												"c.fillStyle": "#e3d6ba"
+											}
+										},
+										["c.fillRect", 0, 0, 64, 64]
+									]
+								}
+							]
+						},
+						"it": {
+							"$": [
+								"made",
+								[],
+								{
+									"prints": [
+										{
+											"wide": "=SHEET.wide",
+											"high": "=SHEET.high",
+											"at": [0, 0, 0.0006],
+											"map": "=map"
+										},
+										{
+											"wide": "=SHEET.wide",
+											"high": "=SHEET.high",
+											"at": [0, 0, -0.0006],
+											"turn": [0, "=Math.PI", 0],
+											"map": "=back"
+										}
+									],
+									"bulks": [
+										{
+											"from": [0, -0.1, 0],
+											"to": [0, 0.1, 0],
+											"round": 0.06
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"...": "=it",
+						"dispose": {
+							"$fn": [],
+							"do": [["map.dispose"], ["back.dispose"], ["it.dispose"]],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"def": "stool",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"wood": "#7a5538"
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"made",
+							[
+								{
+									"shape": "=rod(0.19, 0.045, 28)",
+									"colour": "#8d6542",
+									"at": [0, 0.44, 0]
+								},
+								{
+									"$...": {
+										"$": [
+											"[0, 1, 2].map",
+											{
+												"$fn": ["i"],
+												"do": [
+													{
+														"let": {
+															"a": "=i * Math.PI * 2 / 3 + 0.4"
+														}
+													},
+													{
+														"give": "=bar([0.2 * Math.sin(a), 0, 0.2 * Math.cos(a)], [0.11 * Math.sin(a), 0.43, 0.11 * Math.cos(a)], 0.018, wood)"
+													}
+												]
+											}
+										]
+									}
+								}
+							],
+							{
+								"bulks": [
+									{
+										"from": [0, 0.1, 0],
+										"to": [0, 0.44, 0],
+										"round": 0.18
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "時計や灯を載せる、小さな台。"
+		},
+		{
+			"def": "stand",
+			"takes": ["high = 0.78", "wide = 0.62"],
+			"do": [
+				{
+					"let": {
+						"wood": "#6f4d34"
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"made",
+							[
+								{
+									"shape": "=box(wide, 0.04, 0.42)",
+									"colour": "#84603f",
+									"at": [0, "=high - 0.02", 0]
+								},
+								{
+									"$...": {
+										"$": [
+											"[-1, 1].flatMap",
+											{
+												"$fn": ["x"],
+												"give": {
+													"$": [
+														"[-1, 1].map",
+														{
+															"$fn": ["z"],
+															"give": {
+																"shape": "=box(0.045, high - 0.04, 0.045)",
+																"colour": "=wood",
+																"at": [
+																	"=x * (wide / 2 - 0.05)",
+																	"=(high - 0.04) / 2",
+																	"=z * 0.16"
+																]
+															}
+														}
+													]
+												}
+											}
+										]
+									}
+								},
+								{
+									"shape": "=box(wide - 0.1, 0.03, 0.03)",
+									"colour": "=wood",
+									"at": [0, 0.2, 0.16]
+								},
+								{
+									"shape": "=box(wide - 0.1, 0.03, 0.03)",
+									"colour": "=wood",
+									"at": [0, 0.2, -0.16]
+								}
+							],
+							{
+								"bulks": [
+									{
+										"from": [0, 0.2, 0],
+										"to": [0, "=high", 0],
+										"round": "=wide * 0.42"
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "手元の灯。`flame` は炎の高さ。"
+		},
+		{
+			"let": {
+				"FLAME": 0.27
+			}
+		},
+		{
+			"def": "lantern",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"iron": "#3c3530"
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"made",
+							[
+								{
+									"shape": "=rod(0.075, 0.02, 24)",
+									"colour": "=iron",
+									"at": [0, 0.01, 0]
+								},
+								{
+									"shape": "=rod(0.022, 0.15, 16)",
+									"colour": "#efe3c6",
+									"at": [0, 0.1, 0]
+								},
+								{
+									"shape": "=hoop(0.075, 0.005)",
+									"colour": "=iron",
+									"at": [0, 0.03, 0],
+									"turn": ["=Math.PI / 2", 0, 0]
+								},
+								{
+									"shape": "=turned([[0, 0], [0.011, 0.012], [0.008, 0.035], [0, 0.058]], 14)",
+									"colour": "#ffd98c",
+									"at": [0, 0.18, 0]
+								}
+							],
+							{
+								"bulks": [
+									{
+										"from": [0, 0, 0],
+										"to": [0, 0.16, 0],
+										"round": 0.05
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		}
+	]
+}

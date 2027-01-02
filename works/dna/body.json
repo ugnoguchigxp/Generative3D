@@ -1,0 +1,392 @@
+{
+	"format": "film",
+	"needs": {
+		"./stage": ["gold", "ink", "mint", "smooth"],
+		"./protein": ["book"],
+		"./helix": ["helix"]
+	},
+	"gives": ["body"],
+	"do": [
+		{
+			"note": "薄い皮膚の細胞が集まったところと、長く枝をのばす神経細胞。"
+		},
+		{
+			"def": "skin",
+			"takes": ["s", "x", "y", "k", "t"],
+			"do": [
+				{
+					"loop": "let i = 6",
+					"while": "i >= 0",
+					"then": "i--",
+					"do": [
+						{
+							"let": {
+								"a": "=i * Math.PI / 3",
+								"u": "=x + (i ? Math.cos(a) * 148 * k : 0)",
+								"v": "=y + (i ? Math.sin(a) * 141 * k : 0)",
+								"r": "=(i ? 77 : 82) * k"
+							}
+						},
+						[
+							"s.ball",
+							"=u",
+							"=v",
+							0,
+							"=r",
+							"=i % 2 ? \"#cf9382\" : \"#e1a38b\"",
+							"=r * 0.94",
+							"=k * 24"
+						],
+						[
+							"s.ball",
+							"=u",
+							"=v",
+							15,
+							"=r * 0.89",
+							"#efbe9a",
+							"=r * 0.82",
+							"=k * 19"
+						],
+						{
+							"set": {
+								"s.ball(u - 5 * k, v, 37, r * 0.406, \"#996f8c\", r * 0.34, k * 22).rotation.z": "=a + t * 0.07"
+							}
+						},
+						[
+							"s.ball",
+							"=u + 2 * k",
+							"=v + 6 * k",
+							58,
+							"=k * 9",
+							"#663864",
+							"=k * 8",
+							"=k * 6"
+						]
+					]
+				}
+			]
+		},
+		{
+			"def": "neuron",
+			"takes": ["s", "x", "y", "k", "t"],
+			"do": [
+				{
+					"let": {
+						"color": "#76b8ad",
+						"point": "=(a, r) => [x + k * r * Math.cos(a), y + k * r * Math.sin(a), 0]"
+					}
+				},
+				{
+					"def": "branch",
+					"takes": ["from", "a", "length", "w", "depth"],
+					"do": [
+						{
+							"let": {
+								"b": "=a + 0.18 * Math.sin(from[0] + depth)",
+								"end": [
+									"=from[0] + length * k * Math.cos(b)",
+									"=from[1] + length * k * Math.sin(b)",
+									0
+								]
+							}
+						},
+						["s.rod", "=from", "=end", "=k * w", "=color"],
+						["s.ball", "=...end", "=k * w", "=color"],
+						{
+							"if": "depth > 0",
+							"do": [
+								{
+									"for": "sign",
+									"of": [-1, 1],
+									"do": [
+										[
+											"branch",
+											"=end",
+											"=b + sign * (0.39 + Math.sin(a * 12) * 0.17)",
+											"=length * 0.69",
+											"=w * 0.63",
+											"=depth - 1"
+										]
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": 8,
+					"do": [
+						{
+							"let": {
+								"angle": "=(j + 0.5) * Math.PI * 0.25"
+							}
+						},
+						["branch", "=point(angle, 38)", "=angle", "=77 + j % 3 * 8", 14, 3]
+					]
+				},
+				["s.ball", "=x", "=y", 0, "=88 * k", "=color", "=77 * k", "=48 * k"],
+				[
+					"s.ball",
+					"=x - 7 * k",
+					"=y + 6 * k",
+					42,
+					"=41 * k",
+					"#796a9d",
+					"=34 * k",
+					"=21 * k"
+				],
+				["s.ball", "=x + 8 * k", "=y + 2 * k", 61, "=13 * k", "#4f4975"],
+				{
+					"let": {
+						"pulse": "=t * 0.8 % 1"
+					}
+				},
+				[
+					"s.ball",
+					"=...point(Math.PI * 0.125, 58 + 116 * pulse)",
+					"=k * 13 * Math.sin(Math.PI * pulse)",
+					"=gold"
+				]
+			]
+		},
+		{
+			"def": "body",
+			"takes": ["s", "f"],
+			"do": [
+				{
+					"let": {
+						"{ view: v, time: t, p }": "=f",
+						"{ heading, oval, arrow, label, put }": "=s"
+					}
+				},
+				{
+					"if": "v === \"startCell\"",
+					"do": [
+						["heading", "ソラも、はじめは一つの細胞"],
+						{
+							"for": "j",
+							"from": 0,
+							"below": 3,
+							"do": [
+								{
+									"let": {
+										"appear": "=j === 0 ? 1 : smooth(0.16 + j * 0.18, 0.32 + j * 0.18, p)"
+									}
+								},
+								{
+									"if": "!appear",
+									"do": ["continue"]
+								},
+								{
+									"let": {
+										"x": "=337 + j * 600",
+										"n": "=2 ** j",
+										"radius": "=185 / Math.sqrt(n) * appear"
+									}
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": "=n",
+									"do": [
+										{
+											"let": {
+												"x2": "=x + (j === 2 ? (i % 2 - 0.5) * 207 : 0)",
+												"y": "=510 + (j === 0 ? 0 : ((j === 1 ? i : Math.floor(i / 2)) - 0.5) * (j === 1 ? 284 : 203))"
+											}
+										},
+										["oval", "=x2", "=y", "=radius", "=radius", "#e1a38b"],
+										[
+											"oval",
+											"=x2",
+											"=y",
+											"=radius * 0.9",
+											"=radius * 0.9",
+											"#efc7a9"
+										],
+										[
+											"oval",
+											"=x2",
+											"=y",
+											"=radius * 0.61",
+											"=radius * 0.61",
+											"#544c77"
+										],
+										[
+											"helix",
+											"=s",
+											"=x2",
+											"=y",
+											"=1.02 * radius",
+											"=0.33 * radius",
+											"=t * 0.38",
+											1,
+											12
+										]
+									]
+								},
+								{
+									"if": "j > 0",
+									"do": [["arrow", "=x - 337", 510, "=x - 243", 510]]
+								},
+								["label", "=String(n) + \" つ\"", "=x", 840, 48, "=gold"]
+							]
+						},
+						{
+							"give": true
+						}
+					]
+				},
+				{
+					"if": "v !== \"cheek\" && v !== \"think\" && v !== \"curious\" && v !== \"finish\"",
+					"do": [
+						{
+							"give": false
+						}
+					]
+				},
+				{
+					"if": "v === \"cheek\" || v === \"think\"",
+					"do": [
+						{
+							"let": {
+								"face": "=v === \"cheek\""
+							}
+						},
+						[
+							"heading",
+							"=face ? \"ほっぺたの細胞にも？\" : \"今、考えている脳にも\""
+						],
+						{
+							"let": {
+								"x": 1220
+							}
+						},
+						{
+							"if": "face",
+							"do": [["skin", "=s", "=x", 483, 1, "=t"]],
+							"else": [["neuron", "=s", "=x", 486, 0.94, "=t"]]
+						},
+						{
+							"let": {
+								"part": "=smooth(0.3, 0.68, p)"
+							}
+						},
+						{
+							"if": "part > 0",
+							"do": [
+								[
+									"helix",
+									"=s",
+									"=x",
+									807,
+									"=685 * part",
+									"=60 * part",
+									"=t * 0.25",
+									1,
+									21
+								]
+							]
+						},
+						[
+							"label",
+							"=face ? \"皮ふの細胞\" : \"神経の細胞\"",
+							"=x",
+							213,
+							44,
+							"=gold"
+						],
+						{
+							"give": true
+						}
+					]
+				},
+				{
+					"let": {
+						"final": "=v === \"finish\""
+					}
+				},
+				[
+					"heading",
+					"=final ? \"同じ本、ちがうページ\" : \"どうして、ちがう仕事ができる？\"",
+					"=final ? \"細胞によって、使う遺伝子がちがう\" : \"二つの細胞の DNA は、ほとんど同じ\""
+				],
+				{
+					"for": "sign",
+					"of": [-1, 1],
+					"do": [
+						{
+							"let": {
+								"x": "=1244 + sign * 283"
+							}
+						},
+						{
+							"if": "sign < 0",
+							"do": [["skin", "=s", "=x", 416, 0.56, "=t"]],
+							"else": [["neuron", "=s", "=x", 416, 0.535, "=t"]]
+						},
+						[
+							"label",
+							"=sign < 0 ? \"ほっぺた\" : \"脳\"",
+							"=x",
+							586,
+							41,
+							"=mint"
+						],
+						["book", "=s", "=x", 754, 103, false],
+						{
+							"if": "final",
+							"do": [
+								{
+									"let": {
+										"q": "=smooth(0.39, 0.68, p)",
+										"u": "=x + sign * 119"
+									}
+								},
+								{
+									"if": "q > 0",
+									"do": [
+										{
+											"let": {
+												"h": "=56 * q"
+											}
+										},
+										[
+											"put",
+											"tile",
+											"=sign < 0 ? \"#ecb058\" : \"#6bd0b7\"",
+											"=u",
+											678,
+											43,
+											34,
+											"=h",
+											8
+										],
+										[
+											"label",
+											"=sign < 0 ? \"①\" : \"②\"",
+											"=u",
+											668,
+											"=39 * q",
+											"=ink"
+										],
+										{
+											"if": "q > 0.92",
+											"do": [["label", "使う", "=u", 709, 23, "=ink"]]
+										}
+									]
+								}
+							],
+							"else": [["label", "？", "=x", 751, 73, "=ink"]]
+						}
+					]
+				},
+				{
+					"give": true
+				}
+			]
+		}
+	]
+}

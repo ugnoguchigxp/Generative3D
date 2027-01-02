@@ -1,0 +1,438 @@
+{
+	"format": "film",
+	"needs": {
+		"./cuts-a": ["beside"],
+		"./cuts-e": ["trail"],
+		"./cuts-d": ["WHOLE"],
+		"./ink": ["faded", "MINCHO", "shine", "word"],
+		"./kinds": ["chart"],
+		"./layout": ["tunnel"],
+		"./marks": ["fog", "inked", "note", "shown", "slip"],
+		"./old": ["oldPicture"],
+		"./plain": ["blendFacing", "onto"],
+		"./timing": ["ease", "mix", "off", "on", "ramp"]
+	},
+	"gives": ["STUCK", "F2", "cutsF"],
+	"do": [
+		{
+			"note": "第6場。肺のまんなかの点線。この人の道にも、「はず」の札。"
+		},
+		{
+			"let": {
+				"RED": "#7a2f26"
+			}
+		},
+		{
+			"note": "肺のまんなかの、点線。"
+		},
+		{
+			"let": {
+				"GAP": [-6, 1.42],
+				"BESIDE": [[-3.4, 1], 1.9],
+				"INTO": ["=GAP", 5.2],
+				"full": {
+					"$fn": ["second"],
+					"give": {
+						"second": "=second",
+						"rooms": {
+							"right": 1,
+							"left": 1,
+							"rightTop": 1,
+							"leftTop": 1
+						},
+						"flow": {
+							"out": 1,
+							"outRight": 1,
+							"back": 1,
+							"backRight": 1
+						},
+						"twigs": {
+							"out": 1,
+							"back": 1
+						}
+					}
+				}
+			}
+		},
+		{
+			"note": "点線が、脈のように光る。"
+		},
+		{
+			"let": {
+				"throb": "=(t) => 0.5 + 0.5 * Math.sin(t * 2.6)",
+				"LOOK": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"{ c }": "=kit",
+								"[at, near]": "=blendFacing(WHOLE, BESIDE, ease(t, on(\"6-1\") + 0.4, on(\"6-2\") + 0.8))",
+								"to": {
+									"$": [
+										"chart",
+										"=kit",
+										"=full(t)",
+										{
+											"at": "=at",
+											"near": "=near",
+											"one": true
+										}
+									]
+								},
+								"[x, y]": "=to(GAP)"
+							}
+						},
+						[
+							"faded",
+							"=c",
+							"=shown(t, on(\"6-2\") + 0.2) * (0.55 + 0.45 * throb(t))",
+							"=() => shine(c, [x + 14, y], 210, \"#f3c765\", 0.9)"
+						],
+						[
+							"trail",
+							"=c",
+							"=to",
+							{
+								"thick": "=13 * Math.min(1.5, near)"
+							}
+						],
+						[
+							"note",
+							"=c",
+							"点線",
+							["=x + 170", "=y + 4"],
+							"=shown(t, on(\"6-2\") + 1.8) * (1 - ease(t, F2, F2 + 0.4))",
+							{
+								"size": 52
+							}
+						],
+						{
+							"note": "昔の図が、右から、すべりこむ。"
+						},
+						{
+							"let": {
+								"u": "=ease(t, F2, F2 + 0.8) * (1 - ease(t, F3 - 0.3, F3 + 0.3))"
+							}
+						},
+						{
+							"if": "u > 0",
+							"do": [
+								{
+									"let": {
+										"left": "=1920 - 960 * u",
+										"middle": [-0.2, -1.6],
+										"own": 2.5
+									}
+								},
+								["c.save"],
+								["c.beginPath"],
+								["c.rect", "=left", 0, 960, 1080],
+								["c.clip"],
+								["c.translate", "=left - 480", 0],
+								["oldPicture", "=c", "=middle", "=own", false],
+								{
+									"let": {
+										"old": "=onto(middle, own)"
+									}
+								},
+								[
+									"inked",
+									"=c",
+									"=tunnel.seen",
+									"=old",
+									{
+										"thick": 15,
+										"colour": "=RED"
+									}
+								],
+								[
+									"faded",
+									"=c",
+									"=0.55 + 0.45 * throb(t)",
+									"=() => shine(c, old([-0.62, -1.7]), 200, \"#fff0bd\", 0.9)"
+								],
+								[
+									"inked",
+									"=c",
+									"=tunnel.guessed",
+									"=old",
+									{
+										"thick": 14,
+										"dash": true,
+										"colour": "=RED"
+									}
+								],
+								[
+									"note",
+									"=c",
+									"壁の　点線",
+									"=old([-0.5, -0.86])",
+									"=u",
+									{
+										"size": 48,
+										"soft": "#e8d6a8dd"
+									}
+								],
+								["c.restore"],
+								[
+									"faded",
+									"=c",
+									"=u",
+									{
+										"$fn": [],
+										"do": [
+											{
+												"set": {
+													"c.fillStyle": "#f4efe2"
+												}
+											},
+											["c.fillRect", "=left - 7", 0, 14, 1080]
+										]
+									}
+								],
+								[
+									"note",
+									"=c",
+									"肺の　点線",
+									["=x + 190", "=y + 4"],
+									"=ramp(u, 0.6, 1)",
+									{
+										"size": 48
+									}
+								]
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "管が枝分かれして、細くなり、白い霧の中へ消える。"
+		},
+		{
+			"let": {
+				"MIST": {
+					"$fn": ["kit", "t"],
+					"do": [
+						{
+							"let": {
+								"{ c }": "=kit",
+								"out": "=ease(t, WIDE, WIDE + 2.2)",
+								"[at, near]": "=blendFacing(t < WIDE ? BESIDE : WHOLE, INTO, t < WIDE ? ease(t, F3 + 0.2, off(\"6-5\") + 0.4) : 1 - out)",
+								"to": {
+									"$": [
+										"chart",
+										"=kit",
+										"=full(t)",
+										{
+											"at": "=at",
+											"near": "=near",
+											"one": true
+										}
+									]
+								},
+								"close": "=near / INTO[1]",
+								"thick": "=mix(13, 15, close)"
+							}
+						},
+						[
+							"fog",
+							"=c",
+							"=to([-6.02, 1.42])",
+							"=150 * near ** 0.72",
+							"=t",
+							"=ease(t, F3 + 1.6, on(\"6-5\") + 1.4) * mix(0.75, 1, close)"
+						],
+						[
+							"trail",
+							"=c",
+							"=to",
+							{
+								"thick": "=thick",
+								"alpha": "=mix(0.95, 0.62, close)"
+							}
+						],
+						{
+							"if": "t > WIDE",
+							"do": [
+								[
+									"inked",
+									"=c",
+									"=tunnel.seen",
+									"=to",
+									{
+										"thick": 9,
+										"colour": "=RED",
+										"alpha": "=out"
+									}
+								],
+								[
+									"inked",
+									"=c",
+									"=tunnel.guessed",
+									"=to",
+									{
+										"thick": 8,
+										"dash": true,
+										"colour": "=RED",
+										"alpha": "=out"
+									}
+								],
+								[
+									"slip",
+									"=c",
+									"=to([-0.62, -2.34])",
+									"=ramp(out, 0.55, 0.75)",
+									0,
+									{
+										"size": 0.82
+									}
+								],
+								{
+									"note": "確かめたい所は、二つ。かわるがわる光る。"
+								},
+								{
+									"let": {
+										"both": "=shown(t, on(\"6-9\") + 0.4)"
+									}
+								},
+								{
+									"for": "[i, p]",
+									"of": "=[GAP, [-0.5, -1.72]].entries()",
+									"do": [
+										[
+											"faded",
+											"=c",
+											"=both * (0.5 + 0.5 * Math.sin(t * 2.6 + i * Math.PI))",
+											"=() => shine(c, to(p), 190, \"#f3c765\", 0.85)"
+										]
+									]
+								}
+							]
+						},
+						[
+							"slip",
+							"=c",
+							"=to([-5.94, 1.36])",
+							"=ramp(t, STUCK, STUCK + 0.22)",
+							0,
+							{
+								"size": "=mix(0.82, 2.2, close)",
+								"tilt": 0.05
+							}
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "札が、この人の道にも貼られる秒。"
+		},
+		{
+			"let": {
+				"STUCK": "=off(\"6-7\") - 0.35",
+				"WIDE": "=STUCK + 1.3"
+			}
+		},
+		{
+			"note": "書く人の横。目で見たのか、考えたのか。答えは、出ない。"
+		},
+		{
+			"let": {
+				"PAGE": {
+					"$fn": ["kit", "t"],
+					"do": [
+						[
+							"beside",
+							"=kit",
+							"=t",
+							"=t - F4",
+							{
+								"eye": [1.05, 0.78, 0.42],
+								"to": [0.22, 0.86, -0.1],
+								"fov": 37
+							},
+							{
+								"eye": [0.96, 0.8, 0.34],
+								"to": [0.2, 0.88, -0.12],
+								"fov": 35
+							}
+						],
+						{
+							"let": {
+								"long": "=off(\"6-6\") - on(\"6-6\")",
+								"gone": "=1 - 0.55 * ease(t, on(\"6-6\") + 0.6 * long, off(\"6-6\"))"
+							}
+						},
+						{
+							"for": "[text, at, from]",
+							"of": [
+								["目で　見た？", [330, 290], "=on(\"6-6\") + 0.1"],
+								["考えた？", [330, 430], "=on(\"6-6\") + long * 0.22"]
+							],
+							"do": [
+								[
+									"faded",
+									"=kit.c",
+									"=shown(t, from) * gone",
+									{
+										"$fn": [],
+										"give": {
+											"$": [
+												"word",
+												"=kit.c",
+												"=text",
+												"=at",
+												76,
+												"#ffe9c2",
+												{
+													"edge": "#10141cd0",
+													"face": "=MINCHO",
+													"heavy": 700
+												}
+											]
+										}
+									}
+								]
+							]
+						}
+					]
+				},
+				"F1": "=on(\"6-1\") - 0.7"
+			}
+		},
+		{
+			"note": "考える間をおいてから、昔の図がすべりこむ秒。"
+		},
+		{
+			"let": {
+				"F2": "=off(\"6-3\") + 2.6",
+				"F3": "=on(\"6-4\") + 3.4",
+				"F4": "=on(\"6-6\") - 0.6",
+				"F5": "=on(\"6-7\") - 0.4",
+				"cutsF": [
+					{
+						"at": "=F1",
+						"draw": "=LOOK",
+						"fade": 0.5
+					},
+					{
+						"at": "=F3",
+						"draw": "=MIST",
+						"fade": 0.3
+					},
+					{
+						"at": "=F4",
+						"draw": "=PAGE",
+						"fade": 0.4
+					},
+					{
+						"at": "=F5",
+						"draw": "=MIST",
+						"fade": 0.4
+					}
+				]
+			}
+		}
+	]
+}

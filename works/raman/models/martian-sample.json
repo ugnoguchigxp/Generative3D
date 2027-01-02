@@ -1,0 +1,62 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["Group"],
+		"../../../src/parts/rocks/standard": ["standardRocks"],
+		"../../../src/parts/rocks/surface": ["topAt"]
+	},
+	"gives": ["martianSample"],
+	"do": [
+		{
+			"def": "martianSample",
+			"takes": ["kit", "at"],
+			"do": [
+				{
+					"let": {
+						"[x, base, z]": "=at",
+						"rock": {
+							"kind": "sandstone",
+							"shape": 5,
+							"at": "=at",
+							"width": 0.67,
+							"tall": 0.52,
+							"up": [0, 1, 0],
+							"yaw": 0.57,
+							"shade": 0.93,
+							"seed": 318
+						},
+						"sample": "=standardRocks([rock],{colour:[.48,.342,.254],patches:[.52,.42,.31],dark:[.23,.159,.12]})",
+						"y": "=topAt(rock,x,z)?.y ?? base+.13",
+						"object": "=new Group()"
+					}
+				},
+				["object.add", "=sample.object"],
+				{
+					"for": "i",
+					"of": "=Array.from({length:16},(_,n)=>n)",
+					"do": [
+						{
+							"let": {
+								"px": "=x+.078*Math.cos(i*2.399)*(i/16)",
+								"pz": "=z+.082*Math.sin(i*2.399)*(i/16)",
+								"h": "=topAt(rock,px,pz)?.y ?? y"
+							}
+						},
+						[
+							"kit.box",
+							"=object",
+							"=i%3?0xd9c5a4:0xf0dbb6",
+							"=px",
+							"=h+.002",
+							"=pz",
+							"=.007+(i%4)*.001",
+							0.004,
+							"=.008+(i%5)*.001"
+						]
+					]
+				},
+				{ "give": "={object,y,dispose:()=>sample.dispose()}" }
+			]
+		}
+	]
+}

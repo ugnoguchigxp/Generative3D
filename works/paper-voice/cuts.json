@@ -1,0 +1,225 @@
+{
+	"format": "film",
+	"needs": {
+		"./timing": ["beats", "fps", "at"],
+		"./small": ["ease2"]
+	},
+	"gives": ["cuts", "shots", "shotAt"],
+	"do": [
+		{
+			"note": "声の線には、読む速さも要る。手を止める、耳をすます、数え直す、の順に観客へ渡す。\n数は一行のうち次の絵に移る位置。声や人物の動きはカットをまたいで続く。"
+		},
+		{
+			"let": {
+				"editing": {
+					"title": ["title"],
+					"soot": ["trace", 0.51, "page"],
+					"beforeEdison": ["foil", 0.54, "pair"],
+					"question": ["reader", 0.45, "eyes"],
+					"canWeHear": ["trace", 0.53, "listening"],
+					"paris": ["shop", 0.48, "reader"],
+					"earBook": ["overBook", 0.57, "print"],
+					"earIdea": ["eyes", 0.48, "ear"],
+					"patent": ["glass", 0.54, "pointGlass"],
+					"upgrade": ["shop", 0.48, "machine"],
+					"airWave": ["mouth"],
+					"horn": ["bell", 0.5, "membrane"],
+					"bristle": ["needle", 0.53, "groove"],
+					"bigWave": ["loud"],
+					"highWave": ["high"],
+					"goal": ["machine", 0.49, "reader"],
+					"quote1857": ["side", 0.38, "writing", 0.69, "eyes"],
+					"toEye": ["overPage"],
+					"archive": ["box", 0.47, "shelf"],
+					"silentYears": ["foil", 0.45, "shelf", 0.7, "ribbon"],
+					"team": ["ribbon", 0.29, "walk", 0.74, "two"],
+					"fragile": ["hand", 0.57, "keeper"],
+					"thinkScan": ["across", 0.56, "engineer"],
+					"scan": ["scan", 0.55, "beam"],
+					"virtual": ["engineer", 0.46, "screen"],
+					"readLine": ["digit", 0.52, "needleLight"],
+					"speaker": ["cone", 0.55, "listening"],
+					"mirror": ["reverse", 0.5, "two"],
+					"speedAsk": ["across", 0.5, "keeper"],
+					"demoFast": ["demo"],
+					"demoSlow": ["demo"],
+					"crank": ["crank", 0.58, "groove"],
+					"noClue": ["engineer", 0.56, "paperLab"],
+					"secondLine": ["paperLab", 0.46, "second"],
+					"thinkLine": ["second", 0.51, "keeper"],
+					"forkReveal": ["fork", 0.48, "tip"],
+					"ruler": ["clock", 0.51, "tip"],
+					"timecode": ["ruler"],
+					"ambiguous": ["two", 0.45, "engineer"],
+					"firstTry": ["screen", 0.49, "play"],
+					"tenSec": ["listening", 0.44, "two"],
+					"news": ["press", 0.5, "printRun"],
+					"wait2009": ["keeper"],
+					"aminta": ["two", 0.5, "margin"],
+					"marginNote": ["margin", 0.18, "words"],
+					"quote1860": ["correction"],
+					"thinkWho": ["engineer", 0.53, "signature"],
+					"selfSpeak": ["side", 0.52, "mouth"],
+					"tooHigh": ["listening", 0.48, "keeper"],
+					"frenchCount": ["fork", 0.4, "count"],
+					"halfMath": ["count", 0.47, "math"],
+					"halfSpeed": ["across", 0.41, "demo"],
+					"may2009": ["twenty", 0.55, "engineer"],
+					"likelyScott": ["two", 0.5, "side"],
+					"fullLoop": ["bell", 0.3, "groove", 0.57, "beam", 0.78, "cone"],
+					"closeNote": ["tip", 0.46, "correction"],
+					"finale": ["eyes", 0.36, "listening", 0.66, "last"],
+					"notice": ["last"],
+					"holdEnd": ["last"],
+					"fadeEnd": ["last"]
+				},
+				"cuts": {
+					"$": [
+						"beats.flatMap",
+						{
+							"$fn": ["b"],
+							"do": [
+								{
+									"let": {
+										"order": "=editing[b.view]",
+										"when": "=(fraction) => Math.round((b.start + fraction * (b.end - b.start)) * fps)"
+									}
+								},
+								{
+									"give": {
+										"$": [
+											"order.flatMap",
+											{
+												"$fn": ["angle", "i"],
+												"do": [
+													{
+														"if": "typeof angle === \"number\"",
+														"do": [
+															{
+																"give": []
+															}
+														]
+													},
+													{
+														"let": {
+															"from": "=when(Number(order[i - 1] ?? 0))",
+															"to": "=when(Number(order[i + 1] ?? 1))"
+														}
+													},
+													{
+														"give": [
+															{
+																"view": "=b.view",
+																"angle": "=angle",
+																"from": "=from",
+																"to": "=to"
+															}
+														]
+													}
+												]
+											}
+										]
+									}
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "台詞や書き込みが変わっても、同じ構図の間はひと続きでカメラを動かす。"
+		},
+		{
+			"def": "setup",
+			"takes": ["angle"],
+			"do": [
+				{
+					"if": "angle === \"words\" || angle === \"correction\"",
+					"do": [
+						{
+							"give": "marginText"
+						}
+					]
+				},
+				{
+					"if": "angle === \"play\"",
+					"do": [
+						{
+							"give": "screen"
+						}
+					]
+				},
+				{
+					"if": "angle === \"needleLight\"",
+					"do": [
+						{
+							"give": "digit"
+						}
+					]
+				},
+				{
+					"give": "=angle"
+				}
+			]
+		},
+		{
+			"let": {
+				"shots": []
+			}
+		},
+		{
+			"for": "cut",
+			"of": "=cuts",
+			"do": [
+				{
+					"let": {
+						"previous": "=shots.at(-1)",
+						"id": "=setup(cut.angle)"
+					}
+				},
+				{
+					"if": "previous?.setup === id",
+					"do": [
+						{
+							"set": {
+								"previous.to": "=cut.to"
+							}
+						}
+					],
+					"else": [
+						[
+							"shots.push",
+							{
+								"from": "=cut.from",
+								"to": "=cut.to",
+								"setup": "=id"
+							}
+						]
+					]
+				}
+			]
+		},
+		{
+			"def": "shotAt",
+			"takes": ["frame"],
+			"do": [
+				{
+					"let": {
+						"cut": "=cuts.find((s) => frame < s.to) ?? cuts.at(-1)",
+						"move": "=shots.find((s) => frame < s.to) ?? shots.at(-1)",
+						"now": "=at(frame / fps)"
+					}
+				},
+				{
+					"give": {
+						"...": "=now",
+						"...1": "=cut",
+						"u": "=now.local / (now.end - now.start)",
+						"k": "=ease2((frame - move.from) / (move.to - move.from))"
+					}
+				}
+			]
+		}
+	]
+}

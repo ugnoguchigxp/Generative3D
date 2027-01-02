@@ -1,0 +1,684 @@
+{
+	"format": "film",
+	"needs": {
+		"three": [
+			"AdditiveBlending",
+			"Color",
+			"Group",
+			"Mesh",
+			"MeshBasicMaterial",
+			"TorusGeometry"
+		],
+		"../../../src/algorithms/bolt": ["bolt"],
+		"../../../src/algorithms/random": ["randomOf"],
+		"./kit": ["ball", "box", "flowing", "glowing", "rod", "standing", "wire"]
+	},
+	"gives": [
+		"BALL",
+		"coil",
+		"lightning",
+		"socket",
+		"CHARGER",
+		"charger",
+		"spark"
+	],
+	"do": [
+		{
+			"note": "The coil and its lightning, and what stands in a room of today."
+		},
+		{
+			"note": "Where the lightning leaps from: the ball over the coil."
+		},
+		{
+			"let": {
+				"BALL": 4.05
+			}
+		},
+		{
+			"note": "The great coil at Colorado Springs: a round fence wound with cable, a second coil in it, and a ball on a mast."
+		},
+		{
+			"def": "coil",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"parts": [],
+						"[out, tall]": [3.2, 1.7]
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 44,
+					"do": [
+						{
+							"let": {
+								"a": "=i / 44 * Math.PI * 2"
+							}
+						},
+						[
+							"parts.push",
+							{
+								"shape": "=box(0.1, tall, 0.05)",
+								"colour": "=i % 2 ? \"#7d6048\" : \"#8a6b50\"",
+								"at": ["=out * Math.sin(a)", "=tall / 2", "=out * Math.cos(a)"],
+								"turn": [0, "=a", 0]
+							}
+						]
+					]
+				},
+				{
+					"for": "y",
+					"of": [0.3, 0.42, 1.32],
+					"do": [
+						[
+							"parts.push",
+							{
+								"shape": "=new TorusGeometry(out + 0.05, 0.035, 8, 90)",
+								"colour": "#4b3a34",
+								"at": [0, "=y", 0],
+								"turn": ["=Math.PI / 2", 0, 0]
+							}
+						]
+					]
+				},
+				[
+					"parts.push",
+					{
+						"shape": "=rod(0.95, 2.1, 40)",
+						"colour": "#6e5140",
+						"at": [0, 1.25, 0]
+					},
+					{
+						"shape": "=rod(1.12, 0.16, 40)",
+						"colour": "#8a6b50",
+						"at": [0, 0.12, 0]
+					},
+					{
+						"shape": "=rod(1.12, 0.1, 40)",
+						"colour": "#8a6b50",
+						"at": [0, 2.35, 0]
+					},
+					{
+						"shape": "=rod(0.09, 1.7, 16)",
+						"colour": "#6b503d",
+						"at": [0, 3.1, 0]
+					}
+				],
+				{
+					"give": {
+						"$": [
+							"standing",
+							"=parts",
+							{
+								"metal": [
+									{
+										"$...": {
+											"$": [
+												"Array.from",
+												{
+													"length": 34
+												},
+												{
+													"$fn": ["_", "i"],
+													"give": {
+														"shape": "=new TorusGeometry(0.97, 0.019, 6, 48)",
+														"colour": "#a0714a",
+														"at": [0, "=0.27 + 0.06 * i", 0],
+														"turn": ["=Math.PI / 2", 0, 0]
+													}
+												}
+											]
+										}
+									},
+									{
+										"shape": "=ball(0.32, 30)",
+										"colour": "#a98a52",
+										"at": [0, "=BALL", 0]
+									}
+								],
+								"bulks": [
+									{
+										"from": [0, 0.4, 0],
+										"to": [0, 2, 0],
+										"round": 1.6
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "Seconds that one shape of the lightning takes to give way to the next: slowly, so that nothing flashes."
+		},
+		{
+			"let": {
+				"LASTS": 1.5
+			}
+		},
+		{
+			"note": "Lightning from the ball to all sides: `many` at a time."
+		},
+		{
+			"def": "lightning",
+			"takes": ["{ many = 7, seed = 3, wide = 4.7 } = {  }"],
+			"do": [
+				{
+					"let": {
+						"random": "=randomOf(seed)",
+						"object": "=new Group()"
+					}
+				},
+				{
+					"set": {
+						"object.matrixAutoUpdate": false
+					}
+				},
+				{
+					"let": {
+						"gone": [],
+						"shapes": {
+							"$": [
+								"Array.from",
+								{
+									"length": 4
+								},
+								{
+									"$fn": ["_", "k"],
+									"do": [
+										{
+											"let": {
+												"core": {
+													"$": [
+														"new MeshBasicMaterial",
+														{
+															"transparent": true,
+															"depthWrite": false,
+															"blending": "=AdditiveBlending"
+														}
+													]
+												},
+												"veil": {
+													"$": [
+														"new MeshBasicMaterial",
+														{
+															"transparent": true,
+															"depthWrite": false,
+															"blending": "=AdditiveBlending"
+														}
+													]
+												}
+											}
+										},
+										["gone.push", "=core", "=veil"],
+										{
+											"let": {
+												"group": "=new Group()"
+											}
+										},
+										{
+											"for": "i",
+											"from": 0,
+											"below": "=many",
+											"do": [
+												{
+													"let": {
+														"a": "=(i + 0.6 * random()) / many * Math.PI * 2 + k",
+														"far": "=wide * (0.72 + 0.28 * random())",
+														"to": [
+															"=far * Math.cos(a)",
+															"=Math.min(4.55, BALL + 0.9 * (random() - 0.35)) - (i % 3 === 0 ? 2.2 * random() : 0)",
+															"=0.62 * far * Math.sin(a)"
+														]
+													}
+												},
+												{
+													"for": "{ line, thick }",
+													"of": {
+														"$": [
+															"bolt",
+															{
+																"from": [0, "=BALL", 0],
+																"to": ["=...to"],
+																"branches": 5,
+																"rough": 0.12
+															},
+															"=seed * 31 + k * 7 + i"
+														]
+													},
+													"do": [
+														{
+															"let": {
+																"points": "=line.map(([x, y, z]) => [x, y, z])"
+															}
+														},
+														{
+															"if": "points.length < 2",
+															"do": ["continue"]
+														},
+														{
+															"for": "[material, round]",
+															"of": [
+																["=core", "=0.013 * thick + 0.003"],
+																["=veil", "=0.05 * thick + 0.012"]
+															],
+															"do": [
+																{
+																	"let": {
+																		"shape": "=wire(points, round, points.length)"
+																	}
+																},
+																["gone.push", "=shape"],
+																["group.add", "=new Mesh(shape, material)"]
+															]
+														}
+													]
+												}
+											]
+										},
+										["object.add", "=group"],
+										{
+											"give": {
+												"group": "=group",
+												"core": "=core",
+												"veil": "=veil"
+											}
+										}
+									]
+								}
+							]
+						},
+						"[white, violet]": [
+							"=new Color(\"#eef0ff\")",
+							"=new Color(\"#7f86c8\")"
+						],
+						"glow": {
+							"object": "=object",
+							"set": {
+								"$fn": ["power", "second"],
+								"do": [
+									{
+										"for": "[k, { group, core, veil }]",
+										"of": "=shapes.entries()",
+										"do": [
+											{
+												"note": "(Two of the four are there at any time, one coming and one going.)"
+											},
+											{
+												"let": {
+													"u": "=((second / LASTS - k) % 4 + 4) % 4",
+													"much": "=power * Math.max(0, u < 1 ? u : u < 2 ? 2 - u : 0)"
+												}
+											},
+											{
+												"set": {
+													"group.visible": "=much > 0.01"
+												}
+											},
+											["core.color.copy(white).multiplyScalar", "=much"],
+											["veil.color.copy(violet).multiplyScalar", "=0.34 * much"]
+										]
+									}
+								],
+								"method": true
+							},
+							"dispose": {
+								"$fn": [],
+								"do": [
+									{
+										"for": "it",
+										"of": "=gone",
+										"do": [["it.dispose"]]
+									}
+								],
+								"method": true
+							}
+						}
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"standing",
+							[],
+							{
+								"metal": [
+									{
+										"shape": "=box(1e-4, 1e-4, 1e-4)",
+										"colour": "#333333"
+									}
+								],
+								"glow": "=glow"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "A socket on the wall, two slits wide, with a cable that leaves it if `plugged`. It looks to +z."
+		},
+		{
+			"def": "socket",
+			"takes": [],
+			"do": [
+				{
+					"give": {
+						"$": [
+							"standing",
+							[
+								{
+									"shape": "=box(0.075, 0.12, 0.008)",
+									"colour": "#d3d1c8",
+									"at": [0, 0, 0.004]
+								},
+								{
+									"shape": "=box(0.045, 0.082, 0.006)",
+									"colour": "#dedcd4",
+									"at": [0, 0, 0.01]
+								},
+								{
+									"$...": {
+										"$": [
+											"[-0.02, 0.02].flatMap",
+											{
+												"$fn": ["y"],
+												"give": {
+													"$": [
+														"[-1, 1].map",
+														{
+															"$fn": ["g"],
+															"give": {
+																"shape": "=box(0.0028, 0.011, 0.002)",
+																"colour": "#2e2d2d",
+																"at": ["=0.0065 * g", "=y", 0.0128]
+															}
+														}
+													]
+												}
+											}
+										]
+									}
+								}
+							]
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "The metres that the cut charger is long: many times as large as in a hand."
+		},
+		{
+			"let": {
+				"CHARGER": 1.5
+			}
+		},
+		{
+			"note": "A charger, cut open along its length: the plug at -x, the cable at +x. What comes in sways; what goes out goes one way.\n`open` 0 has its lid on."
+		},
+		{
+			"def": "charger",
+			"takes": ["{ open = 1, cable = 0.9 } = {  }"],
+			"do": [
+				{
+					"let": {
+						"[long, high, deep]": ["=CHARGER", 0.62, 0.62],
+						"skin": "#d9d7cf",
+						"parts": [
+							{
+								"shape": "=box(long, 0.05, deep)",
+								"colour": "=skin",
+								"at": [0, 0.025, 0]
+							},
+							{
+								"shape": "=box(long, high, 0.05)",
+								"colour": "=skin",
+								"at": [0, "=high / 2", "=-deep / 2"]
+							},
+							{
+								"shape": "=box(0.05, high, deep)",
+								"colour": "=skin",
+								"at": ["=-long / 2", "=high / 2", 0]
+							},
+							{
+								"shape": "=box(0.05, high, deep)",
+								"colour": "=skin",
+								"at": ["=long / 2", "=high / 2", 0]
+							},
+							{
+								"$...": {
+									"$if": "open",
+									"then": [],
+									"else": [
+										{
+											"shape": "=box(long, 0.05, deep)",
+											"colour": "=skin",
+											"at": [0, "=high", 0]
+										},
+										{
+											"shape": "=box(long, high, 0.05)",
+											"colour": "=skin",
+											"at": [0, "=high / 2", "=deep / 2"]
+										}
+									]
+								}
+							},
+							{
+								"shape": "=box(long - 0.12, 0.02, deep - 0.12)",
+								"colour": "#5b7a63",
+								"at": [0, 0.07, 0]
+							},
+							{
+								"shape": "=wire([[long / 2, 0.3, 0], [long / 2 + 0.3, 0.3, 0], [long / 2 + cable * 0.7, 0.16, 0.05], [long / 2 + cable, 0.05, 0.12]], 0.035, 30)",
+								"colour": "#cfccc3"
+							},
+							{
+								"shape": "=rod(0.06, 0.12, 18)",
+								"colour": "=skin",
+								"at": ["=long / 2 + 0.07", 0.3, 0],
+								"turn": [0, 0, "=Math.PI / 2"]
+							}
+						]
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"standing",
+							"=parts",
+							{
+								"metal": [
+									{
+										"$...": {
+											"$": [
+												"[-1, 1].map",
+												{
+													"$fn": ["g"],
+													"give": {
+														"shape": "=box(0.3, 0.13, 0.03)",
+														"colour": "#a9a59b",
+														"at": ["=-long / 2 - 0.15", 0.3, "=0.12 * g"]
+													}
+												}
+											]
+										}
+									},
+									{
+										"shape": "=box(0.3, 0.3, 0.32)",
+										"colour": "#5d6264",
+										"at": [-0.12, 0.24, -0.05]
+									},
+									{
+										"$...": {
+											"$then": [
+												[0, 1, 2, 3, 4],
+												[
+													".map",
+													{
+														"$fn": ["i"],
+														"give": {
+															"shape": "=new TorusGeometry(0.13, 0.022, 8, 26)",
+															"colour": "#a5723f",
+															"at": ["=-0.22 + 0.05 * i", 0.24, -0.05],
+															"turn": [0, "=Math.PI / 2", 0]
+														}
+													}
+												]
+											]
+										}
+									},
+									{
+										"$...": {
+											"$": [
+												"[0.28, 0.47].map",
+												{
+													"$fn": ["x"],
+													"give": {
+														"shape": "=rod(0.075, 0.24, 20)",
+														"colour": "#57677a",
+														"at": ["=x", 0.2, -0.13]
+													}
+												}
+											]
+										}
+									}
+								],
+								"glow": "=both(long)",
+								"bulks": [
+									{
+										"from": ["=-long / 2", 0.25, 0],
+										"to": ["=long / 2", 0.25, 0],
+										"round": 0.3
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"note": "To and fro as far as its middle, and one way from there."
+		},
+		{
+			"def": "both",
+			"takes": ["long"],
+			"do": [
+				{
+					"let": {
+						"[y, z]": [0.43, 0.2],
+						"[sways, goes]": [
+							{
+								"$": [
+									"flowing",
+									[
+										[
+											["=-long / 2 - 0.3", "=y", "=z"],
+											[-0.08, "=y", "=z"]
+										]
+									],
+									{
+										"apart": 0.13,
+										"round": 0.026,
+										"sways": 0.12,
+										"beats": 0.8,
+										"colour": "#a9b6dc"
+									}
+								]
+							},
+							{
+								"$": [
+									"flowing",
+									[
+										[
+											[0.06, "=y", "=z"],
+											["=long / 2", "=y", "=z"],
+											["=long / 2 + 0.3", "=y - 0.03", "=z * 0.6"]
+										]
+									],
+									{
+										"apart": 0.13,
+										"round": 0.026,
+										"pace": 0.34
+									}
+								]
+							}
+						],
+						"object": "=new Group()"
+					}
+				},
+				{
+					"set": {
+						"object.matrixAutoUpdate": false
+					}
+				},
+				["object.add", "=sways.object", "=goes.object"],
+				{
+					"give": {
+						"object": "=object",
+						"set": {
+							"$fn": ["power", "second"],
+							"do": [
+								["sways.set", "=Math.min(1, power * 2)", "=second"],
+								["goes.set", "=Math.max(0, power * 2 - 1)", "=second"]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["sways.dispose"], ["goes.dispose"]],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "A light by itself: where somebody has something that shines, or a lamp stands that is not of the room."
+		},
+		{
+			"def": "spark",
+			"takes": [
+				"{ round = 0.02, halo = 0.4, colour = \"#ffc987\", strong = 0.7 } = {  }"
+			],
+			"do": [
+				{
+					"give": {
+						"$": [
+							"standing",
+							[],
+							{
+								"metal": [
+									{
+										"shape": "=box(1e-4, 1e-4, 1e-4)",
+										"colour": "#333333"
+									}
+								],
+								"glow": {
+									"$": [
+										"glowing",
+										[
+											{
+												"at": [0, 0, 0],
+												"round": "=round",
+												"halo": "=halo"
+											}
+										],
+										{
+											"colour": "=colour",
+											"strong": "=strong"
+										}
+									]
+								}
+							}
+						]
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,295 @@
+{
+	"format": "film",
+	"needs": {
+		"./ink": [
+			"ink",
+			"gold",
+			"ice",
+			"white",
+			"faint",
+			"rng",
+			"sat",
+			"smooth",
+			"blend"
+		],
+		"./timing": ["plateNo"]
+	},
+	"gives": ["plates", "windows", "first", "last", "print", "fieldCredit"],
+	"do": [
+		{
+			"let": {
+				"fieldCredit": "NASA, ESA, CSA, STScI, T. Hsiao, A. Pagan"
+			}
+		},
+		{
+			"note": "一枚ずつのフィルターの画は説明用。実観測の比較写真とは分ける。"
+		},
+		{
+			"def": "plates",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"out": "=[]"
+					}
+				},
+				{
+					"for": "n",
+					"from": 0,
+					"below": 17,
+					"do": [
+						{
+							"let": {
+								"canvas": "=document.createElement('canvas')"
+							}
+						},
+						{
+							"set": {
+								"canvas.width": 960,
+								"canvas.height": 540
+							}
+						},
+						{
+							"let": {
+								"c": "=canvas.getContext('2d')",
+								"{dot,box,shine,star}": "=ink(c)"
+							}
+						},
+						{
+							"run": "=box(0,0,960,540,'#03060e')"
+						},
+						{
+							"run": "=shine(594,155,563,'#192538',0.35)"
+						},
+						{
+							"for": "j",
+							"from": 0,
+							"below": 130,
+							"do": [
+								{
+									"let": {
+										"x": "=rng(791+j)*960",
+										"y": "=rng(j+3)*540",
+										"a": "=rng(j+3000)",
+										"r": "=rng(j)*6+1.8",
+										"k": "=0.1+0.86*(1-Math.min(1,Math.abs(n/16-a)*1.3))"
+									}
+								},
+								{
+									"if": "(x-480)**2+(y-207)**2>88**2",
+									"do": [
+										{
+											"run": "=c.save()"
+										},
+										{
+											"run": "=c.translate(x,y)"
+										},
+										{
+											"run": "=c.rotate(j*5.4)"
+										},
+										{
+											"run": "=c.scale(1,0.37+rng(j+777)*0.58)"
+										},
+										{
+											"run": "=shine(0,0,r*2.4,j%2?'#94b2c9':'#e5d7c5',k*0.39)"
+										},
+										{
+											"run": "=shine(0,0,r,'#f1e7d7',k*0.88)"
+										},
+										{
+											"run": "=c.restore()"
+										}
+									]
+								}
+							]
+						},
+						{
+							"for": "pair",
+							"of": [
+								[180, 115],
+								[630, 265],
+								[738, 83],
+								[217, 341],
+								[795, 464]
+							],
+							"do": [
+								{
+									"run": "=star(...pair,1.35+rng(pair[0]+n)*1.3,'#cbdfee')"
+								}
+							]
+						},
+						{
+							"if": "n>=15",
+							"do": [
+								{
+									"run": "=c.save()"
+								},
+								{
+									"run": "=c.translate(480,207)"
+								},
+								{
+									"run": "=c.rotate(-0.6)"
+								},
+								{
+									"run": "=c.scale(0.82,1.25)"
+								},
+								{
+									"run": "=shine(0,0,22,'#8b929a',n===15?0.21:0.46)"
+								},
+								{
+									"run": "=shine(0,0,11,'#e8e5d7',n===15?0.55:0.97)"
+								},
+								{
+									"run": "=c.restore()"
+								}
+							]
+						},
+						{
+							"let": {
+								"pic": "=c.getImageData(0,0,960,540)",
+								"v": "=pic.data",
+								"seed": "=n+23"
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 518400,
+							"do": [
+								{
+									"set": {
+										"seed": "=seed*16807%2147483647"
+									}
+								},
+								{
+									"let": {
+										"d": "=(seed/2147483647-0.4)*16"
+									}
+								},
+								{
+									"set": {
+										"v[4*i] +": "=d",
+										"v[4*i+1] +": "=d",
+										"v[4*i+2] +": "=d"
+									}
+								}
+							]
+						},
+						{
+							"run": "=c.putImageData(pic,0,0)"
+						},
+						{
+							"run": "=out.push(canvas)"
+						}
+					]
+				},
+				{
+					"give": "=out"
+				}
+			]
+		},
+		{
+			"def": "windows",
+			"takes": ["p", "n", "y=777", "number=false"],
+			"do": [
+				{
+					"for": "i",
+					"from": 0,
+					"below": 17,
+					"do": [
+						{
+							"let": {
+								"x": "=216+93*i",
+								"a": "=i+1===n",
+								"col": "=i<15?ice:gold"
+							}
+						},
+						{
+							"run": "=p.box(x-34,y-17,68,34,i<n?i===n-1?col:'#355062':'#233043',4)"
+						},
+						{
+							"if": "number || a",
+							"do": [
+								{
+									"run": "=p.text(String(i+1),x,y+51,28,a?white:faint)"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "first",
+			"takes": ["p", "at", "im"],
+			"do": [
+				{
+					"let": {
+						"{c,source,frame}": "=p",
+						"q": "=at.q"
+					}
+				},
+				{
+					"let": {
+						"n": "=plateNo(at)",
+						"a": "=smooth(4.04,4.29,q)"
+					}
+				},
+				{
+					"run": "=c.drawImage(im.plates[n-1],0,0,1920,1080)"
+				},
+				{
+					"run": "=c.save()"
+				},
+				{
+					"set": {
+						"c.globalAlpha": "=1-a"
+					}
+				},
+				{
+					"run": "=frame(960,414,196,196,white)"
+				},
+				{
+					"run": "=windows(p,n)"
+				},
+				{
+					"run": "=source('ハッブルの観測をもとにした説明図')"
+				},
+				{
+					"run": "=c.restore()"
+				}
+			]
+		},
+		{
+			"def": "print",
+			"takes": ["p", "im", "webb", "id", "x", "y", "size", "crop=390"],
+			"do": [
+				{
+					"let": {
+						"img": "=webb?im.field2:im.field1"
+					}
+				},
+				{
+					"run": "=p.c.drawImage(img,1760-crop/2,244+487*(id-1)-crop/2,crop,crop,x-size/2,y-size/2,size,size)"
+				}
+			]
+		},
+		{
+			"def": "last",
+			"takes": ["p", "at", "im", "stage"],
+			"do": [
+				{
+					"run": "=p.c.drawImage(im.plates[plateNo(at)-1],0,0,1920,1080)"
+				},
+				{
+					"if": "at.left>11",
+					"do": [
+						{
+							"run": "=p.source('ハッブルの観測をもとにした説明図')"
+						}
+					]
+				}
+			]
+		}
+	]
+}

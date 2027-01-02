@@ -1,0 +1,693 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/writing": ["writer"],
+		"../../film/strata/cloth": ["cloth"],
+		"../../film/strata/kit": [
+			"ball",
+			"bar",
+			"box",
+			"joined",
+			"mesh",
+			"painted",
+			"plain",
+			"rod",
+			"sans",
+			"skinned",
+			"tinted",
+			"turned"
+		]
+	},
+	"gives": [
+		"NOTE",
+		"notebook",
+		"pencil",
+		"pen",
+		"sack",
+		"meter",
+		"scarf",
+		"magpie",
+		"chip"
+	],
+	"do": [
+		{
+			"note": "今の人が持つ物と、崖の生き物。どれも作り話の場面だけで使う。"
+		},
+		{
+			"note": "開いた手帳。上は -z、右は +x。"
+		},
+		{
+			"let": {
+				"NOTE": {
+					"wide": 0.34,
+					"deep": 0.23
+				},
+				"[NW, NH]": [1360, 920]
+			}
+		},
+		{
+			"note": "`loose` は、手帳から切り取った一枚。"
+		},
+		{
+			"def": "notebook",
+			"takes": ["loose = false"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"map": "=painted(NW, NH, () => {})",
+						"c": "=map.image.getContext(\"2d\")",
+						"page": {
+							"$": [
+								"mesh",
+								"=new T.PlaneGeometry(NOTE.wide, NOTE.deep).rotateX(-Math.PI / 2).translate(0, 0.0125, 0)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"map": "=map",
+											"roughness": 0.95
+										}
+									]
+								}
+							]
+						},
+						"rings": []
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 15,
+					"do": [
+						[
+							"rings.push",
+							"=new T.TorusGeometry(0.0055, 0.0009, 6, 14).rotateY(Math.PI / 2).translate(-NOTE.wide / 2 + 0.018 + i * 0.0217, 0.0125, -NOTE.deep / 2 + 0.003)"
+						]
+					]
+				},
+				["root.add", "=page"],
+				{
+					"if": "loose",
+					"do": [
+						{
+							"set": {
+								"page.material.side": "=T.DoubleSide"
+							}
+						}
+					],
+					"else": [
+						[
+							"root.add",
+							"=mesh(box(NOTE.wide, 0.01, NOTE.deep).translate(0, 0.007, 0), plain(\"#d8d0ba\"))",
+							"=mesh(box(NOTE.wide + 0.008, 0.003, NOTE.deep + 0.008).translate(0, 0.0015, 0), plain(\"#4d5f61\"))",
+							{
+								"$": [
+									"mesh",
+									"=joined(rings)",
+									{
+										"$": [
+											"plain",
+											"#8d9093",
+											0.35,
+											{
+												"metalness": 0.7
+											}
+										]
+									}
+								]
+							}
+						]
+					]
+				},
+				{
+					"let": {
+						"last": ""
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"show": {
+							"$fn": ["it", "u"],
+							"do": [
+								{
+									"note": "`u` 0〜1 まで描けた絵。"
+								},
+								{
+									"let": {
+										"key": "=`${it.name} ${u.toFixed(3)}`"
+									}
+								},
+								{
+									"if": "key === last",
+									"do": [
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"set": {
+										"last": "=key"
+									}
+								},
+								["c.setTransform", 1, 0, 0, 1, 0, 0],
+								["sheet", "=c"],
+								["it.draw", "=c", "=u"],
+								{
+									"set": {
+										"map.needsUpdate": true
+									}
+								}
+							],
+							"method": true
+						},
+						"spot": {
+							"$fn": ["it", "u"],
+							"do": [
+								{
+									"note": "筆先の、手帳のまん中からの場所。"
+								},
+								{
+									"let": {
+										"[x, y, up]": "=it.tip(u)"
+									}
+								},
+								{
+									"give": [
+										"=(x / NW - 0.5) * NOTE.wide",
+										"=0.0125 + up",
+										"=(y / NH - 0.5) * NOTE.deep"
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"def": "sheet",
+			"takes": ["c"],
+			"do": [
+				{
+					"set": {
+						"c.fillStyle": "#ece5d2"
+					}
+				},
+				["c.fillRect", 0, 0, "=NW", "=NH"],
+				{
+					"set": {
+						"c.strokeStyle": "rgba(96,122,128,.16)",
+						"c.lineWidth": 2
+					}
+				},
+				{
+					"loop": "let x = 40",
+					"while": "x < NW",
+					"then": "x += 40",
+					"do": [
+						["c.beginPath"],
+						["c.moveTo", "=x", 0],
+						["c.lineTo", "=x", "=NH"],
+						["c.stroke"]
+					]
+				},
+				{
+					"loop": "let y = 40",
+					"while": "y < NH",
+					"then": "y += 40",
+					"do": [
+						["c.beginPath"],
+						["c.moveTo", 0, "=y"],
+						["c.lineTo", "=NW", "=y"],
+						["c.stroke"]
+					]
+				}
+			]
+		},
+		{
+			"note": "芯の先が z = 0.1 に来る、鉛筆。"
+		},
+		{
+			"def": "pencil",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()"
+					}
+				},
+				[
+					"root.add",
+					{
+						"$": [
+							"mesh",
+							"=joined([tinted(bar([0, 0, 0.074], [0, 0, -0.068], 0.0037, 0.0037, 6), \"#a5673f\"), tinted(bar([0, 0, 0.0955], [0, 0, 0.074], 0.0012, 0.0037, 12), \"#d8bd92\"), tinted(bar([0, 0, 0.1], [0, 0, 0.0953], 0.0003, 0.0012, 8), \"#33312e\"), tinted(bar([0, 0, -0.068], [0, 0, -0.08], 0.0039, 0.0039, 12), \"#c9c4b6\")])",
+							{
+								"$": [
+									"plain",
+									"#ffffff",
+									0.6,
+									{
+										"vertexColors": true
+									}
+								]
+							}
+						]
+					}
+				],
+				{
+					"give": "=root"
+				}
+			]
+		},
+		{
+			"let": {
+				"pen": "=() => writer(pencil(), NOTE)"
+			}
+		},
+		{
+			"note": "灰を入れた、口をしばった小さな布の袋。足もとが y=0。札は手前（+z）。"
+		},
+		{
+			"def": "sack",
+			"takes": ["lines"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"skin": {
+							"$": [
+								"skinned",
+								{
+									"color": "#b7a98a",
+									"own": true,
+									"bump": 0.0015,
+									"paint": "=`float a=sin(p.x*2600.)*sin(p.y*2600.+p.z*900.);float w=1.-smoothstep(.0002,.0011,length(fwidth(p)));float g=f3(p*22.);c*=.78+.4*g;c*=1.+.12*a*w;b=.3*a*w+g;`"
+								}
+							]
+						},
+						"tie": "=plain(\"#7a4d3a\")"
+					}
+				},
+				[
+					"root.add",
+					{
+						"$": [
+							"mesh",
+							{
+								"$": [
+									"turned",
+									[
+										[0, 0],
+										[0.034, 0.002],
+										[0.041, 0.014],
+										[0.042, 0.034],
+										[0.036, 0.056],
+										[0.02, 0.071],
+										[0.012, 0.077],
+										[0.019, 0.086],
+										[0.027, 0.096],
+										[0.022, 0.094]
+									],
+									40
+								]
+							},
+							"=skin"
+						]
+					},
+					"=mesh(new T.TorusGeometry(0.0135, 0.0026, 8, 24).rotateX(Math.PI / 2).translate(0, 0.077, 0), tie)"
+				],
+				{
+					"let": {
+						"label": {
+							"$": [
+								"new T.Mesh",
+								"=new T.PlaneGeometry(0.056, 0.03)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"map": {
+												"$": [
+													"painted",
+													896,
+													480,
+													{
+														"$fn": ["c", "w", "h"],
+														"do": [
+															{
+																"set": {
+																	"c.fillStyle": "#efe8d6"
+																}
+															},
+															["c.fillRect", 0, 0, "=w", "=h"],
+															{
+																"set": {
+																	"c.strokeStyle": "#8a7a62",
+																	"c.lineWidth": 10
+																}
+															},
+															["c.strokeRect", 16, 16, "=w - 32", "=h - 32"],
+															{
+																"set": {
+																	"c.fillStyle": "#33302c",
+																	"c.textAlign": "center",
+																	"c.textBaseline": "middle"
+																}
+															},
+															{
+																"for": "[i, text]",
+																"of": "=lines.entries()",
+																"do": [
+																	{
+																		"set": {
+																			"c.font": "=`700 ${i ? 150 : 76}px ${sans}`"
+																		}
+																	},
+																	[
+																		"c.fillText",
+																		"=text",
+																		"=w / 2",
+																		"=i ? h * 0.66 : h * 0.27"
+																	]
+																]
+															}
+														]
+													}
+												]
+											},
+											"roughness": 0.9,
+											"side": "=T.DoubleSide"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["label.position.set", 0, 0.031, 0.0436],
+				{
+					"set": {
+						"label.visible": "=lines.length > 0",
+						"label.castShadow": false
+					}
+				},
+				["root.add", "=label"],
+				{
+					"give": "=root"
+				}
+			]
+		},
+		{
+			"note": "高さをはかる機械。画面は +y の面、先は -z。"
+		},
+		{
+			"def": "meter",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"glass": {
+							"$": [
+								"painted",
+								512,
+								360,
+								{
+									"$fn": ["c", "w", "h"],
+									"do": [
+										{
+											"set": {
+												"c.fillStyle": "#1f2f2e"
+											}
+										},
+										["c.fillRect", 0, 0, "=w", "=h"],
+										{
+											"set": {
+												"c.fillStyle": "#b9dcc0",
+												"c.textAlign": "center",
+												"c.textBaseline": "middle",
+												"c.font": "=`700 170px ${sans}`"
+											}
+										},
+										["c.fillText", "512", "=w / 2 - 34", "=h * 0.55"],
+										{
+											"set": {
+												"c.font": "=`700 74px ${sans}`"
+											}
+										},
+										["c.fillText", "m", "=w - 62", "=h * 0.66"],
+										{
+											"set": {
+												"c.font": "=`600 48px ${sans}`"
+											}
+										},
+										["c.fillText", "海からの高さ", "=w / 2", "=h * 0.17"]
+									]
+								}
+							]
+						},
+						"lit": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"map": "=glass",
+									"emissiveMap": "=glass",
+									"emissive": "#ffffff",
+									"emissiveIntensity": 0,
+									"roughness": 0.3
+								}
+							]
+						},
+						"face": "=mesh(new T.PlaneGeometry(0.052, 0.037).rotateX(-Math.PI / 2).translate(0, 0.0143, -0.021), lit)"
+					}
+				},
+				[
+					"root.add",
+					"=mesh(box(0.066, 0.026, 0.125), plain(\"#a8873f\", 0.6))",
+					"=mesh(box(0.058, 0.002, 0.044).translate(0, 0.0132, -0.021), plain(\"#2e302f\"))",
+					"=mesh(joined([rod(0.009, 0.012).rotateX(Math.PI / 2).translate(-0.014, 0, -0.064), rod(0.009, 0.012).rotateX(Math.PI / 2).translate(0.014, 0, -0.064)]), plain(\"#26282a\", 0.3))",
+					"=mesh(ball(0.008, 14).scale(1, 0.4, 1).translate(0, 0.0135, 0.032), plain(\"#8c4a38\"))",
+					"=face"
+				],
+				{
+					"give": {
+						"root": "=root",
+						"on": {
+							"$fn": ["k"],
+							"do": [
+								{
+									"set": {
+										"lit.emissiveIntensity": "=0.75 * k",
+										"face.visible": "=k > 0.01"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "首から取った布。何枚かに折って、白い小石をのせる。"
+		},
+		{
+			"let": {
+				"scarf": {
+					"$fn": [],
+					"give": {
+						"$": [
+							"cloth",
+							{
+								"colours": ["#7c4636", "#965a46", "#7f4938", "#9c5f4a"],
+								"pebble": true,
+								"limp": 0.007,
+								"trim": "float edge=abs(p.x);float line=max(smoothstep(.006,.003,abs(edge-.345)),smoothstep(.006,.003,abs(edge-.372)));c=mix(c,vec3(.72,.68,.58),line*.85);c*=.9+.16*sin(p.z*700.)*w;"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "白と黒の、尾の長い鳥。足もとが原点、顔は +z。"
+		},
+		{
+			"def": "magpie",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"parts": [],
+						"put": "=(it, tone) => parts.push(tinted(it, tone))",
+						"[ink, white]": ["#39404a", "#d8d8d2"]
+					}
+				},
+				[
+					"put",
+					"=ball(0.052, 28).scale(0.86, 0.9, 1.5).rotateX(-0.45).translate(0, 0.1, 0)",
+					"=ink"
+				],
+				[
+					"put",
+					"=ball(0.046, 24).scale(0.84, 0.84, 1.3).rotateX(-0.4).translate(0, 0.088, 0.018)",
+					"=white"
+				],
+				{
+					"for": "s",
+					"of": [-1, 1],
+					"do": [
+						[
+							"put",
+							"=ball(0.03, 20).scale(0.4, 0.8, 1.2).translate(s * 0.036, 0.122, 0.018)",
+							"=white"
+						],
+						[
+							"put",
+							"=ball(0.04, 20).scale(0.3, 0.7, 1.9).rotateX(-0.42).translate(s * 0.037, 0.098, -0.036)",
+							"#33465a"
+						],
+						[
+							"put",
+							"=bar([s * 0.017, 0.062, 0.004], [s * 0.019, 0.002, 0.008], 0.0035, 0.0028, 8)",
+							"#33302e"
+						],
+						{
+							"for": "[dx, dz]",
+							"of": [
+								[-0.008, 0.022],
+								[0, 0.026],
+								[0.008, 0.022],
+								[0, -0.014]
+							],
+							"do": [
+								[
+									"put",
+									"=bar([s * 0.019, 0.004, 0.008], [s * 0.019 + dx, 0.002, 0.008 + dz], 0.0024, 0.0014, 6)",
+									"#33302e"
+								]
+							]
+						}
+					]
+				},
+				[
+					"put",
+					"=box(0.03, 0.006, 0.21).rotateX(0.3).translate(0, 0.07, -0.165)",
+					"#2f3f50"
+				],
+				[
+					"root.add",
+					{
+						"$": [
+							"mesh",
+							"=joined(parts)",
+							{
+								"$": [
+									"plain",
+									"#ffffff",
+									0.6,
+									{
+										"vertexColors": true
+									}
+								]
+							}
+						]
+					}
+				],
+				{
+					"let": {
+						"head": "=new T.Group()"
+					}
+				},
+				["head.position.set", 0, 0.146, 0.062],
+				[
+					"head.add",
+					{
+						"$": [
+							"mesh",
+							"=joined([tinted(ball(0.031, 24).scale(0.95, 0.95, 1.08), ink), tinted(bar([0, -0.002, 0.026], [0, -0.007, 0.068], 0.0095, 0.0016, 12), \"#26272a\"), ...[-1, 1].flatMap((s) => [tinted(ball(0.0082, 16).translate(s * 0.0228, 0.007, 0.0155), \"#c9c2ad\"), tinted(ball(0.0062, 14).translate(s * 0.0258, 0.0074, 0.0178), \"#0c0d0f\"), tinted(ball(0.0019, 8).translate(s * 0.0302, 0.0102, 0.0212), \"#f6f5ee\")])])",
+							{
+								"$": [
+									"plain",
+									"#ffffff",
+									0.45,
+									{
+										"vertexColors": true
+									}
+								]
+							}
+						]
+					}
+				],
+				["root.add", "=head"],
+				{
+					"give": {
+						"root": "=root",
+						"head": "=head"
+					}
+				}
+			]
+		},
+		{
+			"note": "貝のふちから欠けた、ひとかけら。"
+		},
+		{
+			"def": "chip",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"it": "=new T.IcosahedronGeometry(0.009, 1).toNonIndexed()",
+						"at": "=it.getAttribute(\"position\")"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=at.count",
+					"do": [
+						{
+							"let": {
+								"k": "=0.7 + 0.5 * Math.abs(Math.sin(at.getX(i) * 900 + at.getY(i) * 700))"
+							}
+						},
+						[
+							"at.setXYZ",
+							"=i",
+							"=at.getX(i) * k * 1.3",
+							"=at.getY(i) * k * 0.6",
+							"=at.getZ(i) * k"
+						]
+					]
+				},
+				["it.computeVertexNormals"],
+				["it.scale", 1.15, 1.15, 1.15],
+				{
+					"give": {
+						"$": [
+							"mesh",
+							"=it",
+							{
+								"$": [
+									"plain",
+									"#d8ccae",
+									0.7,
+									{
+										"flatShading": true
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		}
+	]
+}

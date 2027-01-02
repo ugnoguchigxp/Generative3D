@@ -1,0 +1,110 @@
+{
+	"format": "film",
+	"needs": {
+		"../../src/algorithms/random": ["randomOf"]
+	},
+	"gives": [
+		"periods",
+		"weight",
+		"windows",
+		"halfWidth",
+		"secondSeed",
+		"radius",
+		"total",
+		"experiment"
+	],
+	"do": [
+		{
+			"note": "Equal amplitudes. The relative phase advances five turns across the field."
+		},
+		{
+			"note": "A single detection is sampled from |1 + exp(iφ)|² / 4, never from a painted stripe."
+		},
+		{
+			"let": {
+				"periods": 5,
+				"weight": "=(x) => Math.cos(Math.PI * periods * (x - 0.5)) ** 2",
+				"windows": [0.5, "=0.5 + 0.5 / periods"],
+				"halfWidth": 0.025
+			}
+		},
+		{
+			"note": "予想の丸を外す冒頭と、偶然入る二度目。二度目もこの一個から縞を育てる。"
+		},
+		{
+			"let": {
+				"secondSeed": 2244,
+				"radius": 34,
+				"total": 12000
+			}
+		},
+		{
+			"def": "experiment",
+			"takes": ["seed"],
+			"do": [
+				{
+					"let": {
+						"random": "=randomOf(seed)",
+						"hits": [],
+						"bright": 0,
+						"dark": 0
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=total",
+					"do": [
+						{
+							"let": {
+								"x": "=random()"
+							}
+						},
+						{
+							"while": "random() > weight(x)",
+							"do": [
+								{
+									"set": {
+										"x": "=random()"
+									}
+								}
+							]
+						},
+						{
+							"if": "Math.abs(x - windows[0]) < halfWidth",
+							"do": [
+								{
+									"set": {
+										"bright +": 1
+									}
+								}
+							]
+						},
+						{
+							"if": "Math.abs(x - windows[1]) < halfWidth",
+							"do": [
+								{
+									"set": {
+										"dark +": 1
+									}
+								}
+							]
+						},
+						[
+							"hits.push",
+							{
+								"x": "=x",
+								"y": "=random()",
+								"bright": "=bright",
+								"dark": "=dark"
+							}
+						]
+					]
+				},
+				{
+					"give": "=hits"
+				}
+			]
+		}
+	]
+}

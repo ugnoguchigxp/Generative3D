@@ -1,0 +1,159 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/cast": ["cast"],
+		"../../film/portrait": ["portrait"],
+		"./dog": ["dogPictures"],
+		"./game": ["game"],
+		"./history": ["opening", "rules", "letters"],
+		"../../film/workbench/hand": ["hands"],
+		"./laboratory": ["laboratory"],
+		"./learning": ["machine", "boundary", "fourQuestions"],
+		"./images": ["photographs"],
+		"./transformer": ["translation"],
+		"./writing": ["writing", "closing"],
+		"./table": ["typewriterRoom"]
+	},
+	"gives": ["createExhibits"],
+	"do": [
+		{
+			"async": "loadPhoto",
+			"takes": ["url"],
+			"do": [
+				{
+					"let": {
+						"img": "=new Image()"
+					}
+				},
+				{
+					"set": {
+						"img.src": "=url.href"
+					}
+				},
+				["await img.decode"],
+				{
+					"give": "=img"
+				}
+			]
+		},
+		{
+			"async": "prepare",
+			"takes": ["renderer", "roles"],
+			"do": [
+				{
+					"let": {
+						"[li, hinton, people]": {
+							"$await": {
+								"$": [
+									"Promise.all",
+									[
+										{
+											"$": [
+												"loadPhoto",
+												{
+													"$asset": "./assets/fei-fei-li-2017.webp"
+												}
+											]
+										},
+										{
+											"$": [
+												"loadPhoto",
+												{
+													"$asset": "./assets/hinton-2013.webp"
+												}
+											]
+										},
+										"=cast()"
+									]
+								]
+							}
+						},
+						"turing": {
+							"$": [
+								"portrait",
+								"=renderer",
+								"=people",
+								"=roles.turing",
+								{
+									"width": 510,
+									"height": 624,
+									"yaw": 0.21,
+									"background": "=0x6b604f",
+									"shape": "rect"
+								}
+							]
+						},
+						"dog": "=await dogPictures(renderer)",
+						"handmade": "=await hands(people.actors)",
+						"lab": "=laboratory(renderer, handmade)"
+					}
+				},
+				{
+					"give": {
+						"renderer": "=renderer",
+						"lab": "=lab",
+						"dog": "=dog",
+						"li": "=li",
+						"hinton": "=hinton",
+						"turing": "=turing",
+						"room": "=typewriterRoom()",
+						"graphics": "=game()"
+					}
+				}
+			]
+		},
+		{
+			"async": "createExhibits",
+			"takes": ["renderer", "roles"],
+			"do": [
+				{
+					"let": {
+						"stage": "=await prepare(renderer, roles)",
+						"cuts": [
+							"=opening",
+							"=rules",
+							"=machine",
+							"=boundary",
+							"=fourQuestions",
+							"=letters",
+							"=photographs",
+							"=translation",
+							"=writing",
+							"=closing"
+						]
+					}
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["c", "q"],
+							"do": [
+								["c.save"],
+								{
+									"if": "q.time < 5",
+									"do": [
+										["stage.room.draw", "=renderer", "=q.time"],
+										["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080]
+									],
+									"else": [["cuts[q.scene]", "=c", "=q", "=stage"]]
+								},
+								["c.restore"]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["stage.room.dispose"],
+								["stage.graphics.dispose"],
+								["stage.dog.dispose"],
+								["stage.lab.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

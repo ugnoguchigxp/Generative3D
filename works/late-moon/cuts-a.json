@@ -1,0 +1,1271 @@
+{
+	"format": "film",
+	"needs": {
+		"./acting": [
+			"blend",
+			"gardenShots",
+			"hands",
+			"inGarden",
+			"meeting",
+			"onIsland",
+			"proud",
+			"together"
+		],
+		"./ink": [
+			"aside",
+			"dial",
+			"faded",
+			"GOLD",
+			"line",
+			"PALE",
+			"place",
+			"ring",
+			"shine",
+			"told",
+			"word"
+		],
+		"./map": [
+			"chart",
+			"CLOSE",
+			"ISLAND",
+			"islet",
+			"MOVED",
+			"PARIS",
+			"toward",
+			"town",
+			"WIDE"
+		],
+		"./paper": ["desk", "forecast", "record", "row", "sheetAt"],
+		"./scope": ["dark", "OTHERS", "scope"],
+		"./space": ["between", "EDGE", "IO", "ioAt"],
+		"./orbit": ["JUPITER"],
+		"./timing": [
+			"chapters",
+			"clamp",
+			"CLICK",
+			"during",
+			"ease",
+			"mix",
+			"off",
+			"on",
+			"ramp"
+		]
+	},
+	"gives": ["watch", "lap", "pop", "hall", "early"],
+	"do": [
+		{
+			"note": "第1場から第3場。"
+		},
+		{
+			"let": {
+				"DATE": "1676年11月9日　パリ"
+			}
+		},
+		{
+			"note": "視野の右の時計。下に、時刻を字で出す。"
+		},
+		{
+			"def": "watch",
+			"takes": [
+				"c",
+				"minutes",
+				"{ seconds = false, alpha = 1, at = [1600, 370], r = 190, marks = [], name = \"\" } = {  }"
+			],
+			"do": [
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							["dial", "=c", "=at", "=r", "=minutes", "=marks"],
+							{
+								"let": {
+									"s": "=Math.floor(minutes % 1 * 60 + 1e-3)"
+								}
+							},
+							[
+								"word",
+								"=c",
+								"=told(minutes) + (seconds ? `${String(s).padStart(2, \"0\")}秒` : \"\")",
+								["=at[0]", "=at[1] + r * 1.12 + 58"],
+								50,
+								"=PALE",
+								{
+									"edge": "#11141c"
+								}
+							],
+							{
+								"if": "name",
+								"do": [
+									[
+										"word",
+										"=c",
+										"=name",
+										["=at[0]", "=at[1] + r * 1.12 + 122"],
+										44,
+										"=GOLD",
+										{
+											"edge": "#11141c"
+										}
+									]
+								]
+							}
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "第1場の時計。声の始まりから十秒でカチ、のあと、長い針が一つ進む。"
+		},
+		{
+			"let": {
+				"first": "=(t) => t < CLICK ? 327 - Math.max(0, CLICK - t) / 60 : 327 + ease(t, on(\"1-15\") - 1.1, on(\"1-15\") - 0.7)",
+				"near": "=(t) => ease(t, on(\"1-11\") - 0.7, on(\"1-11\") + 1.3)",
+				"sheetView": {
+					"$fn": ["c", "t", "from"],
+					"do": [
+						{
+							"let": {
+								"u": "=ease(t, from + 0.5, on(\"1-10\") + 0.4)",
+								"wide": "=Math.exp(mix(Math.log(640), Math.log(1500), u))"
+							}
+						},
+						["desk", "=c", [900, 420]],
+						[
+							"sheetAt",
+							"=c",
+							[960, "=mix(500, 470 - row(wide, 11), u)"],
+							"=wide",
+							{
+								"lit": "=ease(t, on(\"1-10\") - 0.1, on(\"1-10\") + 0.3)",
+								"turn": "=mix(-0.035, 0, u)"
+							}
+						]
+					]
+				}
+			}
+		},
+		{
+			"note": "イオの角。影に入る秒、出る秒、もう一周して出る秒を合わせてある。"
+		},
+		{
+			"let": {
+				"[IN, OUT_, AGAIN]": [
+					"=on(\"2-4\") + 0.55",
+					"=on(\"2-5\") - 0.1",
+					"=off(\"2-5\") + 2"
+				],
+				"LAP": "=AGAIN - OUT_"
+			}
+		},
+		{
+			"def": "lap",
+			"takes": ["t"],
+			"do": [
+				{
+					"if": "t < IN",
+					"do": [
+						{
+							"give": "=-EDGE - (IN - t) * 0.42"
+						}
+					]
+				},
+				{
+					"if": "t < OUT_",
+					"do": [
+						{
+							"give": "=mix(-EDGE, EDGE, (t - IN) / (OUT_ - IN))"
+						}
+					]
+				},
+				{
+					"give": "=EDGE + (t - OUT_) / LAP * 2 * Math.PI"
+				}
+			]
+		},
+		{
+			"note": "光った瞬間の、ひろがる輪。"
+		},
+		{
+			"def": "pop",
+			"takes": ["c", "at", "since", "size = 1"],
+			"do": [
+				{
+					"if": "since < 0 || since > 0.9",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"let": {
+						"u": "=since / 0.9"
+					}
+				},
+				["shine", "=c", "=at", "=90 * size * (1 - u * 0.4)", "=GOLD", "=1 - u"],
+				[
+					"faded",
+					"=c",
+					"=1 - u",
+					"=() => ring(c, at, size * (22 + 60 * u), GOLD, 5)"
+				]
+			]
+		},
+		{
+			"let": {
+				"FRONT": {
+					"x": 5.35,
+					"y": 0,
+					"wide": 3.5,
+					"tilt": 82
+				},
+				"ABOVE": {
+					"x": 5.55,
+					"y": 0.02,
+					"wide": 4.2,
+					"tilt": 26
+				}
+			}
+		},
+		{
+			"def": "above",
+			"takes": ["{ c, sky }", "t"],
+			"do": [
+				{
+					"let": {
+						"view": "=between(FRONT, ABOVE, ease(t, on(\"2-1\") - 0.7, off(\"2-1\") + 1))",
+						"turn": "=lap(t)"
+					}
+				},
+				[
+					"sky.draw",
+					"=c",
+					{
+						"view": "=view",
+						"io": "=turn",
+						"shadow": "=ease(t, on(\"2-1\") + 0.4, off(\"2-1\") + 0.8)",
+						"orbit": "=ease(t, on(\"2-1\"), off(\"2-1\"))"
+					},
+					"=t"
+				],
+				{
+					"let": {
+						"at": "=sky.at(ioAt(turn))"
+					}
+				},
+				[
+					"faded",
+					"=c",
+					"=during(t, on(\"2-3\") - 0.1, on(\"2-4\") - 0.2)",
+					{
+						"$fn": [],
+						"give": {
+							"$": [
+								"word",
+								"=c",
+								"イオ",
+								["=at[0]", "=at[1] - 58"],
+								46,
+								"=PALE",
+								{
+									"edge": "#171e2d"
+								}
+							]
+						}
+					}
+				],
+				{
+					"for": "when",
+					"of": ["=OUT_", "=AGAIN", "=AGAIN + LAP"],
+					"do": [["pop", "=c", "=at", "=t - when"]]
+				},
+				[
+					"aside",
+					"=c",
+					"大きさと距離を縮めた模型",
+					"=ease(t, on(\"2-1\"), on(\"2-1\") + 0.5)"
+				]
+			]
+		},
+		{
+			"let": {
+				"SHORE": {
+					"$fn": ["kit", "t", "from"],
+					"give": {
+						"$": [
+							"kit.show",
+							{
+								"$": [
+									"onIsland",
+									{
+										"$": [
+											"blend",
+											{
+												"eye": [-4.6, 3.4, 2.5],
+												"to": [1.5, -0.5, 1.7],
+												"fov": 40
+											},
+											{
+												"eye": [-4, 2.9, 2.2],
+												"to": [1.5, -0.5, 1.7],
+												"fov": 38
+											},
+											"=ramp(t, from, from + 8)"
+										]
+									}
+								]
+							},
+							"=t",
+							461
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "十分くるうと、印の島が海を越える。切らずに一続きの地図。"
+		},
+		{
+			"def": "journey",
+			"takes": ["c", "t"],
+			"do": [
+				{
+					"let": {
+						"zoom": "=ease(t, on(\"2-12\") - 0.5, on(\"2-12\") + 0.9)",
+						"view": "=chart(c, toward(WIDE, CLOSE, zoom))"
+					}
+				},
+				["view.draw"],
+				{
+					"let": {
+						"[a, b]": ["=view.at(PARIS)", "=view.at(ISLAND)"],
+						"[from, to]": ["=on(\"2-12\") + 1.4", "=off(\"2-12\") - 0.6"],
+						"slide": "=ease(t, from, to)",
+						"here": "=view.at([mix(ISLAND[0], MOVED[0], slide), ISLAND[1]])",
+						"jump": "=Math.sin(Math.PI * slide) * 46"
+					}
+				},
+				[
+					"faded",
+					"=c",
+					"=1 - zoom",
+					{
+						"$fn": [],
+						"do": [
+							["town", "=c", "=a", "パリ"],
+							[
+								"word",
+								"=c",
+								"遠い島",
+								["=b[0] + 80", "=b[1] - 6"],
+								46,
+								"#33291f",
+								{
+									"align": "left",
+									"edge": "#efe5cdd0"
+								}
+							]
+						]
+					}
+				],
+				{
+					"if": "slide > 0",
+					"do": [
+						["faded", "=c", 0.42, "=() => islet(c, b, 1.25)"],
+						[
+							"line",
+							"=c",
+							["=b", ["=here[0]", "=b[1]"]],
+							"#8a4a3a",
+							9,
+							[22, 15]
+						]
+					]
+				},
+				["islet", "=c", ["=here[0]", "=here[1] - jump"], 1.25],
+				{
+					"let": {
+						"wet": "=t - to"
+					}
+				},
+				{
+					"if": "wet > 0 && wet < 1.4",
+					"do": [
+						{
+							"for": "more",
+							"of": [0, 0.35],
+							"do": [
+								[
+									"faded",
+									"=c",
+									"=1 - clamp((wet - more) / 1)",
+									"=() => ring(c, [here[0], here[1] + 6], 60 + 90 * Math.max(0, wet - more), \"#eef3f0\", 5)"
+								]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"ink": {
+							"$fn": ["u", "text", "at", "align"],
+							"give": {
+								"$": [
+									"faded",
+									"=c",
+									"=u",
+									{
+										"$fn": [],
+										"give": {
+											"$": [
+												"word",
+												"=c",
+												"=text",
+												"=at",
+												52,
+												"#7a3c2e",
+												{
+													"align": "=align",
+													"edge": "#efe5cde0"
+												}
+											]
+										}
+									}
+								]
+							}
+						}
+					}
+				},
+				[
+					"ink",
+					"=ease(t, to - 0.5, to)",
+					"およそ150キロ",
+					["=(b[0] + here[0]) / 2", "=b[1] + 84"],
+					"center"
+				],
+				[
+					"ink",
+					"=zoom * ease(t, from - 0.6, from - 0.1)",
+					"本当の島",
+					["=b[0] - 66", "=b[1] + 6"],
+					"right"
+				],
+				[
+					"ink",
+					"=ease(t, to, to + 0.4)",
+					"10分くるった島",
+					["=here[0] + 70", "=b[1] + 6"],
+					"left"
+				],
+				[
+					"place",
+					"=c",
+					"もしも",
+					"=ease(t, on(\"2-12\") - 0.3, on(\"2-12\") + 0.2)"
+				]
+			]
+		},
+		{
+			"let": {
+				"press": {
+					"$fn": ["c", "t", "from"],
+					"do": [
+						["desk", "=c", [900, 420]],
+						{
+							"for": "i",
+							"from": 0,
+							"below": 4,
+							"do": [
+								{
+									"let": {
+										"when": "=from + 0.35 + i * 0.85",
+										"u": "=ease(t, when, when + 0.55)"
+									}
+								},
+								{
+									"if": "u > 0",
+									"do": [
+										[
+											"sheetAt",
+											"=c",
+											["=960 + 26 * Math.sin(i * 5)", "=560 - i * 7"],
+											560,
+											{
+												"up": "=420 * (1 - u)",
+												"alpha": "=Math.min(1, u * 2)",
+												"turn": "=0.03 * Math.sin(i * 7.3) + 0.12 * (1 - u)"
+											}
+										]
+									]
+								}
+							]
+						},
+						["place", "=c", "1676年8月17日　印刷"]
+					]
+				}
+			}
+		},
+		{
+			"note": "八月の行から、一行ずつ数えて、十一月九日へ。"
+		},
+		{
+			"def": "counting",
+			"takes": ["c", "t"],
+			"do": [
+				{
+					"let": {
+						"go": "=ease(t, on(\"2-9\") + 0.9, off(\"2-9\") + 0.3)",
+						"at": "=11 * go",
+						"wide": 1120,
+						"y": "=455 - row(wide, mix(1.1, 10.4, go))"
+					}
+				},
+				["desk", "=c", [900, 420]],
+				[
+					"sheetAt",
+					"=c",
+					[960, "=y"],
+					"=wide",
+					{
+						"lit": "=ease(t, off(\"2-9\"), off(\"2-9\") + 0.4)"
+					}
+				],
+				{
+					"let": {
+						"mark": "=y + row(wide, at)"
+					}
+				},
+				{
+					"set": {
+						"c.strokeStyle": "#a9584a",
+						"c.lineWidth": 8
+					}
+				},
+				["c.beginPath"],
+				["c.roundRect", 450, "=mark - 42", 1020, 84, 42],
+				["c.stroke"]
+			]
+		},
+		{
+			"def": "old",
+			"takes": ["c", "t", "from"],
+			"do": [
+				["desk", "=c", [960, 420]],
+				[
+					"sheetAt",
+					"=c",
+					[960, 610],
+					800,
+					{
+						"turn": 0.02
+					}
+				],
+				{
+					"let": {
+						"many": 15
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=many",
+					"do": [
+						{
+							"let": {
+								"when": "=from + 0.6 + i * 0.32",
+								"u": "=ease(t, when, when + 0.45)"
+							}
+						},
+						{
+							"if": "u <= 0",
+							"do": ["continue"]
+						},
+						{
+							"let": {
+								"x": "=330 + i * 397 % 1260",
+								"y": "=190 + i * 251 % 610"
+							}
+						},
+						[
+							"record",
+							"=c",
+							["=x", "=y"],
+							"=i % 2 === 1",
+							{
+								"turn": "=0.24 * Math.sin(i * 3.7)",
+								"size": 1.45,
+								"alpha": "=u",
+								"up": "=120 * (1 - u)"
+							}
+						]
+					]
+				}
+			]
+		},
+		{
+			"let": {
+				"hall": {
+					"back": {
+						"eye": [0.9, 1.75, 4.2],
+						"to": [-0.1, 1.2, -1.1],
+						"fov": 40
+					},
+					"backNear": {
+						"eye": [0.7, 1.7, 3.6],
+						"to": [-0.1, 1.24, -1.1],
+						"fov": 38
+					},
+					"cassini": {
+						"eye": [0.75, 1.55, 0.7],
+						"to": [0, 1.4, -1.15],
+						"fov": 31
+					},
+					"paper": {
+						"eye": [0.34, 1.5, -0.28],
+						"to": [0, 1.12, -0.95],
+						"fov": 34
+					},
+					"romer": {
+						"eye": [-0.8, 1.6, 0.7],
+						"to": [0, 1.5, -1.15],
+						"fov": 32
+					},
+					"shoulder": {
+						"eye": [1.95, 1.62, 2.3],
+						"to": [0.35, 1.28, -0.9],
+						"fov": 34
+					},
+					"shoulderNear": {
+						"eye": [1.8, 1.58, 2.05],
+						"to": [0.3, 1.32, -0.95],
+						"fov": 32
+					},
+					"listens": {
+						"eye": [-0.1, 1.36, 0.3],
+						"to": [1.2, 1.24, 1.32],
+						"fov": 30
+					},
+					"listensNear": {
+						"eye": [0.05, 1.34, 0.4],
+						"to": [1.2, 1.24, 1.32],
+						"fov": 28
+					},
+					"aside": {
+						"eye": [-3, 1.72, 1.9],
+						"to": [-0.1, 1.2, -0.7],
+						"fov": 36
+					}
+				}
+			}
+		},
+		{
+			"note": "座って聞くカッシーニの肩ごしに、立って話す人。"
+		},
+		{
+			"note": "聞いているカッシーニ。"
+		},
+		{
+			"note": "聞く人たちの横から。"
+		},
+		{
+			"let": {
+				"two": "=chapters[1].from",
+				"three": "=chapters[2].from",
+				"early": [
+					{
+						"at": 0,
+						"draw": {
+							"$async": ["kit", "t"],
+							"do": [
+								[
+									"await kit.show",
+									{
+										"$": [
+											"inGarden",
+											{
+												"$": [
+													"blend",
+													"=gardenShots.wide",
+													{
+														"...": "=gardenShots.wide",
+														"eye": [0.7, 5.6, 1.55]
+													},
+													"=ramp(t, 5, 9)"
+												]
+											}
+										]
+									},
+									"=t",
+									324
+								],
+								["place", "=kit.c", "=DATE", "=ease(t, 5.3, 5.8)"]
+							]
+						}
+					},
+					{
+						"at": "=on(\"1-2\") - 0.15",
+						"draw": {
+							"$async": ["kit", "t"],
+							"do": [
+								["await kit.show", "=inGarden(gardenShots.profile)", "=t", 324],
+								["place", "=kit.c", "=DATE"]
+							]
+						}
+					},
+					{
+						"at": "=on(\"1-3\") - 0.2",
+						"draw": {
+							"$fn": ["{ show }", "t"],
+							"give": {
+								"$": [
+									"show",
+									{
+										"$": [
+											"inGarden",
+											{
+												"$": [
+													"blend",
+													"=gardenShots.behind",
+													{
+														"eye": [-0.6, 0.42, 1.76],
+														"to": [2.4, -0.1, 2.35],
+														"fov": 40
+													},
+													"=ease(t, on(\"1-3\"), off(\"1-3\") + 0.6)"
+												]
+											}
+										]
+									},
+									"=t",
+									325
+								]
+							}
+						}
+					},
+					{
+						"at": "=on(\"1-4\") - 0.7",
+						"fade": 0.5,
+						"draw": {
+							"$fn": ["{ c }", "t"],
+							"do": [
+								["dark", "=c"],
+								{
+									"let": {
+										"seen": {
+											"$": [
+												"scope",
+												"=c",
+												{
+													"near": 0
+												}
+											]
+										}
+									}
+								},
+								[
+									"faded",
+									"=c",
+									"=during(t, on(\"1-4\") - 0.1, on(\"1-5\") - 0.1)",
+									"=() => ring(c, seen.jupiter, 48, GOLD, 4)"
+								],
+								[
+									"faded",
+									"=c",
+									"=during(t, on(\"1-4\"), on(\"1-5\") - 0.1)",
+									"=() => word(c, \"木星\", [seen.jupiter[0], seen.jupiter[1] - 84], 46)"
+								],
+								{
+									"let": {
+										"step": "=(off(\"1-6\") - on(\"1-6\")) / 3"
+									}
+								},
+								{
+									"for": "[i, far]",
+									"of": "=OTHERS.entries()",
+									"do": [
+										{
+											"let": {
+												"when": "=on(\"1-6\") + i * step",
+												"at": [
+													"=seen.jupiter[0] + far * seen.jup",
+													"=seen.jupiter[1] - far * seen.jup * 0.035"
+												]
+											}
+										},
+										[
+											"faded",
+											"=c",
+											"=Math.max(during(t, on(\"1-5\"), on(\"1-6\") - 0.05), during(t, when, on(\"1-8\") - 0.3, 0.15))",
+											"=() => ring(c, at, 25, GOLD, 4)"
+										],
+										[
+											"faded",
+											"=c",
+											"=during(t, when, on(\"1-8\") - 0.3, 0.15)",
+											"=() => word(c, `${i + 1}`, [at[0], at[1] - 60], 46, GOLD)"
+										]
+									]
+								},
+								[
+									"faded",
+									"=c",
+									"=during(t, on(\"1-7\"), on(\"1-8\") - 0.3)",
+									{
+										"$fn": [],
+										"do": [
+											{
+												"let": {
+													"at": "=seen.ring"
+												}
+											},
+											["ring", "=c", "=at", 25, "=GOLD", 4, [8, 7]],
+											[
+												"word",
+												"=c",
+												"？",
+												["=at[0] + 4", "=at[1] + 74"],
+												72,
+												"=GOLD"
+											]
+										]
+									}
+								]
+							]
+						}
+					},
+					{
+						"at": "=on(\"1-8\") + 0.5",
+						"draw": "=({ c }, t) => sheetView(c, t, on(\"1-8\") + 0.5)"
+					},
+					{
+						"at": "=on(\"1-11\") - 0.75",
+						"draw": {
+							"$fn": ["{ c }", "t"],
+							"do": [
+								["dark", "=c"],
+								{
+									"let": {
+										"only": "=1 - ease(t, on(\"1-17\") - 0.5, on(\"1-17\") + 0.8)"
+									}
+								},
+								[
+									"scope",
+									"=c",
+									{
+										"near": "=near(t)",
+										"jupiter": "=only",
+										"others": "=OTHERS.map(() => only * (1 - ease(near(t), 0.05, 0.5)))",
+										"ring": "=ease(t, on(\"1-11\") + 0.7, on(\"1-11\") + 1.3)"
+									}
+								],
+								[
+									"watch",
+									"=c",
+									"=first(t)",
+									{
+										"seconds": "=t < on(\"1-15\") - 1.1",
+										"alpha": "=ease(t, on(\"1-11\") + 1.7, on(\"1-11\") + 2.3) * only"
+									}
+								],
+								{
+									"let": {
+										"left": "=Math.ceil(CLICK - t)",
+										"step": "=(off(\"1-13\") - on(\"1-13\")) / 3",
+										"count": "=3 - Math.floor((t - on(\"1-13\")) / step)"
+									}
+								},
+								{
+									"if": "t >= on(\"1-13\") && t < CLICK && left < 5 && count > 0",
+									"do": [
+										["word", "=c", "=`${count}`", [1600, 800], 120, "=GOLD"]
+									]
+								}
+							]
+						}
+					},
+					{
+						"at": "=two",
+						"fade": 0.8,
+						"draw": "=above"
+					},
+					{
+						"at": "=on(\"2-7\") - 0.5",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"{ c, sky }": "=kit",
+										"turn": "=lap(t)"
+									}
+								},
+								[
+									"sky.draw",
+									"=c",
+									{
+										"view": {
+											"x": "=JUPITER",
+											"y": -0.12,
+											"wide": 4.5
+										},
+										"io": "=turn"
+									},
+									"=t"
+								],
+								{
+									"for": "i",
+									"from": 0,
+									"below": 12,
+									"do": [
+										{
+											"let": {
+												"a": "=i * Math.PI / 6",
+												"[s, k]": ["=Math.cos(a)", "=Math.sin(a)"],
+												"u": "=ease(t, on(\"2-7\") - 0.4 + i * 0.05, on(\"2-7\") - 0.1 + i * 0.05)"
+											}
+										},
+										[
+											"faded",
+											"=c",
+											"=u",
+											"=() => line(c, [1.05, i % 3 ? 1.1 : 1.16].map((r) => sky.at([JUPITER + s * r * IO, k * r * IO])), PALE, i % 3 ? 5 : 9)"
+										]
+									]
+								},
+								[
+									"line",
+									"=c",
+									["=sky.at([JUPITER, 0])", "=sky.at(ioAt(turn))"],
+									"#ece8deb0",
+									6
+								]
+							]
+						}
+					},
+					{
+						"at": "=on(\"2-8\") - 0.8",
+						"fade": 0.4,
+						"draw": {
+							"$async": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"from": "=on(\"2-8\") - 0.8"
+									}
+								},
+								[
+									"await kit.show",
+									{
+										"$": [
+											"proud",
+											{
+												"$": [
+													"blend",
+													{
+														"eye": [0.6, 1.42, 1],
+														"to": [-0.3, 0.98, 0],
+														"fov": 38
+													},
+													{
+														"eye": [0.52, 1.4, 0.9],
+														"to": [-0.31, 1, 0],
+														"fov": 37
+													},
+													"=ramp(t, from, from + 4)"
+												]
+											}
+										]
+									},
+									"=t"
+								],
+								["place", "=kit.c", "カッシーニ　パリの天文学者"]
+							]
+						}
+					},
+					{
+						"at": "=on(\"2-8\") + 2",
+						"draw": "=({ c }, t) => press(c, t, on(\"2-8\") + 1.8)"
+					},
+					{
+						"at": "=on(\"2-9\") - 0.2",
+						"fade": 0.3,
+						"draw": "=({ c }, t) => counting(c, t)"
+					},
+					{
+						"at": "=on(\"2-10\") - 0.5",
+						"fade": 0.6,
+						"draw": {
+							"$async": ["kit", "t"],
+							"do": [
+								["await SHORE", "=kit", "=t", "=on(\"2-10\") - 0.5"],
+								["place", "=kit.c", "たとえば　遠い島"],
+								[
+									"watch",
+									"=kit.c",
+									420,
+									{
+										"at": [1650, 250],
+										"r": 150,
+										"alpha": "=ease(t, on(\"2-10\") + 1.6, on(\"2-10\") + 2.1)",
+										"name": "パリの時刻"
+									}
+								]
+							]
+						}
+					},
+					{
+						"at": "=on(\"2-11\") - 0.3",
+						"fade": 0.4,
+						"draw": "=({ c }, t) => journey(c, t)"
+					},
+					{
+						"at": "=three",
+						"fade": 0.5,
+						"draw": {
+							"$async": ["kit", "t"],
+							"do": [
+								[
+									"await kit.show",
+									{
+										"$": [
+											"meeting",
+											"cassini",
+											"=t",
+											"=blend(hall.back, hall.backNear, ease(t, three, three + 4))",
+											{
+												"holds": true
+											}
+										]
+									},
+									"=t"
+								],
+								["place", "=kit.c", "8月22日　科学者の集まり"]
+							]
+						}
+					},
+					{
+						"at": "=on(\"3-2\") - 0.35",
+						"draw": {
+							"$fn": ["{ show }", "t"],
+							"give": {
+								"$": [
+									"show",
+									{
+										"$": [
+											"meeting",
+											"cassini",
+											"=t",
+											"=hall.cassini",
+											{
+												"holds": true
+											}
+										]
+									},
+									"=t"
+								]
+							}
+						}
+					},
+					{
+						"at": "=on(\"3-3\") - 0.25",
+						"draw": {
+							"$fn": ["{ show }", "t"],
+							"give": {
+								"$": [
+									"show",
+									{
+										"$": [
+											"meeting",
+											"cassini",
+											"=t",
+											"=hall.paper",
+											{
+												"holds": true,
+												"looks": "=t < on(\"3-3\") + 2.6 ? \"sheet\" : \"them\""
+											}
+										]
+									},
+									"=t"
+								]
+							}
+						}
+					},
+					{
+						"at": "=on(\"3-4\") - 0.5",
+						"fade": 0.4,
+						"draw": {
+							"$async": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"from": "=on(\"3-4\") - 0.5"
+									}
+								},
+								[
+									"await kit.show",
+									{
+										"$": [
+											"together",
+											{
+												"$": [
+													"blend",
+													{
+														"eye": [0.1, 1.52, 2.1],
+														"to": [0, 1, 0],
+														"fov": 40
+													},
+													{
+														"eye": [0.05, 1.46, 1.75],
+														"to": [0, 1, 0],
+														"fov": 39
+													},
+													"=ramp(t, from, from + 6)"
+												]
+											}
+										]
+									},
+									"=t"
+								],
+								["place", "=kit.c", "パリの天文台"]
+							]
+						}
+					},
+					{
+						"at": "=on(\"3-5\") - 0.7",
+						"draw": {
+							"$async": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"from": "=on(\"3-5\") - 0.7"
+									}
+								},
+								[
+									"await kit.show",
+									{
+										"$": [
+											"meeting",
+											"romer",
+											"=t",
+											"=blend(hall.shoulder, hall.shoulderNear, ramp(t, from, from + 6))",
+											{
+												"mood": "calm",
+												"seated": {
+													"who": "cassini",
+													"mood": "calm"
+												}
+											}
+										]
+									},
+									"=t"
+								],
+								["place", "=kit.c", "9月のはじめ"]
+							]
+						}
+					},
+					{
+						"at": "=off(\"3-5\") + 0.15",
+						"draw": {
+							"$fn": ["{ show }", "t"],
+							"give": {
+								"$": [
+									"show",
+									{
+										"$": [
+											"meeting",
+											"romer",
+											"=t",
+											"=hall.listens",
+											{
+												"seated": {
+													"who": "cassini",
+													"mood": "smirk"
+												}
+											}
+										]
+									},
+									"=t"
+								]
+							}
+						}
+					},
+					{
+						"at": "=on(\"3-6\") - 0.35",
+						"draw": {
+							"$async": ["{ show, c }", "t"],
+							"do": [
+								{
+									"let": {
+										"from": "=on(\"3-6\") - 0.35"
+									}
+								},
+								[
+									"await show",
+									{
+										"$": [
+											"hands",
+											{
+												"$": [
+													"blend",
+													{
+														"eye": [0, 1.52, 1.95],
+														"to": [0, 0.98, 0],
+														"fov": 41
+													},
+													{
+														"eye": [0, 1.5, 1.78],
+														"to": [0, 1, 0],
+														"fov": 41
+													},
+													"=ramp(t, from, from + 5)"
+												]
+											},
+											{
+												"gold": [0, 0],
+												"each": "=ease(t, off(\"3-6\") - 0.7, off(\"3-6\") - 0.1)",
+												"mood": "calm"
+											}
+										]
+									},
+									"=t"
+								],
+								{
+									"for": "[k, who]",
+									"of": "=[\"カッシーニ\", \"レーマー\"].entries()",
+									"do": [
+										{
+											"let": {
+												"when": "=on(\"3-6\") + 0.2 + k * 0.7",
+												"u": "=ease(t, when, when + 0.4)"
+											}
+										},
+										[
+											"forecast",
+											"=c",
+											"=who",
+											["=k ? 1600 : 320", 740],
+											{
+												"size": 1.02,
+												"alpha": "=u",
+												"up": "=60 * (1 - u)"
+											}
+										]
+									]
+								}
+							]
+						}
+					},
+					{
+						"at": "=on(\"3-7\") - 0.3",
+						"fade": 0.4,
+						"draw": "=({ c }, t) => old(c, t, on(\"3-7\") - 0.3)"
+					}
+				]
+			}
+		}
+	]
+}

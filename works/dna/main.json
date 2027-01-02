@@ -1,0 +1,135 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/caption": ["drawCaption", "drawDialogue"],
+		"../../film/poster": ["poster"],
+		"./cast.json": ["default as roles"],
+		"./script": ["announced", "credit"],
+		"./timing": ["fps", "duration", "at"],
+		"./stage": ["stage", "smooth"],
+		"./garden": ["garden"],
+		"./helix": ["molecules"],
+		"./body": ["body"],
+		"./discovery": ["discovery"],
+		"./sora": ["listener"],
+		"./protein": ["protein"]
+	},
+	"do": [],
+	"film": {
+		"fps": "=fps",
+		"duration": "=duration",
+		"size": [1920, 1080],
+		"seed": 1869,
+		"create": {
+			"$async": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"s": "=stage(renderer, width, height)",
+						"{ canvas, c }": "=s",
+						"front": {
+							"$await": {
+								"$": [
+									"poster",
+									"=renderer",
+									{
+										"...": "=announced",
+										"who": "=roles.sora",
+										"feels": "surprised"
+									}
+								]
+							}
+						},
+						"sora": "=await listener(renderer)",
+						"frame": "=at(0)"
+					}
+				},
+				{
+					"give": {
+						"canvas": "=canvas",
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								{
+									"let": {
+										"f": "=frame = at(time)"
+									}
+								},
+								[
+									"s.begin",
+									{
+										"$if": "f.view === \"credit\"",
+										"then": {
+											"...": "=f",
+											"time": 0
+										},
+										"else": "=f"
+									}
+								],
+								{
+									"if": "!garden(s, f) && !molecules(s, f) && !discovery(s, f) && !body(s, f) && !protein(s, f)",
+									"do": [
+										{
+											"fail": "=new Error(f.view)"
+										}
+									]
+								},
+								["s.paint", "=() => sora.over(f)"],
+								{
+									"if": "f.view === \"title\"",
+									"do": [["front.over", "=c", "=f.local", "=f.p"]],
+									"else": [
+										{
+											"if": "f.view === \"credit\"",
+											"do": [
+												{
+													"if": "f.local >= 0.4",
+													"do": [["drawCaption", "=c", "=credit"]]
+												},
+												{
+													"set": {
+														"c.fillStyle": "=\"rgba(0,0,0,\" + smooth(9.8, 11.9, f.local) + \")\""
+													}
+												},
+												["c.fillRect", 0, 0, 1920, 1080]
+											],
+											"else": [
+												[
+													"drawDialogue",
+													"=c",
+													"=f.text",
+													{
+														"speaker": "=f.voice"
+													}
+												]
+											]
+										}
+									]
+								}
+							],
+							"method": true
+						},
+						"inspect": {
+							"$fn": [],
+							"do": [
+								{
+									"give": {
+										"...": "=frame",
+										"sora": "=sora.inspect(frame)"
+									}
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["sora.dispose"], ["front.dispose"], ["s.dispose"]],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

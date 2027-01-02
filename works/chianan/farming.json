@@ -1,0 +1,289 @@
+{
+	"format": "film",
+	"needs": {
+		"../../src/algorithms/farmland": ["fieldPlan", "ditchPlan"],
+		"../../film/farmland/field": ["cultivate"],
+		"../../film/farmland/irrigation": ["irrigate", "sluice"],
+		"../../film/farmland/surface": ["soil"],
+		"../../src/algorithms/house/farmhouse": ["farmhouse"],
+		"../../src/parts/grounds/shape": ["builtGeometry"],
+		"../../src/parts/landmarks/three": ["landmarkMaterial"]
+	},
+	"gives": ["farming"],
+	"do": [
+		{
+			"note": "3:00の宿舎とは別の集落。三年の比較では木・畦・農家を目印にし、落とし板の向こうで作物と水のある区画を切り替える。"
+		},
+		{
+			"let": {
+				"seasons": [
+					{
+						"kind": "rice",
+						"waterDepth": 0.088,
+						"density": 0.94,
+						"growth": 0.78,
+						"row": 0.24,
+						"spacing": 0.24,
+						"scale": 0.79,
+						"form": {
+							"leafHeight": 0.36,
+							"leafWidth": 0.013,
+							"spread": 0.88,
+							"tillers": 2
+						}
+					},
+					{
+						"kind": "cane",
+						"growth": 0.89,
+						"density": 0.82,
+						"row": 0.44,
+						"spacing": 0.46,
+						"scale": 0.68,
+						"form": {
+							"stalkHeight": 1.14,
+							"stalkDiameter": 0.034,
+							"stalks": 2,
+							"nodes": 8,
+							"leafLength": 0.53,
+							"leafWidth": 0.041
+						}
+					},
+					{
+						"kind": "sweet-potato",
+						"growth": 0.86,
+						"density": 0.84,
+						"row": 0.52,
+						"spacing": 0.38,
+						"scale": 0.74,
+						"form": {
+							"vines": 3,
+							"vineLength": 0.32,
+							"leafHeight": 0.12,
+							"leafLength": 0.12,
+							"leafWidth": 0.13,
+							"leavesPerVine": 3
+						}
+					},
+					{
+						"kind": "rice",
+						"waterDepth": 0.051,
+						"row": 0.245,
+						"spacing": 0.24,
+						"growth": 1,
+						"scale": 0.78,
+						"form": {
+							"leafHeight": 0.39,
+							"leafWidth": 0.014,
+							"spread": 0.92,
+							"tillers": 3
+						}
+					}
+				],
+				"bank": {
+					"wide": 0.13,
+					"high": 0.2,
+					"slope": 0.34
+				},
+				"canal": {
+					"z": 5.13,
+					"wide": 1.18,
+					"deep": 0.42,
+					"slope": 0.68,
+					"waterDepth": 0.34,
+					"bankY": 0.264
+				}
+			}
+		},
+		{
+			"def": "farmRow",
+			"takes": ["w", "scene"],
+			"do": [
+				{
+					"let": {
+						"houses": [
+							[-16.2, -14.18, 5.5, 4.7, "earth", 0.06, 1, 0.58],
+							[-9.1, -14.79, 6.1, 5.55, "lime", -0.04, 2, 0.69],
+							[-1.1, -14.07, 5.75, 4.5, "brick", 0.075, 1, 0.53],
+							[7.3, -14.46, 6.52, 5.14, "lime", -0.055, 1, 0.72],
+							[15.3, -14.11, 5.9, 4.94, "earth", 0.04, 0, 0.57]
+						],
+						"placed": "=[]",
+						"yard": "=soil('#947857')",
+						"road": "=soil('#8a7053')"
+					}
+				},
+				["w.box", "=scene", "=road", 0, -0.012, -12.42, 53, 0.055, 1.28],
+				{
+					"for": "[i,[x,z,wide,deep,wall,turn,entry,eaves]]",
+					"of": "=houses.entries()",
+					"do": [
+						{
+							"let": {
+								"home": "=farmhouse({wide,deep,wall,entry,eaves},327+i)",
+								"front": "=home.doorX*Math.cos(turn)+x",
+								"length": "=-12.45-z"
+							}
+						},
+						["placed.push", "={shape:home.shape,x,y:0,z,turn}"],
+						[
+							"w.box",
+							"=scene",
+							"=yard",
+							"=x",
+							-0.013,
+							"=z+.79",
+							"=wide+.8",
+							0.065,
+							1.93
+						],
+						[
+							"w.box",
+							"=scene",
+							"=road",
+							"=front",
+							0.005,
+							"=z+length/2",
+							1.28,
+							0.043,
+							"=length"
+						]
+					]
+				},
+				[
+					"w.mesh",
+					"=scene",
+					"=builtGeometry(placed)",
+					"=landmarkMaterial()",
+					0,
+					0,
+					0
+				]
+			]
+		},
+		{
+			"def": "farming",
+			"takes": ["w", "still", "foreground"],
+			"do": [
+				{
+					"let": {
+						"fields": "=[]",
+						"plans": "=[-6.12,0,6.12].map((x,i)=>fieldPlan({wide:5.55,deep:7.81,at:[x,0],bed:.058,bank,gate:i===0?{edge:'front',wide:1.02,sill:.025,lift:.41}:undefined}))",
+						"gate": "=plans[0].opening",
+						"reach": "=ditchPlan({...canal,path:[[-40,canal.z],[40,canal.z]],lining:'concrete',inlet:{gate,segment:0}})",
+						"ditch": "=irrigate(reach)",
+						"slide": "=sluice(gate)",
+						"half": "=canal.wide/2+canal.deep*canal.slope",
+						"land": "=soil('#997f58')",
+						"plots": "=plans.map((plan,i)=>cultivate(plan,seasons,929+i))"
+					}
+				},
+				[
+					"w.box",
+					"=still",
+					"=land",
+					0,
+					-0.17,
+					"=(-22.5+canal.z-half)/2",
+					80,
+					0.3,
+					"=22.5+canal.z-half"
+				],
+				[
+					"w.box",
+					"=still",
+					"=land",
+					0,
+					-0.17,
+					"=(22.5+canal.z+half)/2",
+					80,
+					0.3,
+					"=22.5-canal.z-half"
+				],
+				["farmRow", "=w", "=still"],
+				[
+					"foreground.add",
+					"=ditch.object",
+					"=slide.object",
+					"=plots[0].object",
+					"=plots[1].object",
+					"=plots[2].object"
+				],
+				{
+					"for": "j",
+					"from": 0,
+					"below": 3,
+					"do": [
+						{
+							"for": "i",
+							"from": -6,
+							"to": 6,
+							"do": [
+								{
+									"if": "j===0&&Math.abs(i)<2",
+									"do": ["continue"]
+								},
+								{
+									"let": {
+										"c": "=(i+6+j*2)%4",
+										"look": "={...seasons[c],kind:c===3?'fallow':seasons[c].kind,form:c===3?undefined:seasons[c].form,waterDepth:c===0?.052:0,density:c===0?.73:.62,row:c===0?.49:.72,spacing:c===0?.44:.66}",
+										"field": "=fieldPlan({wide:5.48,deep:j===1?6.46:7.96,at:[i*6.12,[0,-8.19,10.89][j]],bed:.055,bank:{wide:.12,high:.15,slope:.3}})",
+										"far": "=cultivate(field,[look],324+i+j*37,{close:false})"
+									}
+								},
+								["fields.push", "=far"],
+								["still.add", "=far.object"]
+							]
+						}
+					]
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["time", "year", "harvest", "flood"],
+							"do": [
+								{
+									"for": "[i,plot]",
+									"of": "=plots.entries()",
+									"do": [["plot.at", "=time", "=harvest?3:(3+year-i)%3"]]
+								},
+								{
+									"for": "far",
+									"of": "=fields",
+									"do": [["far.at", "=time"]]
+								},
+								{
+									"set": {
+										"ditch.object.visible": "=!flood",
+										"slide.object.visible": "=!flood"
+									}
+								},
+								["ditch.at", "=time"],
+								[
+									"slide.at",
+									"=time",
+									{
+										"open": "=year===0?1:0",
+										"upstream": "=reach.upstreamY",
+										"downstream": "=plans[0].bed+(year===0?seasons[harvest?3:0].waterDepth:0)"
+									}
+								]
+							]
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["ditch.dispose"],
+								["slide.dispose"],
+								{
+									"for": "field",
+									"of": "=[...plots,...fields]",
+									"do": [["field.dispose"]]
+								}
+							]
+						}
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,1040 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/play/speech": ["speechAt"],
+		"../../film/cast": ["cast"],
+		"./cast.json": ["default as roles"],
+		"./script": ["lia", "nico", "captain"],
+		"./timing": [
+			"at",
+			"beats",
+			"ease",
+			"line",
+			"fps",
+			"give",
+			"receive",
+			"reclaim",
+			"returnBook",
+			"race",
+			"finish",
+			"put",
+			"on",
+			"off",
+			"say",
+			"said",
+			"location"
+		],
+		"./paths": ["blocking", "bookStand"]
+	},
+	"gives": ["keeper", "crew"],
+	"do": [
+		{
+			"note": "Left is Nico. On the ship, the captain occupies the listener's mark."
+		},
+		{
+			"let": {
+				"cues": {
+					"land": ["glad", "relieved", "point"],
+					"home": ["glad", "smirk"],
+					"date": ["troubled", "smirk"],
+					"log": ["calm", "glad"],
+					"early": ["relieved", "glad", "=undefined", "laugh"],
+					"promise": ["glad", "calm"],
+					"replace": ["calm", "grave", "=undefined", "point"],
+					"together": ["glad", "glad", "=undefined", "thumbs-up"],
+					"empty": ["calm", "sad", "=undefined", "brood"],
+					"search": ["calm", "surprised", "=undefined", "peer"],
+					"dark": ["calm", "troubled"],
+					"ignite": ["calm", "grave"],
+					"lit": ["laughing", "calm"],
+					"flags": ["troubled", "surprised", "=undefined", "point"],
+					"what": ["sad", "grave"],
+					"landfall": ["grave", "grave", "=undefined", "beckon"],
+					"sprint": ["troubled", "calm"],
+					"late": ["sad", "grave"],
+					"believed": ["troubled", "angry"],
+					"read": ["sad", "surprised"],
+					"lost": ["grave", "troubled", "myself"],
+					"missed": ["troubled", "smirk", "think"],
+					"snore": ["smirk", "smirk", "face-palm"],
+					"sorry": ["sad", "troubled", "bow"],
+					"stayed": ["sad", "sad"],
+					"wait": ["troubled", "surprised", "=undefined", "call-out"],
+					"refuse": ["sad", "troubled", "shake-head"],
+					"keep": ["relieved", "glad", "myself"],
+					"regret": ["calm", "sad"],
+					"bet": ["troubled", "grave", "myself"],
+					"stake": ["grave", "glad"],
+					"answer": ["glad", "surprised", "myself"],
+					"found": ["relieved", "relieved"],
+					"glint": ["surprised", "surprised"],
+					"tease": ["troubled", "glad", "=undefined", "beckon"],
+					"west": ["surprised", "grave", "=undefined", "point"],
+					"noon": ["grave", "glad", "point"],
+					"race": ["glad", "glad"],
+					"zero": ["glad", "glad"],
+					"one": ["glad", "glad", "=undefined", "raise-hand"],
+					"oneShip": ["glad", "smirk"],
+					"two": ["glad", "glad", "=undefined", "wave"],
+					"nearly": ["grave", "glad"],
+					"three": ["glad", "glad"],
+					"only": ["surprised", "smirk"],
+					"lap": ["glad", "smirk", "myself"],
+					"tiny": ["calm", "grave"],
+					"weds": ["relieved", "relieved"],
+					"thurs": ["smirk", "laughing", "=undefined", "laugh"],
+					"gone": ["sad", "troubled", "shake-head"],
+					"leave": ["sad", "surprised"],
+					"stay": ["surprised", "grave", "=undefined", "call-out"],
+					"morning": ["glad", "glad"],
+					"watch": ["relieved", "glad", "=undefined", "beckon"],
+					"awake": ["smirk", "laughing", "thumbs-up"],
+					"sleep": ["under", "smirk", "=undefined", "call-out"],
+					"jump": ["surprised", "laughing"],
+					"ready": ["grave", "relieved", "=undefined", "peer"],
+					"hands": ["glad", "glad"],
+					"out": ["grave", "grave"],
+					"thanks": ["glad", "calm"],
+					"homeAgain": ["glad", "glad"]
+				}
+			}
+		},
+		{
+			"note": "An off-screen sound or a word can change the listener's face before they speak."
+		},
+		{
+			"let": {
+				"word": {
+					"early": 1,
+					"flags": 1,
+					"what": 1,
+					"read": 1,
+					"missed": 2,
+					"answer": 1,
+					"found": 1,
+					"keep": 1,
+					"refuse": 0,
+					"only": 2,
+					"homeAgain": 1,
+					"thurs": 1,
+					"morning": 1,
+					"stay": 1
+				},
+				"prev": "=new Map(beats.map((b, i) => [b.view, beats[i - 1]]))"
+			}
+		},
+		{
+			"def": "keeper",
+			"takes": ["t"],
+			"do": [
+				{
+					"give": "=t < give ? captain : t < receive ? nico : t < reclaim ? lia : t < returnBook ? nico : t < put ? lia : undefined"
+				}
+			]
+		},
+		{
+			"let": {
+				"away": {
+					"$": [
+						"new Set",
+						[
+							"land",
+							"empty",
+							"search",
+							"dark",
+							"lit",
+							"flags",
+							"sprint",
+							"glint",
+							"ready"
+						]
+					]
+				}
+			}
+		},
+		{
+			"async": "crew",
+			"takes": ["scene", "stage", "kit"],
+			"do": [
+				{
+					"let": {
+						"player": "=await cast()",
+						"troupe": "={ [nico]: player(roles.nico), [lia]: player(roles.lia), [captain]: player(roles.captain) }",
+						"group": "=kit.node(scene)",
+						"book": "=stage.diary.object"
+					}
+				},
+				["group.add", "=book"],
+				{
+					"for": "a",
+					"of": "=Object.values(troupe)",
+					"do": [["group.add", "=a.actor.object"]]
+				},
+				{
+					"let": {
+						"softness": {
+							"$": [
+								"kit.paper",
+								128,
+								128,
+								{
+									"$fn": ["c"],
+									"do": [
+										{
+											"let": {
+												"gradient": "=c.createRadialGradient(64, 64, 2, 64, 64, 63)"
+											}
+										},
+										["gradient.addColorStop", 0, "#321916c0"],
+										["gradient.addColorStop", 1, "#32191600"],
+										{
+											"set": {
+												"c.fillStyle": "=gradient"
+											}
+										},
+										["c.fillRect", 0, 0, 128, 128]
+									]
+								}
+							]
+						},
+						"shadows": {
+							"$": [
+								"[0, 1].map",
+								{
+									"$fn": [],
+									"do": [
+										{
+											"let": {
+												"s": "=kit.sign(group, [0, 0.012, 0], 1.06, 0.64, softness)"
+											}
+										},
+										{
+											"set": {
+												"s.rotation.x": "=-Math.PI / 2",
+												"s.material.depthWrite": false
+											}
+										},
+										{
+											"give": "=s"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"def": "stand",
+					"takes": ["input", "origin", "shipOrigin"],
+					"do": [
+						{
+							"let": {
+								"f": "=input.view === \"note\" ? at(line(\"note\").start - 1 / fps) : input",
+								"v": "=f.view",
+								"t": "=f.time",
+								"pose": "=blocking(f)",
+								"loc": "=location(f)",
+								"pair": ["=nico", "=loc === \"ship\" ? captain : lia"],
+								"eyes": "=pair.map((name) => troupe[name].actor.eyes)"
+							}
+						},
+						["group.position.copy", "=origin"],
+						{
+							"let": {
+								"ship": "=loc === \"ship\"",
+								"present": [
+									"=loc !== \"coast\" && (f.scene !== 2 || ship)",
+									"=loc !== \"coast\" && loc !== \"pier\""
+								]
+							}
+						},
+						{
+							"for": "a",
+							"of": "=Object.values(troupe)",
+							"do": [
+								{
+									"set": {
+										"a.actor.object.visible": false
+									}
+								}
+							]
+						},
+						{
+							"set": {
+								"book.visible": "=f.view !== \"title\" && (f.scene !== 2 || ship)"
+							}
+						},
+						["book.position.set", "=...bookStand"],
+						["book.rotation.set", 0, 0, 0],
+						["book.scale.setScalar", 1],
+						{
+							"def": "act",
+							"takes": ["i"],
+							"do": [
+								{
+									"let": {
+										"other": "=1 - i",
+										"self": "=pair[i]",
+										"data": "=pose[i]",
+										"[x, z]": "=data.at",
+										"{ actor, pose: play }": "=troupe[self]"
+									}
+								},
+								{
+									"set": {
+										"actor.object.visible": "=present[i]"
+									}
+								},
+								{
+									"let": {
+										"blob": "=shadows[i]"
+									}
+								},
+								{
+									"set": {
+										"blob.visible": "=actor.object.visible"
+									}
+								},
+								["blob.position.set", "=x", 0.012, "=z"],
+								{
+									"if": "!actor.object.visible",
+									"do": [
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"let": {
+										"[a, b]": "=pose[other].at",
+										"partner": "=new T.Vector3(a, eyes[other], b)",
+										"handOver": "=[give, receive, reclaim, returnBook].find((mark) => Math.abs(t - mark) < 0.98) ?? -10",
+										"hand": "=handOver > 0",
+										"lift": "=i === 1 && Math.abs(t - put) < 1",
+										"handle": "=stage.handles[i]",
+										"control": "=f.scene === 2 ? on : off",
+										"working": "=Math.abs(t - control) < 1.04 && !ship",
+										"owns": "=keeper(t) === self",
+										"gives": "=hand && keeper(handOver - 0.01) === self",
+										"speaker": "=f.voice === self",
+										"was": "=prev.get(f.view)?.view",
+										"last": "=was && was !== \"title\" && was !== \"note\" ? cues[was][i] : \"calm\"",
+										"delay": "=(f.phrases[word[v] ?? 0] ?? f.speech.start) + (speaker ? -0.06 : 0.22)",
+										"since": "=Math.max(0, t - delay)",
+										"cue": "=cues[v]",
+										"mood": "=cue[i]",
+										"now": {
+											"at": "=data.at",
+											"yaw": "=data.yaw",
+											"feels": {
+												"before": "=last",
+												"mood": "=mood",
+												"how": "=ease(since / (mood === \"surprised\" ? 0.23 : 0.46))",
+												"since": "=since"
+											}
+										},
+										"target": "=new T.Vector3(x + 3, 1.92, z + 6.2)"
+									}
+								},
+								{
+									"if": "v === \"flags\"",
+									"do": [["target.set", -1.4, 2.7, 4]]
+								},
+								{
+									"if": "v === \"west\"",
+									"do": [["target.set", -5.5, 4, 4.6]]
+								},
+								{
+									"if": "v === \"glint\" || v === \"noon\"",
+									"do": [["target.set", 0, 1.58, 0]]
+								},
+								{
+									"if": "v === \"glint\" && i",
+									"do": [["target.copy", "=partner"]]
+								},
+								{
+									"if": "v === \"what\"",
+									"do": [["target.set", 0.25, 2.72, 4.9]]
+								},
+								{
+									"if": "v === \"search\" || v === \"dark\"",
+									"do": [["target.set", -2.3, -0.32, 9]]
+								},
+								{
+									"let": {
+										"down": "=v === \"empty\" ? new T.Vector3(-0.48, 0.98, 3.91) : new T.Vector3(x, 0.74, z + 0.72)",
+										"near": "=new T.Vector3((x + a) * 0.5, 1.05, (z + b) * 0.5 + 0.09)",
+										"house": "=away.has(v)",
+										"looksDown": {
+											"$&&": [
+												"=owns",
+												{
+													"$then": [
+														[
+															"log",
+															"early",
+															"believed",
+															"read",
+															"lost",
+															"missed"
+														],
+														[".includes", "=v"]
+													]
+												}
+											]
+										},
+										"ashamed": "=v === \"sorry\" && i === 0 || v === \"empty\" && f.u > 0.43 || v === \"stayed\" && i === 1 && f.u < 0.62 || v === \"gone\" && i === 0 || v === \"refuse\" && i === 0 && f.u < 0.68 || v === \"keep\" && t < (f.phrases[1] ?? delay) || v === \"sleep\" && i === 0",
+										"attention": "=working || v === \"ignite\" ? \"lever\" : ashamed ? \"down\" : looksDown || hand || lift ? \"pages\" : house ? \"target\" : \"partner\""
+									}
+								},
+								{
+									"if": "house && !data.step && v !== \"sprint\"",
+									"do": [
+										{
+											"set": {
+												"now.yaw": "=v === \"glint\" ? i ? 0.58 : -2.18 : v === \"search\" || v === \"dark\" ? -0.28 : i ? -0.17 : 0.24"
+											}
+										}
+									]
+								},
+								{
+									"if": "hand",
+									"do": [
+										{
+											"set": {
+												"now.yaw": "=(i ? -1 : 1) * (1.06 + 0.5 * ease((0.98 - Math.abs(t - handOver)) / 0.36))"
+											}
+										}
+									]
+								},
+								{
+									"if": "lift",
+									"do": [
+										{
+											"set": {
+												"now.yaw *": "=1 - ease((1 - Math.abs(t - put)) / 0.42)"
+											}
+										}
+									]
+								},
+								{
+									"if": "working",
+									"do": [
+										{
+											"set": {
+												"now.yaw": 0
+											}
+										}
+									]
+								},
+								{
+									"if": "v === \"early\" && i === 0 && since > 0.1",
+									"do": [
+										{
+											"set": {
+												"now.looks": {
+													"before": "pages",
+													"at": "partner",
+													"how": "=ease((since - 0.1) / 0.46)"
+												}
+											}
+										}
+									],
+									"else": [
+										{
+											"if": "v === \"read\" && i === 1",
+											"do": [
+												{
+													"set": {
+														"now.looks": {
+															"before": "pages",
+															"at": "partner",
+															"how": "=ease(since / 0.66)"
+														}
+													}
+												}
+											],
+											"else": [
+												{
+													"if": "v === \"late\" && i === 1",
+													"do": [
+														{
+															"set": {
+																"now.looks": {
+																	"before": "down",
+																	"at": "partner",
+																	"how": "=ease(f.local / 0.8)"
+																}
+															}
+														}
+													],
+													"else": [
+														{
+															"if": "v === \"what\" && i === 0",
+															"do": [
+																{
+																	"note": "The flag stops him. Check the entry, flinch, then turn to the captain."
+																},
+																{
+																	"let": {
+																		"drop": "=ease((f.u - 0.17) / 0.19)",
+																		"turnBack": "=ease((f.u - 0.57) / 0.25)"
+																	}
+																},
+																{
+																	"set": {
+																		"now.yaw": "=0.23 + 0.21 * drop + 0.49 * turnBack"
+																	}
+																},
+																[
+																	"near.set",
+																	"=x + 0.44 * Math.sin(now.yaw)",
+																	1.02,
+																	"=z + 0.44 * Math.cos(now.yaw)"
+																],
+																{
+																	"set": {
+																		"now.looks": {
+																			"$if": "turnBack",
+																			"then": {
+																				"before": "pages",
+																				"at": "partner",
+																				"how": "=turnBack"
+																			},
+																			"else": {
+																				"before": "target",
+																				"at": "pages",
+																				"how": "=drop"
+																			}
+																		}
+																	}
+																},
+																{
+																	"let": {
+																		"shock": "=f.start"
+																	}
+																},
+																{
+																	"set": {
+																		"now.feels": {
+																			"$if": "t < delay",
+																			"then": {
+																				"before": "troubled",
+																				"mood": "surprised",
+																				"how": "=ease((t - f.start) / 0.21)",
+																				"since": "=Math.max(0, t - shock)"
+																			},
+																			"else": {
+																				"before": "surprised",
+																				"mood": "sad",
+																				"how": "=ease(since / 0.35)",
+																				"since": "=since"
+																			}
+																		}
+																	}
+																}
+															],
+															"else": [
+																{
+																	"if": "v === \"three\" || v === \"only\"",
+																	"do": [
+																		{
+																			"note": "Both watch the same hand. Nico stops counting one finger earlier."
+																		},
+																		{
+																			"let": {
+																				"answer": "=f.phrases[2]",
+																				"three": "=v === \"three\"",
+																				"start": "=answer - (three ? 2.58 : 1.96)",
+																				"glance": "=ease((t - start - 0.45) / 0.54)",
+																				"back": "=ease((t - answer + (three ? 0.24 : 0.08)) / 0.48)",
+																				"counter": "=pose[three ? 1 : 0]"
+																			}
+																		},
+																		{
+																			"if": "!three && !i",
+																			"do": [
+																				{
+																					"set": {
+																						"now.yaw -": "=0.45 * ease((t - start) / 0.84) * (1 - back)"
+																					}
+																				}
+																			]
+																		},
+																		[
+																			"target.set",
+																			"=counter.at[0] + (three ? -0.52 : 0.24)",
+																			1.36,
+																			"=three ? 0.28 : 0.55"
+																		],
+																		{
+																			"set": {
+																				"now.looks": {
+																					"$if": "back",
+																					"then": {
+																						"before": "target",
+																						"at": "partner",
+																						"how": "=back"
+																					},
+																					"else": {
+																						"before": "partner",
+																						"at": "target",
+																						"how": "=glance"
+																					}
+																				}
+																			}
+																		},
+																		{
+																			"if": "speaker && t >= start",
+																			"do": [
+																				{
+																					"note": "Pause the fingers while the arm lowers (count in acting/signs.ts)."
+																				},
+																				{
+																					"let": {
+																						"since": "=Math.min(t, answer) - start"
+																					}
+																				},
+																				{
+																					"set": {
+																						"now.gesture": {
+																							"how": "count",
+																							"since": "=since",
+																							"long": "=since + f.end - t"
+																						}
+																					}
+																				}
+																			]
+																		}
+																	],
+																	"else": [
+																		{
+																			"if": "v === \"thanks\" || v === \"homeAgain\"",
+																			"do": [
+																				{
+																					"note": "The greeting they shouted across the gallery returns quietly at dawn."
+																				},
+																				{
+																					"let": {
+																						"meet": "=t - say(\"thanks\") - (i ? 0.65 : 0.09)",
+																						"sea": "=t - said(\"homeAgain\") - (i ? 0.38 : 0.91)",
+																						"turn": "=ease((sea - 0.12) / 0.84)",
+																						"facing": "=(i ? -0.72 : 0.72) * ease((meet - 0.08) / 0.67)"
+																					}
+																				},
+																				{
+																					"set": {
+																						"now.yaw": "=facing + (0.26 - facing) * turn"
+																					}
+																				},
+																				["target.set", 22, -0.6, 38],
+																				{
+																					"set": {
+																						"now.looks": {
+																							"$if": "sea > 0",
+																							"then": {
+																								"before": "partner",
+																								"at": "target",
+																								"how": "=ease(sea / 0.65)"
+																							},
+																							"else": {
+																								"before": "lever",
+																								"at": "partner",
+																								"how": "=ease(meet / 0.54)"
+																							}
+																						}
+																					}
+																				},
+																				{
+																					"if": "v === \"homeAgain\" && !i",
+																					"do": [
+																						{
+																							"set": {
+																								"now.nods": "=ease((t - said(\"homeAgain\") - 0.14) / 0.82)"
+																							}
+																						}
+																					]
+																				}
+																			],
+																			"else": [
+																				{
+																					"set": {
+																						"now.looks": {
+																							"at": "=attention",
+																							"how": 1
+																						}
+																					}
+																				}
+																			]
+																		}
+																	]
+																}
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								},
+								{
+									"if": "data.step && data.way",
+									"do": [
+										{
+											"set": {
+												"now.walk": {
+													"way": "=data.way.way",
+													"gone": "=data.step.gone",
+													"pace": "=data.step.pace",
+													"mood": "calm",
+													"...": {
+														"$if": "data.way.run",
+														"then": {
+															"how": "run"
+														},
+														"else": {}
+													}
+												},
+												"now.looks": "=undefined"
+											}
+										}
+									],
+									"else": [
+										{
+											"if": "i === 1 && t >= say(\"leave\") && t < finish && pose[0].step",
+											"do": [
+												{
+													"set": {
+														"now.yaw": "=Math.atan2(a - x, b - z)",
+														"now.looks": {
+															"at": "partner",
+															"how": 1
+														}
+													}
+												}
+											]
+										}
+									]
+								},
+								{
+									"if": "i === 1 && v === \"tease\" && !pose[0].step && f.local < 1",
+									"do": [
+										{
+											"set": {
+												"now.yaw": 0.59
+											}
+										}
+									]
+								},
+								{
+									"if": "i === 1 && t >= race - 0.52 && t <= finish + 0.73",
+									"do": [
+										{
+											"let": {
+												"towards": "=Math.atan2(a - x, b - z)",
+												"blend": "=ease((t - race + 0.52) / 0.52) * ease((finish + 0.73 - t) / 0.73)",
+												"angle": "=towards > Math.PI / 2 ? towards - 2 * Math.PI : towards"
+											}
+										},
+										{
+											"set": {
+												"now.yaw": "=-1.08 + (angle + 1.08) * blend"
+											}
+										}
+									]
+								},
+								{
+									"let": {
+										"gesture": "=cue[i + 2]",
+										"begin": "=v === \"land\" ? 1.68 : 0.1",
+										"long": "=Math.min(3.31, f.end - f.start - begin - 0.08)"
+									}
+								},
+								{
+									"if": "owns",
+									"do": [
+										{
+											"set": {
+												"now.holds": "journal"
+											}
+										},
+										{
+											"if": "!i",
+											"do": [
+												{
+													"set": {
+														"now.turned": true
+													}
+												}
+											]
+										}
+									]
+								},
+								{
+									"if": "hand",
+									"do": [
+										{
+											"set": {
+												"now.hands": {
+													"act": "=gives ? \"give\" : \"take\"",
+													"what": "journal",
+													"with": "partner",
+													"grasp": 0.5,
+													"how": "=0.5 + (t - handOver) / 1.96",
+													"...": {
+														"$if": "!i",
+														"then": {
+															"turned": true
+														},
+														"else": {}
+													}
+												}
+											}
+										}
+									],
+									"else": [
+										{
+											"if": "lift",
+											"do": [
+												{
+													"set": {
+														"now.lift": {
+															"act": "putDown",
+															"grasp": 0.5,
+															"what": "journal",
+															"how": "=0.5 + (t - put) / 2",
+															"lies": {
+																"at": ["=bookStand[0]", "=bookStand[2]"],
+																"high": "=bookStand[1] - 0.03",
+																"afloat": false,
+																"yaw": 0
+															}
+														}
+													}
+												}
+											],
+											"else": [
+												{
+													"if": "working",
+													"do": [
+														{
+															"set": {
+																"now.use": {
+																	"what": "lever",
+																	"how": "turn-on",
+																	"since": "=t - control + 1.04",
+																	"long": 2.08,
+																	"lies": "=handle.lies",
+																	"much": "=stage.press(t, i)"
+																}
+															}
+														}
+													],
+													"else": [
+														{
+															"if": "!i && t >= say(\"jump\") - 4.3 && t < say(\"jump\") + 0.5",
+															"do": [
+																{
+																	"set": {
+																		"now.gesture": {
+																			"how": "doze",
+																			"since": "=t - say(\"jump\") + 4.3",
+																			"long": 4.8
+																		}
+																	}
+																}
+															],
+															"else": [
+																{
+																	"if": "!owns && !now.walk && gesture && f.local >= begin && f.local < begin + long",
+																	"do": [
+																		{
+																			"set": {
+																				"now.gesture": {
+																					"how": "=gesture",
+																					"since": "=f.local - begin",
+																					"long": "=long",
+																					"to": "=gesture === \"point\" ? \"target\" : undefined"
+																				}
+																			}
+																		}
+																	],
+																	"else": [
+																		{
+																			"if": {
+																				"$&&": [
+																					"=!owns && !speaker && !now.walk",
+																					{
+																						"$then": [
+																							[
+																								"promise",
+																								"together",
+																								"lost",
+																								"keep",
+																								"tiny",
+																								"weds",
+																								"hands"
+																							],
+																							[".includes", "=v"]
+																						]
+																					}
+																				]
+																			},
+																			"do": [
+																				{
+																					"set": {
+																						"now.nods": "=ease((f.local - 0.6) / 1.5)"
+																					}
+																				}
+																			]
+																		}
+																	]
+																}
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								},
+								{
+									"if": "speaker && f.speech",
+									"do": [
+										{
+											"let": {
+												"local": "=t - f.speech.start",
+												"take": "=f.speech.take"
+											}
+										},
+										{
+											"if": "local >= 0 && local < take.seconds",
+											"do": [
+												{
+													"set": {
+														"now.says": "=speechAt(local, take.seconds, take.levels, take.shapes)"
+													}
+												}
+											]
+										}
+									]
+								},
+								[
+									"play",
+									"=now",
+									"=input.time",
+									{
+										"partner": "=partner",
+										"down": "=down",
+										"pages": "=near",
+										"target": "=target",
+										"lever": "=handle.target",
+										"journal": "=new T.Vector3(...bookStand)"
+									},
+									{
+										"prop": "=(id) => id === \"journal\" ? stage.diary : handle.prop",
+										"lying": "=(id) => new T.Matrix4().setPosition(id === \"journal\" ? new T.Vector3(...bookStand) : handle.target)"
+									}
+								],
+								{
+									"if": "owns",
+									"do": [
+										[
+											"actor.hands(new T.Matrix4()).decompose",
+											"=book.position",
+											"=book.quaternion",
+											"=book.scale"
+										]
+									]
+								},
+								{
+									"give": "=now"
+								}
+							]
+						},
+						{
+							"let": {
+								"left": "=act(0)",
+								"right": "=act(1)"
+							}
+						},
+						{
+							"note": "The captain stays with the ship after Nico disembarks."
+						},
+						{
+							"if": "!ship && t >= say(\"landfall\")",
+							"do": [
+								{
+									"let": {
+										"skipper": "=troupe[captain]",
+										"spot": "=shipOrigin.clone().sub(origin)"
+									}
+								},
+								{
+									"set": {
+										"skipper.actor.object.visible": true
+									}
+								},
+								[
+									"skipper.pose",
+									{
+										"at": ["=spot.x + 0.58", "=spot.z"],
+										"yaw": -1.04,
+										"feels": {
+											"before": "calm",
+											"mood": "calm",
+											"how": 1,
+											"since": 1
+										}
+									},
+									"=t",
+									{},
+									{
+										"groundAt": "=() => spot.y"
+									}
+								]
+							]
+						},
+						["group.updateMatrixWorld", true],
+						{
+							"let": {
+								"visible": "=Object.entries(troupe).filter(([, p]) => p.actor.object.visible).map(([name]) => name)"
+							}
+						},
+						{
+							"give": {
+								"pose": "=pose",
+								"pair": "=pair",
+								"eyes": "=eyes",
+								"left": "=left",
+								"right": "=right",
+								"book": "=book",
+								"visible": "=visible"
+							}
+						}
+					]
+				},
+				{
+					"give": {
+						"stand": "=stand",
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "a",
+									"of": "=Object.values(troupe)",
+									"do": [
+										["group.remove", "=a.actor.object"],
+										["a.actor.dispose"]
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

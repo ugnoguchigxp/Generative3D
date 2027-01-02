@@ -1,0 +1,350 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/stages/india/laboratory": ["createLaboratory"],
+		"../../film/ease": ["ease"],
+		"../../film/strata/kit": ["pointer", "tag"],
+		"../../film/tabletop": ["memo", "pencil", "pointed", "release"],
+		"../../film/writing": ["writer"],
+		"../../film/glassware": ["glassware"],
+		"../../film/poster": ["aside"],
+		"../../film/arm/place": ["place"],
+		"./filters": ["benchFilters"]
+	},
+	"gives": ["calcutta"],
+	"do": [
+		{
+			"async": "calcutta",
+			"takes": ["renderer", "c", "view", "crew"],
+			"do": [
+				{
+					"let": {
+						"lab": "=await createLaboratory(41)"
+					}
+				},
+				{
+					"let": {
+						"book": "=await memo()",
+						"lead": "=await pencil()",
+						"shaft": "=new T.Group()",
+						"tip": "=pointed(lead,.175,.178)",
+						"pen": "=writer(shaft,{wide:.40,deep:.26})",
+						"filters": "=benchFilters(view.kit)",
+						"samples": "=[0,1,2].map(i=>glassware('vial',{capacityMl:46,graduations:false,glass:i===1?'amber':'clear'}))",
+						"titleLight": "=new T.PointLight(0x9b87ff, .12, .7)"
+					}
+				},
+				{
+					"for": "[i,vial]",
+					"of": "=samples.entries()",
+					"do": [
+						["vial.root.position.set", "=-.08+.19*i", 0.837, 0.348],
+						[
+							"vial.set",
+							23,
+							{
+								"color": "#e7dec4",
+								"opacity": 0.28
+							}
+						],
+						["lab.scene.add", "=vial.root"]
+					]
+				},
+				{ "set": { "tip.position.z": 0.1 } },
+				["shaft.add", "=tip"],
+				["lab.scene.add", "=book", "=filters.root", "=shaft"],
+				["titleLight.position.set", -0.08, 1.24, -0.07],
+				["lab.scene.add", "=titleLight"],
+				{ "set": { "titleLight.visible": false } },
+				["book.position.set", 0.79, 0.926, 0.25],
+				["book.scale.setScalar", 0.63],
+				{
+					"def": "add",
+					"takes": ["scene", "role"],
+					"do": [["scene.add", "=crew.person(role).actor.object"]]
+				},
+				{
+					"def": "close",
+					"takes": ["role", "act", "u", "time"],
+					"do": [
+						{
+							"give": "=crew.pose(role,act,u,time)"
+						}
+					]
+				},
+				{
+					"def": "screenPoint",
+					"takes": ["point"],
+					"do": [
+						{ "let": { "p": "=point.clone().project(view.camera)" } },
+						{ "give": "=[960*(1+p.x),540*(1-p.y)]" }
+					]
+				},
+				{
+					"give": {
+						"titlePicture": {
+							"$fn": ["part", "second"],
+							"do": [
+								{
+									"note": "右のクリシュナンは試料の光へ目を落とす。左のラマンもその実験へ目を向ける。"
+								},
+								["crew.clear"],
+								{
+									"set": {
+										"filters.root.visible": false,
+										"book.visible": false,
+										"shaft.visible": false,
+										"titleLight.visible": true
+									}
+								},
+								{
+									"for": "vial",
+									"of": "=samples",
+									"do": [{ "set": { "vial.root.visible": false } }]
+								},
+								[
+									"close",
+									"krishnan",
+									{
+										"at": [0.21, 0.74],
+										"yaw": 3.28,
+										"look": [0, 1.22, 0],
+										"from": [-0.55, 1.23, 0],
+										"turn": 0.5,
+										"slow": 1.2,
+										"tilt": -0.12,
+										"feel": "calm"
+									},
+									"=second",
+									"=second"
+								],
+								["add", "=lab.scene", "krishnan"],
+								[
+									"aside",
+									"=view.camera",
+									{
+										"eye": [-1.16, 1.53, -0.87],
+										"to": [0.06, 1.46, 0.23],
+										"fov": 28
+									},
+									"=part"
+								],
+								["view.render", "=lab.scene"],
+								{ "set": { "titleLight.visible": false } },
+								["crew.clear"]
+							]
+						},
+						"laboratory": {
+							"$fn": ["n", "u", "time", "fov"],
+							"do": [
+								["crew.clear"],
+								{
+									"let": {
+										"kr": "=[36,37,40,43,47,70,72,91].includes(n)",
+										"both": "=[48,110].includes(n)",
+										"studying": "=[29,30,40,43,49,70,75,78,81,84].includes(n)",
+										"operating": "=[50,67,85].includes(n)",
+										"role": "=kr?'krishnan':'raman'",
+										"a": "=kr?[.36,.96]:[-.34,.97]",
+										"pos": "=operating?[n===85?-.51:-.39,.83]:studying?[.12,.98]:n===52?[-.38,.80]:a",
+										"runTime": "=u*4",
+										"toPeer": "=[47,48,110].includes(n)",
+										"turnBottle": "=Math.min(2,Math.floor(u*3))",
+										"bottlePhase": "=u*3-turnBottle",
+										"liftBottle": "=n===52?ease(bottlePhase,.12,.43)*(1-ease(bottlePhase,.57,.94)):0",
+										"object": "=new T.Vector3(-.08+.19*turnBottle,.932+.14*liftBottle,.40+.062*liftBottle)",
+										"writing": "=n===37",
+										"adjustment": "=filters.set(n,u)"
+									}
+								},
+								{
+									"for": "[i,vial]",
+									"of": "=samples.entries()",
+									"do": [
+										{
+											"set": {
+												"vial.root.visible": "=n===36||n===52||n===53||n===110"
+											}
+										},
+										[
+											"vial.root.position.set",
+											"=-.08+.19*i",
+											"=.837+(i===turnBottle?.14*liftBottle:0)",
+											"=.348+(i===turnBottle?.062*liftBottle:0)"
+										]
+									]
+								},
+								{
+									"set": {
+										"filters.root.visible": true,
+										"book.visible": "=n>=90",
+										"shaft.visible": false
+									}
+								},
+								{
+									"let": {
+										"head": {
+											"$": [
+												"close",
+												"=role",
+												{
+													"at": "=writing?[.56,.82]:pos",
+													"yaw": "=Math.PI+(kr?.21:-.24)",
+													"look": "=writing?[.79,.91,.25]:toPeer?[kr?-.34:.45,1.53,.95]:operating?adjustment.handle.toArray():studying?[0,1.2,.63]:[.1,1.18,.2]",
+													"from": [0, 1.23, 0],
+													"turn": 1.45,
+													"slow": 1.15,
+													"tilt": "=writing?0:operating?.18:studying?-.29:n===52?-.12:-.05",
+													"feel": "=n===53||n===49?'grave':'calm'",
+													"writes": "=writing?{with:pen,page:{at:[.79,.26],high:.921,yaw:Math.PI+.18,since:1.1+5.9*u}}:undefined",
+													"reaches": {
+														"$fn": ["bone"],
+														"give": "=n===52?[{side:'right',to:object.clone().add(new T.Vector3(0,.018,0)),fingers:new T.Vector3(0,-1,-.36),palm:new T.Vector3(-.8,.22,.13),curl:.53,power:ease(bottlePhase,.04,.28)*(1-.82*ease(bottlePhase,.87,.99))}]:[]"
+													}
+												},
+												"=runTime",
+												"=time"
+											]
+										}
+									}
+								},
+								["add", "=lab.scene", "=role"],
+								{
+									"if": "adjustment.grasp > 0",
+									"do": [
+										[
+											"place",
+											"=crew.person(role).actor.object",
+											{
+												"side": "right",
+												"at": "=adjustment.handle",
+												"by": "pinch",
+												"shape": ["rest", "pinch", "=adjustment.grasp"],
+												"power": "=adjustment.grasp",
+												"fingers": "=new T.Vector3(-.1,-1,-.28)",
+												"palm": "=new T.Vector3(-.4,.18,-1)",
+												"elbow": "=new T.Vector3(.1,-.8,.6)"
+											}
+										]
+									]
+								},
+								{
+									"if": "both",
+									"do": [
+										[
+											"close",
+											"krishnan",
+											{
+												"at": [0.47, 0.96],
+												"yaw": 3.61,
+												"look": "=[head[0],head[1]-.05,head[2]]",
+												"from": [0, 1.21, 0.4],
+												"turn": 0.42,
+												"slow": 1.05,
+												"feel": "calm"
+											},
+											"=runTime",
+											"=time"
+										],
+										["add", "=lab.scene", "krishnan"]
+									]
+								},
+								{
+									"let": {
+										"side": "=n===29||n===78?1:-1",
+										"drift": "=.08*(u-.5)",
+										"cam": "=n===28?[-1.86,1.67,1.95]:n===48||n===110?[.09,1.69,-1.64]:writing?[1.12,1.6,.13]:n===85?[-1.30,2.05,-1.07]:operating?[-1.28,1.97,-.83]:n===52?[-.98,1.58,-.17]:n===69?[1.46,1.55,-.87]:[head[0]+side*(n===47?.64:.86)+drift,head[1]+.055,head[2]-.91]",
+										"aim": "=n===28?[0,1.18,0]:n===48||n===110?[0,1.44,.8]:writing?[.78,.98,.29]:n===85?[-.32,1.23,.14]:operating?[-.28,1.23,.17]:n===52?[object.x,1.28,object.z]:n===69?[0,1.43,.67]:[head[0],head[1]-.10,head[2]-.06]"
+									}
+								},
+								[
+									"view.aim",
+									"=cam",
+									"=aim",
+									"=n===28?48:n===48||n===110?39:n===85?35:operating?34:n===52?42:Math.min(48,fov+5)"
+								],
+								["view.render", "=lab.scene"],
+								{
+									"if": "n===85",
+									"do": [
+										["c.save"],
+										{ "set": { "c.lineCap": "round" } },
+										[
+											"tag",
+											"=c",
+											"追加フィルター",
+											[685, 266],
+											1,
+											{ "size": 38 }
+										],
+										[
+											"pointer",
+											"=c",
+											[827, 298],
+											"=screenPoint(adjustment.handle.clone().add(new T.Vector3(-.016,-.175,-.04)))"
+										],
+										["tag", "=c", "液体の試料", [255, 442], 1, { "size": 36 }],
+										[
+											"pointer",
+											"=c",
+											[447, 442],
+											"=screenPoint(new T.Vector3(-.035,1.22,-.02))"
+										],
+										["c.restore"]
+									]
+								},
+								{
+									"if": "n===40",
+									"do": [
+										[
+											"tag",
+											"=c",
+											"カルカッタ　1928年2月",
+											[100, 100],
+											1,
+											{
+												"size": 38
+											}
+										]
+									]
+								},
+								{
+									"if": "n===43",
+									"do": [
+										[
+											"tag",
+											"=c",
+											"2月7日　朝",
+											[100, 100],
+											1,
+											{
+												"size": 38
+											}
+										]
+									]
+								}
+							]
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "vial",
+									"of": "=samples",
+									"do": [["vial.dispose"]]
+								},
+								["book.removeFromParent"],
+								["release", "=book"],
+								["shaft.removeFromParent"],
+								["release", "=shaft"],
+								["pen.dispose"],
+								["lab.dispose"]
+							]
+						}
+					}
+				}
+			]
+		}
+	]
+}

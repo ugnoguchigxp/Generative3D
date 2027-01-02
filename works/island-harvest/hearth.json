@@ -1,0 +1,101 @@
+{
+	"format": "film",
+	"needs": {
+		"./kit": ["jitter"],
+		"../../src/stages/old-house/things": ["furnish"],
+		"../../src/algorithms/works": ["works", "meshOf"],
+		"../../src/parts/household/kinds": ["stuffNumber"]
+	},
+	"gives": ["firewood"],
+	"do": [
+		{
+			"note": " 小屋の軒下の割り木だけを共通の古民家から読む。"
+		},
+		{
+			"def": "firewood",
+			"takes": ["register"],
+			"do": [
+				{
+					"let": {
+						"timber": "=[]"
+					}
+				},
+				{
+					"def": "board",
+					"takes": [],
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"def": "work",
+					"takes": ["kind", "make"],
+					"do": [
+						{
+							"if": "kind!=='cut'&&kind!=='smoked'",
+							"do": [
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"let": {
+								"out": "=works()"
+							}
+						},
+						{
+							"run": "=make(out)"
+						},
+						{
+							"let": {
+								"part": "=meshOf(out)"
+							}
+						},
+						{
+							"let": {
+								"at": "=part.position"
+							}
+						},
+						{
+							"let": {
+								"x": "=at[0]"
+							}
+						},
+						{
+							"let": {
+								"z": "=at[2]"
+							}
+						},
+						{
+							"if": "x< -2.82&&z< -3.56&&z> -4.61&&at[1]<.62",
+							"do": [
+								{
+									"let": {
+										"stuff": "=stuffNumber[kind==='cut'?'oak-in':'walnut']"
+									}
+								},
+								{
+									"run": "=timber.push({...part,on:at.map(v=>v*1000),stuff})"
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"things": "={board,work}"
+					}
+				},
+				{
+					"run": "=furnish({things,ground:things,walls:things,solids:[],chance:jitter(883)})"
+				},
+				{
+					"run": "=register('logs',timber)"
+				}
+			]
+		}
+	]
+}

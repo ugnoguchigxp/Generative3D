@@ -1,0 +1,300 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["Vector3"],
+		"../../film/cast": ["cast"],
+		"../../src/play/ways": ["stepAt", "walked"],
+		"./cast.json": ["default as roles"],
+		"./small": ["ease2"]
+	},
+	"gives": ["openPeople"],
+	"do": [
+		{
+			"note": "顔のある人たち。姿は cast.json、立つ所と身ぶりは、場面ごとの短い言葉から決まる。"
+		},
+		{
+			"note": "Act: 秒は、どれも、その場面の始まりから数える。\nat: 足もと。x と z。\nyaw: 0で、こちら向き。\nlooked: その前に見ていた所と、目を移す時。\nsits: 腰かける高さ。\ngoes: 歩いていく先。"
+		},
+		{
+			"async": "openPeople",
+			"takes": ["scene"],
+			"do": [
+				{
+					"let": {
+						"player": "=await cast()",
+						"crowd": "=new Map()"
+					}
+				},
+				{
+					"for": "role",
+					"of": "=Object.keys(roles)",
+					"do": [
+						{
+							"let": {
+								"one": "=player(roles[role])"
+							}
+						},
+						{
+							"set": {
+								"one.actor.object.visible": false
+							}
+						},
+						["scene.add", "=one.actor.object"],
+						["crowd.set", "=role", "=one"]
+					]
+				},
+				{
+					"let": {
+						"ways": "=new Map()"
+					}
+				},
+				{
+					"give": {
+						"away": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "{ actor }",
+									"of": "=crowd.values()",
+									"do": [
+										{
+											"set": {
+												"actor.object.visible": false
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						},
+						"act": {
+							"$fn": ["role", "act", "t"],
+							"do": [
+								{
+									"note": "`t` は場面の秒。歩く足は、この秒で運ぶ。"
+								},
+								{
+									"let": {
+										"one": "=crowd.get(role)",
+										"[at, yaw]": ["=act.at", "=act.yaw ?? 0"],
+										"walk": "=undefined",
+										"{ mood = \"calm\", was = \"calm\", up = 0 }": "=act"
+									}
+								},
+								{
+									"if": "act.goes",
+									"do": [
+										{
+											"let": {
+												"{ to, when, pace = 1.1, ends }": "=act.goes",
+												"key": "=JSON.stringify([at, yaw, act.goes])",
+												"way": "=ways.get(key)"
+											}
+										},
+										{
+											"if": "!way",
+											"do": [
+												{
+													"let": {
+														"heading": "=Math.atan2(to[0] - at[0], to[1] - at[1])"
+													}
+												},
+												{
+													"set": {
+														"way": {
+															"$": [
+																"walked",
+																["=at", "=to"],
+																"=when",
+																"=yaw",
+																"=ends ?? heading",
+																{
+																	"speed": "=pace",
+																	"quickening": 1.4,
+																	"turning": 2.6
+																}
+															]
+														}
+													}
+												},
+												["ways.set", "=key", "=way"]
+											]
+										},
+										{
+											"let": {
+												"now": "=stepAt(way, t)"
+											}
+										},
+										{
+											"set": {
+												"{ at, yaw }": "=now"
+											}
+										},
+										{
+											"if": "t > way[0].when && t < way.at(-1).when",
+											"do": [
+												{
+													"set": {
+														"walk": {
+															"gone": "=now.gone",
+															"pace": "=now.pace",
+															"way": "=way",
+															"mood": "=mood"
+														}
+													}
+												}
+											]
+										}
+									]
+								},
+								{
+									"let": {
+										"targets": {}
+									}
+								},
+								{
+									"for": "name",
+									"of": ["looks", "looked", "points"],
+									"do": [
+										{
+											"if": "act[name]",
+											"do": [
+												{
+													"set": {
+														"targets[name]": "=new Vector3(...act[name])"
+													}
+												}
+											]
+										}
+									]
+								},
+								{
+									"let": {
+										"since": "=t - (act.since ?? -2)",
+										"long": "=act.long ?? 60"
+									}
+								},
+								[
+									"one.pose",
+									{
+										"at": "=at",
+										"yaw": "=yaw",
+										"...": {
+											"$&&": [
+												"=walk",
+												{
+													"walk": "=walk"
+												}
+											]
+										},
+										"...1": {
+											"$&&": [
+												"=act.looks",
+												{
+													"looks": {
+														"at": "looks",
+														"how": "=act.turns === undefined ? 1 : ease2((t - act.turns) / 0.5)",
+														"...": {
+															"$&&": [
+																"=act.looked",
+																{
+																	"before": "looked"
+																}
+															]
+														}
+													}
+												}
+											]
+										},
+										"feels": {
+											"mood": "=mood",
+											"before": "=was",
+											"how": "=act.feels === undefined ? 1 : ease2((t - act.feels) / 0.6)",
+											"...": {
+												"$&&": [
+													"=act.feels !== undefined",
+													{
+														"since": "=Math.max(0, t - act.feels)"
+													}
+												]
+											}
+										},
+										"...2": {
+											"$&&": [
+												"=act.does && since >= 0 && since < long",
+												{
+													"gesture": {
+														"how": "=act.does",
+														"since": "=since",
+														"long": "=long",
+														"...": {
+															"$&&": [
+																"=act.points",
+																{
+																	"to": "points"
+																}
+															]
+														}
+													}
+												}
+											]
+										},
+										"...3": {
+											"$&&": [
+												"=act.sits !== undefined",
+												{
+													"sits": {
+														"on": "seat",
+														"kind": "chair",
+														"high": "=act.sits",
+														"back": 0.32,
+														"how": 1,
+														"draws": 0,
+														"drawn": 0
+													}
+												}
+											]
+										}
+									},
+									"=t",
+									"=targets",
+									{
+										"groundAt": "=() => up"
+									}
+								],
+								{
+									"set": {
+										"one.actor.object.visible": true
+									}
+								},
+								["one.actor.object.updateMatrixWorld", true],
+								{
+									"let": {
+										"{ at: head }": "=one.actor.head()"
+									}
+								},
+								{
+									"give": {
+										"head": ["=head[0]", "=head[1]", "=head[2]"]
+									}
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "{ actor }",
+									"of": "=crowd.values()",
+									"do": [["actor.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

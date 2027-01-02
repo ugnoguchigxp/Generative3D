@@ -1,0 +1,147 @@
+{
+	"format": "film",
+	"needs": {
+		"three": [
+			"DoubleSide",
+			"BoxGeometry",
+			"CylinderGeometry",
+			"Group",
+			"Mesh",
+			"MeshStandardMaterial",
+			"SphereGeometry"
+		],
+		"../../src/algorithms/vector": ["smooth"],
+		"../../src/parts/rockets/three": ["disposeRocket"]
+	},
+	"gives": ["satellite"],
+	"do": [
+		{
+			"def": "satellite",
+			"takes": ["at"],
+			"do": [
+				{
+					"let": {
+						"root": "=new Group()",
+						"boom": "=new Group()"
+					}
+				},
+				["root.position.copy", "=at"],
+				["root.rotation.set", 0.3, -0.42, 0.46],
+				{
+					"let": {
+						"gold": {
+							"$": [
+								"new MeshStandardMaterial",
+								{
+									"color": "=0xc4974f",
+									"metalness": 0.28,
+									"roughness": 0.44
+								}
+							]
+						},
+						"silver": {
+							"$": [
+								"new MeshStandardMaterial",
+								{
+									"color": "=0xdce0e6",
+									"metalness": 0.29
+								}
+							]
+						},
+						"blue": {
+							"$": [
+								"new MeshStandardMaterial",
+								{
+									"color": "=0x243d72",
+									"roughness": 0.31
+								}
+							]
+						}
+					}
+				},
+				["root.add", "=new Mesh(new BoxGeometry(2.61, 2.18, 2.22), gold)"],
+				{
+					"let": {
+						"axle": "=new Mesh(new CylinderGeometry(0.095, 0.095, 4.8), silver)"
+					}
+				},
+				{
+					"set": {
+						"axle.rotation.z": "=Math.PI / 2"
+					}
+				},
+				["root.add", "=axle"],
+				{
+					"for": "side",
+					"of": [-1, 1],
+					"do": [
+						{
+							"for": "i",
+							"from": 0,
+							"below": 4,
+							"do": [
+								{
+									"let": {
+										"panel": "=new Mesh(new BoxGeometry(0.94, 1.98, 0.11), blue)"
+									}
+								},
+								{
+									"set": {
+										"panel.position.x": "=side * (2.32 + i)"
+									}
+								},
+								["root.add", "=panel"]
+							]
+						}
+					]
+				},
+				["boom.position.set", 0, 1.15, 0],
+				["root.add", "=boom"],
+				{
+					"let": {
+						"arm": "=new Mesh(new CylinderGeometry(0.085, 0.085, 1.63), silver)"
+					}
+				},
+				{
+					"set": {
+						"arm.position.y": 0.81
+					}
+				},
+				["boom.add", "=arm"],
+				{
+					"let": {
+						"dish": "=new Mesh(new SphereGeometry(1.58, 28, 10, 0, Math.PI * 2, Math.PI - 0.84, 0.84), silver)"
+					}
+				},
+				{
+					"set": {
+						"dish.position.y": 3.18,
+						"silver.side": "=DoubleSide"
+					}
+				},
+				["boom.add", "=dish"],
+				{
+					"give": {
+						"root": "=root",
+						"draw": {
+							"$fn": ["t"],
+							"do": [
+								{
+									"set": {
+										"boom.rotation.x": "=(1 - smooth(4, 6.2, t)) * 1.45"
+									}
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["root.removeFromParent"], ["disposeRocket", "=root"]],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

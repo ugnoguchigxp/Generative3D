@@ -1,0 +1,236 @@
+{
+	"format": "film",
+	"needs": {
+		"./steps": ["steps"],
+		"../../film/audio": ["sound"],
+		"./timing": [
+			"beats",
+			"chapters",
+			"give",
+			"receive",
+			"put",
+			"on",
+			"off",
+			"duration",
+			"passes",
+			"reclaim",
+			"returnBook",
+			"race",
+			"say",
+			"said"
+		]
+	},
+	"gives": ["soundtrack", "track"],
+	"do": [
+		{
+			"let": {
+				"music": [
+					{
+						"$asset": "./music/1.mp3"
+					},
+					{
+						"$asset": "./music/2.mp3"
+					},
+					{
+						"$asset": "./music/3.mp3"
+					},
+					{
+						"$asset": "./music/4.mp3"
+					},
+					{
+						"$asset": "./music/5.mp3"
+					},
+					{
+						"$asset": "./music/6.mp3"
+					}
+				],
+				"fx": {
+					"sea": {
+						"$asset": "./fx/sea.mp3"
+					},
+					"water": {
+						"$asset": "./fx/tide.mp3"
+					},
+					"wind": {
+						"$asset": "./fx/wind.mp3"
+					},
+					"gear": {
+						"$asset": "./fx/gear.mp3"
+					},
+					"latch": {
+						"$asset": "./fx/latch.mp3"
+					},
+					"bell": {
+						"$asset": "./fx/bell.mp3"
+					},
+					"page": {
+						"$asset": "./fx/page.mp3"
+					},
+					"pages": {
+						"$asset": "./fx/page2.mp3"
+					},
+					"step0": {
+						"$asset": "./fx/step1.mp3"
+					},
+					"step1": {
+						"$asset": "./fx/step2.mp3"
+					},
+					"step2": {
+						"$asset": "./fx/step3.mp3"
+					}
+				}
+			}
+		},
+		{
+			"def": "soundtrack",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"voices": {
+							"$": [
+								"beats.flatMap",
+								{
+									"$fn": ["{ speech: s }"],
+									"give": {
+										"$if": "s",
+										"then": [
+											{
+												"start": "=s.start",
+												"url": "=s.take.url",
+												"offset": "=s.take.offset",
+												"duration": "=s.take.seconds",
+												"gain": "=s.take.gain",
+												"fades": [0.003, 0.009]
+											}
+										],
+										"else": []
+									}
+								}
+							]
+						},
+						"bed": {
+							"$": [
+								"chapters.map",
+								{
+									"$fn": ["{ start, end }", "i"],
+									"give": {
+										"url": "=music[i]",
+										"start": "=start",
+										"duration": "=end - start",
+										"fades": [0.24, 1.02]
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"def": "cue",
+					"takes": ["key", "start", "gain", "rate = 1"],
+					"do": [
+						[
+							"bed.push",
+							{
+								"url": "=fx[key]",
+								"start": "=start",
+								"gain": "=gain",
+								"rate": "=rate"
+							}
+						]
+					]
+				},
+				{
+					"def": "air",
+					"takes": ["key", "from", "to", "gain"],
+					"do": [
+						{
+							"loop": "let t = from",
+							"while": "t < to - 1",
+							"then": "t += 28",
+							"do": [
+								{
+									"let": {
+										"seconds": "=Math.min(30, to - t)"
+									}
+								},
+								[
+									"bed.push",
+									{
+										"url": "=fx[key]",
+										"start": "=t",
+										"duration": "=seconds",
+										"gain": "=gain",
+										"fades": ["=from === t ? 0.54 : 2", 2]
+									}
+								],
+								{
+									"if": "t + seconds >= to",
+									"do": ["break"]
+								}
+							]
+						}
+					]
+				},
+				["air", "sea", 0, "=duration", 0.58],
+				["air", "water", 0, "=say(\"empty\")", 0.81],
+				["air", "water", "=on", "=say(\"late\")", 0.97],
+				["air", "wind", "=say(\"empty\") - 0.38", "=duration", 0.64],
+				["cue", "bell", 1.18, 0.17],
+				["cue", "page", "=give - 0.24", 0.31],
+				["cue", "pages", "=receive - 0.26", 0.42],
+				["cue", "pages", "=reclaim - 0.18", 0.35, 0.96],
+				["cue", "page", "=returnBook - 0.21", 0.3, 1.05],
+				["cue", "page", "=put - 0.14", 0.32, 0.88],
+				["cue", "latch", "=on - 0.07", 0.54],
+				["cue", "latch", "=off - 0.07", 0.57, 0.82],
+				["cue", "gear", "=on + 0.27", 0.33],
+				["cue", "gear", "=off + 0.3", 0.29, 0.75],
+				{
+					"for": "hit",
+					"of": [
+						"=say(\"wait\")",
+						"=say(\"glint\")",
+						"=race",
+						"=...new Set(passes.map((p) => p.time))"
+					],
+					"do": [["cue", "gear", "=hit", 0.32]]
+				},
+				["cue", "bell", "=said(\"awake\") + 0.08", 0.17, 0.84],
+				{
+					"for": "[i, [t, left, run]]",
+					"of": "=steps.entries()",
+					"do": [
+						[
+							"cue",
+							"=[\"step0\", \"step1\", \"step2\"][(i + left * 2 + Math.floor(i / 3)) % 3]",
+							"=t",
+							"=run ? 0.55 : 0.33",
+							"=run ? 1.08 : left ? 0.94 : 1"
+						]
+					]
+				},
+				{
+					"give": {
+						"voices": "=voices",
+						"bed": "=bed"
+					}
+				}
+			]
+		},
+		{
+			"def": "track",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"{ voices, bed }": "=soundtrack()"
+					}
+				},
+				{
+					"give": "=sound([...voices, ...bed])"
+				}
+			]
+		}
+	]
+}

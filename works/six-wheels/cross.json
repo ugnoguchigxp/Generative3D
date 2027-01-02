@@ -1,0 +1,217 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/rover": ["wheelNames"],
+		"./drive": ["legs", "meets", "rolledOver"],
+		"./kit": ["faded", "push", "tag", "tones"],
+		"./road": ["dials", "SIDE"],
+		"./timing": ["ease", "mix"]
+	},
+	"gives": ["climb", "crossing"],
+	"do": [
+		{
+			"note": "とがった石をこえる、真横の画。石に乗っている車輪が一つ、ほかの五つが、押すか、待つ。"
+		},
+		{
+			"note": "石に触れてから、向こう側に下りるまでの、車体の位置。のぼりは遅く、下りは少し速い。"
+		},
+		{
+			"def": "climb",
+			"takes": ["leader", "u"],
+			"do": [
+				{
+					"let": {
+						"{ touch, down }": "=meets[leader]",
+						"from": "=touch + 0.045"
+					}
+				},
+				{
+					"give": "=u <= 0.72 ? mix(from, meets[leader].top + 0.02, u / 0.72) : mix(meets[leader].top + 0.02, down, ease(u, 0.72, 1))"
+				}
+			]
+		},
+		{
+			"def": "crossing",
+			"takes": [
+				"kit",
+				"t",
+				"z",
+				"{ view = SIDE, leader = \"front\", slow = 0, force = 0, shown = 1, glow = 0, roles = 0 } = {  }"
+			],
+			"do": [
+				{
+					"note": "五つが待つ度合い。"
+				},
+				{
+					"note": "五つが押す強さ。矢の太さになる。"
+				},
+				{
+					"note": "計器の濃さ。"
+				},
+				{
+					"note": "車輪の下に、のぼる一つと、待つ仲間の名前を出す度合い。"
+				},
+				{
+					"let": {
+						"{ c, lens, at }": "=kit",
+						"{ spiky, rover }": "=at",
+						"now": {
+							"$": [
+								"legs",
+								{
+									"$": [
+										"spiky.stand",
+										{
+											"at": [0, "=z"],
+											"rolled": "=rolledOver(at, z)"
+										}
+									]
+								},
+								"=z"
+							]
+						},
+						"first": "=`right-${leader}`"
+					}
+				},
+				{
+					"for": "name",
+					"of": "=wheelNames",
+					"do": [
+						{
+							"if": "name !== first",
+							"do": [
+								[
+									"rover.wheels[name].shine",
+									"=glow > 0.02 ? tones.push : tones.pull",
+									"=glow > 0.02 ? 0.6 * glow : 0.13 * slow"
+								]
+							]
+						}
+					]
+				},
+				["spiky.focus", [0, 0.3, "=z * 0.4"], 3.2],
+				["lens.shoot", "=c", "=spiky", "=view"],
+				{
+					"let": {
+						"p": "=(it) => lens.spot(it)",
+						"size": "=25 * force"
+					}
+				},
+				{
+					"if": "leader === \"front\"",
+					"do": [
+						[
+							"push",
+							"=c",
+							["=p(now.rear)", "=p(now.joint)", "=p(now.body)"],
+							1,
+							{
+								"size": "=size",
+								"t": "=t"
+							}
+						],
+						[
+							"push",
+							"=c",
+							["=p(now.body)", "=p(now.front)"],
+							1,
+							{
+								"size": "=size * 1.1",
+								"t": "=t"
+							}
+						],
+						[
+							"push",
+							"=c",
+							["=p(now.joint)", "=p(now.middle)"],
+							0.85,
+							{
+								"size": "=size * 0.8",
+								"t": "=t"
+							}
+						]
+					],
+					"else": [
+						{
+							"if": "leader === \"middle\"",
+							"do": [
+								[
+									"push",
+									"=c",
+									["=p(now.rear)", "=p(now.joint)", "=p(now.middle)"],
+									1,
+									{
+										"size": "=size * 1.1",
+										"t": "=t"
+									}
+								],
+								[
+									"push",
+									"=c",
+									["=p(now.body)", "=p(now.joint)"],
+									0.85,
+									{
+										"size": "=size * 0.8",
+										"t": "=t"
+									}
+								]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"values": "=Object.fromEntries(wheelNames.map((name) => [name, name === first ? 0.985 : mix(0.985, 0.56, slow)]))"
+					}
+				},
+				[
+					"faded",
+					"=c",
+					"=shown",
+					{
+						"$fn": [],
+						"give": {
+							"$": [
+								"dials",
+								"=kit",
+								"=values",
+								"=t",
+								1,
+								{
+									"marked": "=slow > 0.02 ? first : undefined"
+								}
+							]
+						}
+					}
+				],
+				{
+					"for": "place",
+					"of": ["front", "middle", "rear"],
+					"do": [
+						{
+							"let": {
+								"climbs": "=place === leader",
+								"[x, y]": "=lens.spot([now[place][0], 0, now[place][2]])"
+							}
+						},
+						[
+							"tag",
+							"=c",
+							"=climbs ? \"石をのぼる\" : \"待つ\"",
+							["=x", "=y + 62"],
+							"=roles * (climbs ? 1 : slow)",
+							{
+								"size": 50,
+								"align": "center",
+								"colour": "=climbs ? \"#ffd2ad\" : \"#c5e2f3\""
+							}
+						]
+					]
+				},
+				{
+					"give": "=now"
+				}
+			]
+		}
+	]
+}

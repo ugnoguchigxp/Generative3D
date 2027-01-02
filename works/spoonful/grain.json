@@ -1,0 +1,933 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./face": ["drawFace", "feelings"],
+		"./kit": ["chance", "clamp", "halo", "picture"]
+	},
+	"gives": ["fog", "colours", "grain", "cellOf", "crowd", "blinking"],
+	"do": [
+		{
+			"note": "しゃべる薬の粒。この作品だけの作り物。\nおなかの四角い輪は、ペニシリンの分子の、こわれやすい四角い所をかたどる。こわれる時は、輪が開いて、光が消える。"
+		},
+		{
+			"note": "高さ `y`（-0.5 から 0.5）での胴の半径。上が細く、下がふっくらした形。"
+		},
+		{
+			"let": {
+				"girth": {
+					"$fn": ["y"],
+					"do": [
+						{
+							"let": {
+								"k": "=Math.min(1, Math.abs(y) * 2)"
+							}
+						},
+						{
+							"give": "=0.475 * Math.sqrt(Math.max(0, 1 - k ** (y > 0 ? 2.15 : 3)))"
+						}
+					]
+				},
+				"bodyShape": {
+					"$fn": [],
+					"give": {
+						"$": [
+							"new T.LatheGeometry",
+							{
+								"$": [
+									"Array.from",
+									{
+										"length": 33
+									},
+									{
+										"$fn": ["_", "i"],
+										"do": [
+											{
+												"let": {
+													"y": "=-0.5 * Math.cos(i / 32 * Math.PI)"
+												}
+											},
+											{
+												"give": "=new T.Vector2(girth(y), y)"
+											}
+										]
+									}
+								]
+							},
+							36
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "顔の絵を貼る、胴の前の面。"
+		},
+		{
+			"let": {
+				"FACE": 0.88,
+				"FACE_AT": 0.035,
+				"faceShape": {
+					"$fn": [],
+					"do": [
+						{
+							"let": {
+								"shape": "=new T.PlaneGeometry(FACE, FACE, 20, 20)",
+								"at": "=shape.attributes.position"
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=at.count",
+							"do": [
+								{
+									"let": {
+										"[x, y]": ["=at.getX(i)", "=at.getY(i) + FACE_AT"],
+										"r": "=girth(clamp(y, -0.499, 0.499))"
+									}
+								},
+								[
+									"at.setXYZ",
+									"=i",
+									"=x",
+									"=y",
+									"=Math.sqrt(Math.max(0.0004, r * r - x * x)) * 1.012 + 0.004"
+								]
+							]
+						},
+						{
+							"give": "=shape"
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "先が片方へ曲がった、しずくの先。"
+		},
+		{
+			"def": "drip",
+			"takes": ["bend", "high"],
+			"do": [
+				{
+					"let": {
+						"shape": "=new T.ConeGeometry(0.1, high, 18, 10, true)"
+					}
+				},
+				["shape.translate", 0, "=high / 2", 0],
+				{
+					"let": {
+						"at": "=shape.attributes.position"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=at.count",
+					"do": [
+						{
+							"let": {
+								"k": "=at.getY(i) / high"
+							}
+						},
+						["at.setX", "=i", "=at.getX(i) + bend * k * k"],
+						[
+							"at.setY",
+							"=i",
+							"=at.getY(i) * (1 - 0.22 * k * Math.abs(bend) * 5)"
+						]
+					]
+				},
+				["shape.computeVertexNormals"],
+				{
+					"give": "=shape.translate(0, 0.455, 0)"
+				}
+			]
+		},
+		{
+			"note": "双葉のように、左右に開いた二つの先。"
+		},
+		{
+			"def": "sprout",
+			"takes": ["side"],
+			"do": [
+				{
+					"let": {
+						"shape": "=new T.SphereGeometry(0.1, 18, 12)"
+					}
+				},
+				["shape.scale", 0.58, 1.5, 0.42],
+				["shape.translate", 0, 0.14, 0],
+				["shape.rotateZ", "=-side * 0.62"],
+				{
+					"give": "=shape.translate(side * 0.015, 0.455, 0)"
+				}
+			]
+		},
+		{
+			"let": {
+				"fog": {
+					"uFogColor": {
+						"value": "=new T.Color(0x000000)"
+					},
+					"uFogNear": {
+						"value": 40
+					},
+					"uFogFar": {
+						"value": 80
+					}
+				},
+				"vertex": "=`\n#ifdef USE_INSTANCING\nattribute float aGlow;\n#endif\nuniform float uGlow; uniform vec3 uBase;\nvarying vec3 vN; varying vec3 vV; varying vec3 vBase; varying float vGlow; varying float vHigh;\nvoid main() {\n\tvec4 at = vec4(position, 1.0); vec3 n = normal;\n\tvBase = uBase; vGlow = uGlow;\n\t#ifdef USE_INSTANCING\n\tat = instanceMatrix * at; n = mat3(instanceMatrix) * n; vGlow *= aGlow;\n\t#endif\n\t#ifdef USE_INSTANCING_COLOR\n\tvBase *= instanceColor;\n\t#endif\n\tat = modelViewMatrix * at; vHigh = position.y;\n\tvN = normalMatrix * n; vV = -at.xyz;\n\tgl_Position = projectionMatrix * at;\n}`",
+				"fragment": "=`\nuniform vec3 uFogColor; uniform float uFogNear; uniform float uFogFar;\nvarying vec3 vN; varying vec3 vV; varying vec3 vBase; varying float vGlow; varying float vHigh;\nvoid main() {\n\tvec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(-0.45, 0.8, 0.55));\n\tfloat facing = clamp(dot(n, v), 0.0, 1.0);\n\tfloat lit = 0.5 + 0.5 * dot(n, l);\n\tvec3 deep = vBase * vec3(0.5, 0.29, 0.17);\n\tvec3 warm = vBase * vec3(1.02, 0.94, 0.8);\n\t// 中から光る、少しにごった飴玉。\n\tvec3 c = mix(deep, warm, smoothstep(0.0, 1.12, 0.3 * facing + 0.72 * lit));\n\tc += vec3(1.0, 0.86, 0.6) * pow(1.0 - facing, 2.6) * 0.42 * vGlow;\n\tc += pow(max(0.0, dot(reflect(-l, n), v)), 34.0) * 0.42;\n\tvec3 dead = vec3(dot(c, vec3(0.3, 0.55, 0.15))) * vec3(0.42, 0.4, 0.38);\n\tc = mix(dead, c * 1.02, vGlow);\n\tc = mix(c, uFogColor, smoothstep(uFogNear, uFogFar, length(vV)));\n\tgl_FragColor = vec4(c, 1.0);\n\t#include <tonemapping_fragment>\n\t#include <colorspace_fragment>\n}`",
+				"skin": {
+					"$fn": ["base"],
+					"give": {
+						"$": [
+							"new T.ShaderMaterial",
+							{
+								"vertexShader": "=vertex",
+								"fragmentShader": "=fragment",
+								"uniforms": {
+									"uBase": {
+										"value": "=new T.Color(base)"
+									},
+									"uGlow": {
+										"value": 1
+									},
+									"...": "=fog"
+								}
+							}
+						]
+					}
+				},
+				"colours": {
+					"tsubu": "=0xdcbf6c",
+					"rin": "=0xdc8f5c",
+					"elder": "=0xa87c46",
+					"fresh": "=0xcdc97e",
+					"friend": "=0xd6a760"
+				}
+			}
+		},
+		{
+			"note": "Pose\nturn: 右を向く、うなずく、右へかしぐ（ラジアン）。\nstretch: 正で縦にのび、負でつぶれる。\nglow: 光。1 で元気、0 でこわれた後。\nring: 胸の輪の開き。\nleft: 左右の手。体の中心から。書かなければ、わきにゆるく。"
+		},
+		{
+			"let": {
+				"HANDS": [
+					[-0.55, -0.14, 0.16],
+					[0.55, -0.14, 0.16]
+				]
+			}
+		},
+		{
+			"note": "名前のある粒。顔は、毎コマ描く。"
+		},
+		{
+			"def": "grain",
+			"takes": ["kind"],
+			"do": [
+				{
+					"let": {
+						"make": {
+							"$then": [
+								{
+									"tsubu": {},
+									"rin": {
+										"lashes": true
+									},
+									"elder": {
+										"whiskers": true,
+										"ink": "#33251d"
+									}
+								},
+								"[kind]"
+							]
+						},
+						"root": "=new T.Group()",
+						"inner": "=new T.Group()"
+					}
+				},
+				["root.add", "=inner"],
+				{
+					"let": {
+						"stuff": "=skin(colours[kind])",
+						"part": {
+							"$fn": ["shape", "material = stuff"],
+							"do": [
+								{
+									"let": {
+										"mesh": "=new T.Mesh(shape, material)"
+									}
+								},
+								["inner.add", "=mesh"],
+								{
+									"give": "=mesh"
+								}
+							]
+						}
+					}
+				},
+				["part", "=bodyShape()"],
+				{
+					"if": "kind === \"tsubu\"",
+					"do": [["part", "=drip(0.13, 0.3)"]]
+				},
+				{
+					"if": "kind === \"rin\"",
+					"do": [
+						{
+							"for": "side",
+							"of": [-1, 1],
+							"do": [["part", "=sprout(side)"]]
+						}
+					]
+				},
+				{
+					"if": "kind === \"elder\"",
+					"do": [
+						{
+							"note": "1928年ごろの、平たい帽子。"
+						},
+						{
+							"let": {
+								"cloth": {
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"color": "=0x6b5f52",
+											"roughness": 0.95
+										}
+									]
+								},
+								"crown": "=part(new T.SphereGeometry(0.34, 28, 14, 0, 7, 0, 1.5), cloth)"
+							}
+						},
+						["crown.scale.set", 1.16, 0.62, 1.16],
+						["crown.position.set", 0, 0.345, -0.03],
+						{
+							"set": {
+								"crown.rotation.x": 0.13
+							}
+						},
+						{
+							"let": {
+								"peak": "=part(new T.CylinderGeometry(0.27, 0.29, 0.028, 28, 1, false, -1.25, 2.5), cloth)"
+							}
+						},
+						["peak.position.set", 0, 0.37, 0.24],
+						{
+							"set": {
+								"peak.rotation.x": 0.3
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.height": 512,
+						"canvas.width": 512
+					}
+				},
+				{
+					"let": {
+						"c": "=canvas.getContext(\"2d\")",
+						"map": "=new T.CanvasTexture(canvas)"
+					}
+				},
+				{
+					"set": {
+						"map.colorSpace": "=T.SRGBColorSpace",
+						"map.anisotropy": 4
+					}
+				},
+				{
+					"let": {
+						"print": {
+							"$": [
+								"new T.MeshBasicMaterial",
+								{
+									"map": "=map",
+									"transparent": true,
+									"depthWrite": false,
+									"polygonOffset": true,
+									"polygonOffsetFactor": -1
+								}
+							]
+						},
+						"face": "=part(faceShape(), print)"
+					}
+				},
+				{
+					"set": {
+						"face.renderOrder": 2
+					}
+				},
+				{
+					"note": "四角い輪。四本の辺のうち一本が、こわれると開く。"
+				},
+				{
+					"let": {
+						"badge": "=new T.Group()"
+					}
+				},
+				["badge.position.set", 0, -0.335, "=girth(-0.335) + 0.006"],
+				{
+					"set": {
+						"badge.rotation.x": 0.42
+					}
+				},
+				["inner.add", "=badge"],
+				{
+					"let": {
+						"gold": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0xf0dfb4",
+									"roughness": 0.4
+								}
+							]
+						},
+						"hinge": "=new T.Group()"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 4,
+					"do": [
+						{
+							"let": {
+								"side": "=new T.Mesh(new T.CapsuleGeometry(0.0125, 0.11, 4, 8), gold)"
+							}
+						},
+						{
+							"if": "i === 0",
+							"do": [
+								["hinge.position.set", -0.055, 0.055, 0],
+								{
+									"set": {
+										"side.rotation.z": "=Math.PI / 2",
+										"side.position.x": 0.055
+									}
+								},
+								["hinge.add", "=side"],
+								["badge.add", "=hinge"],
+								"continue"
+							]
+						},
+						{
+							"let": {
+								"a": "=i * Math.PI / 2"
+							}
+						},
+						[
+							"side.position.set",
+							"=0.055 * Math.sin(a)",
+							"=0.055 * Math.cos(a)",
+							0
+						],
+						{
+							"set": {
+								"side.rotation.z": "=Math.PI / 2 - a"
+							}
+						},
+						["badge.add", "=side"]
+					]
+				},
+				{
+					"let": {
+						"mitts": {
+							"$": [
+								"[0, 1].map",
+								{
+									"$fn": [],
+									"do": [
+										{
+											"let": {
+												"hand": "=new T.Mesh(new T.SphereGeometry(0.105, 20, 14), stuff)"
+											}
+										},
+										["root.add", "=hand"],
+										{
+											"give": "=hand"
+										}
+									]
+								}
+							]
+						},
+						"light": "=halo(colours[kind], 3, 0.36)"
+					}
+				},
+				{
+					"set": {
+						"light.position.z": -0.35
+					}
+				},
+				["root.add", "=light"],
+				{
+					"give": {
+						"root": "=root",
+						"pose": {
+							"$fn": [
+								"{ at, turn = 0, nod = 0, lean = 0, size = 1, stretch = 0, look = feelings.calm, glow = 1, ring = 0, left = HANDS[0], right = HANDS[1] }"
+							],
+							"do": [
+								{
+									"set": {
+										"root.visible": true
+									}
+								},
+								["root.position.set", "=...at"],
+								["root.rotation.set", "=nod", "=turn", "=-lean", "YXZ"],
+								["root.scale.setScalar", "=size"],
+								[
+									"inner.scale.set",
+									"=1 - stretch * 0.45",
+									"=1 + stretch",
+									"=1 - stretch * 0.45"
+								],
+								["mitts[0].position.set", "=...left"],
+								["mitts[1].position.set", "=...right"],
+								{
+									"set": {
+										"stuff.uniforms.uGlow.value": "=glow"
+									}
+								},
+								["print.color.setScalar", "=0.4 + 0.6 * glow"],
+								[
+									"gold.color.set(0xf0dfb4).multiplyScalar",
+									"=0.35 + 0.65 * glow"
+								],
+								{
+									"set": {
+										"hinge.rotation.z": "=-2.1 * ring",
+										"light.material.opacity": "=0.36 * glow"
+									}
+								},
+								["c.clearRect", 0, 0, 512, 512],
+								["drawFace", "=c", 0, 0, 512, "=look", "=make"],
+								{
+									"set": {
+										"map.needsUpdate": true
+									}
+								}
+							],
+							"method": true
+						},
+						"away": {
+							"$fn": [],
+							"do": [
+								{
+									"set": {
+										"root.visible": false
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "大ぜいの顔を並べた1枚。段は、口を閉じた・開けた、その先輩版。"
+		},
+		{
+			"let": {
+				"cells": [
+					"calm",
+					"glad",
+					"joy",
+					"eager",
+					"afraid",
+					"shock",
+					"sad",
+					"shut"
+				],
+				"cellOf": "=(feeling, open = false, old = false) => cells.indexOf(feeling) + 8 * ((open ? 1 : 0) + (old ? 2 : 0))",
+				"printed": "=undefined",
+				"faces": {
+					"$fn": [],
+					"give": {
+						"$set": "printed",
+						"by": "??=",
+						"is": {
+							"$": [
+								"picture",
+								8,
+								4,
+								2048,
+								{
+									"$fn": ["c", "w"],
+									"do": [
+										{
+											"let": {
+												"size": "=w / 8"
+											}
+										},
+										{
+											"for": "row",
+											"from": 0,
+											"below": 4,
+											"do": [
+												{
+													"for": "[i, name]",
+													"of": "=cells.entries()",
+													"do": [
+														[
+															"drawFace",
+															"=c",
+															"=i * size",
+															"=row * size",
+															"=size",
+															{
+																"...": "=feelings[name]",
+																"mouth": "=row % 2 ? 0.75 : 0"
+															},
+															{
+																"$if": "row > 1",
+																"then": {
+																	"whiskers": true,
+																	"ink": "#33251d"
+																},
+																"else": {}
+															}
+														]
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					}
+				}
+			}
+		},
+		{
+			"note": "One\nhands: 手を、どれだけ上げているか。"
+		},
+		{
+			"note": "名前のない粒の、群れ。`colour` は番号から色を選ぶ。"
+		},
+		{
+			"def": "crowd",
+			"takes": ["many", "colour"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"next": "=chance(many * 7 + 3)",
+						"tip": "=drip(0.07, 0.2)",
+						"stuff": "=skin(0xffffff)",
+						"glows": "=new T.InstancedBufferAttribute(new Float32Array(many).fill(1), 1)",
+						"cellsNow": "=new T.InstancedBufferAttribute(new Float32Array(many), 1)",
+						"handGlow": "=new T.InstancedBufferAttribute(new Float32Array(many * 2).fill(1), 1)",
+						"made": {
+							"$fn": ["shape", "material", "count = many"],
+							"do": [
+								{
+									"let": {
+										"mesh": "=new T.InstancedMesh(shape, material, count)"
+									}
+								},
+								{
+									"set": {
+										"mesh.frustumCulled": false
+									}
+								},
+								{
+									"note": "奥行きの順番を、描いた順によらず同じにする。"
+								},
+								{
+									"set": {
+										"mesh.boundingSphere": "=new T.Sphere(undefined, 20)"
+									}
+								},
+								["mesh.instanceMatrix.setUsage", "=T.DynamicDrawUsage"],
+								["root.add", "=mesh"],
+								{
+									"give": "=mesh"
+								}
+							]
+						},
+						"lit": "=(shape, by = glows) => shape.setAttribute(\"aGlow\", by)",
+						"bodies": "=made(lit(bodyShape()), stuff)",
+						"tips": "=made(lit(tip), stuff)",
+						"mitts": "=made(lit(new T.SphereGeometry(0.105, 12, 9), handGlow), stuff, many * 2)",
+						"print": {
+							"$": [
+								"new T.ShaderMaterial",
+								{
+									"transparent": true,
+									"depthWrite": false,
+									"polygonOffset": true,
+									"polygonOffsetFactor": -1,
+									"uniforms": {
+										"uMap": {
+											"value": "=faces()"
+										},
+										"...": "=fog"
+									},
+									"vertexShader": "=`attribute float aCell; attribute float aGlow; varying vec2 vAt; varying float vGlow; varying float vFar;\nvoid main() {\n\tvAt = vec2((mod(aCell, 8.0) + uv.x) / 8.0, 1.0 - (floor(aCell / 8.0) + 1.0 - uv.y) / 4.0);\n\tvGlow = aGlow;\n\tvec4 at = modelViewMatrix * instanceMatrix * vec4(position, 1.0);\n\tvFar = length(at.xyz);\n\tgl_Position = projectionMatrix * at;\n}`",
+									"fragmentShader": "=`uniform sampler2D uMap; uniform vec3 uFogColor; uniform float uFogNear; uniform float uFogFar;\nvarying vec2 vAt; varying float vGlow; varying float vFar;\nvoid main() {\n\tvec4 c = texture2D(uMap, vAt);\n\tc.rgb = mix(c.rgb * (0.4 + 0.6 * vGlow), uFogColor, smoothstep(uFogNear, uFogFar, vFar));\n\tgl_FragColor = c;\n\t#include <tonemapping_fragment>\n\t#include <colorspace_fragment>\n}`"
+								}
+							]
+						},
+						"front": "=faceShape()"
+					}
+				},
+				["front.setAttribute", "aCell", "=cellsNow"],
+				["front.setAttribute", "aGlow", "=glows"],
+				{
+					"let": {
+						"masks": "=made(front, print)"
+					}
+				},
+				{
+					"set": {
+						"masks.renderOrder": 2
+					}
+				},
+				{
+					"let": {
+						"color": "=new T.Color()",
+						"hues": {
+							"$": [
+								"Array.from",
+								{
+									"length": "=many"
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										["color.set", "=colour(i)"],
+										[
+											"color.offsetHSL",
+											"=0.012 * (next() - 0.5)",
+											0,
+											"=0.05 * (next() - 0.5)"
+										],
+										{
+											"give": "=color.clone()"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"for": "[i, hue]",
+					"of": "=hues.entries()",
+					"do": [
+						["bodies.setColorAt", "=i", "=hue"],
+						["tips.setColorAt", "=i", "=hue"],
+						["mitts.setColorAt", "=2 * i", "=hue"],
+						["mitts.setColorAt", "=2 * i + 1", "=hue"]
+					]
+				},
+				{
+					"note": "光は、いつもこちらを向く、ぼけた丸。"
+				},
+				{
+					"let": {
+						"veil": "=new T.PlaneGeometry(3, 3)"
+					}
+				},
+				["veil.setAttribute", "aGlow", "=glows"],
+				{
+					"let": {
+						"lights": {
+							"$": [
+								"made",
+								"=veil",
+								{
+									"$": [
+										"new T.ShaderMaterial",
+										{
+											"transparent": true,
+											"depthWrite": false,
+											"blending": "=T.AdditiveBlending",
+											"uniforms": {
+												"uMuch": {
+													"value": 0.1
+												},
+												"...": "=fog"
+											},
+											"vertexShader": "=`attribute float aGlow; varying vec2 vAt; varying float vGlow; varying vec3 vColor;\nvoid main() {\n\tvAt = uv - 0.5; vGlow = aGlow; vColor = instanceColor;\n\tfloat size = length(instanceMatrix[1].xyz);\n\tvec4 at = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.0);\n\tat.xy += position.xy * size; at.z -= 0.4 * size;\n\tgl_Position = projectionMatrix * at;\n}`",
+											"fragmentShader": "=`uniform float uMuch; varying vec2 vAt; varying float vGlow; varying vec3 vColor;\nvoid main() {\n\tfloat r = length(vAt) * 2.0;\n\tfloat k = pow(max(0.0, 1.0 - r), 2.2);\n\tgl_FragColor = vec4(vColor * k * vGlow * uMuch, 1.0);\n\t#include <colorspace_fragment>\n}`"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"for": "[i, hue]",
+					"of": "=hues.entries()",
+					"do": [["lights.setColorAt", "=i", "=hue"]]
+				},
+				{
+					"let": {
+						"body": "=new T.Object3D()"
+					}
+				},
+				{
+					"set": {
+						"body.rotation.order": "YXZ"
+					}
+				},
+				{
+					"let": {
+						"hand": "=new T.Object3D()"
+					}
+				},
+				["body.add", "=hand"],
+				{
+					"let": {
+						"none": "=new T.Matrix4().makeScale(0, 0, 0)"
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"many": "=many",
+						"set": {
+							"$fn": ["i", "one"],
+							"do": [
+								{
+									"if": "!one",
+									"do": [
+										{
+											"for": "mesh",
+											"of": ["=bodies", "=tips", "=masks", "=lights"],
+											"do": [["mesh.setMatrixAt", "=i", "=none"]]
+										},
+										["mitts.setMatrixAt", "=2 * i", "=none"],
+										["mitts.setMatrixAt", "=2 * i + 1", "=none"],
+										["glows.setX", "=i", 0],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"let": {
+										"{ at, turn = 0, nod = 0, lean = 0, size = 1, stretch = 0 }": "=one",
+										"{ cell = 0, glow = 1, hands = 0 }": "=one"
+									}
+								},
+								["body.position.set", "=...at"],
+								["body.rotation.set", "=nod", "=turn", "=-lean"],
+								[
+									"body.scale.set",
+									"=size * (1 - stretch * 0.45)",
+									"=size * (1 + stretch)",
+									"=size * (1 - stretch * 0.45)"
+								],
+								["body.updateMatrix"],
+								{
+									"for": "mesh",
+									"of": ["=bodies", "=tips", "=masks", "=lights"],
+									"do": [["mesh.setMatrixAt", "=i", "=body.matrix"]]
+								},
+								{
+									"for": "k",
+									"of": [0, 1],
+									"do": [
+										{
+											"let": {
+												"side": "=k ? 1 : -1"
+											}
+										},
+										[
+											"hand.position.set",
+											"=side * (0.55 - 0.06 * hands)",
+											"=-0.14 + 0.62 * hands",
+											0.16
+										],
+										["hand.updateMatrix"],
+										["hand.matrix.premultiply", "=body.matrix"],
+										["mitts.setMatrixAt", "=2 * i + k", "=hand.matrix"],
+										["handGlow.setX", "=2 * i + k", "=glow"]
+									]
+								},
+								["cellsNow.setX", "=i", "=cell"],
+								["glows.setX", "=i", "=glow"]
+							],
+							"method": true
+						},
+						"done": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "mesh",
+									"of": ["=bodies", "=tips", "=masks", "=mitts", "=lights"],
+									"do": [
+										{
+											"set": {
+												"mesh.instanceMatrix.needsUpdate": true
+											}
+										}
+									]
+								},
+								{
+									"for": "it",
+									"of": ["=cellsNow", "=glows", "=handGlow"],
+									"do": [
+										{
+											"set": {
+												"it.needsUpdate": true
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "まばたき。3〜4秒に一度、短く閉じる。"
+		},
+		{
+			"def": "blinking",
+			"takes": ["look", "t", "seed"],
+			"do": [
+				{
+					"let": {
+						"beat": "=3.3 + seed % 7 * 0.13",
+						"n": "=Math.floor(t / beat + seed * 0.37)",
+						"at": "=(t / beat + seed * 0.37 - n) * beat",
+						"when": "=0.6 + (Math.sin(n * 91.7 + seed) * 0.5 + 0.5) * (beat - 1.2)",
+						"k": "=1 - clamp(Math.abs(at - when) / 0.075)"
+					}
+				},
+				{
+					"give": {
+						"$if": "k <= 0 || look.open < 0.2",
+						"then": "=look",
+						"else": {
+							"...": "=look",
+							"open": "=look.open * (1 - k)",
+							"merry": 0
+						}
+					}
+				}
+			]
+		}
+	]
+}

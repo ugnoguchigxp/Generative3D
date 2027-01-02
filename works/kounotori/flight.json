@@ -1,0 +1,407 @@
+{
+	"format": "film",
+	"needs": {
+		"./stack": ["stack"],
+		"./tower": ["tower"],
+		"./metal": ["V", "pose", "mix", "ease", "clamp", "pi"]
+	},
+	"gives": ["flight", "strike"],
+	"do": [
+		{
+			"note": "第37カット。離れた先端を基準に逆算して胴の半径と接するところで反転。中央の機体は接触後から姿勢を崩す。"
+		},
+		{
+			"let": {
+				"impact": "=26.75"
+			}
+		},
+		{
+			"def": "strike",
+			"takes": ["b", "q"],
+			"do": [
+				{
+					"let": {
+						"leave": "=ease(23.2,25.06,q)",
+						"back": "=clamp((q-25.06)/(impact-25.06))",
+						"dt": "=Math.max(0,q-impact)",
+						"bounce": "=1-Math.exp(-dt*2.15)",
+						"angle": "=.312*ease(23.28,impact,q)-.112*bounce+.184*ease(impact,30,q)",
+						"gap": "=1.14*leave*(1-back*back)",
+						"radius": "=Math.hypot(.101*Math.cos(angle),.135*Math.sin(angle))",
+						"tipX": "=1.5+radius+.019*(1-leave)+gap+.51*bounce+.81*dt+.32*dt*dt",
+						"tipY": "=19.5-2.25*ease(23.2,impact,q)-dt*(.72+.5*dt)"
+					}
+				},
+				{
+					"run": "=pose(b,tipX+1.19*Math.cos(angle)+19.5*Math.sin(angle),tipY+1.19*Math.sin(angle)-19.5*Math.cos(angle),0,0,0,angle)"
+				}
+			]
+		},
+		{
+			"def": "flight",
+			"takes": ["w"],
+			"do": [
+				{
+					"let": {
+						"{p,view,earth,skyAt,air,light,ambient,flash,shine}": "=w",
+						"h2": "=stack(w,false)",
+						"ms": "=stack(w,true)",
+						"pad": "=tower(w)"
+					}
+				},
+				{
+					"def": "draw",
+					"takes": ["a"],
+					"do": [
+						{
+							"let": {
+								"{n,t,q,fov,u}": "=a",
+								"soy": "=a.s===6",
+								"{body,core,top,head,boost,shell,jets}": "=soy?ms:h2",
+								"lift": "=soy?u*9:q-20",
+								"rise": "=Math.max(0,lift)**2*.46",
+								"ground": "=n<=14||n===34",
+								"height": "=ground?rise:0",
+								"ignite": "=ease(-2,-.38,lift)",
+								"burn": "=soy?1-ease(impact,impact+.54,q):1-ease(46.7,47.8,q)",
+								"sep": "=soy?0:ease(48,54,q)",
+								"kick": "=soy?ease(29.5,37,q):ease(56,62,q)",
+								"tilt": "=soy?-.14*ease(9,20,q)+.54*ease(impact,31,q)+.6*ease(31,37,q):-1.31*ease(26,57,q)"
+							}
+						},
+						{
+							"run": "=skyAt(t,soy?(n===34?3:2):n<15?1:0,ground?ignite*.58:0)"
+						},
+						{
+							"run": "=pose(body,0,height-(soy?15*kick:0),0,0,0,tilt)"
+						},
+						{
+							"run": "=pose(core,0,-24*sep,0,sep*.09,0,sep*.16)"
+						},
+						{
+							"run": "=pose(top,0,35,0)"
+						},
+						{
+							"run": "=pose(head,soy?-kick*9:0,8+kick*17,0,0,0,soy?.55*kick:0)"
+						},
+						{
+							"set": {
+								"pad.visible": "=ground",
+								"core.visible": "=n!==19",
+								"light.intensity": "=ground&&!soy?1.86:2.57",
+								"ambient.intensity": "=ground&&!soy?.62:1.04"
+							}
+						},
+						{
+							"if": "ground",
+							"do": [
+								{
+									"run": "=flash.position.set(2,height+1,7)"
+								},
+								{
+									"set": {
+										"flash.intensity": "=ignite*1360"
+									}
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": 96,
+									"do": [
+										{
+											"let": {
+												"k": "=i/97",
+												"angle": "=i*2.391",
+												"rad": "=(4+k*21)*ease(-2,6,lift)"
+											}
+										},
+										{
+											"run": "=air.puff(V(Math.sin(angle)*rad,-1+k*k*8+Math.sin(i+t)*.75,Math.cos(angle)*rad),4+k*6,soy?0xf3eadb:0xb2a79f,ignite*(1-k)*.74,t*.27+i,3+5*k)"
+										}
+									]
+								},
+								{
+									"run": "=shine.puff(V(0,height,0),23,0xff8c42,.91*ignite)"
+								}
+							]
+						},
+						{
+							"for": "[i,b]",
+							"of": "=boost.entries()",
+							"do": [
+								{
+									"let": {
+										"k": "=soy?ease(23.2,28.5,q):ease(35+3*(i%2),41+3*(i%2),q)",
+										"bad": "=soy&&i===0",
+										"r": "=soy?2.81:3.91"
+									}
+								},
+								{
+									"if": "!bad",
+									"do": [
+										{
+											"run": "=pose(b,r+12*k,-k*15,0,0,0,.28*k)"
+										}
+									]
+								},
+								{
+									"if": "bad",
+									"do": [
+										{
+											"run": "=strike(b,q)"
+										}
+									]
+								},
+								{
+									"set": {
+										"b.visible": "=soy?n<=37:n<=17"
+									}
+								}
+							]
+						},
+						{
+							"for": "[i,o]",
+							"of": "=shell.entries()",
+							"do": [
+								{
+									"let": {
+										"k": "=ease(41.55,46.6,q)",
+										"s": "=i? -1:1"
+									}
+								},
+								{
+									"run": "=pose(o,s*k*8,-k*k*10,0,0,0,-s*k*1.35)"
+								},
+								{
+									"set": {
+										"o.visible": "=n<=17"
+									}
+								}
+							]
+						},
+						{
+							"for": "j",
+							"of": "=jets",
+							"do": [
+								{
+									"let": {
+										"power": "=j.tag===0?burn:j.tag===1?(soy?1-ease(19,21,q):1-ease(30,32.6,q)):soy?0:ease(51,52,q)*(1-ease(54.9,55.9,q))",
+										"fl": "=power*(j.tag===1?ease(-.25,.08,lift):ignite)"
+									}
+								},
+								{
+									"run": "=j.flame.show(t,V(),V(0,-1,0),fl,j.size*(1+.029*Math.sin(t*61)),j.vernier?6:soy?21:j.tag===1?39:26,ground?0:.83,-100)"
+								}
+							]
+						},
+						{
+							"if": "n===12",
+							"do": [
+								{
+									"run": "=view(fov,24,[0,46+4*u,0],[.43,.19,1])"
+								}
+							]
+						},
+						{
+							"if": "n===13",
+							"do": [
+								{
+									"run": "=view(fov,19,[0,5+rise*.65,0],[.27,-.18,1])"
+								}
+							]
+						},
+						{
+							"if": "n===14||n===34",
+							"do": [
+								{
+									"run": "=view(fov,96+u*13,[-2,26+height*.79,0],[.59,-.119,1])"
+								}
+							]
+						},
+						{
+							"if": "n===15",
+							"do": [
+								{
+									"run": "=view(fov,71,[3.5,28,0],[.45,-.34,1],-.26)"
+								},
+								{
+									"run": "=earth(t,.88)"
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": 38,
+									"do": [
+										{
+											"let": {
+												"k": "=(i/38+t*.39)%1",
+												"y": "=-6-38*k",
+												"dir": "=body.localToWorld(V(.65*Math.sin(i*2.4)+k*k*6,y,2*Math.cos(i*2.4)))"
+											}
+										},
+										{
+											"run": "=air.puff(dir,3+k*6,0xf3c695,.19*(1-ease(29,33,q)),i+t,5+6*k)"
+										}
+									]
+								}
+							]
+						},
+						{
+							"if": "n===16||n===36",
+							"do": [
+								{
+									"run": "=view(fov,32+6*u,[-Math.sin(tilt)*11,Math.cos(tilt)*11,0],[-Math.cos(tilt)*.32+Math.sin(tilt),-Math.cos(tilt),.39],-.11)"
+								},
+								{
+									"run": "=earth(t,-.05,2.74)"
+								}
+							]
+						},
+						{
+							"if": "n===17",
+							"do": [
+								{
+									"run": "=view(fov,22,[-Math.sin(tilt)*48,Math.cos(tilt)*48,0],[.21,.17,1],.12)"
+								},
+								{
+									"run": "=earth(t,.64)"
+								}
+							]
+						},
+						{
+							"if": "n===18",
+							"do": [
+								{
+									"run": "=view(fov,29+10*u,[-Math.sin(tilt)*32,Math.cos(tilt)*32,0],[-.45,.23,1],.18)"
+								},
+								{
+									"run": "=earth(t,.62)"
+								}
+							]
+						},
+						{
+							"if": "n===19",
+							"do": [
+								{
+									"run": "=view(fov,22+u*9,[-Math.sin(tilt)*(46+kick*15),Math.cos(tilt)*(46+kick*15),0],[.33,.16,1],.1)"
+								},
+								{
+									"run": "=earth(t,.36)"
+								}
+							]
+						},
+						{
+							"if": "n===35",
+							"do": [
+								{
+									"run": "=w.light.position.set(-4,3,6)"
+								},
+								{
+									"run": "=view(fov,16,[5,47,0],[.25,.11,1],-.21)"
+								},
+								{
+									"run": "=earth(t,.84)"
+								},
+								{
+									"set": {
+										"w.seat": "=head.localToWorld(V(0,2.45,1.856)).project(w.cam)"
+									}
+								}
+							]
+						},
+						{
+							"if": "n===37||n===38",
+							"do": [
+								{
+									"let": {
+										"age": "=q-impact",
+										"spin": "=ease(0,2.85,age)",
+										"focus": "=17.1-1.8*spin",
+										"x": "=-Math.sin(tilt)*focus",
+										"y": "=Math.cos(tilt)*focus",
+										"point": "=V(1.5*Math.cos(tilt)-17.25*Math.sin(tilt),17.25*Math.cos(tilt)+1.5*Math.sin(tilt),0)"
+									}
+								},
+								{
+									"run": "=view(fov,n===37?11.7+8.6*spin:49,n===37?[x+1.6,y,0]:[-Math.sin(tilt)*44-kick*8,Math.cos(tilt)*49-kick*9,0],[-.10,.04,1],n===37?.055*(1-spin):0)"
+								},
+								{
+									"run": "=earth(t,.75)"
+								},
+								{
+									"if": "age>=0&&n===37",
+									"do": [
+										{
+											"for": "i",
+											"from": 0,
+											"below": 64,
+											"do": [
+												{
+													"let": {
+														"e": "=age-i*.029",
+														"k": "=Math.sin(i*7.1)"
+													}
+												},
+												{
+													"if": "e>0&&e<1.95",
+													"do": [
+														{
+															"run": "=air.puff(V(point.x+e*(2.8+k),point.y-e*(2.65+Math.sin(i*1.3)*1.76),.23+e*Math.cos(i*2.17)*2.25),.18+e*.97,0xecf5ff,.54*(1-ease(.08,1.95,e)),i+t*.34,.17+e*1.23)"
+														}
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"if": "n===38",
+							"do": [
+								{
+									"run": "=head.updateWorldMatrix(true,false)"
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": 18,
+									"do": [
+										{
+											"let": {
+												"f": "=i/18",
+												"pos": "=head.localToWorld(V((i%2?1:-1)*(1.8+2.3*f),6-13*f,0))"
+											}
+										},
+										{
+											"run": "=shine.puff(pos,1.4+f*1.2,i<7?0xffe7c1:0xff8544,(1-f)*ease(29,31,q)*(1-ease(33,35,q)))"
+										}
+									]
+								}
+							]
+						},
+						{
+							"if": "soy",
+							"do": [
+								{
+									"for": "m",
+									"of": "=head.userData.escape",
+									"do": [
+										{
+											"set": {
+												"m.visible": "=n<36"
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=draw"
+				}
+			]
+		}
+	]
+}

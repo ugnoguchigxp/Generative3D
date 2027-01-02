@@ -1,0 +1,156 @@
+{
+	"format": "film",
+	"needs": {
+		"./script": ["chapters", "plan", "script"],
+		"./takes.json": ["default as takes"]
+	},
+	"gives": [
+		"lead",
+		"duration",
+		"schedule",
+		"lines",
+		"moment",
+		"words",
+		"caption"
+	],
+	"do": [
+		{
+			"let": {
+				"lead": 5,
+				"duration": 875
+			}
+		},
+		{
+			"def": "schedule",
+			"takes": ["audio"],
+			"do": [
+				{
+					"let": {
+						"nextFree": 0
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"script.map",
+							{
+								"$fn": ["{ id, text, at: planned, who }", "i"],
+								"do": [
+									{
+										"let": {
+											"at": "=Math.ceil(Math.max(nextFree, planned) * 24) / 24",
+											"take": "=audio[id]",
+											"seconds": "=take?.seconds ?? Math.min(text.length * 0.169 + 0.24, (script[i + 1]?.at ?? 863) - at - 0.23)",
+											"endOfScene": "=chapters.some((c) => c.from > planned && c.from <= (script[i + 1]?.at ?? 870))"
+										}
+									},
+									{
+										"set": {
+											"nextFree": "=at + seconds + (endOfScene ? 1.01 : 0.21)"
+										}
+									},
+									{
+										"give": {
+											"id": "=id",
+											"who": "=who",
+											"text": "=text",
+											"at": "=at",
+											"seconds": "=seconds",
+											"take": "=take"
+										}
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"lines": "=schedule(takes)"
+			}
+		},
+		{
+			"def": "moment",
+			"takes": ["time"],
+			"do": [
+				{
+					"let": {
+						"t": "=Math.max(0, time - lead)",
+						"index": "=plan.findLastIndex(([start]) => start <= t)",
+						"[start, fov]": "=plan[index]",
+						"u": "=t - start",
+						"len": "=(plan[index + 1]?.[0] ?? 870) - start",
+						"line": "=time < lead ? undefined : lines.find((l) => l.at <= t + 1e-7 && l.at + l.seconds > t + 1e-7)",
+						"part": "=chapters.findLastIndex((a) => a.from <= t)"
+					}
+				},
+				{
+					"give": {
+						"t": "=t",
+						"u": "=u",
+						"p": "=u / len",
+						"len": "=len",
+						"i": "=index + 1",
+						"fov": "=fov",
+						"line": "=line",
+						"part": "=part"
+					}
+				}
+			]
+		},
+		{
+			"def": "words",
+			"takes": ["line"],
+			"do": [
+				{
+					"let": {
+						"{ take, text, who, at, seconds }": "=line",
+						"parts": "=take ? text.split(/(?<=[。！？])/u) : [text]"
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"parts.map",
+							{
+								"$fn": ["text", "i"],
+								"give": {
+									"text": "=text",
+									"from": "=lead + at + (take?.marks[i - 1] ?? 0)",
+									"to": "=lead + at + (take?.marks[i] ?? seconds)",
+									"...": {
+										"$&&": [
+											"=who !== \"語り\"",
+											{
+												"who": "=who"
+											}
+										]
+									}
+								}
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"def": "caption",
+			"takes": ["{ t, line }"],
+			"do": [
+				{
+					"if": "!line",
+					"do": [
+						{
+							"give": ""
+						}
+					]
+				},
+				{
+					"give": "=words(line).find((a) => a.from <= t + lead + 1e-7 && a.to > t + lead + 1e-7)?.text ?? \"\""
+				}
+			]
+		}
+	]
+}

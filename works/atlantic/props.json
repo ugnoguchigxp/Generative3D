@@ -1,0 +1,277 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"three/examples/jsm/geometries/RoundedBoxGeometry.js": [
+			"RoundedBoxGeometry"
+		]
+	},
+	"gives": ["props"],
+	"do": [
+		{
+			"note": "地球儀は経緯線と海岸を描いた陶器の球。現代の電話はガラスの下に画面を置く。"
+		},
+		{
+			"def": "props",
+			"takes": ["m", "earth"],
+			"do": [
+				{
+					"let": {
+						"geometry": "=new Set()",
+						"materials": "=new Set()",
+						"textures": "=new Set()"
+					}
+				},
+				{
+					"def": "paint",
+					"takes": ["color", "metalness = 0.1"],
+					"do": [
+						{
+							"give": {
+								"$": [
+									"new T.MeshStandardMaterial",
+									{
+										"color": "=color",
+										"metalness": "=metalness",
+										"roughness": 0.45
+									}
+								]
+							}
+						}
+					]
+				},
+				{
+					"def": "mesh",
+					"takes": ["parent", "g", "mat", "x = 0", "y = 0", "z = 0"],
+					"do": [
+						["geometry.add", "=g"],
+						["materials.add", "=mat"],
+						{
+							"let": {
+								"part": "=new T.Mesh(g, mat)"
+							}
+						},
+						["part.position.set", "=x", "=y", "=z"],
+						["parent.add", "=part"],
+						{
+							"give": "=part"
+						}
+					]
+				},
+				{
+					"def": "canvas",
+					"takes": ["w", "h"],
+					"do": [
+						{
+							"let": {
+								"el": "=document.createElement(\"canvas\")"
+							}
+						},
+						{
+							"set": {
+								"el.width": "=w",
+								"el.height": "=h"
+							}
+						},
+						{
+							"let": {
+								"ctx": "=el.getContext(\"2d\")",
+								"map": "=new T.CanvasTexture(el)"
+							}
+						},
+						{
+							"set": {
+								"map.colorSpace": "=T.SRGBColorSpace"
+							}
+						},
+						["textures.add", "=map"],
+						{
+							"give": {
+								"ctx": "=ctx",
+								"map": "=map"
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"globe": "=new T.Group()",
+						"brass": "=paint(0xad7541, 0.43)",
+						"shell": "=earth.object"
+					}
+				},
+				["shell.scale.setScalar", 311],
+				["globe.add", "=shell"],
+				["mesh", "=globe", "=new T.TorusGeometry(341, 8, 12, 128)", "=brass"],
+				[
+					"mesh",
+					"=globe",
+					"=new T.CylinderGeometry(20, 44, 140, 36)",
+					"=brass",
+					0,
+					-384
+				],
+				[
+					"mesh",
+					"=globe",
+					"=new T.CylinderGeometry(119, 153, 33, 60)",
+					"=paint(0x48251d)",
+					0,
+					-448
+				],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 2,
+					"do": [
+						[
+							"mesh",
+							"=globe",
+							"=new T.SphereGeometry(18, 20, 14)",
+							"=brass",
+							0,
+							"=(i ? 1 : -1) * 333"
+						]
+					]
+				},
+				{
+					"let": {
+						"phone": "=new T.Group()",
+						"screen": "=canvas(540, 1024)"
+					}
+				},
+				[
+					"mesh",
+					"=phone",
+					"=new RoundedBoxGeometry(454, 850, 41, 6, 20)",
+					"=paint(0x756756, 0.4)"
+				],
+				[
+					"mesh",
+					"=phone",
+					"=new RoundedBoxGeometry(445, 842, 29, 6, 14)",
+					"=paint(0x182135)",
+					0,
+					0,
+					11
+				],
+				[
+					"mesh",
+					"=phone",
+					"=new T.PlaneGeometry(412, 778)",
+					{
+						"$": [
+							"new T.MeshBasicMaterial",
+							{
+								"map": "=screen.map"
+							}
+						]
+					},
+					0,
+					0,
+					26
+				],
+				[
+					"mesh",
+					"=phone",
+					"=new RoundedBoxGeometry(90, 8, 4, 3, 1)",
+					"=paint(0x484949)",
+					0,
+					402,
+					26
+				],
+				{
+					"let": {
+						"coil": "=new T.Group()",
+						"jacket": "=paint(0x604637)",
+						"cord": "=new T.TorusGeometry(1, 0.024, 8, 100)"
+					}
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": 10,
+					"do": [
+						{
+							"for": "i",
+							"from": 0,
+							"below": 12,
+							"do": [
+								{
+									"let": {
+										"radius": "=135 + i * 14",
+										"loop": "=mesh(coil, cord, j === 9 && i === 11 ? brass : jacket, 0, j * 12)"
+									}
+								},
+								["loop.scale.set", "=radius", "=radius", "=radius"],
+								{
+									"set": {
+										"loop.rotation.x": "=Math.PI / 2"
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": {
+						"globe": {
+							"$fn": ["q", "pacific = false"],
+							"do": [
+								[
+									"shell.rotation.set",
+									0.58,
+									"=0.57 + (pacific ? 2.24 * q : (1 - q) * 1.44)",
+									0,
+									"XYZ"
+								],
+								["globe.rotation.set", 0.16, 0.28, -0.1],
+								["globe.position.set", 998, 675, 0],
+								["m.place", "=globe"]
+							],
+							"method": true
+						},
+						"phone": {
+							"$fn": ["x", "y", "scale", "turn", "draw"],
+							"do": [
+								["draw", "=screen.ctx"],
+								{
+									"set": {
+										"screen.map.needsUpdate": true
+									}
+								},
+								["phone.position.set", "=x", "=1080 - y", 0],
+								["phone.scale.setScalar", "=scale"],
+								["phone.rotation.set", -0.08, "=turn", 0.06],
+								["m.place", "=phone"]
+							],
+							"method": true
+						},
+						"coil": {
+							"$fn": ["q"],
+							"do": [
+								["coil.position.set", 890, 470, 0],
+								["coil.rotation.set", 0.59, "=q * 1.3", 0],
+								["coil.scale.setScalar", 1.89],
+								["m.place", "=coil"]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["earth.dispose"],
+								{
+									"for": "item",
+									"of": ["=...textures", "=...geometry", "=...materials"],
+									"do": [["item.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

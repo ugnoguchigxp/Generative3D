@@ -1,0 +1,218 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/cast": ["cast"],
+		"../../film/company": ["companyOf"],
+		"../../film/caption": ["drawCaption", "drawDialogue"],
+		"./cast.json": ["default as roles"],
+		"./look": ["look", "ink", "ease"],
+		"./opening": ["openingOf"],
+		"./calcutta": ["calcutta"],
+		"./street": ["city"],
+		"./voyage": ["voyage"],
+		"./samples": ["samples"],
+		"./mars": ["mars"],
+		"./optics": ["optics"],
+		"./spectrum": ["spectrum"],
+		"./tape": ["tape", "molecule"],
+		"./graphs": ["graphs"],
+		"./water": ["inWater", "transmission"],
+		"./timing": ["here", "lineAt", "beats", "duration"],
+		"./script": ["credit"]
+	},
+	"gives": ["create"],
+	"do": [
+		{
+			"async": "create",
+			"takes": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement('canvas')",
+						"shadow": "=renderer.shadowMap.enabled",
+						"oldType": "=renderer.shadowMap.type"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=width",
+						"canvas.height": "=height",
+						"renderer.shadowMap.enabled": true
+					}
+				},
+				{
+					"let": {
+						"c": "=canvas.getContext('2d')",
+						"a": "=ink(c)",
+						"view": "=look(renderer,c)",
+						"hire": "=await cast()",
+						"crew": {
+							"$await": {
+								"$": [
+									"companyOf",
+									{
+										"roles": "=roles",
+										"names": { "raman": "ラマン", "krishnan": "クリシュナン" },
+										"beats": "=beats",
+										"cap": "=() => undefined",
+										"hire": "=hire"
+									}
+								]
+							}
+						},
+						"india": "=await calcutta(renderer,c,view,crew)",
+						"calcuttaStreet": "=await city(renderer,c,view,crew)",
+						"deckCrew": "=await companyOf({roles,names:{},beats:[],cap:()=>undefined,hire})",
+						"ocean": "=await voyage(renderer,c,view,deckCrew,hire.actors.built(roles.raman))",
+						"planet": "=await mars(renderer,c,view,a)",
+						"objects": "=samples(c,view)",
+						"shot": "=here(0)",
+						"lastKind": "=undefined"
+					}
+				},
+				{
+					"let": {
+						"opening": "=await openingOf(renderer,c,india)",
+						"pictures": {
+							"opening": "=opening.draw",
+							"sea": "=ocean.showSea",
+							"deck": "=ocean.showDeck",
+							"water": "=(n,u,t) => inWater(c,a,n,u,t)",
+							"transmission": "=(n,u) => n<=13||n===139 ? objects.film(n,u) : transmission(c,a,n,u)",
+							"street": "=calcuttaStreet.street",
+							"lab": "=india.laboratory",
+							"optics": "=(n,u,t) => optics(c,a,n,u,t)",
+							"spectra": "=(n,u) => spectrum(c,a,n,u)",
+							"tape": "=(n,u,t) => tape(c,a,n,u,t)",
+							"rocks": "=objects.film",
+							"graph": "=(n,u) => graphs(c,a,n,u)",
+							"mars": "=planet.draw"
+						}
+					}
+				},
+				{
+					"give": {
+						"canvas": "=canvas",
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								["c.setTransform", "=width/1920", 0, 0, "=height/1080", 0, 0],
+								{ "set": { "shot": "=here(time)" } },
+								{
+									"if": "shot.kind !== lastKind",
+									"do": [
+										["renderer.resetState"],
+										{
+											"set": {
+												"renderer.shadowMap.autoUpdate": true,
+												"renderer.autoClear": true,
+												"lastKind": "=shot.kind"
+											}
+										}
+									]
+								},
+								{
+									"let": {
+										"{n,kind,from,to,fov}": "=shot",
+										"u": "=Math.max(0,Math.min(1,(time-from)/(to-from)))",
+										"line": "=lineAt(time)"
+									}
+								},
+								["pictures[kind]", "=n", "=u", "=time", "=fov"],
+								{
+									"if": "n===109",
+									"do": [
+										["c.save"],
+										{
+											"set": {
+												"c.globalAlpha": "=ease(u,0,.14)*(1-ease(u,.56,.84))"
+											}
+										},
+										["a.box", "rgba(10,20,30,.64)", 660, 435, 600, 120],
+										["a.text", "ラマン効果", 960, 518, 62, "#f3ebd9", "center"],
+										["c.restore"]
+									]
+								},
+								{
+									"if": "n===138",
+									"do": [
+										["c.save"],
+										{ "set": { "c.globalAlpha": "=.7*ease(u,.22,.73)" } },
+										["molecule", "=a", 957, 475, 78, "=.13*Math.sin(time*4.7)"],
+										["c.restore"]
+									]
+								},
+								{
+									"if": "line",
+									"do": [
+										[
+											"drawDialogue",
+											"=c",
+											"=line.text",
+											{
+												"speaker": "=line.who==='語り'?undefined:line.who==='クリシュナン'?'クリシュナンの日記':'ラマンの回想'"
+											}
+										]
+									]
+								},
+								{
+									"if": "n===144",
+									"do": [
+										["a.box", "rgba(10,14,19,.69)", 0, 0, 1920, 1080],
+										["a.text", "出典と再現", 960, 315, 57, "#f1e2c5", "center"],
+										[
+											"drawCaption",
+											"=c",
+											"=credit",
+											{ "centerY": 538, "widthRatio": 0.84 }
+										],
+										[
+											"a.text",
+											"探査車の3D模型　NASA / Jet Propulsion Laboratory",
+											960,
+											706,
+											32,
+											"#e0d9c6",
+											"center"
+										],
+										[
+											"a.box",
+											"=`rgba(5,8,14,${ease(time,duration-1.9,duration-.1)})`",
+											0,
+											0,
+											1920,
+											1080
+										]
+									]
+								}
+							],
+							"method": true
+						},
+						"inspect": { "$fn": [], "give": "=shot" },
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["opening.dispose"],
+								["crew.dispose"],
+								["deckCrew.dispose"],
+								["india.dispose"],
+								["calcuttaStreet.dispose"],
+								["ocean.dispose"],
+								["objects.dispose"],
+								["planet.dispose"],
+								["view.kit.dispose"],
+								{
+									"set": {
+										"renderer.shadowMap.enabled": "=shadow",
+										"renderer.shadowMap.type": "=oldType"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

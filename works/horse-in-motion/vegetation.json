@@ -1,0 +1,430 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/parts/climate/atmosphere": ["daylight"],
+		"../../src/parts/climate/three": ["createClimateUniforms"],
+		"../../src/parts/grass/three": ["createGrass"],
+		"../../src/parts/grass/uniforms": ["createMeadowUniforms"],
+		"../../src/parts/town/swapped": ["swapped"],
+		"../../src/parts/trees/bark": ["barkKinds", "barkLayerOf", "buildBarkData"],
+		"../../src/parts/trees/street": ["streetTrees"]
+	},
+	"gives": ["vergeAt", "turf", "oaks", "grove"],
+	"do": [
+		{
+			"let": {
+				"vergeAt": {
+					"x": -2.01,
+					"z": 123.03
+				}
+			}
+		},
+		{
+			"note": "手前は刈り込み、低い位置から見た蹄と地面の間も空ける。"
+		},
+		{
+			"let": {
+				"under": {
+					"$fn": ["x", "z", "into"],
+					"do": [
+						{
+							"let": {
+								"edge": "=Math.abs(x) + 0.12 * Math.sin(z * 1.8)"
+							}
+						},
+						{
+							"set": {
+								"into[0]": 0,
+								"into[1]": "=Math.abs(x)",
+								"into[2]": 0,
+								"into[3]": "=edge < 1.55 ? 0 : 1"
+							}
+						},
+						{
+							"give": true
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "馬場の走路を空けて両側に生える芝。手前は蹄が隠れないよう短く刈る。"
+		},
+		{
+			"def": "turf",
+			"takes": ["sun", "fog"],
+			"do": [
+				{
+					"let": {
+						"air": "=createClimateUniforms()",
+						"ground": {
+							"$": [
+								"createMeadowUniforms",
+								{
+									"beds": false
+								}
+							]
+						},
+						"light": "=daylight(new Date(1878, 5, 19, 8))"
+					}
+				},
+				["ground.set", "=light"],
+				{
+					"set": {
+						"ground.uniforms.uGrassHeight.value": 0.19,
+						"ground.uniforms.uReedCard.value": 0.39,
+						"ground.uniforms.uGrassDry.value": 0.41
+					}
+				},
+				{
+					"let": {
+						"{ shadow }": "=sun",
+						"depth": {
+							"value": null
+						},
+						"matrix": "=new T.Matrix4()",
+						"grass": {
+							"$": [
+								"createGrass",
+								{
+									"uniforms": {
+										"...": "=air.uniforms",
+										"...1": "=ground.uniforms",
+										"uSkyMap": {
+											"value": null
+										},
+										"uShadowStrength": {
+											"value": 0.9
+										},
+										"uShadowMap": "=depth",
+										"uShadowMatrix": {
+											"value": "=matrix"
+										}
+									},
+									"verge": 1.6,
+									"shadow": {
+										"size": "=shadow.mapSize.x",
+										"half": "=shadow.camera.right",
+										"away": "=sun.position.length()",
+										"far": "=shadow.camera.far",
+										"soft": 0.026,
+										"lift": 0.006,
+										"bias": 0.002
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "三次元の人馬、木と同じ影を使う。影の地図は各コマの描画直前にできる。"
+				},
+				{
+					"set": {
+						"grass.mesh.onBeforeRender": {
+							"$fn": [],
+							"do": [
+								{
+									"set": {
+										"depth.value": "=shadow.map?.depthTexture ?? null"
+									}
+								},
+								[
+									"matrix.multiplyMatrices",
+									"=shadow.camera.projectionMatrix",
+									"=shadow.camera.matrixWorldInverse"
+								]
+							]
+						}
+					}
+				},
+				{
+					"note": "刈り込むのは草丈だけ。透けさせると走路の片側が裸地に見えてしまう。"
+				},
+				{
+					"let": {
+						"mat": "=grass.mesh.material"
+					}
+				},
+				{
+					"set": {
+						"mat.vertexShader": "=swapped(mat.vertexShader, \"float rise = v * tall + lie - 0.018;\", \"float cut = smoothstep(-6.8,-4.6,at.x) * (1.0-smoothstep(-1.4,0.0,at.x));\\n\" + `cut *= smoothstep(1.0, 3.0, distance(place,vec2(${vergeAt.x},${vergeAt.z})));\\n` + \"float rise = v * tall * (1.0-0.68*cut) + lie - 0.018;\")"
+					}
+				},
+				{
+					"let": {
+						"forward": "=new T.Vector3()"
+					}
+				},
+				{
+					"give": {
+						"mesh": "=grass.mesh",
+						"floor": "=ground.uniforms.uGrassFloor",
+						"set": {
+							"$fn": ["camera", "metres", "t"],
+							"do": [
+								{
+									"let": {
+										"{ x, z }": "=camera.position"
+									}
+								},
+								["camera.getWorldDirection", "=forward"],
+								["air.set", "=light", "=t"],
+								{
+									"let": {
+										"u": "=air.uniforms"
+									}
+								},
+								["u.uSunDir.value.copy(sun.position).normalize"],
+								["u.uSunColour.value.copy(sun.color).convertLinearToSRGB"],
+								[
+									"u.uInCloud.value.set",
+									"=fog.color.r",
+									"=fog.color.g",
+									"=fog.color.b",
+									1
+								],
+								{
+									"set": {
+										"u.uFogDistance.value": 110
+									}
+								},
+								{
+									"note": "シークの直前に見ていた場所に関係なく、同じ格子に走路の縁を写す。"
+								},
+								["grass.reset"],
+								[
+									"grass.update",
+									{
+										"eye": ["=x", "=z + metres"],
+										"forward": ["=forward.x", "=forward.z"],
+										"base": [0, "=metres"],
+										"ground": "=under"
+									}
+								]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["grass.mesh.removeFromParent"],
+								["grass.dispose"],
+								["ground.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "寄りで見る広葉樹を二本。共通の樹皮の赤チャンネルは溝の陰影。"
+		},
+		{
+			"def": "oaks",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"data": "=buildBarkData()",
+						"bytes": "=data.length / barkKinds.length",
+						"offset": "=barkLayerOf(\"furrowed\") * bytes",
+						"side": "=Math.sqrt(bytes / 4)",
+						"bark": "=data.slice(offset, offset + bytes)"
+					}
+				},
+				{
+					"loop": "let i = 0",
+					"while": "i < bytes",
+					"then": "i += 4",
+					"do": [
+						["bark.fill", "=94 + 0.63 * bark[i]", "=i", "=i + 3"],
+						{
+							"set": {
+								"bark[i + 3]": 255
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"map": "=new T.DataTexture(bark, side, side)"
+					}
+				},
+				{
+					"set": {
+						"map.wrapS": "=map.wrapT = T.RepeatWrapping",
+						"map.magFilter": "=T.LinearFilter",
+						"map.minFilter": "=T.LinearMipMapLinearFilter",
+						"map.generateMipmaps": true,
+						"map.needsUpdate": true
+					}
+				},
+				{
+					"let": {
+						"tree": {
+							"$": [
+								"streetTrees",
+								[
+									{
+										"kind": "shade",
+										"x": 0,
+										"z": 0,
+										"turn": 1.1,
+										"height": 9.1
+									}
+								]
+							]
+						}
+					}
+				},
+				{
+					"for": "part",
+					"of": "=tree.children",
+					"do": [
+						{
+							"if": "part instanceof T.Mesh && !part.material.map",
+							"do": [
+								{
+									"set": {
+										"part.material.map": "=map"
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": ["=tree", "=copy(tree)"]
+				}
+			]
+		},
+		{
+			"note": "streetTrees は最初に映る時だけ葉を描く。先に複製の方が見えても同じ絵を使う。"
+		},
+		{
+			"def": "copy",
+			"takes": ["stand"],
+			"do": [
+				{
+					"let": {
+						"next": "=stand.clone()"
+					}
+				},
+				[
+					"next.children.forEach",
+					{
+						"$fn": ["part", "i"],
+						"do": [
+							{
+								"let": {
+									"from": "=stand.children[i]"
+								}
+							},
+							{
+								"set": {
+									"part.onBeforeRender": "=from.onBeforeRender",
+									"part.onBeforeShadow": "=from.onBeforeShadow"
+								}
+							}
+						]
+					}
+				],
+				{
+					"give": "=next"
+				}
+			]
+		},
+		{
+			"note": "柵の奥の木立。柵と同じ周期で繰り返し、視野に入る区画の木だけ描く。"
+		},
+		{
+			"def": "grove",
+			"takes": ["random"],
+			"do": [
+				{
+					"let": {
+						"stand": "=new T.Group()"
+					}
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": 4,
+					"do": [
+						{
+							"let": {
+								"trees": []
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 6,
+							"do": [
+								{
+									"let": {
+										"x": "=27 + random() * 30",
+										"z": "=(j + random()) * 39 - 78",
+										"height": "=3.7 + random() * 6.8",
+										"turn": "=random() * Math.PI * 2"
+									}
+								},
+								[
+									"trees.push",
+									{
+										"kind": "shade",
+										"x": "=x",
+										"z": "=z",
+										"height": "=height",
+										"turn": "=turn"
+									}
+								]
+							]
+						},
+						{
+							"let": {
+								"row": "=streetTrees(trees)"
+							}
+						},
+						{
+							"for": "part",
+							"of": "=row.children",
+							"do": [
+								{
+									"set": {
+										"part.receiveShadow": false,
+										"part.castShadow": false
+									}
+								}
+							]
+						},
+						["stand.add", "=row"],
+						{
+							"for": "d",
+							"of": [-156, 156],
+							"do": [
+								{
+									"let": {
+										"more": "=copy(row)"
+									}
+								},
+								{
+									"set": {
+										"more.position.z": "=d"
+									}
+								},
+								["stand.add", "=more"]
+							]
+						}
+					]
+				},
+				{
+					"give": "=stand"
+				}
+			]
+		}
+	]
+}

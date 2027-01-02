@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="ja">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>古代ギリシャの町並み</title>
+		<style>
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				color: #292f2c;
+				background: #c9d9d7;
+				font:
+					14px/1.55 system-ui,
+					"Hiragino Sans",
+					sans-serif;
+				--ink: #284941;
+				--paper: #fffaf0f5;
+				--rust: #98482c;
+			}
+			canvas {
+				display: block;
+				width: 100%;
+				height: 100dvh;
+				touch-action: none;
+				cursor: grab;
+			}
+			canvas:active {
+				cursor: grabbing;
+			}
+			fieldset {
+				margin: 0;
+				border: 0;
+				padding: 0;
+			}
+			aside,
+			nav,
+			.move {
+				position: absolute;
+				background: var(--paper);
+				border: 1px solid #ffffff91;
+				border-radius: 10px;
+				box-shadow: 0 4px 18px #30261b21;
+			}
+			aside {
+				top: 18px;
+				left: 18px;
+				width: 260px;
+				padding: 16px 18px;
+				max-height: calc(100dvh - 181px);
+				overflow: auto;
+			}
+			h1 {
+				font:
+					600 20px/1.5 "Hiragino Mincho ProN",
+					serif;
+				margin: 0;
+				color: var(--ink);
+			}
+			p {
+				margin: 0;
+			}
+			small,
+			output {
+				color: var(--rust);
+				font-weight: 600;
+				font-variant-numeric: tabular-nums;
+			}
+			small {
+				font-size: 11px;
+				letter-spacing: 0.1em;
+			}
+			summary {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				cursor: pointer;
+				list-style: none;
+			}
+			summary:after {
+				content: "＋";
+				font-size: 18px;
+			}
+			details[open] summary:after {
+				content: "−";
+			}
+			label,
+			.line {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 8px;
+				margin-top: 9px;
+			}
+			hr {
+				border: 0;
+				border-top: 1px solid #d8d0c0;
+				margin: 14px 0;
+			}
+			button,
+			input,
+			select {
+				font: inherit;
+				color: inherit;
+				accent-color: var(--ink);
+			}
+			select,
+			input[type="number"] {
+				width: 109px;
+				background: #fffdf7;
+				border: 1px solid #cac5b6;
+				padding: 4px 7px;
+				border-radius: 5px;
+			}
+			input[type="range"] {
+				width: 100%;
+				display: block;
+				margin: 7px 0 12px;
+				cursor: pointer;
+			}
+			button {
+				padding: 7px 10px;
+				background: transparent;
+				border: 0;
+				cursor: pointer;
+				border-radius: 6px;
+				white-space: nowrap;
+			}
+			button:hover {
+				background: #e4decd;
+			}
+			button[aria-pressed="true"],
+			#next {
+				background: var(--ink);
+				color: #fffbf2;
+			}
+			#next {
+				padding: 5px 10px;
+			}
+			.line > label {
+				margin: 0;
+			}
+			#scene,
+			#polis {
+				width: 143px;
+			}
+			#district {
+				width: 75px;
+			}
+			#travel {
+				gap: 2px;
+				background: #e9e3d5;
+				border-radius: 6px;
+				padding: 3px;
+			}
+			#takes button,
+			#travel button {
+				padding: 6px 8px;
+				flex-grow: 1;
+			}
+			#district-name {
+				color: var(--rust);
+				font-size: 12px;
+				margin-top: 7px;
+			}
+			#visit {
+				color: var(--rust);
+				font-weight: 600;
+			}
+			#seed {
+				width: 82px;
+			}
+			#reset {
+				color: var(--rust);
+				padding-left: 0;
+			}
+			nav {
+				display: flex;
+				width: max-content;
+				bottom: 39px;
+				left: 50%;
+				transform: translateX(-50%);
+				padding: 4px;
+				max-width: calc(100% - 24px);
+				overflow: auto;
+			}
+			nav button:last-child:not([aria-pressed="true"]) {
+				color: var(--rust);
+				font-weight: 600;
+			}
+			#help {
+				position: absolute;
+				bottom: 7px;
+				color: white;
+				text-align: center;
+				width: 100%;
+				font-size: 13px;
+				text-shadow:
+					0 1px 4px #151309,
+					0 0 10px #271c0c;
+				pointer-events: none;
+			}
+			.move {
+				right: 16px;
+				bottom: 94px;
+				display: flex;
+				padding: 4px;
+				touch-action: none;
+				user-select: none;
+			}
+			.move button {
+				font-size: 18px;
+				padding: 5px 12px;
+			}
+			#status {
+				font-size: 12px;
+				color: #5b6259;
+				margin-top: 7px;
+			}
+			#elevation {
+				color: #865332;
+				font-size: 13px;
+				font-variant-numeric: tabular-nums;
+			}
+			#elevation:empty {
+				display: none;
+			}
+			#toggle {
+				position: absolute;
+				right: 18px;
+				top: 18px;
+				background: var(--paper);
+			}
+			body.quiet :is(aside, nav, #help, .move) {
+				display: none;
+			}
+			body.quiet #toggle {
+				opacity: 0;
+			}
+			body.quiet #toggle:hover,
+			body.quiet #toggle:focus-visible {
+				opacity: 1;
+			}
+			@media (hover: none) {
+				body.quiet #toggle {
+					opacity: 0.65;
+				}
+			}
+			@media (max-width: 2650px) {
+				nav {
+					flex-wrap: wrap;
+					justify-content: center;
+				}
+				nav button {
+					padding: 6px 8px;
+				}
+				.move {
+					bottom: 135px;
+				}
+			}
+			@media (max-width: 1130px) {
+				nav {
+					max-height: 144px;
+				}
+				.move {
+					bottom: 191px;
+				}
+				aside {
+					max-height: calc(100dvh - 221px);
+				}
+			}
+			@media (max-width: 650px) {
+				aside {
+					left: 10px;
+					top: 10px;
+					padding: 10px 14px;
+					width: 240px;
+					max-height: calc(100dvh - 287px);
+				}
+				h1 {
+					font-size: 18px;
+				}
+				#toggle {
+					right: 10px;
+					top: 10px;
+				}
+				nav {
+					bottom: 36px;
+					max-height: 168px;
+				}
+				#help {
+					font-size: 11px;
+				}
+				.move {
+					right: 10px;
+					bottom: 212px;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<canvas aria-label="町の3D表示"></canvas>
+		<aside>
+			<details open>
+				<summary>
+					<div>
+						<small>紀元前４世紀　／　五つのポリス</small>
+						<h1>古代ギリシャの町並み</h1>
+					</div>
+				</summary>
+				<fieldset disabled>
+					<hr />
+					<label
+						>ポリス<select id="polis">
+							<option value="athens">アテナイ</option>
+							<option value="sparta">スパルタ</option>
+							<option value="corinth">コリントス</option>
+							<option value="syracuse">シラクサ</option>
+							<option value="thebes">テーバイ</option>
+						</select></label
+					>
+					<label
+						>場面<select id="scene">
+							<option value="auto">道に沿って生成</option>
+							<option value="landmark">土地の名所</option>
+							<option value="market">商店街</option>
+							<option value="homes">住宅街</option>
+							<option value="garden">果樹園</option>
+							<option value="square">小広場</option>
+							<option value="court">路地奥の中庭</option>
+							<option value="workshop">染織の仕事場</option>
+							<option value="terrace">丘の見晴らし台</option>
+							<option value="local">土地の暮らし</option>
+						</select></label
+					>
+					<div class="line">
+						<label
+							>街区<input
+								type="number"
+								id="district"
+								value="1"
+								step="1" /></label
+						><button id="visit">ここへ移動</button>
+					</div>
+					<div class="line" id="travel">
+						<button id="west">西へ散歩</button><button id="pause">停止</button
+						><button id="east">東へ散歩</button>
+					</div>
+					<p id="district-name"></p>
+					<div class="line" id="takes">
+						<button id="approach">寄り道</button
+						><button id="first">対話 A</button
+						><button id="second">対話 B</button>
+					</div>
+					<hr />
+					<div class="line">
+						<label>種<input type="number" id="seed" step="1" /></label
+						><button id="next">次の町へ</button>
+					</div>
+					<label
+						>入れる家<select id="row">
+							<option value="north">北列</option>
+							<option value="south">南列</option>
+						</select></label
+					>
+					<label
+						>西からの順<select id="lot">
+							<option value="1">1 戸目</option>
+							<option value="2">2 戸目</option>
+							<option value="3">3 戸目</option>
+							<option value="4">4 戸目</option>
+							<option value="5">5 戸目</option>
+						</select></label
+					>
+					<label
+						>主屋の屋根<select id="roof">
+							<option value="mixed">瓦と土</option>
+							<option value="tile">瓦</option>
+							<option value="earth">陸屋根</option>
+						</select></label
+					>
+					<label
+						>二階のある家<select id="upper">
+							<option value="some">一部</option>
+							<option value="none">なし</option>
+							<option value="all">全戸</option>
+						</select></label
+					>
+					<hr />
+					<label>大通りの幅<output id="road"></output></label
+					><input
+						aria-label="大通りの幅"
+						type="range"
+						id="width"
+						min="5"
+						max="9"
+						step=".1"
+					/>
+					<label>柱廊の正面<output id="length"></output></label
+					><input
+						aria-label="柱間の数"
+						type="range"
+						id="bays"
+						min="6"
+						max="16"
+					/>
+					<label>水場の壺<output id="vases"></output></label
+					><input
+						aria-label="水場の壺"
+						type="range"
+						id="jars"
+						min="1"
+						max="5"
+					/>
+					<label
+						>アテナ像<select id="athena">
+							<option value="armed">武装</option>
+							<option value="unarmed">非武装</option>
+						</select></label
+					>
+					<label
+						>太陽<select id="time">
+							<option value="sun">昼</option>
+							<option value="dusk">夕方</option>
+						</select></label
+					>
+					<div class="line">
+						<button id="reset">初期化</button><button id="load">読込</button
+						><button id="save">配置を保存 ↓</button>
+					</div>
+				</fieldset>
+			</details>
+			<p id="status" role="status">町を準備しています</p>
+			<p id="elevation"></p>
+		</aside>
+		<input type="file" accept="application/json,.json" id="file" hidden />
+		<button id="toggle">画面のみ</button>
+		<nav aria-label="視点"></nav>
+		<div class="move">
+			<button id="back" aria-label="後退">↓</button
+			><button id="go" aria-label="前進">↑</button>
+		</div>
+		<p id="help">
+			ドラッグで方向転換　・　ホイールで拡大　・　矢印キーで移動　・　H
+			で表示切替
+		</p>
+		<script id="settings" type="application/json">
+			/*settings*/
+		</script>
+		<script type="module">
+			/*code*/
+		</script>
+	</body>
+</html>

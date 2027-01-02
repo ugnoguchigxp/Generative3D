@@ -1,0 +1,223 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["Vector3"],
+		"./cast.json": ["default as roles"],
+		"../../film/iguanodon/kit": ["ease"]
+	},
+	"gives": ["seats", "guests"],
+	"do": [
+		{
+			"note": "A staging of the banquet. Keep a gap on the near side to see into the mould."
+		},
+		{
+			"let": {
+				"seats": [
+					{
+						"role": "guestLeft",
+						"x": -1.62,
+						"z": -0.97,
+						"yaw": 0.17,
+						"delay": 1.32,
+						"friend": 5
+					},
+					{
+						"role": "guestSecond",
+						"x": -0.81,
+						"z": -0.97,
+						"yaw": -0.16,
+						"delay": 0.12,
+						"friend": 5
+					},
+					{
+						"role": "guestCentre",
+						"x": 0,
+						"z": -0.97,
+						"yaw": 0.04,
+						"delay": 0.67,
+						"friend": 6
+					},
+					{
+						"role": "guestFourth",
+						"x": 0.81,
+						"z": -0.97,
+						"yaw": 0.15,
+						"delay": 1.59,
+						"friend": 6
+					},
+					{
+						"role": "guestRight",
+						"x": 1.62,
+						"z": -0.97,
+						"yaw": -0.24,
+						"delay": 0.45,
+						"friend": 6
+					},
+					{
+						"role": "guestNearLeft",
+						"x": -1.62,
+						"z": 0.97,
+						"yaw": "=Math.PI - 0.21",
+						"delay": 0.38,
+						"friend": 1
+					},
+					{
+						"role": "guestNearRight",
+						"x": 1.62,
+						"z": 0.97,
+						"yaw": "=Math.PI + 0.26",
+						"delay": 0.22,
+						"friend": 2
+					}
+				]
+			}
+		},
+		{
+			"def": "guests",
+			"takes": ["room", "castOne"],
+			"do": [
+				{
+					"let": {
+						"company": {
+							"$": [
+								"seats.map",
+								{
+									"$fn": ["seat"],
+									"do": [
+										{
+											"let": {
+												"player": "=castOne(roles[seat.role])"
+											}
+										},
+										["room.add", "=player.actor.object"],
+										{
+											"let": {
+												"{ x, z, yaw, delay, friend }": "=seat",
+												"other": "=seats[friend]",
+												"targets": {
+													"plate": "=new Vector3(x, 1.4, Math.sign(z) * 0.37)",
+													"friend": "=new Vector3(other.x, 1.72, other.z)",
+													"nose": "=new Vector3(4.02, 2.48, 0)"
+												},
+												"back": 0.34
+											}
+										},
+										{
+											"give": {
+												"player": "=player",
+												"act": {
+													"$fn": ["t"],
+													"do": [
+														{
+															"set": {
+																"player.actor.object.visible": "=t >= 0"
+															}
+														},
+														{
+															"if": "t < 0",
+															"do": [
+																{
+																	"give": "=undefined"
+																}
+															]
+														},
+														{
+															"let": {
+																"since": "=t - delay",
+																"turn": "=since - 3.8 - (1.62 - x) * 0.63"
+															}
+														},
+														{
+															"note": "Follow the neighbour's gaze towards the horn, then exchange a smile."
+														},
+														{
+															"let": {
+																"glance": "=turn > 0 && turn < 3.8",
+																"nod": "=since - (x === 0 || z > 0 ? 10.18 : 1.51)"
+															}
+														},
+														[
+															"player.pose",
+															{
+																"at": [
+																	"=x + Math.sin(yaw) * back",
+																	"=z + Math.cos(yaw) * back"
+																],
+																"yaw": "=yaw",
+																"sits": {
+																	"on": "chair",
+																	"kind": "chair",
+																	"high": 0.46,
+																	"back": "=back",
+																	"how": 1,
+																	"draws": 0,
+																	"drawn": 0
+																},
+																"looks": {
+																	"$if": "glance",
+																	"then": {
+																		"before": "friend",
+																		"at": "nose",
+																		"how": "=ease(turn, 0, 0.87) * (1 - ease(turn, 2.9, 3.8))"
+																	},
+																	"else": {
+																		"before": "plate",
+																		"at": "friend",
+																		"how": "=ease(since, 0, 0.93)"
+																	}
+																},
+																"feels": {
+																	"before": "calm",
+																	"mood": "glad",
+																	"how": "=ease(since, 8.9, 9.65)",
+																	"since": "=Math.max(0, since - 8.9)"
+																},
+																"nods": "=nod > 0 && nod < 0.8 ? nod / 0.8 : undefined"
+															},
+															"=t",
+															"=targets",
+															{
+																"groundAt": "=() => 0.46"
+															}
+														]
+													],
+													"method": true
+												}
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"act": {
+							"$fn": ["t"],
+							"do": [
+								{
+									"for": "guest",
+									"of": "=company",
+									"do": [["guest.act", "=t"]]
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "guest",
+									"of": "=company",
+									"do": [["guest.player.actor.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,681 @@
+{
+	"format": "film",
+	"needs": {
+		"three": [
+			"BoxGeometry",
+			"CanvasTexture",
+			"CylinderGeometry",
+			"DirectionalLight",
+			"HemisphereLight",
+			"LinearFilter",
+			"Mesh",
+			"MeshStandardMaterial",
+			"OrthographicCamera",
+			"Scene",
+			"SphereGeometry",
+			"SRGBColorSpace",
+			"Vector3"
+		],
+		"three/examples/jsm/geometries/RoundedBoxGeometry.js": [
+			"RoundedBoxGeometry"
+		],
+		"../../src/algorithms/vector": ["smooth"]
+	},
+	"gives": [
+		"smooth",
+		"gold",
+		"mint",
+		"white",
+		"ink",
+		"coral",
+		"random",
+		"stage"
+	],
+	"do": [
+		{
+			"let": {
+				"gold": "#f6cf82",
+				"mint": "#99e4ce",
+				"white": "#fff6dc",
+				"ink": "#173347",
+				"coral": "#ee997a",
+				"random": {
+					"$fn": ["i"],
+					"do": [
+						{
+							"let": {
+								"a": "=Math.sin(i * 479.37 + 4.61) * 38728.317"
+							}
+						},
+						{
+							"give": "=a - Math.floor(a)"
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "座標は左上から。奥が負。模型と文字が同じ場所を指すようにする。"
+		},
+		{
+			"def": "seed",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"geo": "=new SphereGeometry(1, 64, 40)",
+						"a": "=geo.attributes.position",
+						"ridged": "=a.clone()"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=a.count",
+					"do": [
+						{
+							"let": {
+								"x": "=a.getX(i)",
+								"y": "=a.getY(i)",
+								"z": "=a.getZ(i)",
+								"w": "=Math.sin(9 * x + 3 * y + Math.sin(4 * z)) * Math.cos(6 * y - 3 * z) + 0.6 * Math.cos(10 * z + 3 * x - 2 * y)",
+								"r": "=1 + 0.012 * w - 0.055 * Math.exp(-20 * (y + 0.4) ** 2 - 15 * (x - 0.23) ** 2) * Math.max(z, 0)"
+							}
+						},
+						["a.setXYZ", "=i", "=x * r", "=y * r", "=z * r"],
+						{
+							"let": {
+								"q": "=r + 0.065 * w - 0.13 * Math.exp(-10 * (x - y * 0.5) ** 2) * Math.cos(5 * y + z)"
+							}
+						},
+						["ridged.setXYZ", "=i", "=x * q", "=y * q", "=z * q"]
+					]
+				},
+				["geo.computeVertexNormals"],
+				{
+					"let": {
+						"other": "=geo.clone()"
+					}
+				},
+				["other.setAttribute", "position", "=ridged"],
+				["other.computeVertexNormals"],
+				{
+					"set": {
+						"geo.morphAttributes.position": ["=ridged"],
+						"geo.morphAttributes.normal": ["=other.attributes.normal"]
+					}
+				},
+				["other.dispose"],
+				{
+					"give": "=geo"
+				}
+			]
+		},
+		{
+			"def": "surface",
+			"takes": ["w", "h"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=w",
+						"canvas.height": "=h"
+					}
+				},
+				{
+					"give": "=canvas"
+				}
+			]
+		},
+		{
+			"def": "paper",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"canvas": "=surface(1920, 1080)",
+						"c": "=canvas.getContext(\"2d\")",
+						"g": "=c.createRadialGradient(870, 400, 80, 960, 560, 1120)"
+					}
+				},
+				["g.addColorStop", 0, "#22545d"],
+				["g.addColorStop", 0.58, "#143642"],
+				["g.addColorStop", 1, "#091d31"],
+				{
+					"set": {
+						"c.fillStyle": "=g"
+					}
+				},
+				["c.fillRect", 0, 0, 1920, 1080],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 37000,
+					"do": [
+						{
+							"set": {
+								"c.fillStyle": "=i % 2 ? \"#fff4bf0d\" : \"#030f2214\""
+							}
+						},
+						[
+							"c.fillRect",
+							"=random(i) * 1920",
+							"=random(i + 55000) * 1080",
+							"=random(i + 73000) * 3",
+							1.5
+						]
+					]
+				},
+				{
+					"give": "=canvas"
+				}
+			]
+		},
+		{
+			"def": "stage",
+			"takes": ["renderer", "width", "height"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=surface(width, height)",
+						"c": {
+							"$": [
+								"canvas.getContext",
+								"2d",
+								{
+									"alpha": false
+								}
+							]
+						}
+					}
+				},
+				["c.scale", "=width / 1920", "=height / 1080"],
+				{
+					"set": {
+						"c.lineCap": "round"
+					}
+				},
+				{
+					"let": {
+						"backing": "=paper()",
+						"bg": "=surface(1920, 1080)",
+						"b": "=bg.getContext(\"2d\")",
+						"tex": "=new CanvasTexture(bg)"
+					}
+				},
+				{
+					"set": {
+						"tex.colorSpace": "=SRGBColorSpace",
+						"tex.generateMipmaps": false,
+						"tex.minFilter": "=LinearFilter"
+					}
+				},
+				{
+					"let": {
+						"scene": "=new Scene()",
+						"camera": "=new OrthographicCamera(-960, 960, 540, -540, 1, 5000)"
+					}
+				},
+				{
+					"set": {
+						"camera.position.z": 2500,
+						"scene.background": "=tex"
+					}
+				},
+				{
+					"let": {
+						"sun": "=new DirectionalLight(0xffebc4, 2.35)",
+						"edge": "=new DirectionalLight(0xb9fff5, 2.9)"
+					}
+				},
+				["sun.position.set", -4, 6, 4],
+				["edge.position.set", 2, 3, -4],
+				[
+					"scene.add",
+					"=new HemisphereLight(0xfff5ea, 0x6d87a9, 1.7)",
+					"=sun",
+					"=edge"
+				],
+				{
+					"let": {
+						"shapes": {
+							"pea": "=seed()",
+							"round": "=new SphereGeometry(1, 32, 18)",
+							"bead": "=new SphereGeometry(1, 14, 10)",
+							"tile": "=new RoundedBoxGeometry(2, 2, 2, 3, 0.24)",
+							"box": "=new BoxGeometry(2, 2, 2)",
+							"stick": "=new CylinderGeometry(1, 1, 1, 14)"
+						},
+						"palette": "=new Map()",
+						"groups": "=new Map()"
+					}
+				},
+				{
+					"def": "put",
+					"takes": ["shape", "color", "x", "y", "z", "w", "h = w", "d = w"],
+					"do": [
+						{
+							"let": {
+								"geo": "=shapes[shape]",
+								"batch": "=groups.get(geo)"
+							}
+						},
+						{
+							"if": "!batch",
+							"do": [
+								{
+									"set": {
+										"batch": {
+											"list": [],
+											"used": 0
+										}
+									}
+								},
+								["groups.set", "=geo", "=batch"]
+							]
+						},
+						{
+							"let": {
+								"mat": "=palette.get(color)"
+							}
+						},
+						{
+							"if": "!mat",
+							"do": [
+								{
+									"set": {
+										"mat": {
+											"$": [
+												"new MeshStandardMaterial",
+												{
+													"color": "=color",
+													"roughness": 0.52
+												}
+											]
+										}
+									}
+								},
+								["palette.set", "=color", "=mat"]
+							]
+						},
+						{
+							"let": {
+								"it": "=batch.list[batch.used++]"
+							}
+						},
+						{
+							"if": "!it",
+							"do": [
+								{
+									"set": {
+										"it": "=new Mesh(geo, mat)"
+									}
+								},
+								["scene.add", "=it"],
+								["batch.list.push", "=it"]
+							]
+						},
+						{
+							"set": {
+								"it.visible": "=w > 0 && h > 0 && d > 0",
+								"it.material": "=mat"
+							}
+						},
+						["it.position.set", "=x - 960", "=540 - y", "=z"],
+						["it.scale.set", "=w", "=h", "=d"],
+						["it.rotation.set", 0, 0, 0],
+						{
+							"give": "=it"
+						}
+					]
+				},
+				{
+					"def": "ball",
+					"takes": ["x", "y", "z", "r", "color", "h = r", "d = r"],
+					"do": [
+						{
+							"give": "=put(r > 48 ? \"round\" : \"bead\", color, x, y, z, r, h, d)"
+						}
+					]
+				},
+				{
+					"let": {
+						"up": "=new Vector3(0, 1, 0)",
+						"v": "=new Vector3()"
+					}
+				},
+				{
+					"def": "rod",
+					"takes": ["a", "e", "r", "color"],
+					"do": [
+						["v.set", "=e[0] - a[0]", "=a[1] - e[1]", "=e[2] - a[2]"],
+						{
+							"let": {
+								"len": "=v.length()"
+							}
+						},
+						{
+							"if": "len < 0.01",
+							"do": [
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"let": {
+								"m": "=put(\"stick\", color, (e[0] + a[0]) / 2, (e[1] + a[1]) / 2, (e[2] + a[2]) / 2, r, len, r)"
+							}
+						},
+						["m.quaternion.setFromUnitVectors", "=up", "=v.normalize()"]
+					]
+				},
+				{
+					"def": "pea",
+					"takes": [
+						"x",
+						"y",
+						"r",
+						"crease = 0",
+						"turn = 0",
+						"z = 0",
+						"color = \"#a7bd65\""
+					],
+					"do": [
+						{
+							"let": {
+								"m": "=put(\"pea\", color, x, y, z, r, 0.966 * r, 0.96 * r)"
+							}
+						},
+						{
+							"set": {
+								"m.morphTargetInfluences[0]": "=crease"
+							}
+						},
+						["m.rotation.set", 0.22, "=0.28 + turn * 0.26", "=turn"],
+						{
+							"give": "=m"
+						}
+					]
+				},
+				{
+					"def": "oval",
+					"takes": ["x", "y", "w", "h", "color", "angle = 0"],
+					"do": [
+						{
+							"set": {
+								"b.fillStyle": "=color"
+							}
+						},
+						["b.beginPath"],
+						[
+							"b.ellipse",
+							"=x",
+							"=y",
+							"=Math.max(0, w)",
+							"=Math.max(h, 0)",
+							"=angle",
+							0,
+							"=Math.PI * 2"
+						],
+						["b.fill"]
+					]
+				},
+				{
+					"def": "shadow",
+					"takes": ["x", "y", "r"],
+					"do": [
+						["b.save"],
+						["b.translate", "=x", "=y"],
+						["b.scale", 1, 0.16],
+						{
+							"let": {
+								"g": "=b.createRadialGradient(0, 0, 0, 0, 0, r * 1.45)"
+							}
+						},
+						["g.addColorStop", 0, "#020e1c94"],
+						["g.addColorStop", 1, "#020f1d00"],
+						{
+							"set": {
+								"b.fillStyle": "=g"
+							}
+						},
+						["b.fillRect", "=-2 * r", "=-2 * r", "=4 * r", "=4 * r"],
+						["b.restore"]
+					]
+				},
+				{
+					"def": "line",
+					"takes": ["x", "y", "u", "v", "color = gold", "w = 5"],
+					"do": [
+						{
+							"set": {
+								"b.strokeStyle": "=color",
+								"b.lineWidth": "=w"
+							}
+						},
+						["b.beginPath"],
+						["b.moveTo", "=x", "=y"],
+						["b.lineTo", "=u", "=v"],
+						["b.stroke"]
+					]
+				},
+				{
+					"def": "arrow",
+					"takes": ["x", "y", "u", "v", "color = gold"],
+					"do": [
+						{
+							"let": {
+								"a": "=Math.atan2(v - y, u - x)"
+							}
+						},
+						["line", "=x", "=y", "=u", "=v", "=color", 6],
+						{
+							"for": "s",
+							"of": [-1, 1],
+							"do": [
+								[
+									"line",
+									"=u",
+									"=v",
+									"=u - 27 * Math.cos(a + s * 0.59)",
+									"=v - 27 * Math.sin(a + s * 0.59)",
+									"=color",
+									6
+								]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"labels": []
+					}
+				},
+				{
+					"def": "label",
+					"takes": [
+						"text",
+						"x",
+						"y",
+						"size = 51",
+						"color = white",
+						"max = 1680",
+						"pen = c"
+					],
+					"do": [
+						[
+							"labels.push",
+							{
+								"$fn": [],
+								"do": [
+									["pen.save"],
+									{
+										"set": {
+											"pen.font": "=\"700 \" + size + \"px \\\"Hiragino Sans\\\",\\\"Yu Gothic\\\",sans-serif\"",
+											"pen.textAlign": "center",
+											"pen.textBaseline": "middle",
+											"pen.fillStyle": "=color"
+										}
+									},
+									{
+										"if": "color !== ink",
+										"do": [
+											{
+												"set": {
+													"pen.shadowColor": "#00132070",
+													"pen.shadowBlur": 5,
+													"pen.shadowOffsetY": 3
+												}
+											}
+										]
+									},
+									["pen.fillText", "=text", "=x", "=y", "=max"],
+									["pen.restore"]
+								]
+							}
+						]
+					]
+				},
+				{
+					"def": "heading",
+					"takes": ["text", "sub = \"\""],
+					"do": [
+						["label", "=text", 960, 112, 68, "=white"],
+						{
+							"if": "sub",
+							"do": [["label", "=sub", 960, 206, 42, "=gold"]]
+						}
+					]
+				},
+				{
+					"def": "begin",
+					"takes": ["{ time }"],
+					"do": [
+						{
+							"for": "group",
+							"of": "=groups.values()",
+							"do": [
+								{
+									"set": {
+										"group.used": 0
+									}
+								}
+							]
+						},
+						["b.drawImage", "=backing", 0, 0],
+						{
+							"set": {
+								"b.lineCap": "round"
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 85,
+							"do": [
+								{
+									"let": {
+										"x": "=random(i + 45) * 1980 - 30 + Math.sin(time * 0.13 + i) * 25",
+										"y": "=random(i + 245) * 1160 + 1160 - time * (0.6 + random(i)) - 40"
+									}
+								},
+								[
+									"oval",
+									"=x",
+									"=(y + 40) % 1160 - 40",
+									"=2 + i % 4",
+									"=2 + i % 4",
+									"=i % 3 ? \"#9ce4d12c\" : \"#ffe5a936\""
+								]
+							]
+						}
+					]
+				},
+				{
+					"def": "paint",
+					"takes": ["foreground"],
+					"do": [
+						{
+							"for": "{ list, used }",
+							"of": "=groups.values()",
+							"do": [
+								{
+									"for": "i",
+									"from": "=used",
+									"below": "=list.length",
+									"do": [
+										{
+											"set": {
+												"list[i].visible": false
+											}
+										}
+									]
+								}
+							]
+						},
+						{
+							"set": {
+								"tex.needsUpdate": true
+							}
+						},
+						["renderer.render", "=scene", "=camera"],
+						["foreground?."],
+						["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080],
+						{
+							"for": "draw",
+							"of": "=labels",
+							"do": [["draw"]]
+						},
+						{
+							"set": {
+								"labels.length": 0
+							}
+						}
+					]
+				},
+				{
+					"def": "dispose",
+					"takes": [],
+					"do": [
+						{
+							"for": "g",
+							"of": "=Object.values(shapes)",
+							"do": [["g.dispose"]]
+						},
+						{
+							"for": "m",
+							"of": "=palette.values()",
+							"do": [["m.dispose"]]
+						},
+						["tex.dispose"]
+					]
+				},
+				{
+					"give": {
+						"canvas": "=canvas",
+						"c": "=c",
+						"b": "=b",
+						"begin": "=begin",
+						"paint": "=paint",
+						"dispose": "=dispose",
+						"put": "=put",
+						"ball": "=ball",
+						"rod": "=rod",
+						"pea": "=pea",
+						"oval": "=oval",
+						"shadow": "=shadow",
+						"arrow": "=arrow",
+						"line": "=line",
+						"label": "=label",
+						"heading": "=heading"
+					}
+				}
+			]
+		}
+	]
+}

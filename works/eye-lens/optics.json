@@ -1,0 +1,122 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"]
+	},
+	"gives": ["optics"],
+	"do": [
+		{
+			"note": "画面の奥行きからピント面までの距離を測り、前後だけにぼけを掛ける。"
+		},
+		{
+			"def": "optics",
+			"takes": ["renderer", "width", "height"],
+			"do": [
+				{
+					"let": {
+						"camera": "=new T.PerspectiveCamera(25, width / height, 0.015, 60)",
+						"buffer": {
+							"$": [
+								"new T.WebGLRenderTarget",
+								"=width",
+								"=height",
+								{
+									"depthTexture": "=new T.DepthTexture(width, height)",
+									"samples": 4
+								}
+							]
+						},
+						"pass": "=new T.Scene()",
+						"screen": "=new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)",
+						"uniforms": {
+							"film": {
+								"value": "=buffer.texture"
+							},
+							"depth": {
+								"value": "=buffer.depthTexture"
+							},
+							"focal": {
+								"value": 1
+							},
+							"stop": {
+								"value": 1
+							},
+							"near": {
+								"value": "=camera.near"
+							},
+							"far": {
+								"value": "=camera.far"
+							},
+							"mist": {
+								"value": 0
+							},
+							"soft": {
+								"value": 0
+							},
+							"warm": {
+								"value": 0
+							}
+						},
+						"lens": {
+							"$": [
+								"new T.ShaderMaterial",
+								{
+									"uniforms": "=uniforms",
+									"vertexShader": "=`varying vec2 pos;\n void main(){pos=uv; gl_Position=vec4(position.xy,0.,1.);}`",
+									"fragmentShader": "=`uniform sampler2D film,depth;\n uniform float focal,stop,near,far,mist,soft,warm;\n varying vec2 pos;\n void main(){\n  float d=texture2D(depth,pos).r;\n  float z=near*far/(far-(far-near)*d);\n  float amount=abs(focal/z-1.)*stop;\n  float radius=clamp((amount-.095)*.011,0.,.012)+soft;\n  vec3 col=texture2D(film,pos).rgb;\n  if(radius>.0006){\n   int taps=soft>.02?80:20;\n   vec2 v=vec2(taps==80?.1055:.211,0.);\n   float sum=1.;\n   for(int i=1;i<=taps;i++){\n    v=mat2(-.73737,.67549,-.67549,-.73737)*v;\n    vec2 loc=pos+vec2(.5625,1.)*v*sqrt(float(i))*radius;\n    float edge=texture2D(depth,loc).r;\n    float w=smoothstep(-.0025,-.0001,edge-d)+min(1.,soft*500.);\n    col+=texture2D(film,loc).rgb*w;\n    sum+=w;\n   }\n   col/=sum;\n  }\n  float l=dot(col,vec3(.27,.6,.13));\n  col=mix(col,col*vec3(1.1,.9,.72)+vec3(.016,.006,.001),warm);\n  col=mix(col,vec3(l),.07);\n  col=col*1.04+vec3(.003,.008,.012)*(1.-l);\n  col=mix(col,vec3(.83,.81,.73),mist);\n  vec2 p=pos-.5;\n  col*=1.-.7*dot(p,p);\n  gl_FragColor=vec4(col,1.);\n  #include <colorspace_fragment>\n }`"
+								}
+							]
+						},
+						"quad": "=new T.PlaneGeometry(2, 2)"
+					}
+				},
+				["pass.add", "=new T.Mesh(quad, lens)"],
+				{
+					"def": "aim",
+					"takes": ["from", "to", "fov", "stop = 1.1", "focus = to"],
+					"do": [
+						["camera.position.set", "=...from"],
+						["camera.lookAt", "=...to"],
+						{
+							"set": {
+								"camera.fov": "=fov"
+							}
+						},
+						["camera.updateProjectionMatrix"],
+						["camera.updateMatrixWorld"],
+						{
+							"set": {
+								"uniforms.focal.value": "=-new T.Vector3(...focus).applyMatrix4(camera.matrixWorldInverse).z",
+								"uniforms.stop.value": "=stop",
+								"uniforms.mist.value": 0,
+								"uniforms.soft.value": 0
+							}
+						}
+					]
+				},
+				{
+					"give": {
+						"camera": "=camera",
+						"aim": "=aim",
+						"uniforms": "=uniforms",
+						"render": {
+							"$fn": ["scene"],
+							"do": [
+								["renderer.setRenderTarget", "=buffer"],
+								["renderer.render", "=scene", "=camera"],
+								["renderer.setRenderTarget", null],
+								["renderer.render", "=pass", "=screen"]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["buffer.dispose"], ["lens.dispose"], ["quad.dispose"]],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

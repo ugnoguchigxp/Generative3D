@@ -1,0 +1,771 @@
+{
+	"format": "film",
+	"needs": {
+		"./ink": [
+			"BLUE",
+			"disc",
+			"faded",
+			"GOLD",
+			"line",
+			"PALE",
+			"painted",
+			"RED",
+			"ring",
+			"rolls",
+			"shape",
+			"sunny",
+			"tag"
+		],
+		"./sun": ["END", "R", "SUMMER", "WINTER"]
+	},
+	"gives": [
+		"between",
+		"at",
+		"from",
+		"bow",
+		"ramp",
+		"hole",
+		"sunAt",
+		"beam",
+		"sun",
+		"mark",
+		"house",
+		"hill",
+		"trench",
+		"measure"
+	],
+	"do": [
+		{
+			"note": "いつも同じ、真横から見た図。太陽は左の空、目盛りは右下。`hole` は穴の画面の位置、`s` は1メートルの画素。"
+		},
+		{
+			"let": {
+				"DEG": "=Math.PI / 180",
+				"between": {
+					"$fn": ["a", "b", "u"],
+					"give": {
+						"hole": [
+							"=a.hole[0] + (b.hole[0] - a.hole[0]) * u",
+							"=a.hole[1] + (b.hole[1] - a.hole[1]) * u"
+						],
+						"s": "=Math.exp(Math.log(a.s) + (Math.log(b.s) - Math.log(a.s)) * u)"
+					}
+				}
+			}
+		},
+		{
+			"note": "穴から見て、高さ `alt` の太陽と反対がわへ `far` メートルの所。"
+		},
+		{
+			"let": {
+				"at": "=({ hole: [x, y], s }, alt, far = R) => [x + far * s * Math.cos(alt * DEG), y + far * s * Math.sin(alt * DEG)]"
+			}
+		},
+		{
+			"note": "穴から、右へ `x`、上へ `y` メートル。"
+		},
+		{
+			"let": {
+				"from": "=({ hole, s }, x, y) => [hole[0] + x * s, hole[1] - y * s]",
+				"bow": {
+					"$fn": [
+						"c",
+						"v",
+						"a",
+						"b",
+						"colour",
+						"thick = 8",
+						"dash = []",
+						"r = R"
+					],
+					"do": [
+						{
+							"if": "Math.abs(a - b) > 1e-3",
+							"do": [
+								[
+									"ring",
+									"=c",
+									"=v.hole",
+									"=r * v.s",
+									"=colour",
+									"=thick",
+									"=dash",
+									"=Math.min(a, b) * DEG",
+									"=Math.max(a, b) * DEG"
+								]
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "弓の形の坂。白い石の面と、その下の厚み、一度ごとの目盛り。"
+		},
+		{
+			"def": "ramp",
+			"takes": [
+				"c",
+				"v",
+				"{ alpha = 1, ghost = 0, marks = 1, lit = 0 } = {  }"
+			],
+			"do": [
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"let": {
+									"thick": "=1.7 * v.s"
+								}
+							},
+							[
+								"faded",
+								"=c",
+								"=1 - ghost",
+								"=() => bow(c, v, END, 90, \"#a9977a\", thick, [], R + 0.85)"
+							],
+							{
+								"if": "ghost",
+								"do": [
+									[
+										"faded",
+										"=c",
+										"=0.3 * ghost",
+										"=() => bow(c, v, END, 90, \"#dfe8f2\", thick, [], R + 0.85)"
+									],
+									[
+										"bow",
+										"=c",
+										"=v",
+										"=END",
+										90,
+										"#dfe8f2b0",
+										3,
+										[],
+										"=R + 1.7"
+									]
+								]
+							},
+							[
+								"bow",
+								"=c",
+								"=v",
+								"=END",
+								90,
+								"#efe7d3",
+								"=Math.max(4, 0.36 * v.s)",
+								[],
+								"=R + 0.1"
+							],
+							[
+								"faded",
+								"=c",
+								"=marks",
+								{
+									"$fn": [],
+									"do": [
+										{
+											"for": "a",
+											"from": "=END",
+											"to": 90,
+											"do": [
+												{
+													"let": {
+														"five": "=a % 5 === 0"
+													}
+												},
+												[
+													"line",
+													"=c",
+													[
+														"=at(v, a, R + 0.02)",
+														"=at(v, a, R + (five ? 1.1 : 0.62))"
+													],
+													"#5b4c39",
+													"=five ? 3 : 1.6"
+												]
+											]
+										}
+									]
+								}
+							],
+							{
+								"if": "lit",
+								"do": [
+									[
+										"faded",
+										"=c",
+										"=lit",
+										"=() => bow(c, v, WINTER, SUMMER, GOLD, 0.5 * v.s, [], R)"
+									]
+								]
+							}
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "真ん中の穴。小さな板に、丸い穴が一つ。"
+		},
+		{
+			"def": "hole",
+			"takes": ["c", "v", "alpha = 1", "size = 1"],
+			"do": [
+				{
+					"let": {
+						"[x, y]": "=v.hole"
+					}
+				},
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							["c.save"],
+							["c.translate", "=x", "=y"],
+							["c.rotate", "=-40 * DEG"],
+							{
+								"set": {
+									"c.fillStyle": "#c9ab6d",
+									"c.strokeStyle": "#5e4a2c",
+									"c.lineWidth": 2.5
+								}
+							},
+							{
+								"for": "s",
+								"of": [-1, 1],
+								"do": [
+									["c.beginPath"],
+									[
+										"c.roundRect",
+										"=s > 0 ? 8 * size : -46 * size",
+										"=-7 * size",
+										"=38 * size",
+										"=14 * size",
+										3
+									],
+									["c.fill"],
+									["c.stroke"]
+								]
+							},
+							["c.restore"]
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "太陽。`far` は穴からの画素。"
+		},
+		{
+			"let": {
+				"sunAt": "=({ hole: [x, y] }, alt, far = 330) => [x - far * Math.cos(alt * DEG), y - far * Math.sin(alt * DEG)]"
+			}
+		},
+		{
+			"note": "太陽から穴を通って、坂へ届く光。`run` は届いた割合。"
+		},
+		{
+			"def": "beam",
+			"takes": [
+				"c",
+				"v",
+				"alt",
+				"{ run = 1, alpha = 1, far = 330, thick = 7, colour = GOLD, reach = R } = {  }"
+			],
+			"do": [
+				{
+					"let": {
+						"a": "=sunAt(v, alt, far)",
+						"b": "=at(v, alt, reach)",
+						"tip": [
+							"=a[0] + (b[0] - a[0]) * run",
+							"=a[1] + (b[1] - a[1]) * run"
+						]
+					}
+				},
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							[
+								"faded",
+								"=c",
+								0.25,
+								"=() => line(c, [a, tip], colour, thick * 3)"
+							],
+							["line", "=c", ["=a", "=tip"], "=colour", "=thick"]
+						]
+					}
+				],
+				{
+					"give": "=tip"
+				}
+			]
+		},
+		{
+			"let": {
+				"sun": "=(c, v, alt, alpha = 1, far = 330, r = 32) => faded(c, alpha, () => sunny(c, sunAt(v, alt, far), r))"
+			}
+		},
+		{
+			"note": "坂の上の、季節の印。"
+		},
+		{
+			"def": "mark",
+			"takes": [
+				"c",
+				"v",
+				"alt",
+				"kind",
+				"alpha = 1",
+				"text = kind === \"summer\" ? \"夏\" : \"冬\""
+			],
+			"do": [
+				{
+					"let": {
+						"colour": "=kind === \"summer\" ? RED : BLUE"
+					}
+				},
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"let": {
+									"p": "=at(v, alt)"
+								}
+							},
+							["disc", "=c", "=p", 17, "#141d2e"],
+							["disc", "=c", "=p", 13, "=colour"],
+							{
+								"let": {
+									"out": "=at(v, alt, R + 62 / v.s)"
+								}
+							},
+							["tag", "=c", "=text", "=out", 48, "=colour"]
+						]
+					}
+				]
+			]
+		},
+		{
+			"let": {
+				"brick": "=undefined"
+			}
+		},
+		{
+			"note": "坂をおおう建物。左の壁の上が穴で、屋根が右へのびる。`ground` は、穴から地面までのメートル。"
+		},
+		{
+			"def": "house",
+			"takes": [
+				"c",
+				"v",
+				"ground",
+				"{ alpha = 1, grown = 1, dark = 0, ghost = 0 } = {  }"
+			],
+			"do": [
+				{
+					"set": {
+						"brick ??": {
+							"$": [
+								"painted",
+								360,
+								240,
+								{
+									"$fn": ["g", "w", "h"],
+									"do": [
+										{
+											"set": {
+												"g.fillStyle": "#a98762"
+											}
+										},
+										["g.fillRect", 0, 0, "=w", "=h"],
+										{
+											"let": {
+												"next": "=rolls(5)"
+											}
+										},
+										{
+											"for": "j",
+											"from": 0,
+											"below": 12,
+											"do": [
+												{
+													"for": "i",
+													"from": -1,
+													"below": 9,
+													"do": [
+														{
+															"let": {
+																"tone": "=0.86 + 0.24 * next()"
+															}
+														},
+														{
+															"set": {
+																"g.fillStyle": "=`rgb(${172 * tone},${136 * tone},${98 * tone})`"
+															}
+														},
+														[
+															"g.fillRect",
+															"=i * 42 + j % 2 * 21 + 1.5",
+															"=j * 20 + 1.5",
+															39,
+															17
+														]
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"let": {
+						"[far, thick]": [40.5, 1.5],
+						"top": "=1.4 * grown"
+					}
+				},
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"let": {
+									"box": {
+										"$fn": ["x0", "y0", "x1", "y1"],
+										"do": [
+											{
+												"let": {
+													"a": "=from(v, x0, y1)",
+													"b": "=from(v, x1, y0)",
+													"[w, h]": ["=b[0] - a[0]", "=b[1] - a[1]"]
+												}
+											},
+											{
+												"if": "h <= 0 || w <= 0",
+												"do": [
+													{
+														"give": "=undefined"
+													}
+												]
+											},
+											[
+												"faded",
+												"=c",
+												"=1 - 0.75 * ghost",
+												{
+													"$fn": [],
+													"do": [
+														{
+															"let": {
+																"fill": "=c.createPattern(brick, \"repeat\")"
+															}
+														},
+														[
+															"fill.setTransform",
+															{
+																"$": [
+																	"new DOMMatrix",
+																	[0.32, 0, 0, 0.32, "=a[0]", "=b[1]"]
+																]
+															}
+														],
+														{
+															"set": {
+																"c.fillStyle": "=fill"
+															}
+														},
+														["c.fillRect", "=a[0]", "=a[1]", "=w", "=h"]
+													]
+												}
+											],
+											{
+												"set": {
+													"c.strokeStyle": "=ghost ? \"#d9e4f0c0\" : \"#51402d\"",
+													"c.lineWidth": 2.5
+												}
+											},
+											["c.strokeRect", "=a[0]", "=a[1]", "=w", "=h"]
+										]
+									},
+									"low": "=-ground",
+									"rise": "=(y) => low + (y - low) * grown"
+								}
+							},
+							{
+								"if": "dark",
+								"do": [
+									{
+										"let": {
+											"[a, b]": ["=from(v, 0, rise(0.6))", "=from(v, far, low)"]
+										}
+									},
+									[
+										"faded",
+										"=c",
+										"=dark",
+										{
+											"$fn": [],
+											"do": [
+												{
+													"set": {
+														"c.fillStyle": "#0a0f1a"
+													}
+												},
+												[
+													"c.fillRect",
+													"=a[0]",
+													"=a[1]",
+													"=b[0] - a[0]",
+													"=b[1] - a[1]"
+												]
+											]
+										}
+									]
+								]
+							},
+							["box", "=-thick", "=low", 0, "=rise(-0.9)"],
+							["box", "=far", "=low", "=far + thick", "=rise(top + 0.7)"],
+							{
+								"if": "grown > 0.98",
+								"do": [["box", 1.1, 0.75, "=far + thick", "=0.75 + top"]]
+							}
+						]
+					}
+				]
+			]
+		},
+		{
+			"let": {
+				"rock": "=undefined"
+			}
+		},
+		{
+			"note": "丘の断面。地面の線は画面の `y`、`x0` から `x1` まで。端は低くなる。"
+		},
+		{
+			"def": "hill",
+			"takes": ["c", "y", "x0 = -80", "x1 = 2000", "alpha = 1"],
+			"do": [
+				{
+					"set": {
+						"rock ??": {
+							"$": [
+								"painted",
+								1920,
+								700,
+								{
+									"$fn": ["g", "w", "h"],
+									"do": [
+										{
+											"let": {
+												"down": "=g.createLinearGradient(0, 0, 0, h)"
+											}
+										},
+										["down.addColorStop", 0, "#8f7b61"],
+										["down.addColorStop", 1, "#5c4f43"],
+										{
+											"set": {
+												"g.fillStyle": "=down"
+											}
+										},
+										["g.fillRect", 0, 0, "=w", "=h"],
+										{
+											"let": {
+												"next": "=rolls(17)"
+											}
+										},
+										{
+											"for": "i",
+											"from": 0,
+											"below": 240,
+											"do": [
+												{
+													"let": {
+														"[x, z]": ["=next() * w", "=next() * h"],
+														"long": "=40 + 150 * next()"
+													}
+												},
+												{
+													"set": {
+														"g.strokeStyle": "=next() < 0.5 ? \"#3c322a55\" : \"#b9a27f40\"",
+														"g.lineWidth": "=2 + 3 * next()"
+													}
+												},
+												["g.beginPath"],
+												["g.moveTo", "=x", "=z"],
+												[
+													"g.lineTo",
+													"=x + long * 0.5",
+													"=z + 9 * (next() - 0.5)"
+												],
+												["g.lineTo", "=x + long", "=z + 22 * (next() - 0.3)"],
+												["g.stroke"]
+											]
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							["c.save"],
+							["c.beginPath"],
+							["c.moveTo", "=x0 - 260", 1100],
+							["c.quadraticCurveTo", "=x0 - 60", "=y + 40", "=x0", "=y"],
+							["c.lineTo", "=x1", "=y"],
+							["c.quadraticCurveTo", "=x1 + 60", "=y + 40", "=x1 + 260", 1100],
+							["c.closePath"],
+							["c.clip"],
+							[
+								"c.drawImage",
+								"=rock",
+								0,
+								"=y",
+								1920,
+								"=Math.max(700, 1090 - y)"
+							],
+							["c.restore"],
+							["c.beginPath"],
+							["c.moveTo", "=x0 - 260", 1100],
+							["c.quadraticCurveTo", "=x0 - 60", "=y + 40", "=x0", "=y"],
+							["c.lineTo", "=x1", "=y"],
+							["c.quadraticCurveTo", "=x1 + 60", "=y + 40", "=x1 + 260", 1100],
+							{
+								"set": {
+									"c.strokeStyle": "#a9a873",
+									"c.lineWidth": 9
+								}
+							},
+							["c.stroke"]
+						]
+					}
+				]
+			]
+		},
+		{
+			"note": "坂を入れるために、岩をほった所。`ground` は、穴から地面までのメートル。"
+		},
+		{
+			"def": "trench",
+			"takes": ["c", "v", "ground", "alpha = 1"],
+			"do": [
+				{
+					"let": {
+						"deep": "=R - ground"
+					}
+				},
+				{
+					"if": "deep <= 0.02",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"let": {
+						"rim": "=Math.asin(ground / R) / DEG",
+						"points": ["=from(v, -1.6, -ground)", "=from(v, -1.6, -R)"]
+					}
+				},
+				{
+					"loop": "let a = 90",
+					"while": "a > rim",
+					"then": "a -= 1",
+					"do": [["points.push", "=at(v, a)"]]
+				},
+				["points.push", "=at(v, rim)", "=from(v, -1.6, -ground)"],
+				["faded", "=c", "=alpha", "=() => shape(c, points, \"#141b2a\")"]
+			]
+		},
+		{
+			"note": "穴から坂までの長さなど、両端に印のある線。"
+		},
+		{
+			"def": "measure",
+			"takes": [
+				"c",
+				"a",
+				"b",
+				"text",
+				"{ alpha = 1, size = 46, colour = PALE, side = 0, up = 0.5 } = {  }"
+			],
+			"do": [
+				[
+					"faded",
+					"=c",
+					"=alpha",
+					{
+						"$fn": [],
+						"do": [
+							["line", "=c", ["=a", "=b"], "=colour", 5],
+							{
+								"let": {
+									"[dx, dy]": ["=b[0] - a[0]", "=b[1] - a[1]"],
+									"far": "=Math.hypot(dx, dy) || 1",
+									"n": ["=-dy / far * 13", "=dx / far * 13"]
+								}
+							},
+							{
+								"for": "p",
+								"of": ["=a", "=b"],
+								"do": [
+									[
+										"line",
+										"=c",
+										[
+											["=p[0] - n[0]", "=p[1] - n[1]"],
+											["=p[0] + n[0]", "=p[1] + n[1]"]
+										],
+										"=colour",
+										5
+									]
+								]
+							},
+							[
+								"tag",
+								"=c",
+								"=text",
+								[
+									"=a[0] + dx * up + n[0] / 13 * side",
+									"=a[1] + dy * up + n[1] / 13 * side"
+								],
+								"=size",
+								"=colour"
+							]
+						]
+					}
+				]
+			]
+		}
+	]
+}

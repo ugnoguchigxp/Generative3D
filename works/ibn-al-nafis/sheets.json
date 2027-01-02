@@ -1,0 +1,370 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/writing": ["LINES"],
+		"./ink": ["painted", "rolls"],
+		"./old": ["parchment"]
+	},
+	"gives": ["paper", "scrawl", "PAGE", "written", "ROW", "oldPage"],
+	"do": [
+		{
+			"note": "紙に書いた字。どれも、読めない続け字に見える線で、文としては書かない。"
+		},
+		{
+			"let": {
+				"PAPER": "#e6d8b8",
+				"INK": "#3a2c22"
+			}
+		},
+		{
+			"def": "paper",
+			"takes": ["c", "w", "h", "seed = 3", "colour = PAPER"],
+			"do": [
+				{
+					"set": {
+						"c.fillStyle": "=colour"
+					}
+				},
+				["c.fillRect", 0, 0, "=w", "=h"],
+				{
+					"let": {
+						"next": "=rolls(seed * 97 + 11)"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 260,
+					"do": [
+						{
+							"set": {
+								"c.strokeStyle": "=next() < 0.5 ? \"#b99f7414\" : \"#fff6de1c\"",
+								"c.lineWidth": "=1 + 2 * next()"
+							}
+						},
+						{
+							"let": {
+								"[x, y]": ["=next() * w", "=next() * h"]
+							}
+						},
+						["c.beginPath"],
+						["c.moveTo", "=x", "=y"],
+						["c.lineTo", "=x + 60 * next() - 30", "=y + 16 * next() - 8"],
+						["c.stroke"]
+					]
+				},
+				{
+					"let": {
+						"edge": "=c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.32, w / 2, h / 2, Math.hypot(w, h) * 0.56)"
+					}
+				},
+				["edge.addColorStop", 0, "#a07f4a00"],
+				["edge.addColorStop", 1, "#a07f4a52"],
+				{
+					"set": {
+						"c.fillStyle": "=edge"
+					}
+				},
+				["c.fillRect", 0, 0, "=w", "=h"]
+			]
+		},
+		{
+			"note": "読めない、続け字に見える一行。右から左へ書く。`much` は書けた割合。"
+		},
+		{
+			"def": "scrawl",
+			"takes": [
+				"c",
+				"right",
+				"y",
+				"long",
+				"size",
+				"seed",
+				"much = 1",
+				"colour = INK"
+			],
+			"do": [
+				{
+					"let": {
+						"next": "=rolls(seed * 131 + 7)"
+					}
+				},
+				{
+					"set": {
+						"c.strokeStyle": "=c.fillStyle = colour",
+						"c.lineJoin": "round",
+						"c.lineCap": "round"
+					}
+				},
+				{
+					"let": {
+						"x": "=right",
+						"end": "=right - long",
+						"stop": "=right - long * much"
+					}
+				},
+				{
+					"while": "x > end",
+					"do": [
+						{
+							"let": {
+								"wide": "=Math.min(x - end, size * (0.7 + 2.1 * next()))",
+								"kind": "=next()",
+								"dots": "=next()"
+							}
+						},
+						{
+							"if": "x - wide * 0.5 < stop",
+							"do": ["break"]
+						},
+						{
+							"set": {
+								"c.lineWidth": "=size * 0.13"
+							}
+						},
+						["c.beginPath"],
+						["c.moveTo", "=x", "=y - size * 0.1"],
+						{
+							"if": "kind < 0.24",
+							"do": [["c.lineTo", "=x - size * 0.06", "=y - size * 0.95"]],
+							"else": [
+								{
+									"if": "kind < 0.6",
+									"do": [
+										[
+											"c.bezierCurveTo",
+											"=x - wide * 0.2",
+											"=y + size * 0.3",
+											"=x - wide * 0.7",
+											"=y + size * 0.36",
+											"=x - wide",
+											"=y - size * 0.16"
+										]
+									],
+									"else": [
+										[
+											"c.quadraticCurveTo",
+											"=x - wide * 0.3",
+											"=y - size * 0.55",
+											"=x - wide * 0.5",
+											"=y"
+										],
+										[
+											"c.quadraticCurveTo",
+											"=x - wide * 0.75",
+											"=y + size * 0.62",
+											"=x - wide",
+											"=y + size * 0.1"
+										]
+									]
+								}
+							]
+						},
+						["c.stroke"],
+						{
+							"if": "dots > 0.5",
+							"do": [
+								{
+									"for": "i",
+									"from": 0,
+									"below": "=dots > 0.8 ? 2 : 1",
+									"do": [
+										["c.beginPath"],
+										[
+											"c.arc",
+											"=x - wide * 0.45 - i * size * 0.22",
+											"=y + (dots > 0.7 ? 0.62 : -0.62) * size",
+											"=size * 0.075",
+											0,
+											7
+										],
+										["c.fill"]
+									]
+								}
+							]
+						},
+						{
+							"set": {
+								"x -": "=wide + size * (0.12 + 0.3 * next())"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"note": "書く手（film/writing.ts）の四行と、同じ所に来る行。紙の右はし、書く一行目の高さ、長さ、行の間を、絵の画素で返す。\n`off` は、紙のまんなかから、書くかたまりのまんなかまで（書く人の右と、手前へのメートル）。"
+		},
+		{
+			"let": {
+				"onPage": {
+					"$fn": ["wide", "pixels", "{ right, near, high }"],
+					"do": [
+						{
+							"let": {
+								"k": "=pixels / wide"
+							}
+						},
+						{
+							"give": [
+								"=(wide / 2 + right + LINES.long / 2) * k",
+								"=(high / 2 + near - LINES.first) * k",
+								"=LINES.long * k",
+								"=LINES.below * k"
+							]
+						}
+					]
+				},
+				"PAGE": {
+					"wide": 0.21,
+					"high": 0.29
+				}
+			}
+		},
+		{
+			"note": "書いている紙。はじめの四行に続けて、`rows` 行目まで書いてある。"
+		},
+		{
+			"let": {
+				"written": {
+					"$fn": ["rows", "seed = 5", "skip = 0"],
+					"give": {
+						"$": [
+							"painted",
+							700,
+							960,
+							{
+								"$fn": ["c", "w", "h"],
+								"do": [
+									["paper", "=c", "=w", "=h", "=seed"],
+									{
+										"let": {
+											"[x, y, long, step]": {
+												"$": [
+													"onPage",
+													"=PAGE.wide",
+													"=w",
+													{
+														"right": 0,
+														"near": 0,
+														"high": "=PAGE.high"
+													}
+												]
+											}
+										}
+									},
+									{
+										"for": "i",
+										"from": "=skip",
+										"below": "=rows",
+										"do": [
+											[
+												"scrawl",
+												"=c",
+												"=x",
+												"=y + (i - 4) * step",
+												"=long",
+												34,
+												"=i + seed * 3",
+												"=rows - i"
+											]
+										]
+									}
+								]
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "行の右はしと、左はし。本のページの絵の座標で。"
+		},
+		{
+			"let": {
+				"ROW": {
+					"right": 1010,
+					"left": 110,
+					"first": 200,
+					"step": 104,
+					"size": 46
+				}
+			}
+		},
+		{
+			"note": "古い本のページ。続け字の行だけ。`faint` 行目だけは、うすくしない。"
+		},
+		{
+			"let": {
+				"oldPage": {
+					"$fn": ["seed", "{ frame = true, bright = -1 } = {  }"],
+					"give": {
+						"$": [
+							"painted",
+							1120,
+							1500,
+							{
+								"$fn": ["c", "w", "h"],
+								"do": [
+									["parchment", "=c", "=w", "=h", "=seed"],
+									{
+										"if": "frame",
+										"do": [
+											{
+												"set": {
+													"c.strokeStyle": "#8a4a3a88",
+													"c.lineWidth": 4
+												}
+											},
+											["c.strokeRect", 74, 110, "=w - 148", "=h - 210"]
+										]
+									},
+									{
+										"for": "i",
+										"from": 0,
+										"below": 12,
+										"do": [
+											{
+												"set": {
+													"c.globalAlpha": "=bright < 0 || bright === i ? 1 : 0.55"
+												}
+											},
+											[
+												"scrawl",
+												"=c",
+												"=ROW.right",
+												"=ROW.first + i * ROW.step",
+												"=ROW.right - ROW.left - (i % 4 === 3 ? 260 : 0)",
+												"=ROW.size",
+												"=seed * 17 + i"
+											]
+										]
+									},
+									{
+										"set": {
+											"c.globalAlpha": 1
+										}
+									},
+									{
+										"note": "赤い見出し。"
+									},
+									[
+										"scrawl",
+										"=c",
+										"=ROW.right",
+										158,
+										230,
+										34,
+										"=seed + 90",
+										1,
+										"#94422f"
+									]
+								]
+							}
+						]
+					}
+				}
+			}
+		}
+	]
+}

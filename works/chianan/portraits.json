@@ -1,0 +1,251 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./light": ["canvasOf", "board"],
+		"./rooms": ["locations"],
+		"../../film/cast": ["cast"],
+		"./cast.json": ["default as roles"],
+		"./study": ["author"],
+		"./dues": ["packages"],
+		"../../film/workshop": ["group"],
+		"./paper": ["register"]
+	},
+	"gives": ["portraits"],
+	"do": [
+		{
+			"note": "独立した静止肖像。配役と光と視線を決め、一枚ずつ焼いて保持する。動く舞台とはカットで切り替え、肖像の姿勢、表情、画角を時間では動かさない。"
+		},
+		{
+			"async": "portraits",
+			"takes": ["w", "renderer", "width", "height"],
+			"do": [
+				{
+					"let": {
+						"player": "=await cast()",
+						"writing": "=await author(w)",
+						"stages": "=locations(w)",
+						"gallery": "=new Map()",
+						"desk": "={\n  firstPage:['village','yang','application','shoulder'],\n  grant:['village','yang','application','ink'],\n  draught:['study','hatta','plan','wide'],\n  table:['study','hatta','plan','shoulder'],\n  allNight:['lamp','hatta','reply','lamp'],\n  elegy:['study','hatta','memorial','ink'],\n  compose:['village','chen','chen','wide'],\n  disclose:['village','yang','article','wide'],\n  lastPage:['village','yang','article','ink']\n }",
+						"designs": "={\n  ask:['village','yang','grave',.27,4.18],\n  riverbank:['village','yang','troubled',.99,5.58],\n  signed:['village','yang','calm',.48,6.86,-.9],\n  paid:['village','yang','grave',-.27,4.75],\n  insist:['village','yang','grave',.09,3.69],\n  recalled:['village','yang','troubled',.51,4.87,-.85],\n  petition:['village','yang','troubled',.38,4.62,-.51],\n  across:['village','chen','grave',-.75,5.47],\n  spring:['village','chen','grave',-.33,4.11],\n  letter:['village','chen','troubled',-.48,6.41,-.81],\n  elect:['village','chen','calm',-.24,5.46],\n  plan:['study','hatta','calm',-.32,6.74,-.72],\n  decide:['study','hatta','grave',-.43,4.66],\n  proud:['study','hatta','glad',.16,4.11],\n  report:['study','hatta','angry',.34,4.94,-.81],\n  mourn:['lamp','hatta','sad',-.47,5.13,-.65],\n  relief:['home','hatta','relieved',-.5,5.34],\n  tribute:['study','hatta','grave',.75,5.36,-.18],\n  wait:['lamp','toyoki','troubled',.68,5.49],\n  joy:['home','toyoki','glad',.49,4.75],\n  question:['station','goto','grave',.79,5.31],\n  answer:['station','justin','calm',-.74,5.32],\n  survey:['study','justin','grave',-.31,6.14,-.64],\n  platform:['station','goto','grave',1.12,11.65],\n  villagers:['village','yang','grave',.45,8.22],\n  meeting:['village','yang','grave',.25,8.22]\n }"
+					}
+				},
+				{
+					"def": "still",
+					"takes": ["id"],
+					"do": [
+						{
+							"if": "gallery.has(id)",
+							"do": [
+								{
+									"give": "=gallery.get(id)"
+								}
+							]
+						},
+						{
+							"let": {
+								"[set,name,mood,yaw,scale,dy=0]": "=designs[id]??desk[id]",
+								"room": "=stages[set]",
+								"pair": "=id==='platform'||id==='villagers'||id==='meeting'",
+								"actors": "=[]",
+								"heads": "=[]"
+							}
+						},
+						{
+							"def": "add",
+							"takes": ["person", "turn", "x", "expression"],
+							"do": [
+								{
+									"let": {
+										"it": "=player(roles[person])",
+										"target": "=id==='paid'?new T.Vector3(-.154,1.08,.552):id==='meeting'?new T.Vector3(-.045,1.035,.533):new T.Vector3(x+Math.sin(turn)*1.4,1.56+dy,1.44*Math.cos(turn))"
+									}
+								},
+								{
+									"run": "=it.pose({at:[x,0],yaw:turn,looks:{at:'point',before:'point',how:1},feels:{mood:expression,how:1,before:expression,since:1}},0,{point:target},{still:true})"
+								},
+								{
+									"run": "=room.scene.add(it.actor.object)"
+								},
+								{
+									"run": "=it.actor.object.updateMatrixWorld(true)"
+								},
+								{
+									"run": "=heads.push(it.actor.head())"
+								},
+								{
+									"run": "=actors.push(it)"
+								}
+							]
+						},
+						{
+							"let": {
+								"cleanup": "=null"
+							}
+						},
+						{
+							"if": "desk[id]",
+							"do": [
+								{
+									"let": {
+										"image": "=writing.picture(room,player,roles[name],mood,yaw)"
+									}
+								},
+								{
+									"run": "=actors.push(image.person)"
+								},
+								{
+									"set": {
+										"cleanup": "=image.remove"
+									}
+								}
+							],
+							"else": [
+								{
+									"run": "=add(name,yaw,pair?id==='platform'?-.56:-.356:id==='paid'?.143:0,mood)"
+								},
+								{
+									"if": "pair",
+									"do": [
+										{
+											"run": "=add(id==='platform'?'justin':'chen',id==='platform'?-1.16:-.47,id==='platform'?.61:.361,'grave')"
+										}
+									]
+								},
+								{
+									"let": {
+										"{at:[x,y,z],round}": "=heads[0]",
+										"h": "=round*scale",
+										"d": "=h/(2*Math.tan(.2269))",
+										"center": "=pair?0:x+h*Math.sign(yaw)*.178",
+										"level": "=pair?y-.118:y-h*.115"
+									}
+								},
+								{
+									"if": "id==='villagers'",
+									"do": [
+										{
+											"run": "=room.view([.088,1.63,1.838],[0,1.55,.02],34)"
+										}
+									],
+									"else": [
+										{
+											"if": "id==='meeting'",
+											"do": [
+												{
+													"let": {
+														"page": "=board(w,room.scene,register('meeting'),-.145,1.037,.586,.573,.381,true)"
+													}
+												},
+												{
+													"set": {
+														"page.rotation.z": "=Math.PI-.023"
+													}
+												},
+												{
+													"run": "=room.view([.816,2.06,2.073],[-.038,1.316,.201],34)"
+												},
+												{
+													"set": {
+														"cleanup": "=page.removeFromParent.bind(page)"
+													}
+												}
+											],
+											"else": [
+												{
+													"if": "id==='paid'",
+													"do": [
+														{
+															"let": {
+																"holder": "=group(room.scene,-.154,1.035,.539)",
+																"move": "=packages(w,holder)"
+															}
+														},
+														{
+															"run": "=holder.scale.setScalar(.19)"
+														},
+														{
+															"set": {
+																"holder.rotation.y": "=.11"
+															}
+														},
+														{
+															"run": "=move('paid',0)"
+														},
+														{
+															"run": "=room.view([1.29,1.938,1.446],[.02,1.359,.263],33)"
+														},
+														{
+															"set": {
+																"cleanup": "=holder.removeFromParent.bind(holder)"
+															}
+														}
+													],
+													"else": [
+														{
+															"run": "=room.view([pair?0:x,level+.067,z+d+.07],[center,id==='platform'?level+.165:level,z+.038],26)"
+														}
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"run": "=renderer.render(room.scene,room.cam)"
+						},
+						{
+							"let": {
+								"print": "=canvasOf(width,height)"
+							}
+						},
+						{
+							"run": "=print.getContext(\"2d\").drawImage(renderer.domElement,0,0,width,height)"
+						},
+						{
+							"let": {
+								"result": "={print,people:actors.map((it,i)=>({person:i===0?name:id==='platform'?'justin':'chen',...it.face(room.cam)}))}"
+							}
+						},
+						{
+							"run": "=gallery.set(id,result)"
+						},
+						{
+							"if": "cleanup",
+							"do": [["cleanup"]]
+						},
+						{
+							"for": "it",
+							"of": "=actors",
+							"do": [["it.actor.object.removeFromParent"], ["it.actor.dispose"]]
+						},
+						{
+							"give": "=result"
+						}
+					]
+				},
+				{
+					"def": "clear",
+					"takes": [],
+					"do": [
+						["gallery.clear"],
+						["writing.dispose"],
+						{
+							"run": "=stages.station.scene.traverse(o=>o.isInstancedMesh&&o.dispose())"
+						},
+						{
+							"for": "place",
+							"of": "=Object.values(stages)",
+							"do": [["place.key.shadow.dispose"]]
+						}
+					]
+				},
+				{
+					"give": "={still,clear}"
+				}
+			]
+		}
+	]
+}

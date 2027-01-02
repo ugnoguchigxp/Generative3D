@@ -1,0 +1,262 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/jointed": ["jointed"],
+		"../../film/strata/kit": [
+			"ball",
+			"bar",
+			"box",
+			"joined",
+			"mesh",
+			"painted",
+			"plain",
+			"rod",
+			"rolls",
+			"serif",
+			"turned",
+			"wooden"
+		],
+		"../../film/strata/set": ["setOf"],
+		"../../src/things/gears": ["gears"],
+		"../../src/things/ricebale": ["ricebale"],
+		"./model-parts": ["loom"],
+		"./plant": ["inside"],
+		"three": ["* as T"]
+	},
+	"gives": ["crafts"],
+	"do": [
+		{ "note": "町の仕事場。糸、布、時計、米、炭酸水が、横にならぶ。" },
+		{ "let": { "CRAFTS": [0, 2.6, 5.2, 7.8, 10.4] } },
+		{
+			"def": "crafts",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"place": "=setOf(inside)",
+						"scene": "=place.scene",
+						"wood": "=wooden('#75593f', 'x', 0.75)",
+						"dark": "=plain('#4a4540', 0.5, { metalness: 0.4 })",
+						"[X0, X1, X2, X3, X4]": "=CRAFTS",
+						"rnd": "=rolls(1895)"
+					}
+				},
+				[
+					"scene.add",
+					"=mesh(box(18, 0.1, 7).translate(5, -0.05, 0), wooden('#7a6048', 'x', 0.85))",
+					"=mesh(joined(Array.from({ length: 40 }, (_, i) => box(0.43, 4.2, 0.06).translate(-3.6 + i * 0.44, 2.1, -1.9 + 0.015 * (i % 2)))), wooden('#80664c', 'y', 0.85))",
+					"=mesh(joined([-1.3, 1.3, 3.9, 6.5, 9.1, 11.7].map((x) => box(0.16, 4.2, 0.16).translate(x, 2.1, -1.82))), wood)"
+				],
+				{ "note": "天井の軸。町の機械は、みな、モーターの回す軸につながる。" },
+				{
+					"let": {
+						"axle": "=mesh(joined([rod(0.035, 16, 12).rotateZ(Math.PI / 2), ...CRAFTS.map((x) => rod(0.19, 0.12, 24).rotateZ(Math.PI / 2).translate(x + 0.6, 0, 0)), ...CRAFTS.map((x) => box(0.13, 0.3, 0.05).translate(x + 0.6, 0, 0))]), dark)"
+					}
+				},
+				["axle.position.set", 5, 2.9, -1.3],
+				["scene.add", "=axle"],
+				{ "note": "糸。ならんだ糸巻き。" },
+				{
+					"let": {
+						"bobbins": "=Array.from({ length: 9 }, (_, i) => mesh(joined([rod(0.055, 0.3, 18, 0.04), rod(0.075, 0.02, 18).translate(0, -0.16, 0), rod(0.06, 0.02, 18).translate(0, 0.16, 0), box(0.016, 0.3, 0.125)]), plain(['#d8c9a8', '#b56a5a', '#6e8492'][i % 3], 0.8)))"
+					}
+				},
+				{
+					"for": "[i, it]",
+					"of": "=bobbins.entries()",
+					"do": [
+						["it.position.set", "=X0 - 0.8 + i * 0.2", 0.98, 0.1],
+						["scene.add", "=it"]
+					]
+				},
+				[
+					"scene.add",
+					"=mesh(joined([box(2, 0.1, 0.4).translate(X0, 0.76, 0.1), box(2, 0.08, 0.1).translate(X0, 1.7, -0.3), ...[-0.95, 0.95].flatMap((d) => [box(0.1, 1.74, 0.1).translate(X0 + d, 0.87, -0.3), box(0.1, 0.8, 0.1).translate(X0 + d, 0.4, 0.24)])]), wood)",
+					"=mesh(joined(Array.from({ length: 9 }, (_, i) => bar([X0 - 0.8 + i * 0.2, 1.14, 0.1], [X0 - 0.8 + i * 0.2, 1.68, -0.28], 0.004, 0.004, 5))), plain('#e9dfc8'))"
+				],
+				{ "note": "布。はた織り機。" },
+				{ "let": { "weave": "=loom('#8a6a4a')" } },
+				["weave.object.position.set", "=X1", 0, 0],
+				["scene.add", "=weave.object"],
+				{ "note": "時計。机の上の歯車と、時計の顔。" },
+				{
+					"let": {
+						"teeth": "=jointed(gears({}, 2), { along: 0 })",
+						"face": "=painted(512, 512, dial)"
+					}
+				},
+				["teeth.object.scale.setScalar", 1.9],
+				["teeth.object.position.set", "=X2 - 0.3", 0.8, 0.1],
+				[
+					"scene.add",
+					"=teeth.object",
+					"=mesh(joined([box(1.7, 0.08, 0.7).translate(X2, 0.76, 0.1), ...[-0.75, 0.75].flatMap((d) => [-0.18, 0.38].map((z) => box(0.09, 0.74, 0.09).translate(X2 + d, 0.37, z)))]), wood)"
+				],
+				[
+					"scene.add",
+					"=mesh(joined([rod(0.3, 0.12, 40).rotateX(Math.PI / 2).translate(X2 + 0.52, 1.12, 0.02), box(0.34, 0.1, 0.2).translate(X2 + 0.52, 0.85, 0.02)]), wood)",
+					"=mesh(new T.CircleGeometry(0.265, 40).translate(X2 + 0.52, 1.12, 0.084), plain('#ffffff', 0.7, { map: face }))"
+				],
+				{
+					"let": {
+						"hands_": "=[0.2, 0.15].map((long, i) => mesh(box(0.014 + 0.006 * i, long, 0.006).translate(0, long / 2 - 0.02, 0.09 + 0.006 * i), plain('#2c2926')))"
+					}
+				},
+				{
+					"for": "it",
+					"of": "=hands_",
+					"do": [
+						["it.position.set", "=X2 + 0.52", 1.12, 0],
+						["scene.add", "=it"]
+					]
+				},
+				{ "note": "米。きねが、うすをつく。" },
+				{
+					"let": {
+						"pestles": "=[-0.32, 0.32].map(() => mesh(joined([box(0.09, 1.9, 0.09).translate(0, 0.95, 0), rod(0.075, 0.34, 16).translate(0, 0.1, 0)]), wood))",
+						"bales": "=[[X3 + 0.95, 0.24, -0.9, 0.3], [X3 + 0.98, 0.24, -0.2, 0.1], [X3 + 0.96, 0.66, -0.55, 0.2]]"
+					}
+				},
+				[
+					"scene.add",
+					"=...pestles",
+					"=mesh(joined([-0.32, 0.32].map((d) => turned([[0.04, 0], [0.26, 0], [0.3, 0.42], [0.24, 0.44], [0.16, 0.22], [0.01, 0.18]], 28).translate(X3 + d, 0, 0.1))), wooden('#8d6f50', 'y'))",
+					"=mesh(joined([-0.32, 0.32].map((d) => ball(0.21, 16).scale(1, 0.45, 1).translate(X3 + d, 0.36, 0.1))), plain('#efe9da', 0.9))",
+					"=mesh(joined([...[-0.62, 0.62].map((d) => box(0.11, 2.4, 0.11).translate(X3 + d, 1.2, -0.05)), box(1.4, 0.1, 0.24).translate(X3, 1.3, 0.1), box(1.4, 0.1, 0.12).translate(X3, 2.35, -0.05)]), wood)"
+				],
+				{
+					"for": "[x, y, z, a]",
+					"of": "=bales",
+					"do": [
+						{
+							"let": {
+								"it": "=jointed(ricebale({}, Math.round(a * 10)), { along: 0 }).object"
+							}
+						},
+						["it.position.set", "=x", "=y - 0.22", "=z"],
+						{ "set": { "it.rotation.y": "=a" } },
+						["scene.add", "=it"]
+					]
+				},
+				{ "note": "炭酸水のびん。" },
+				{
+					"let": {
+						"BOTTLE": "=[[0.001, 0], [0.055, 0], [0.062, 0.015], [0.062, 0.19], [0.05, 0.225], [0.024, 0.262], [0.022, 0.31], [0.028, 0.316], [0.028, 0.332], [0.018, 0.334]]",
+						"glass": "=new T.MeshPhysicalMaterial({ color: '#9fc4b4', roughness: 0.08, transparent: true, opacity: 0.38, side: T.DoubleSide, depthWrite: false })",
+						"SPOTS": "=[-0.42, -0.21, 0, 0.21, 0.42]"
+					}
+				},
+				[
+					"scene.add",
+					"=mesh(joined([box(1.5, 0.08, 0.6).translate(X4, 0.86, 0.1), ...[-0.68, 0.68].flatMap((d) => [-0.12, 0.32].map((z) => box(0.09, 0.84, 0.09).translate(X4 + d, 0.42, z)))]), wood)"
+				],
+				[
+					"scene.add",
+					"=mesh(joined(SPOTS.map((d) => turned([[0.001, 0.008], [0.054, 0.008], [0.056, 0.19], [0.044, 0.222], [0.001, 0.224]], 24).translate(X4 + d, 0.9, 0.12))), plain('#bfd9da', 0.1, { transparent: true, opacity: 0.6 }))",
+					"=mesh(joined(SPOTS.map((d) => turned(BOTTLE, 28).translate(X4 + d, 0.9, 0.12))), glass)"
+				],
+				{
+					"let": {
+						"fizz": "=new T.InstancedMesh(ball(0.0042, 6), new T.MeshBasicMaterial({ color: '#f4fbfb' }), 260)",
+						"seeds": "=Array.from({ length: 260 }, () => [rnd(), rnd(), rnd(), rnd()])",
+						"m": "=new T.Matrix4()"
+					}
+				},
+				{ "set": { "fizz.frustumCulled": false } },
+				["scene.add", "=fizz"],
+				{
+					"give": {
+						"...": "=place",
+						"exposure": 1.1,
+						"set": {
+							"$fn": ["t", "{ run = 0 }"],
+							"do": [
+								["place.air", "=inside", "=t"],
+								{ "set": { "axle.rotation.x": "=run * 5" } },
+								{
+									"for": "it",
+									"of": "=bobbins",
+									"do": [{ "set": { "it.rotation.y": "=run * 17" } }]
+								},
+								["weave.run", "=run * 0.9"],
+								["teeth.turn", "driver-turns", "=run * 1.4"],
+								["teeth.turn", "driven-turns", "=run * 0.7"],
+								{
+									"set": {
+										"hands_[0].rotation.z": "=-run * 0.4",
+										"hands_[1].rotation.z": "=-1.1 - run * 0.033"
+									}
+								},
+								{
+									"for": "[i, it]",
+									"of": "=pestles.entries()",
+									"do": [
+										{ "let": { "q": "=(run * 0.95 + i * 0.5) % 1" } },
+										[
+											"it.position.set",
+											"=X3 + (i ? 0.32 : -0.32)",
+											"=0.34 + 0.34 * (q < 0.72 ? q / 0.72 : 1 - ((q - 0.72) / 0.28) ** 2)",
+											0.1
+										]
+									]
+								},
+								{
+									"for": "[i, [a, b, c, d]]",
+									"of": "=seeds.entries()",
+									"do": [
+										{
+											"let": {
+												"u": "=(t * (0.35 + 0.5 * a) + b) % 1",
+												"w": "=0.046 * Math.sqrt(c) * (u > 0.86 ? 0.7 : 1)"
+											}
+										},
+										{ "let": { "s": "=0.4 + u * (0.6 + d)" } },
+										["m.makeScale", "=s", "=s", "=s"],
+										[
+											"m.setPosition",
+											"=X4 + SPOTS[i % 5] + Math.cos(d * 6.28) * w",
+											"=0.912 + 0.2 * u",
+											"=0.12 + Math.sin(d * 6.28) * w"
+										],
+										["fizz.setMatrixAt", "=i", "=m"]
+									]
+								},
+								{ "set": { "fizz.instanceMatrix.needsUpdate": true } },
+								["place.focus", [5, 1, 0], 7.5]
+							]
+						},
+						"dispose": "=() => {}"
+					}
+				}
+			]
+		},
+		{
+			"def": "dial",
+			"takes": ["c", "w", "h"],
+			"do": [
+				{ "set": { "c.fillStyle": "#efe8d6" } },
+				["c.fillRect", 0, 0, "=w", "=h"],
+				{
+					"set": {
+						"c.fillStyle": "#2c2926",
+						"c.font": "=`600 54px Georgia, serif`",
+						"c.textAlign": "center",
+						"c.textBaseline": "middle"
+					}
+				},
+				{
+					"for": "[i, name]",
+					"of": "=['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].entries()",
+					"do": [
+						[
+							"c.fillText",
+							"=name",
+							"=256 + 190 * Math.sin((i * Math.PI) / 6)",
+							"=256 - 190 * Math.cos((i * Math.PI) / 6)"
+						]
+					]
+				}
+			]
+		}
+	]
+}

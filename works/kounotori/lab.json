@@ -1,0 +1,265 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./metal": ["V", "pi", "pose", "mix", "ease"]
+	},
+	"gives": ["lab", "sample"],
+	"do": [
+		{
+			"def": "sample",
+			"takes": ["p", "w"],
+			"do": [
+				{
+					"let": {
+						"{group,cyl,bar,rim,mesh,ball,box}": "=w",
+						"tube": "=group(p)",
+						"v": "=group(tube)",
+						"glass": "=new T.MeshPhongMaterial({color:0x73c9db,specular:0xe8ffff,shininess:83,transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide})",
+						"sheen": "=new T.MeshBasicMaterial({color:0xc5efff,transparent:true,opacity:.51,depthWrite:false})",
+						"jewel": "=group(tube,.43,0,0)"
+					}
+				},
+				{
+					"set": {
+						"v.rotation.z": "=pi/2"
+					}
+				},
+				{
+					"run": "=cyl(v,glass,.107,4,0,.107,0,0,64,true)"
+				},
+				{
+					"run": "=cyl(v,glass,.086,3.67,0,.086,0,0,64,true)"
+				},
+				{
+					"for": "s",
+					"of": "=[-1,1]",
+					"do": [
+						{
+							"run": "=rim(v,'ice',.102,.0058,s*1.999)"
+						},
+						{
+							"run": "=cyl(v,'white',.108,.09,s*1.91)"
+						},
+						{
+							"run": "=cyl(v,'blue',.11,.019,s*1.843)"
+						},
+						{
+							"run": "=rim(v,'white',.087,.0035,s*1.79)"
+						}
+					]
+				},
+				{
+					"run": "=bar(tube,sheen,.0047,[-1.83,.071,.077],[1.82,.071,.077])"
+				},
+				{
+					"run": "=bar(tube,sheen,.0026,[-1.83,-.087,.061],[1.82,-.087,.061])"
+				},
+				{
+					"note": "透明な柱の角を細く面取りする。結晶の内側に別の立体を置かず、反射は面の向きで変える。"
+				},
+				{
+					"let": {
+						"outline": "=new T.Shape()",
+						"footprint": "=[[-.044,-.022],[-.033,-.032],[.032,-.032],[.045,-.021],[.045,.024],[.035,.031],[-.037,.031],[-.044,.024]]"
+					}
+				},
+				{
+					"for": "[i,[x,y]]",
+					"of": "=footprint.entries()",
+					"do": [
+						{
+							"run": "=i?outline.lineTo(x,y):outline.moveTo(x,y)"
+						}
+					]
+				},
+				{
+					"run": "=outline.closePath()"
+				},
+				{
+					"let": {
+						"form": "=new T.ExtrudeGeometry(outline,{depth:.097,bevelSize:.0034,bevelThickness:.006,bevelSegments:1}).translate(0,0,-.0485)",
+						"mat": {
+							"$": [
+								"new T.ShaderMaterial",
+								{
+									"transparent": true,
+									"depthWrite": false,
+									"vertexShader": "varying vec3 eyeDir,facet,uv3;\nvoid main(){\n vec4 v=modelViewMatrix*vec4(position,1.);\n uv3=position; eyeDir=-v.xyz; facet=normalMatrix*normal;\n gl_Position=projectionMatrix*v;\n}",
+									"fragmentShader": "varying vec3 eyeDir,facet,uv3;\nvoid main(){\n vec3 n=normalize(facet),eye=normalize(eyeDir);\n vec3 r=reflect(-eye,n);\n float f=pow(1.-clamp(dot(n,eye),0.,1.),2.);\n float across=dot(uv3,vec3(4.,6.,2.));\n float scatter=.5+.5*sin(across*8.+.5*r.x);\n float light=.5+.5*dot(n,normalize(vec3(-.51,.72,.36)));\n float slash=pow(max(0.,dot(r,normalize(vec3(.62,.69,.37)))),16.);\n float window=1.-smoothstep(.07,.24,abs(r.y+.18*r.x-.49));\n float layer=sin(uv3.y*1760.+sin(uv3.x*80.))*.008;\n vec3 col=mix(vec3(.028,.153,.25),vec3(.43,.79,.89),pow(light,2.2)*.84+across*.23+scatter*.095+layer);\n col+=vec3(.54,.73,.79)*(.37*window+.52*slash+.43*f);\n float glint=exp(-140.*abs(r.x-.33*r.z+.43+uv3.x*1.6));\n col+=vec3(.36,.49,.52)*glint;\n gl_FragColor=vec4(col,.85+.14*f);\n #include <colorspace_fragment>\n}"
+								}
+							]
+						},
+						"prism": "=mesh(jewel,form,mat)",
+						"wire": "=new T.LineSegments(new T.EdgesGeometry(form,28),new T.LineBasicMaterial({color:0xdafffa,transparent:true,opacity:.27,depthWrite:false}))"
+					}
+				},
+				{
+					"run": "=prism.add(wire)"
+				},
+				{
+					"run": "=prism.rotation.set(-1.07,.51,-.5)"
+				},
+				{
+					"set": {
+						"prism.renderOrder": 1,
+						"wire.renderOrder": 2
+					}
+				},
+				{
+					"give": "={tube,jewel,glass,sheen}"
+				}
+			]
+		},
+		{
+			"def": "lab",
+			"takes": ["w"],
+			"do": [
+				{
+					"let": {
+						"{p,group,box,bar,view,skyAt,shine,earth,light,edge,ball}": "=w",
+						"rail": "=group(p)",
+						"{tube,jewel,glass,sheen}": "=sample(p,w)"
+					}
+				},
+				{
+					"for": "side",
+					"of": "=[-1,1]",
+					"do": [
+						{
+							"let": {
+								"path": "=[[-2.2,0],[-1.21,-.014],[-.38,-.48],[.47,-.58],[1.04,-.16],[1.67,0],[2.29,0]]"
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 6,
+							"do": [
+								{
+									"let": {
+										"[x,y]": "=path[i]",
+										"[u,v]": "=path[i+1]",
+										"z": "=side*.082"
+									}
+								},
+								{
+									"run": "=bar(rail,'steel',.089,[x,y,z],[u,v,z])"
+								},
+								{
+									"run": "=ball(rail,'steel',.088,.089,.09,x,y,z)"
+								},
+								{
+									"run": "=bar(rail,'dark',.048,[x,y,-.085],[x,y,.085])"
+								}
+							]
+						},
+						{
+							"run": "=w.round(rail,'dark',.38,.38,.55,.042,side*1.858,0,0)"
+						},
+						{
+							"run": "=w.round(rail,'steel',.26,.399,.56,.029,side*1.87,0,0)"
+						},
+						{
+							"run": "=bar(rail,'white',.055,[side*1.87,.045,.27],[side*1.87,.045,.302])"
+						}
+					]
+				},
+				{
+					"def": "draw",
+					"takes": ["a"],
+					"do": [
+						{
+							"let": {
+								"{n,t,q,u,fov}": "=a",
+								"macro": "=n===79||n===81||n===33",
+								"reveal": "=n===80?ease(.22,.28,u):n===79?ease(.01,.29,u):n===81?1:n===33?ease(-.2,1,u):0",
+								"turn": "=n===29?ease(.01,.55,u):1",
+								"s": "=n===5?ease(.02,.58,u):0",
+								"angle": "=macro?-.18+.52*ease(.02,.91,u):0",
+								"glint": "=n===5?mix(-2,2,ease(.18,.98,u)):.43"
+							}
+						},
+						{
+							"run": "=skyAt(t,5)"
+						},
+						{
+							"run": "=pose(tube,0,0,0,angle,(1-turn)*1.52,0)"
+						},
+						{
+							"run": "=jewel.scale.setScalar(.001+reveal*.934)"
+						},
+						{
+							"run": "=jewel.rotation.set(.11,macro?-.32+.53*ease(.01,.84,u):0,-.14)"
+						},
+						{
+							"set": {
+								"tube.visible": "=n!==4",
+								"glass.opacity": "=macro?.35-.27*reveal:.23",
+								"sheen.opacity": "=macro?.58-.47*reveal:.57",
+								"edge.intensity": 3
+							}
+						},
+						{
+							"run": "=light.position.set(4*Math.cos(t),4,3)"
+						},
+						{
+							"if": "n===4||n===5",
+							"do": [
+								{
+									"run": "=pose(rail,0,n===4?0:-.75*s,-.54,0,.08,0)"
+								},
+								{
+									"run": "=view(fov,n===4?3.3-.7*u:2.63,[0,-.21,0],[.035,.19-.17*u,1])"
+								}
+							]
+						},
+						{
+							"if": "n===29",
+							"do": [
+								{
+									"run": "=view(fov,.79+turn*1.94,[0,0,0],[0,.02,1])"
+								}
+							]
+						},
+						{
+							"if": "n===77||n===78||n===80",
+							"do": [
+								{
+									"run": "=view(fov,n===78?2.71:2.63,[0,n===78?.46:-.21,0],[.035,.02,1])"
+								}
+							]
+						},
+						{
+							"if": "macro",
+							"do": [
+								{
+									"run": "=view(fov,n===33?.366:n===79?.39-.171*u:.25,[.43,0,0],[.07,.07,1])"
+								},
+								{
+									"if": "n===33",
+									"do": [
+										{
+											"run": "=earth(3*t,-.23,3.17)"
+										}
+									]
+								}
+							]
+						},
+						{
+							"if": "n===5||n===77||n===80",
+							"do": [
+								{
+									"run": "=shine.puff(V(glint,.061,.11),n===5?.31:.123,0xa8eaff,n===5?.61:n===77?.28:.18*reveal)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=draw"
+				}
+			]
+		}
+	]
+}

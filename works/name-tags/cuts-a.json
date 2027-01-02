@@ -1,0 +1,402 @@
+{
+	"format": "film",
+	"needs": {
+		"./kinds": ["once", "shoot"],
+		"./set": ["dolly", "mix3"],
+		"./studio": ["studio"],
+		"./tags": ["breeze", "slipsAt"],
+		"./timing": ["clamp", "ease", "off", "on", "ramp"]
+	},
+	"gives": [
+		"studioOf",
+		"IDLE",
+		"WATER",
+		"PEEK",
+		"BLUE",
+		"RED",
+		"PUT1",
+		"OPEN1",
+		"PUT2",
+		"OPEN2",
+		"AGAIN",
+		"NAMED",
+		"poke",
+		"opened",
+		"cutsA"
+	],
+	"do": [
+		{
+			"note": "第1場。幕と、箱と、板。だれがいるのかは、見せない。"
+		},
+		{
+			"let": {
+				"studioOf": "=once((kit) => studio(kit))",
+				"[IDLE, WATER, PEEK]": ["休む", "花に水をやる", "箱の中を見る"],
+				"BLUE": "#4f7490",
+				"RED": "#a65a4b",
+				"SPOT": [-0.42, 0, 0.62],
+				"ASIDE": [-1.42, 0, 0.95],
+				"A1": 5
+			}
+		},
+		{
+			"note": "一つめの箱。置かれる、札が上がる、棒が開ける、札が下がる。"
+		},
+		{
+			"let": {
+				"PUT1": "=off(\"1-2\") + 0.35",
+				"RISE1": "=PUT1 + 0.7",
+				"OPEN1": "=PUT1 + 1.9",
+				"FALL1": "=on(\"1-3\") + 0.75"
+			}
+		},
+		{
+			"note": "二つめの箱と、もう一度出す、一つめの箱。"
+		},
+		{
+			"let": {
+				"PUT2": "=off(\"1-3\") + 0.9",
+				"RISE2": "=PUT2 + 0.55",
+				"OPEN2": "=PUT2 + 1.5",
+				"FALL2": "=OPEN2 + 1.25",
+				"AGAIN": "=FALL2 + 0.85"
+			}
+		},
+		{
+			"note": "名札に、字が入る。"
+		},
+		{
+			"let": {
+				"NAMED": "=on(\"1-6\") - 0.35",
+				"low": ["=IDLE", "=WATER", "=PEEK"],
+				"high": ["=PEEK", "=IDLE", "=WATER"],
+				"orders": [
+					{
+						"at": 0,
+						"slips": "=low"
+					},
+					{
+						"at": "=RISE1",
+						"slips": "=high"
+					},
+					{
+						"at": "=FALL1",
+						"slips": "=low"
+					},
+					{
+						"at": "=RISE2",
+						"slips": "=high"
+					},
+					{
+						"at": "=FALL2",
+						"slips": "=low"
+					}
+				]
+			}
+		},
+		{
+			"note": "棒の先。幕のすそから出て、ふたのふちにかかり、上げて、もどる。"
+		},
+		{
+			"def": "poke",
+			"takes": ["t", "at", "box"],
+			"do": [
+				{
+					"let": {
+						"s": "=t - at"
+					}
+				},
+				{
+					"if": "s < -0.75 || s > 1.5",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"let": {
+						"home": ["=box[0] + 0.12", 0.2, -0.12],
+						"rim": ["=box[0]", 0.35, "=box[2] + 0.19"],
+						"lift": ["=box[0]", 0.62, "=box[2] - 0.24"],
+						"a": "=mix3(home, rim, ease(s, -0.7, 0))",
+						"b": "=mix3(a, lift, ease(s, 0.02, 0.55))"
+					}
+				},
+				{
+					"give": "=mix3(b, home, ease(s, 0.75, 1.4))"
+				}
+			]
+		},
+		{
+			"let": {
+				"opened": "=(t, at) => ease(t, at + 0.02, at + 0.6)"
+			}
+		},
+		{
+			"async": "scene",
+			"takes": ["kit", "t", "view", "tagged = false"],
+			"do": [
+				{
+					"let": {
+						"it": "=await studioOf(kit)",
+						"first": {
+							"at": "=t < AGAIN ? mix3(SPOT, ASIDE, ease(t, PUT2 - 0.75, PUT2 - 0.1)) : mix3(ASIDE, [0.3, 0, 0.98], ease(t, AGAIN, AGAIN + 0.7))",
+							"open": "=opened(t, OPEN1)",
+							"ball": "=BLUE",
+							"here": "=ramp(t, PUT1 - 0.3, PUT1)",
+							"yaw": 0.05
+						},
+						"second": {
+							"at": "=SPOT",
+							"open": "=opened(t, OPEN2)",
+							"ball": "=RED",
+							"here": "=ramp(t, PUT2 - 0.3, PUT2)",
+							"yaw": -0.06
+						}
+					}
+				},
+				["it.boxes", ["=first", "=second"]],
+				["it.slate.set", "=slipsAt(orders, t)"],
+				{
+					"let": {
+						"reach": "=poke(t, OPEN1, SPOT) ?? poke(t, OPEN2, SPOT)"
+					}
+				},
+				{
+					"set": {
+						"it.robot.object.visible": "=! !reach"
+					}
+				},
+				["it.robot.object.position.set", "=SPOT[0] - 0.2", 0, -0.6],
+				{
+					"set": {
+						"it.robot.body.visible": true
+					}
+				},
+				["it.robot.look", 0],
+				{
+					"if": "reach",
+					"do": [
+						[
+							"it.robot.hand",
+							["=reach[0] - SPOT[0] + 0.2", "=reach[1]", "=reach[2] + 0.6"]
+						]
+					]
+				},
+				["it.curtain", 0, "=t", "=reach ? 0.55 : 0"],
+				{
+					"set": {
+						"it.tag.object.visible": "=tagged || t > on(\"1-5\") + 1.1"
+					}
+				},
+				["it.tag.write", "=ramp(t, NAMED, NAMED + 0.8)"],
+				["it.tag.sway", "=breeze(t, on(\"1-5\") + 1.1)"],
+				[
+					"shoot",
+					"=kit",
+					"=it",
+					"=view",
+					{},
+					"=t",
+					"=t",
+					{
+						"near": [[0, 0.7, 0], 2.8]
+					}
+				]
+			]
+		},
+		{
+			"note": "幕と板の引き。ゆっくり寄る。"
+		},
+		{
+			"let": {
+				"WIDE": {
+					"$fn": ["kit", "t"],
+					"give": {
+						"$": [
+							"scene",
+							"=kit",
+							"=t",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [0.5, 1.2, 5.3],
+										"to": [0.15, 1.02, 0],
+										"fov": 32
+									},
+									{
+										"eye": [0.4, 1.2, 4.7],
+										"to": [0.17, 1.02, 0],
+										"fov": 32
+									},
+									"=ease(t, A1, on(\"1-2\"))"
+								]
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "板だけ。"
+		},
+		{
+			"let": {
+				"SLATE": {
+					"$fn": ["kit", "t"],
+					"give": {
+						"$": [
+							"scene",
+							"=kit",
+							"=t",
+							{
+								"eye": [0.86, 1.16, 2.3],
+								"to": [1.12, 1.08, 0.1],
+								"fov": 32
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "箱と板を一枚に。"
+		},
+		{
+			"let": {
+				"BOTH": {
+					"$fn": ["kit", "t"],
+					"give": {
+						"$": [
+							"scene",
+							"=kit",
+							"=t",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [0.35, 1.2, 4.75],
+										"to": [0.22, 0.7, 0.1],
+										"fov": 32
+									},
+									{
+										"eye": [0.3, 1.24, 4.5],
+										"to": [0.2, 0.68, 0.1],
+										"fov": 32
+									},
+									"=ease(t, PUT1 - 1, OPEN1 + 1)"
+								]
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "箱の中。"
+		},
+		{
+			"let": {
+				"INSIDE": {
+					"$fn": ["at"],
+					"give": {
+						"$fn": ["kit", "t"],
+						"give": {
+							"$": [
+								"scene",
+								"=kit",
+								"=t",
+								{
+									"$": [
+										"dolly",
+										{
+											"eye": [-0.2, 1.08, 1.75],
+											"to": [-0.42, 0.26, 0.56],
+											"fov": 30
+										},
+										{
+											"eye": [-0.24, 1, 1.6],
+											"to": [-0.42, 0.25, 0.56],
+											"fov": 28
+										},
+										"=ease(t, at, at + 1.6)"
+									]
+								}
+							]
+						}
+					}
+				}
+			}
+		},
+		{
+			"note": "幕に、名札。"
+		},
+		{
+			"let": {
+				"TAGGED": {
+					"$fn": ["kit", "t"],
+					"give": {
+						"$": [
+							"scene",
+							"=kit",
+							"=t",
+							{
+								"$": [
+									"dolly",
+									{
+										"eye": [-0.35, 1.36, 2.6],
+										"to": [-0.68, 1.26, 0],
+										"fov": 30
+									},
+									{
+										"eye": [-0.55, 1.33, 1.75],
+										"to": [-0.7, 1.27, 0],
+										"fov": 30
+									},
+									"=clamp(ease(t, on(\"1-5\") + 0.8, NAMED + 0.6))"
+								]
+							},
+							true
+						]
+					}
+				},
+				"cutsA": [
+					{
+						"at": "=A1",
+						"draw": "=WIDE"
+					},
+					{
+						"at": "=on(\"1-2\") - 0.15",
+						"draw": "=SLATE"
+					},
+					{
+						"at": "=PUT1 - 0.6",
+						"draw": "=BOTH"
+					},
+					{
+						"at": "=OPEN1 + 0.35",
+						"draw": "=INSIDE(OPEN1 + 0.35)"
+					},
+					{
+						"at": "=on(\"1-3\") + 0.45",
+						"draw": "=BOTH"
+					},
+					{
+						"at": "=OPEN2 + 0.3",
+						"draw": "=INSIDE(OPEN2 + 0.3)"
+					},
+					{
+						"at": "=OPEN2 + 1.15",
+						"draw": "=BOTH"
+					},
+					{
+						"at": "=on(\"1-5\") + 0.7",
+						"draw": "=TAGGED"
+					}
+				]
+			}
+		}
+	]
+}

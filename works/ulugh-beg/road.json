@@ -1,0 +1,230 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./forms": ["box", "mesh", "plainStuff"],
+		"./set": ["setOf"],
+		"./sun": ["GAP", "R", "STEP", "SUMMER", "TILT"],
+		"./timing": ["clamp"]
+	},
+	"gives": ["WHITE", "GOLDEN", "HIGH", "road"],
+	"do": [
+		{
+			"note": "三十三メートルの坂を、まっすぐにのばした道。上を、二本の線がのびる。"
+		},
+		{
+			"let": {
+				"DEG": "=Math.PI / 180",
+				"air": {
+					"low": "#1f3150",
+					"high": "#16233d",
+					"from": [-0.3, 0.9, 0.42],
+					"sun": "#fff1d8",
+					"power": 2.2,
+					"above": "#a7b8d2",
+					"below": "#4c5468",
+					"soft": 1.15
+				}
+			}
+		},
+		{
+			"note": "夏の印から測った長さ。白は当時の角度、金は本の角度。"
+		},
+		{
+			"let": {
+				"WHITE": "=2 * TILT * STEP",
+				"GOLDEN": "=WHITE - GAP",
+				"[FROM, TO]": [-3, 51],
+				"HIGH": 0.9
+			}
+		},
+		{
+			"def": "road",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"place": "=setOf(air)",
+						"{ scene }": "=place",
+						"stone": "=plainStuff(\"#cdc4b1\")",
+						"dark": "=plainStuff(\"#54493c\")",
+						"yellow": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "#e0b052",
+									"roughness": 0.55,
+									"emissive": "#a8741e",
+									"emissiveIntensity": 0.5
+								}
+							]
+						},
+						"white": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "#f6f3ea",
+									"roughness": 0.55,
+									"emissive": "#b9bcc4",
+									"emissiveIntensity": 0.42
+								}
+							]
+						},
+						"[slab, tick, five, strip]": "=[box(STEP, 0.12, 0.62), box(0.012, 0.006, 0.16), box(0.018, 0.008, 0.3), box(1, 0.012, 0.05)].map((it, i) => it.translate(i ? i === 3 ? 0.5 : 0 : STEP / 2, i ? 0.003 : -0.06, 0))",
+						"parts": {
+							"$": [
+								"Array.from",
+								{
+									"length": "=TO - FROM"
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"n": "=FROM + i",
+												"root": "=new T.Group()"
+											}
+										},
+										["root.add", "=mesh(slab, stone)"],
+										{
+											"for": "s",
+											"of": [-1, 1],
+											"do": [
+												{
+													"let": {
+														"own": "=mesh(n % 5 === 0 ? five : tick, dark)"
+													}
+												},
+												{
+													"set": {
+														"own.position.z": "=s * (n % 5 === 0 ? 0.16 : 0.23)",
+														"own.castShadow": false
+													}
+												},
+												["root.add", "=own"]
+											]
+										},
+										{
+											"let": {
+												"lines": {
+													"$": [
+														"[[yellow, 0.027], [white, -0.027]].map",
+														{
+															"$fn": ["[stuff, z]"],
+															"do": [
+																{
+																	"let": {
+																		"own": "=mesh(strip, stuff)"
+																	}
+																},
+																{
+																	"set": {
+																		"own.position.z": "=z"
+																	}
+																},
+																["root.add", "=own"],
+																{
+																	"give": "=own"
+																}
+															]
+														}
+													]
+												}
+											}
+										},
+										["scene.add", "=root"],
+										{
+											"give": {
+												"root": "=root",
+												"from": "=n * STEP",
+												"lines": "=lines"
+											}
+										}
+									]
+								}
+							]
+						},
+						"[bend, slope]": [0, 0]
+					}
+				},
+				{
+					"note": "夏の印から `s` メートル進んだ所。"
+				},
+				{
+					"let": {
+						"along": {
+							"$fn": ["s", "up = 0"],
+							"do": [
+								{
+									"let": {
+										"a": "=slope + bend * s",
+										"[x, y]": "=bend > 1e-7 ? [(Math.sin(a) - Math.sin(slope)) / bend, (Math.cos(slope) - Math.cos(a)) / bend] : [s * Math.cos(slope), s * Math.sin(slope)]"
+									}
+								},
+								{
+									"give": [
+										"=x - up * Math.sin(a)",
+										"=HIGH + y + up * Math.cos(a)",
+										0
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"...": "=place",
+						"along": "=along",
+						"set": {
+							"$fn": ["flat", "gold", "pale", "fat = 1"],
+							"do": [
+								{
+									"note": "`flat` は 0 で弓の形、1 でまっすぐ。`gold` と `pale` は、線がのびた長さ。`fat` は、遠くから見るときの太さ。"
+								},
+								{
+									"set": {
+										"bend": "=(1 - flat) / R",
+										"slope": "=(1 - flat) * (90 - SUMMER) * DEG"
+									}
+								},
+								{
+									"for": "{ root, from, lines }",
+									"of": "=parts",
+									"do": [
+										["root.position.set", "=...along(from)"],
+										["root.scale.set", 1, "=fat", "=fat"],
+										{
+											"set": {
+												"root.rotation.z": "=slope + bend * (from + STEP / 2)"
+											}
+										},
+										{
+											"for": "[i, long]",
+											"of": "=[gold, pale].entries()",
+											"do": [
+												{
+													"let": {
+														"u": "=clamp((long - from) / STEP)"
+													}
+												},
+												{
+													"set": {
+														"lines[i].visible": "=from >= -1e-6 && u > 0",
+														"lines[i].scale.x": "=Math.max(1e-4, u * STEP)"
+													}
+												}
+											]
+										}
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

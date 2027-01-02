@@ -1,0 +1,258 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/current": ["current"],
+		"../../film/ease": ["clamp"],
+		"../../film/light-herd": ["lightHerd"],
+		"../../film/old-street": ["oldStreet"],
+		"../../film/strata/kit": [
+			"ball",
+			"bar",
+			"box",
+			"joined",
+			"mesh",
+			"plain",
+			"rod",
+			"rolls"
+		],
+		"../../film/strata/set": ["setOf"],
+		"../../src/parts/trains/three": ["createSceneTrains"],
+		"./crew": ["company", "play"],
+		"three": ["* as T"]
+	},
+	"gives": ["street", "streetAirs"],
+	"do": [
+		{
+			"let": {
+				"streetAirs": {
+					"quiet": {
+						"low": "#cfc8b8",
+						"high": "#93a0a4",
+						"cloud": 0.95,
+						"from": [-0.35, 0.72, 0.5],
+						"sun": "#f2e4c8",
+						"power": 1.8,
+						"above": "#c5cbca",
+						"below": "#8b7a62",
+						"soft": 1.7,
+						"fog": 0.008
+					},
+					"day": {
+						"low": "#e0d8c4",
+						"high": "#86a6bf",
+						"glow": "#f4d9a6",
+						"cloud": 0.5,
+						"from": [-0.4, 0.66, 0.56],
+						"sun": "#ffe8c4",
+						"power": 3.1,
+						"above": "#cbd9e2",
+						"below": "#a08a6a",
+						"soft": 1.6,
+						"fog": 0.006
+					},
+					"dusk": {
+						"low": "#d99a6c",
+						"high": "#5d678a",
+						"glow": "#ffa362",
+						"cloud": 0.7,
+						"from": [-0.86, 0.24, 0.4],
+						"sun": "#ffb27c",
+						"power": 1.7,
+						"above": "#8f97b4",
+						"below": "#6e5746",
+						"soft": 1.05,
+						"fog": 0.008
+					},
+					"night": {
+						"low": "#232f49",
+						"high": "#0c1424",
+						"stars": 1,
+						"from": [0.4, 0.7, 0.5],
+						"sun": "#8aa0cc",
+						"power": 0.35,
+						"above": "#46587c",
+						"below": "#3a2e26",
+						"soft": 0.6,
+						"fog": 0.008
+					}
+				}
+			}
+		},
+		{
+			"async": "street",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"place": "=setOf(streetAirs.quiet)",
+						"scene": "=place.scene",
+						"[town, crew]": {
+							"$await": "=Promise.all([oldStreet({ long: 84, road: 8, frontage: 9 }, 12), company()])"
+						}
+					}
+				},
+				["scene.add", "=town.object", "=crew.holder"],
+				{ "note": "通りの先をふさぐ、遠い屋根と山。" },
+				{
+					"let": {
+						"rnd": "=rolls(1880)",
+						"far": "=plain('#59605f', 1)",
+						"hills": "=plain('#6f7f78', 1)"
+					}
+				},
+				[
+					"scene.add",
+					"=mesh(joined(Array.from({ length: 34 }, (_, i) => box(8, 4.5 + 2 * rnd(), 7).translate((i % 2 ? 1 : -1) * (47 + 9 * rnd()), 2, -46 + i * 2.8))), far)"
+				],
+				[
+					"scene.add",
+					"=mesh(joined([-1, 1].flatMap((s) => Array.from({ length: 9 }, (_, i) => ball(1, 16).scale(52, 26 + 14 * rnd(), 60).translate(s * (190 + 30 * rnd()), -4, -190 + i * 48)))), hills)"
+				],
+				{ "note": "電車のレール、柱と線。1895年だけ。" },
+				{
+					"let": {
+						"steel": "=plain('#7c7771', 0.4, { metalness: 0.6 })",
+						"timber": "=plain('#5d4b3a')",
+						"line": "=new T.Group()",
+						"POLES": "=[-34, -17, 0, 17, 34]"
+					}
+				},
+				[
+					"line.add",
+					"=mesh(joined([-0.534, 0.534].map((z) => box(96, 0.05, 0.06).translate(0, 0.02, z))), steel)"
+				],
+				[
+					"line.add",
+					"=mesh(joined(POLES.flatMap((x) => [rod(0.11, 6.6, 10, 0.08).translate(x, 3.3, 3.1), box(0.08, 0.08, 3.4).translate(x, 6, 1.5)])), timber)"
+				],
+				[
+					"line.add",
+					"=mesh(joined([bar([-46, 5.62, 0], [46, 5.62, 0], 0.014, 0.014, 6), ...POLES.flatMap((x) => [bar([x, 6, 0], [x, 5.62, 0], 0.01, 0.01, 6)]), ...[2.9, 3.3].flatMap((z) => POLES.slice(1).map((x, i) => bar([POLES[i], 6.5, z], [x, 6.5, z], 0.012, 0.012, 6)))]), plain('#35322f', 0.6))"
+				],
+				["scene.add", "=line"],
+				{
+					"let": {
+						"live": "=current([[-46, 6.5, 3.3], [46, 6.5, 3.3]], { round: 0.03, apart: 5, speed: 16 })"
+					}
+				},
+				["scene.add", "=live.object"],
+				{
+					"let": {
+						"cars": "=createSceneTrains('tram')",
+						"tram": "=cars.build()"
+					}
+				},
+				["scene.add", "=tram"],
+				{ "note": "店の奥の明かり。閉まった戸の間からは、もれない。" },
+				{
+					"let": {
+						"glows": {
+							"$then": [
+								"=town.shops",
+								[
+									".map",
+									{
+										"$fn": ["shop"],
+										"do": [
+											{
+												"let": {
+													"it": "=new T.Mesh(new T.PlaneGeometry(shop.wide * 0.96, 1.7), new T.MeshBasicMaterial({ color: '#f3b96a', transparent: true, depthWrite: false, opacity: 0 }))",
+													"at": "=shop.front.clone().addScaledVector(shop.out, -1.55)"
+												}
+											},
+											["it.position.set", "=at.x", 1.35, "=at.z"],
+											[
+												"it.quaternion.setFromUnitVectors",
+												"=new T.Vector3(0, 0, 1)",
+												"=shop.out"
+											],
+											["scene.add", "=it"],
+											{ "give": "=it" }
+										]
+									}
+								]
+							]
+						},
+						"lights": "=Array.from({ length: 4 }, () => new T.PointLight('#ffb765', 0, 9, 1.6))"
+					}
+				},
+				["scene.add", "=...lights"],
+				{ "let": { "herd": "=lightHerd(70, { gait: 'canter' })" } },
+				["scene.add", "=herd.object"],
+				{
+					"give": {
+						"...": "=place",
+						"shops": "=town.shops",
+						"stride": "=herd.stride",
+						"before": "=(camera) => town.seen(camera.position)",
+						"set": {
+							"$fn": [
+								"t",
+								"{ air = streetAirs.quiet, shut = () => 0, lit = () => 0, people, s = t, wired = false, live: much = 0, tram: x, horses = [], focus }"
+							],
+							"do": [
+								["place.air", "=air", "=t"],
+								["play", "=crew", "=people", "=s", "=t"],
+								{
+									"set": {
+										"line.visible": "=wired",
+										"tram.visible": "=x !== undefined"
+									}
+								},
+								{
+									"if": "tram.visible",
+									"do": [
+										["tram.position.set", "=x", 0.05, 0],
+										{ "set": { "tram.rotation.y": "=Math.PI / 2" } }
+									]
+								},
+								["live.at", "=t", "=much", 1],
+								{
+									"for": "[i, it]",
+									"of": "=glows.entries()",
+									"do": [
+										["town.shut", "=i", "=clamp(shut(i))"],
+										{
+											"set": {
+												"it.material.opacity": "=0.92 * clamp(lit(i))",
+												"it.visible": "=lit(i) > 0.01"
+											}
+										}
+									]
+								},
+								{ "let": { "near": "=focus?.at ?? [0, 1, 0]" } },
+								{
+									"let": {
+										"on": "=town.shops.map((shop, i) => ({ shop, much: clamp(lit(i)) })).filter((it) => it.much > 0).sort((a, b) => Math.abs(a.shop.front.x - near[0]) - Math.abs(b.shop.front.x - near[0]))"
+									}
+								},
+								{
+									"for": "[i, it]",
+									"of": "=lights.entries()",
+									"do": [
+										{ "let": { "own": "=on[i]" } },
+										{ "set": { "it.intensity": "=own ? 9 * own.much : 0" } },
+										{
+											"if": "own",
+											"do": [
+												["it.position.copy", "=own.shop.front"],
+												["it.position.addScaledVector", "=own.shop.out", 0.7],
+												{ "set": { "it.position.y": 1.9 } }
+											]
+										}
+									]
+								},
+								["herd.put", "=horses"],
+								["place.focus", "=near", "=focus?.half ?? 11"]
+							]
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["town.dispose"], ["crew.dispose"], ["herd.dispose"]]
+						}
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,161 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/workshop": ["group"],
+		"./light": ["batch", "shadow"],
+		"../../film/tabletop": [
+			"nib",
+			"closedBook",
+			"sealed",
+			"inkBottle",
+			"release"
+		]
+	},
+	"gives": ["desk"],
+	"do": [
+		{
+			"note": "木目の机に卓上用の共通模型を読み、革張りの縁の外へ寄せる。寸法は形状の外接箱で合わせる。"
+		},
+		{
+			"async": "desk",
+			"takes": ["w", "scene"],
+			"do": [
+				{
+					"let": {
+						"table": "=group(scene)",
+						"extras": "=[]"
+					}
+				},
+				{
+					"loop": "let i=-4",
+					"while": "i<=4",
+					"then": "i++",
+					"do": [
+						{
+							"run": "=w.box(table,i%3===0?w.dark:w.oak,0,-.128,i*1.068,17,.25,1.064)"
+						},
+						{
+							"loop": "let j=-2",
+							"while": "j<=2",
+							"then": "j++",
+							"do": [
+								{
+									"let": {
+										"ring": "=w.disc(table,0x6e4932,j*4+i*.26,.002,i*1.068+.352,.045,.012)"
+									}
+								},
+								{
+									"set": {
+										"ring.scale.x": 0.118
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"run": "=w.box(table,0x41382b,0,.007,0,7.21,.036,5.54)"
+				},
+				{
+					"run": "=w.box(table,0x365148,0,.026,0,7.108,.025,5.431)"
+				},
+				{
+					"for": "s",
+					"of": "=[-1,1]",
+					"do": [
+						{
+							"for": "d",
+							"of": "=[0,.056]",
+							"do": [
+								{
+									"run": "=w.box(table,w.brass,s*(3.38-d),.043,0,.009,.003,4.992-d*2)"
+								},
+								{
+									"run": "=w.box(table,w.brass,0,.043,s*(2.496-d),6.76-d*2,.003,.009)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"run": "=batch(table)"
+				},
+				{
+					"let": {
+						"[ink,pen,book,envelope]": "=await Promise.all([inkBottle(),nib(),closedBook(),sealed()])"
+					}
+				},
+				{
+					"def": "place",
+					"takes": ["o", "x", "z", "yaw", "span"],
+					"do": [
+						{
+							"let": {
+								"bounds": "=new T.Box3().setFromObject(o)",
+								"size": "=bounds.getSize(new T.Vector3())",
+								"center": "=bounds.getCenter(new T.Vector3())",
+								"pad": "=group(scene,x,.071,z)"
+							}
+						},
+						{
+							"set": {
+								"pad.rotation.y": "=yaw"
+							}
+						},
+						{
+							"run": "=pad.scale.setScalar(span/Math.max(size.x,size.y,size.z))"
+						},
+						{
+							"run": "=o.position.set(-center.x,-bounds.min.y,-center.z)"
+						},
+						{
+							"run": "=pad.add(o)"
+						},
+						{
+							"run": "=extras.push(o)"
+						},
+						{
+							"run": "=shadow(w,pad,.004,-.001,.009,size.x*.9,size.z*.9,.89)"
+						},
+						{
+							"give": "=pad"
+						}
+					]
+				},
+				{
+					"run": "=place(ink,2.94,-1.26,.092,.886)"
+				},
+				{
+					"let": {
+						"stylus": "=place(pen,2.81,.562,1.23,1.97)"
+					}
+				},
+				{
+					"run": "=place(book,-3.79,-1.9,.276,2.75)"
+				},
+				{
+					"run": "=place(envelope,-3.384,.674,.321,1.81)"
+				},
+				{
+					"def": "clear",
+					"takes": [],
+					"do": [
+						{
+							"for": "o",
+							"of": "=extras",
+							"do": [
+								{
+									"run": "=release(o)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "={stylus,clear}"
+				}
+			]
+		}
+	]
+}

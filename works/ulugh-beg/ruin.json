@@ -1,0 +1,237 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/ancient-greece/look": ["randomFrom", "stone"],
+		"../../film/ancient-greece/masonry": ["wall"],
+		"./forms": ["band", "box", "joined", "lump", "mesh", "plainStuff"],
+		"./set": ["airs", "setOf"]
+	},
+	"gives": ["ruinAir", "ARC", "ruin"],
+	"do": [
+		{
+			"note": "くずれかけた、古い天文台の中。石の弓の形だけが、残っている。"
+		},
+		{
+			"let": {
+				"ruinAir": {
+					"...": "=airs.day",
+					"low": "#dfcfae",
+					"high": "#8fa3ad",
+					"from": [-0.7, 0.62, 0.32],
+					"sun": "#ffe0ae",
+					"power": 3.3,
+					"above": "#c4c6bd",
+					"below": "#9a8566",
+					"soft": 1.25,
+					"fog": 0.012
+				},
+				"ARC": {
+					"r": 9,
+					"x": -3.4,
+					"y": 9.35
+				}
+			}
+		},
+		{
+			"def": "ruin",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"place": "=setOf(ruinAir)",
+						"{ scene }": "=place",
+						"brick": "=stone(\"#b39a73\", 0.35)",
+						"next": "=randomFrom(1259)",
+						"parts": []
+					}
+				},
+				{
+					"note": "上のふちが、だんだんに欠けた壁。"
+				},
+				{
+					"let": {
+						"crumbled": {
+							"$fn": ["x", "z", "turn", "many", "high", "seed"],
+							"do": [
+								{
+									"for": "i",
+									"from": 0,
+									"below": "=many",
+									"do": [
+										{
+											"let": {
+												"h": "=Math.max(1.2, high * (0.55 + 0.45 * Math.sin(i * 0.9 + seed) * Math.cos(i * 0.37 + seed * 2)) + 0.7 * next())"
+											}
+										},
+										[
+											"parts.push",
+											{
+												"$then": [
+													{
+														"$": [
+															"wall",
+															{
+																"wide": 1.02,
+																"high": "=h",
+																"deep": 0.8,
+																"course": 0.26,
+																"seed": "=seed * 10 + i",
+																"...": {
+																	"$&&": [
+																		"=i % 5 === 2 && h > 3.2",
+																		{
+																			"holes": [
+																				{
+																					"x": 0,
+																					"low": 1.5,
+																					"wide": 0.5,
+																					"high": 0.8
+																				}
+																			]
+																		}
+																	]
+																}
+															}
+														]
+													},
+													[".translate", "=(i - many / 2) * 1", 0, 0],
+													[".rotateY", "=turn"],
+													[".translate", "=x", 0, "=z"]
+												]
+											}
+										]
+									]
+								}
+							]
+						}
+					}
+				},
+				["crumbled", 0.5, -4.6, 0, 17, 7.2, 1],
+				["crumbled", -7.4, 0.4, "=Math.PI / 2", 11, 6, 2],
+				["crumbled", 8.6, 0, "=Math.PI / 2", 9, 4.2, 3],
+				["scene.add", "=mesh(joined(parts), brick)"],
+				{
+					"note": "建物に作りつけた、弓の形の目盛り。"
+				},
+				{
+					"let": {
+						"arc": []
+					}
+				},
+				{
+					"loop": "let a = 22",
+					"while": "a < 90",
+					"then": "a += 4",
+					"do": [
+						[
+							"arc.push",
+							"=band([ARC.r, ARC.r + 0.85], [-0.6, 0.6], [a + 0.12, a + 3.88], 1, a * 0.137 % 1)"
+						]
+					]
+				},
+				{
+					"let": {
+						"own": "=mesh(joined(arc), stone(\"#c6b795\", 0.25))",
+						"lines": []
+					}
+				},
+				{
+					"for": "a",
+					"from": 23,
+					"below": 90,
+					"do": [
+						[
+							"lines.push",
+							"=box(0.03, 0.022, a % 5 ? 0.42 : 0.9).translate(ARC.r - 0.005, 0, 0).rotateZ(-a * Math.PI / 180)"
+						]
+					]
+				},
+				{
+					"let": {
+						"marks": "=mesh(joined(lines), plainStuff(\"#5f523f\"))"
+					}
+				},
+				["own.position.set", "=ARC.x", "=ARC.y", -1.9],
+				["marks.position.copy", "=own.position"],
+				{
+					"let": {
+						"under": []
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 9,
+					"do": [
+						{
+							"let": {
+								"x": "=1.1 + i * 0.92",
+								"h": "=ARC.y - Math.sqrt((ARC.r + 0.8) ** 2 - x * x)"
+							}
+						},
+						{
+							"if": "h > 0.25",
+							"do": [
+								[
+									"under.push",
+									{
+										"$then": [
+											{
+												"$": [
+													"wall",
+													{
+														"wide": 0.94,
+														"high": "=h + 0.1",
+														"deep": 1,
+														"course": 0.26,
+														"seed": "=70 + i"
+													}
+												]
+											},
+											[".translate", "=ARC.x + x", 0, -1.9]
+										]
+									}
+								]
+							]
+						}
+					]
+				},
+				["scene.add", "=own", "=marks", "=mesh(joined(under), brick)"],
+				{
+					"let": {
+						"rubble": []
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 120,
+					"do": [
+						{
+							"let": {
+								"s": "=0.12 + 0.5 * next() ** 3",
+								"[x, z]": [
+									"=-6.5 + 14 * next()",
+									"=next() < 0.7 ? -4 + 1.6 * next() : 1.5 + 3 * next()"
+								]
+							}
+						},
+						[
+							"rubble.push",
+							"=lump(s * 1.5, s, s, next()).rotateY(6 * next()).translate(x, s * 0.25, z)"
+						]
+					]
+				},
+				[
+					"scene.add",
+					"=mesh(joined(rubble), brick)",
+					"=mesh(box(60, 0.2, 60, 0.3).translate(0, -0.1, 0), stone(\"#ab9670\", 0.2))"
+				],
+				{
+					"give": "=place"
+				}
+			]
+		}
+	]
+}

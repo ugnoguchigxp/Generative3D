@@ -1,0 +1,894 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["Vector3"],
+		"../../film/cast": ["cast"],
+		"../../src/play/ways": ["walked", "stepAt"],
+		"./cast.json": ["default as roles"],
+		"./cuts": ["cuts"],
+		"./small": ["ease2"],
+		"./timing": ["fps", "starts"]
+	},
+	"gives": ["openPeople"],
+	"do": [
+		{
+			"let": {
+				"team": [
+					{
+						"role": "archivist",
+						"x": -0.64,
+						"z": -0.665,
+						"yaw": 0.84,
+						"entry": -2.86
+					},
+					{
+						"role": "engineer",
+						"x": 0.65,
+						"z": -0.72,
+						"yaw": -0.83,
+						"entry": -1.68
+					}
+				],
+				"entrance": "=cuts.find((c) => c.angle === \"walk\").from / fps",
+				"approach": {
+					"$": [
+						"team.map",
+						{
+							"$fn": ["{ role, x, z, yaw, entry }"],
+							"give": {
+								"$": [
+									"walked",
+									[
+										["=entry", "=z"],
+										["=x", "=z"]
+									],
+									"=entrance + (role === \"archivist\" ? 0.24 : 0)",
+									"=Math.PI / 2",
+									"=yaw",
+									{
+										"speed": 1.15,
+										"quickening": 2.3,
+										"turning": 3.5
+									}
+								]
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"async": "openPeople",
+			"takes": ["scene"],
+			"do": [
+				{
+					"let": {
+						"player": "=await cast()",
+						"actors": "=new Map()",
+						"active": "=new Map()",
+						"heights": "=new Map()"
+					}
+				},
+				{
+					"for": "role",
+					"of": ["scott", "archivist", "engineer"],
+					"do": [
+						{
+							"let": {
+								"one": "=player(roles[role])"
+							}
+						},
+						["actors.set", "=role", "=one"],
+						["scene.add", "=one.actor.object"],
+						[
+							"one.pose",
+							{
+								"at": [0, 0],
+								"yaw": 0
+							},
+							0,
+							{}
+						],
+						["one.actor.object.updateMatrixWorld", true],
+						["heights.set", "=role", "=one.actor.head().at[1]"],
+						{
+							"set": {
+								"one.actor.object.visible": false
+							}
+						}
+					]
+				},
+				{
+					"def": "act",
+					"takes": ["role", "a", "t"],
+					"do": [
+						{
+							"let": {
+								"one": "=actors.get(role)",
+								"goals": {
+									"target": "=new Vector3(...a.looks)"
+								}
+							}
+						},
+						{
+							"if": "a.before",
+							"do": [
+								{
+									"set": {
+										"goals.before": "=new Vector3(...a.before)"
+									}
+								}
+							]
+						},
+						{
+							"let": {
+								"since": "=t - (a.reacts ?? -1)",
+								"[how, start = 0, long = 0, point]": "=a.gesture ?? []"
+							}
+						},
+						{
+							"if": "point",
+							"do": [
+								{
+									"set": {
+										"goals.point": "=new Vector3(...point)"
+									}
+								}
+							]
+						},
+						[
+							"one.pose",
+							{
+								"at": "=a.at",
+								"yaw": "=a.yaw",
+								"walk": "=a.walk",
+								"says": "=a.says",
+								"looks": {
+									"at": "target",
+									"before": "=a.before ? \"before\" : undefined",
+									"how": "=ease2((t - (a.turn ?? -1)) / 0.68)"
+								},
+								"feels": {
+									"mood": "=a.mood ?? \"calm\"",
+									"before": "=a.was ?? \"calm\"",
+									"how": "=ease2(since / 0.58)",
+									"since": "=Math.max(0, since)"
+								},
+								"...": {
+									"$&&": [
+										"=how && t >= start && t < start + long",
+										{
+											"gesture": {
+												"how": "=how",
+												"since": "=t - start",
+												"long": "=long",
+												"to": "=point ? \"point\" : undefined"
+											}
+										}
+									]
+								}
+							},
+							"=t",
+							"=goals"
+						],
+						{
+							"if": "a.bend",
+							"do": [
+								{
+									"note": "The pose resets the rig for each frame. Lean over the edge, with the feet planted."
+								},
+								{
+									"for": "spine",
+									"of": ["spine_1", "spine_2", "spine_3"],
+									"do": [
+										[
+											"one.actor.object.getObjectByName(spine).rotateX",
+											"=a.bend / 3"
+										]
+									]
+								},
+								[
+									"one.actor.object.getObjectByName(\"head\").rotateX",
+									"=-0.65 * a.bend"
+								]
+							]
+						},
+						{
+							"set": {
+								"one.actor.object.visible": true
+							}
+						},
+						["one.actor.object.updateMatrixWorld", true],
+						["active.set", "=role", "=a"]
+					]
+				},
+				{
+					"def": "head",
+					"takes": ["role"],
+					"do": [
+						{
+							"let": {
+								"p": "=actors.get(role).actor.head().at"
+							}
+						},
+						{
+							"give": ["=p[0]", "=p[1]", "=p[2]"]
+						}
+					]
+				},
+				{
+					"give": {
+						"away": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "{ actor }",
+									"of": "=actors.values()",
+									"do": [
+										{
+											"set": {
+												"actor.object.visible": false
+											}
+										}
+									]
+								},
+								["active.clear"]
+							],
+							"method": true
+						},
+						"inspect": {
+							"$fn": ["camera"],
+							"do": [
+								{
+									"give": {
+										"$": [
+											"Array.from",
+											"=active",
+											{
+												"$fn": ["[role, act]"],
+												"give": {
+													"role": "=role",
+													"act": "=act",
+													"height": "=head(role)[1]",
+													"face": "=actors.get(role).face(camera)",
+													"finger": "=actors.get(role).actor.object.getObjectByName(\"right_hand_index_4\").getWorldPosition(new Vector3()).toArray()"
+												}
+											}
+										]
+									}
+								}
+							],
+							"method": true
+						},
+						"head": "=head",
+						"scott": {
+							"$fn": ["{ time: t, view, start, end, speech }"],
+							"do": [
+								{
+									"let": {
+										"book": [-0.04, 0.83, -0.1],
+										"paper": [0.1, 0.84, -0.04],
+										"horn": [-0.41, 1.18, 0.04],
+										"window": [1.45, 1.66, 0.62],
+										"a": {
+											"at": [-0.29, -0.72],
+											"yaw": 0.4,
+											"looks": "=paper"
+										},
+										"mark": "=(u) => start + u * (end - start)"
+									}
+								},
+								{
+									"choose": "view",
+									"cases": [
+										{
+											"is": "paris",
+											"do": []
+										},
+										{
+											"is": "earBook",
+											"do": [
+												{
+													"set": {
+														"a.looks": "=book",
+														"a.before": [-0.34, 0.81, -0.14],
+														"a.turn": "=starts.earBook + 0.42",
+														"a.gesture": [
+															"point",
+															"=starts.earBook + 0.5",
+															3.4,
+															"=book"
+														]
+													}
+												},
+												"break"
+											]
+										},
+										{
+											"is": "earIdea",
+											"do": [
+												{
+													"set": {
+														"a.before": "=book",
+														"a.looks": "=window",
+														"a.turn": "=mark(0.13)",
+														"a.reacts": "=mark(0.23)",
+														"a.mood": "surprised",
+														"a.gesture": ["think", "=mark(0.24)", 3.1]
+													}
+												},
+												"break"
+											]
+										},
+										{
+											"is": "patent",
+											"do": [
+												{
+													"set": {
+														"a.gesture": ["point", "=mark(0.44)", 3.7, "=paper"]
+													}
+												},
+												"break"
+											]
+										},
+										{
+											"is": "upgrade",
+											"do": []
+										},
+										{
+											"is": "goal",
+											"do": []
+										},
+										{
+											"is": "selfSpeak",
+											"do": []
+										},
+										{
+											"is": "airWave",
+											"do": []
+										},
+										{
+											"is": "likelyScott",
+											"do": [
+												{
+													"set": {
+														"a.at": [-0.91, -0.26],
+														"a.yaw": 1.02,
+														"a.looks": "=horn",
+														"a.before": [0.19, 1.1, 0],
+														"a.turn": "=mark(0.2)"
+													}
+												},
+												{
+													"if": "view === \"airWave\" || view === \"selfSpeak\"",
+													"do": [
+														{
+															"set": {
+																"a.says": {
+																	"since": "=t - start",
+																	"long": "=end - start"
+																}
+															}
+														}
+													]
+												},
+												{
+													"if": "view === \"goal\"",
+													"do": [
+														{
+															"set": {
+																"a.looks": [0.07, 1.13, 0],
+																"a.mood": "grave"
+															}
+														}
+													]
+												},
+												"break"
+											]
+										},
+										{
+											"is": "quote1857",
+											"do": []
+										},
+										{
+											"is": "toEye",
+											"do": [
+												{
+													"set": {
+														"a.before": "=paper",
+														"a.looks": "=window",
+														"a.turn": "=starts.quote1857 + 2.25"
+													}
+												},
+												{
+													"if": "view === \"toEye\"",
+													"do": [
+														{
+															"set": {
+																"a.before": "=window",
+																"a.looks": "=paper",
+																"a.turn": "=start"
+															}
+														}
+													]
+												},
+												{
+													"set": {
+														"a.mood": "grave",
+														"a.reacts": "=starts.goal"
+													}
+												},
+												{
+													"if": "speech && t >= speech.start && t < speech.start + speech.take.seconds",
+													"do": [
+														{
+															"set": {
+																"a.says": {
+																	"since": "=t - speech.start",
+																	"long": "=speech.take.seconds"
+																}
+															}
+														}
+													]
+												},
+												"break"
+											]
+										},
+										{
+											"is": "question",
+											"do": []
+										},
+										{
+											"is": "finale",
+											"do": [
+												{
+													"set": {
+														"a.before": [-0.22, 0.81, 0.02],
+														"a.looks": [0.34, 0.83, 0.05],
+														"a.turn": "=mark(0.36)",
+														"a.mood": "grave"
+													}
+												},
+												"break"
+											]
+										}
+									]
+								},
+								["act", "scott", "=a", "=t"]
+							],
+							"method": true
+						},
+						"lab": {
+							"$fn": ["{ time: t, view, start, end }"],
+							"do": [
+								{
+									"let": {
+										"mark": "=(u) => start + u * (end - start)",
+										"page": [-0.2, 0.77, -0.23],
+										"screen": [0.06, 1.17, 0.24],
+										"speaker": [0.63, 0.98, 0.13],
+										"scanner": [-0.44, 0.9, -0.12]
+									}
+								},
+								{
+									"for": "[i, { role, x, z, yaw }]",
+									"of": "=team.entries()",
+									"do": [
+										{
+											"let": {
+												"keeper": "=i === 0",
+												"second": "=team[1 - i]",
+												"other": [
+													"=second.x",
+													"=heights.get(second.role)",
+													"=second.z"
+												],
+												"a": {
+													"at": ["=x", "=z"],
+													"yaw": "=yaw",
+													"looks": "=screen"
+												}
+											}
+										},
+										{
+											"choose": "view",
+											"cases": [
+												{
+													"is": "team",
+													"do": [
+														{
+															"do": [
+																{
+																	"let": {
+																		"way": "=approach[i]",
+																		"step": "=stepAt(way, t)"
+																	}
+																},
+																{
+																	"set": {
+																		"a.at": "=step.at",
+																		"a.yaw": "=step.yaw"
+																	}
+																},
+																{
+																	"if": "t > way[0].when && t < way.at(-1).when",
+																	"do": [
+																		{
+																			"set": {
+																				"a.walk": {
+																					"gone": "=step.gone",
+																					"pace": "=step.pace",
+																					"way": "=way",
+																					"mood": "calm"
+																				}
+																			}
+																		}
+																	]
+																},
+																{
+																	"set": {
+																		"a.looks": "=page"
+																	}
+																},
+																"break"
+															]
+														}
+													]
+												},
+												{
+													"is": "fragile",
+													"do": []
+												},
+												{
+													"is": "thinkScan",
+													"do": [
+														{
+															"do": [
+																{
+																	"let": {
+																		"hesitate": "=starts.fragile + 0.4"
+																	}
+																},
+																{
+																	"set": {
+																		"a.looks": "=page",
+																		"a.mood": "troubled",
+																		"a.reacts": "=hesitate + (keeper ? 0.41 : 0.9)"
+																	}
+																},
+																{
+																	"if": "keeper",
+																	"do": [
+																		{
+																			"set": {
+																				"a.gesture": [
+																					"point",
+																					"=hesitate",
+																					3,
+																					[-0.12, 0.58, -0.18]
+																				],
+																				"a.bend": "=0.51 * ease2((t - hesitate) / 1.22) * (1 - ease2((t - hesitate - 1.56) / 0.92))"
+																			}
+																		}
+																	]
+																},
+																{
+																	"if": "view === \"thinkScan\"",
+																	"do": [
+																		{
+																			"set": {
+																				"a.before": "=page",
+																				"a.looks": "=keeper ? other : scanner",
+																				"a.turn": "=mark(keeper ? 0.1 : 0.55)"
+																			}
+																		},
+																		{
+																			"if": "!keeper",
+																			"do": [
+																				{
+																					"set": {
+																						"a.mood": "surprised",
+																						"a.was": "troubled",
+																						"a.reacts": "=mark(0.64)",
+																						"a.gesture": [
+																							"think",
+																							"=start + 0.3",
+																							3.1
+																						]
+																					}
+																				}
+																			]
+																		}
+																	]
+																},
+																"break"
+															]
+														}
+													]
+												},
+												{
+													"is": "scan",
+													"do": []
+												},
+												{
+													"is": "virtual",
+													"do": []
+												},
+												{
+													"is": "readLine",
+													"do": [
+														{
+															"set": {
+																"a.before": "=scanner",
+																"a.turn": "=starts.virtual + 0.4"
+															}
+														},
+														{
+															"if": "view === \"virtual\" && !keeper",
+															"do": [
+																{
+																	"set": {
+																		"a.gesture": [
+																			"point",
+																			"=mark(0.26)",
+																			3.4,
+																			"=screen"
+																		]
+																	}
+																}
+															]
+														},
+														"break"
+													]
+												},
+												{
+													"is": "canWeHear",
+													"do": []
+												},
+												{
+													"is": "speaker",
+													"do": []
+												},
+												{
+													"is": "tenSec",
+													"do": []
+												},
+												{
+													"is": "finale",
+													"do": []
+												},
+												{
+													"is": "may2009",
+													"do": [
+														{
+															"set": {
+																"a.before": "=screen",
+																"a.looks": "=speaker",
+																"a.turn": "=mark(0.13)",
+																"a.mood": "=view === \"finale\" ? \"relieved\" : \"surprised\"",
+																"a.reacts": "=mark(keeper ? 0.45 : 0.21)"
+															}
+														},
+														{
+															"if": "!keeper",
+															"do": [
+																{
+																	"set": {
+																		"a.gesture": [
+																			"listen",
+																			"=mark(view === \"canWeHear\" || view === \"speaker\" ? 0.49 : view === \"finale\" ? 0.32 : 0.03)",
+																			"=Math.min(4.05, (end - start) * 0.48)"
+																		]
+																	}
+																}
+															]
+														},
+														{
+															"if": "view === \"tenSec\" || view === \"may2009\"",
+															"do": [
+																{
+																	"set": {
+																		"a.before": "=speaker",
+																		"a.looks": "=other",
+																		"a.turn": "=mark(keeper ? 0.63 : 0.39)",
+																		"a.mood": "glad",
+																		"a.was": "surprised",
+																		"a.reacts": "=a.turn + 0.12"
+																	}
+																}
+															]
+														},
+														"break"
+													]
+												},
+												{
+													"is": "mirror",
+													"do": []
+												},
+												{
+													"is": "speedAsk",
+													"do": []
+												},
+												{
+													"is": "ambiguous",
+													"do": []
+												},
+												{
+													"is": "tooHigh",
+													"do": []
+												},
+												{
+													"is": "halfSpeed",
+													"do": [
+														{
+															"set": {
+																"a.before": "=view === \"mirror\" ? speaker : screen",
+																"a.looks": "=other",
+																"a.turn": "=mark(keeper ? 0.22 : 0.46)",
+																"a.mood": "troubled",
+																"a.reacts": "=a.turn"
+															}
+														},
+														{
+															"if": "keeper && (view === \"speedAsk\" || view === \"tooHigh\")",
+															"do": [
+																{
+																	"set": {
+																		"a.gesture": [
+																			"shake-head",
+																			"=mark(0.39)",
+																			2.1
+																		]
+																	}
+																}
+															]
+														},
+														{
+															"if": "view === \"halfSpeed\"",
+															"do": [
+																{
+																	"set": {
+																		"a.looks": "=screen",
+																		"a.before": "=other",
+																		"a.turn": "=mark(0.19)"
+																	}
+																}
+															]
+														},
+														"break"
+													]
+												},
+												{
+													"is": "noClue",
+													"do": []
+												},
+												{
+													"is": "secondLine",
+													"do": []
+												},
+												{
+													"is": "thinkLine",
+													"do": []
+												},
+												{
+													"is": "aminta",
+													"do": []
+												},
+												{
+													"is": "marginNote",
+													"do": []
+												},
+												{
+													"is": "thinkWho",
+													"do": []
+												},
+												{
+													"is": "wait2009",
+													"do": [
+														{
+															"set": {
+																"a.before": "=screen",
+																"a.looks": "=page",
+																"a.turn": "=view === \"wait2009\" ? mark(0.28) : start - 1"
+															}
+														},
+														{
+															"if": "!keeper && (view === \"secondLine\" || view === \"aminta\")",
+															"do": [
+																{
+																	"set": {
+																		"a.gesture": [
+																			"point",
+																			"=start + 0.75",
+																			3.3,
+																			"=page"
+																		]
+																	}
+																}
+															]
+														},
+														{
+															"if": "view === \"thinkWho\" || view === \"thinkLine\"",
+															"do": [
+																{
+																	"set": {
+																		"a.gesture": ["think", "=mark(0.22)", 3.45],
+																		"a.before": "=page",
+																		"a.looks": "=other",
+																		"a.turn": "=mark(0.47)",
+																		"a.mood": "surprised",
+																		"a.reacts": "=a.turn + 0.15"
+																	}
+																}
+															]
+														},
+														"break"
+													]
+												},
+												{
+													"is": "firstTry",
+													"do": [
+														{
+															"set": {
+																"a.before": "=other",
+																"a.turn": "=mark(keeper ? 0.21 : 0.03)"
+															}
+														},
+														{
+															"if": "!keeper",
+															"do": [
+																{
+																	"set": {
+																		"a.gesture": [
+																			"point",
+																			"=mark(0.25)",
+																			3.1,
+																			"=screen"
+																		]
+																	}
+																}
+															]
+														},
+														"break"
+													]
+												},
+												{
+													"is": "likelyScott",
+													"do": [
+														{
+															"set": {
+																"a.before": "=other",
+																"a.looks": "=speaker",
+																"a.turn": "=mark(keeper ? 0.34 : 0.13)",
+																"a.mood": "glad",
+																"a.was": "glad"
+															}
+														},
+														"break"
+													]
+												}
+											]
+										},
+										["act", "=role", "=a", "=t"]
+									]
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "{ actor }",
+									"of": "=actors.values()",
+									"do": [["actor.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,284 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/audio": ["sound"],
+		"./timing": ["beats", "chapters", "graspLead", "releaseCatch"]
+	},
+	"gives": ["soundtrack", "track"],
+	"do": [
+		{
+			"let": {
+				"music": [
+					{
+						"$asset": "./music/1.mp3"
+					},
+					{
+						"$asset": "./music/2.mp3"
+					},
+					{
+						"$asset": "./music/3.mp3"
+					},
+					{
+						"$asset": "./music/4.mp3"
+					},
+					{
+						"$asset": "./music/5.mp3"
+					},
+					{
+						"$asset": "./music/6.mp3"
+					},
+					{
+						"$asset": "./music/7.mp3"
+					},
+					{
+						"$asset": "./music/8.mp3"
+					},
+					{
+						"$asset": "./music/9.mp3"
+					},
+					{
+						"$asset": "./music/10.mp3"
+					},
+					{
+						"$asset": "./music/11.mp3"
+					},
+					{
+						"$asset": "./music/12.mp3"
+					}
+				],
+				"fx": {
+					"room": {
+						"$asset": "./fx/room.mp3"
+					},
+					"glass": {
+						"$asset": "./fx/glass.mp3"
+					},
+					"glass2": {
+						"$asset": "./fx/glass2.mp3"
+					},
+					"page": {
+						"$asset": "./fx/page.mp3"
+					},
+					"paper": {
+						"$asset": "./fx/paper.mp3"
+					},
+					"wood": {
+						"$asset": "./fx/wood.mp3"
+					},
+					"metal": {
+						"$asset": "./fx/metal.mp3"
+					},
+					"chalk": {
+						"$asset": "./fx/chalk.mp3"
+					},
+					"pen": {
+						"$asset": "./fx/pen.mp3"
+					}
+				}
+			}
+		},
+		{
+			"def": "soundtrack",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"voices": []
+					}
+				},
+				{
+					"for": "{ speech }",
+					"of": "=beats",
+					"do": [
+						{
+							"if": "!speech",
+							"do": ["continue"]
+						},
+						{
+							"let": {
+								"{ url, offset, seconds, gain }": "=speech.take"
+							}
+						},
+						[
+							"voices.push",
+							{
+								"start": "=speech.start",
+								"url": "=url",
+								"offset": "=offset",
+								"duration": "=seconds",
+								"gain": "=gain",
+								"fades": [0.003, 0.009]
+							}
+						]
+					]
+				},
+				{
+					"let": {
+						"bed": []
+					}
+				},
+				{
+					"for": "{ scene, start, end }",
+					"of": "=chapters",
+					"do": [
+						[
+							"bed.push",
+							{
+								"url": "=music[scene - 1]",
+								"start": "=start",
+								"duration": "=end - start",
+								"fades": [0.43, 1.15]
+							}
+						]
+					]
+				},
+				{
+					"def": "air",
+					"takes": ["from", "to", "gain = 0.65"],
+					"do": [
+						{
+							"loop": "let start = from",
+							"while": "start < to",
+							"then": "start += 23.5",
+							"do": [
+								{
+									"let": {
+										"duration": "=Math.min(25, to - start)"
+									}
+								},
+								{
+									"if": "duration < 1.5",
+									"do": ["break"]
+								},
+								[
+									"bed.push",
+									{
+										"url": "=fx.room",
+										"start": "=start",
+										"duration": "=duration",
+										"gain": "=gain",
+										"fades": [0.8, 1.2]
+									}
+								],
+								{
+									"if": "start + duration >= to - 0.001",
+									"do": ["break"]
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"beat": "=(name) => beats.find((b) => b.id === name)",
+						"t": "=(name) => beat(name).start",
+						"cue": {
+							"$fn": ["id", "start", "gain = 0.45", "rate = 1"],
+							"do": [
+								[
+									"bed.push",
+									{
+										"url": "=fx[id]",
+										"start": "=start",
+										"gain": "=gain",
+										"rate": "=rate"
+									}
+								]
+							]
+						}
+					}
+				},
+				{
+					"note": "Room tone ends with the last spoken line, before the silent credit."
+				},
+				["air", 0, "=t(\"12-4\")", 0.6],
+				{
+					"note": "Scene 1: title, book, hand"
+				},
+				["cue", "glass", 0.3, 0.4],
+				["cue", "page", "=t(\"1-3\") + 0.08", 0.42],
+				["cue", "glass2", "=t(\"1-4\") + 0.12", 0.38],
+				{
+					"note": "Scene 2: sleeve on, glowing screen, paper reading"
+				},
+				["cue", "paper", "=t(\"2-2\") + 2.6", 0.45],
+				["cue", "glass2", "=t(\"2-3\") + 2.85", 0.42],
+				["cue", "pen", "=t(\"2-4\") + 0.15", 0.35],
+				{
+					"note": "Scene 3: cards, wood, 1000-page book"
+				},
+				["cue", "page", "=t(\"3-2\") + 0.1", 0.42],
+				["cue", "glass2", "=t(\"3-4\") + 0.05", 0.4],
+				["cue", "page", "=t(\"3-5\") + 0.12", 0.4],
+				{
+					"note": "Scene 4: 15mm alu vs 1.5mm lead"
+				},
+				["cue", "metal", "=t(\"4-1\") + 0.12", 0.38],
+				["cue", "glass2", "=t(\"4-4\") + 0.08", 0.35],
+				["cue", "metal", "=t(\"4-5\") + 0.1", 0.42],
+				{
+					"note": "Scene 5: density model & tinfoil"
+				},
+				["cue", "pen", "=t(\"5-2\") + 0.1", 0.32],
+				["cue", "paper", "=t(\"5-5\") + 0.15", 0.38],
+				{
+					"note": "Scene 6: wooden weightbox opens"
+				},
+				["cue", "wood", "=t(\"6-1\") + 0.1", 0.42],
+				["cue", "wood", "=t(\"6-4\") + releaseCatch", 0.48],
+				["cue", "metal", "=t(\"6-4\") + releaseCatch + 1.18", 0.35],
+				{
+					"note": "Scene 7: hand revealed"
+				},
+				["cue", "glass2", "=t(\"7-2\") + 2.8", 0.36],
+				{
+					"note": "Scene 8: Toko lifts the magnet, then the chalk draws two strokes."
+				},
+				["cue", "metal", "=t(\"8-2\") + 0.16", 0.19, 0.92],
+				["cue", "chalk", "=t(\"8-3\") + 0.12", 0.45],
+				{
+					"note": "Scene 9: photographic dry plate & polarity"
+				},
+				["cue", "glass", "=t(\"9-1\") + 4.4", 0.4],
+				["cue", "glass2", "=t(\"9-5\") + 0.08", 0.38],
+				["cue", "page", "=t(\"9-7\") + 0.12", 0.36],
+				{
+					"note": "Scene 10: black cardboard reveal & timeline"
+				},
+				["cue", "paper", "=t(\"10-3\") + 0.1", 0.45],
+				["cue", "pen", "=t(\"10-4\") + 0.12", 0.35],
+				["cue", "metal", "=t(\"10-4\") + graspLead", 0.27, 0.91],
+				{
+					"note": "Scene 11: hospital shielding"
+				},
+				["cue", "glass", "=t(\"11-1\") + 0.1", 0.35],
+				["cue", "paper", "=t(\"11-3\") + 0.38", 0.21, 0.88],
+				{
+					"note": "Scene 12: recap & chalk summary (quiet for notice/hold/fade)"
+				},
+				["cue", "glass2", "=t(\"12-1\") + 4.15", 0.24],
+				["cue", "chalk", "=t(\"12-3\") + 6.6", 0.42],
+				{
+					"give": {
+						"voices": "=voices",
+						"bed": "=bed"
+					}
+				}
+			]
+		},
+		{
+			"def": "track",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"{ voices, bed }": "=soundtrack()"
+					}
+				},
+				{
+					"give": "=sound([...voices, ...bed])"
+				}
+			]
+		}
+	]
+}

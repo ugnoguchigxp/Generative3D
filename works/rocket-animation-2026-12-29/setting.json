@@ -1,0 +1,381 @@
+{
+	"format": "film",
+	"needs": {
+		"three": [
+			"BoxGeometry",
+			"Color",
+			"CylinderGeometry",
+			"Group",
+			"InstancedMesh",
+			"Mesh",
+			"MeshStandardMaterial",
+			"Object3D",
+			"PlaneGeometry",
+			"ShaderMaterial",
+			"TorusGeometry",
+			"Vector3"
+		],
+		"../../film/rockets/gas": ["noiseGLSL"]
+	},
+	"gives": ["sky", "platform"],
+	"do": [
+		{
+			"def": "sky",
+			"takes": ["space"],
+			"do": [
+				{
+					"let": {
+						"material": {
+							"$": [
+								"new ShaderMaterial",
+								{
+									"depthWrite": false,
+									"depthTest": false,
+									"uniforms": {
+										"t": {
+											"value": 0
+										}
+									},
+									"vertexShader": "=`varying vec2 coord;\n void main(){coord=uv;gl_Position=vec4(position.xy*2.,1.,1.);}`",
+									"fragmentShader": "=`\n varying vec2 coord;uniform float t;\n ${noiseGLSL}\n void main(){\n vec2 p=coord;\n vec3 c;\n ${space ? `\n float d=p.y-.33+.16*(p.x-.5)+.4*(p.x-.5)*(p.x-.5);\n float sun=exp(-19.*(p.x-.84)*(p.x-.84));\n c=vec3(.002,.004,.014)+vec3(.01,.016,.024)*cloud(p*4.);\n vec2 grid=(p+vec2(t*.008,0.))*vec2(96.,54.);\n float star=hash2(floor(grid));\n c+=step(.906,star)*exp(-dot(fract(grid)-.5,fract(grid)-.5)*750.)*pow(star,22.)*.62;\n if(d<0.){\n float z=sqrt(-d);\n vec2 q=vec2((p.x+t*.012)*7.,z*22.);\n float water=cloud(q);\n float fog=smoothstep(.36,.72,cloud(q+vec2(water*2.,water))+noise2(q*14.)*.058);\n c=mix(vec3(.003,.018,.05),vec3(.21,.34,.5),fog*(.2+.78*water))*(.32+exp(d*7.));\n }\n c+=(vec3(.014,.082,.20)+sun*vec3(.32,.09,.025))*exp(-abs(d)*16.);\n c+=vec3(.046,.27,.62)*exp(-abs(d)*62.)+vec3(.63,.68,.78)*exp(-abs(d)*245.);\n ` : `\n c=mix(vec3(.65,.76,.85),vec3(.023,.129,.294),pow(p.y,.63));\n vec2 q=vec2(p.x*4.+t*.022,2.+p.y*13.);\n float n=cloud(q)+.16*cloud(4.*q);\n c=mix(c,vec3(.87,.88,.885),smoothstep(.48,.86,n)*(.69-.51*p.y));\n c+=vec3(.24,.15,.06)*pow(1.-p.x,3.)*.65;\n `}\n gl_FragColor=vec4(c,1.);\n #include <colorspace_fragment>\n }`"
+								}
+							]
+						},
+						"root": "=new Mesh(new PlaneGeometry(), material)"
+					}
+				},
+				{
+					"set": {
+						"root.frustumCulled": false,
+						"root.renderOrder": -100
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"draw": {
+							"$fn": ["t"],
+							"do": [
+								{
+									"set": {
+										"material.uniforms.t.value": "=t"
+									}
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["material.dispose"],
+								["root.geometry.dispose"],
+								["root.removeFromParent"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"def": "platform",
+			"takes": ["tower", "scale = 1"],
+			"do": [
+				{
+					"let": {
+						"root": "=new Group()",
+						"frame": {
+							"$": [
+								"new InstancedMesh",
+								"=new BoxGeometry()",
+								{
+									"$": [
+										"new MeshStandardMaterial",
+										{
+											"roughness": 0.75
+										}
+									]
+								},
+								750
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"frame.count": 0
+					}
+				},
+				["root.add", "=frame"],
+				{
+					"let": {
+						"probe": "=new Object3D()",
+						"y": "=new Vector3(0, 1, 0)"
+					}
+				},
+				{
+					"def": "beam",
+					"takes": ["x", "a", "z", "u", "b", "w", "width", "color"],
+					"do": [
+						{
+							"let": {
+								"p": "=new Vector3(x, a, z)",
+								"q": "=new Vector3(u, b, w)"
+							}
+						},
+						["probe.position.copy(p).lerp", "=q", 0.5],
+						["probe.scale.set", "=width", "=q.distanceTo(p)", "=width"],
+						[
+							"probe.quaternion.setFromUnitVectors",
+							"=y",
+							"=q.sub(p).normalize()"
+						],
+						["probe.updateMatrix"],
+						{
+							"let": {
+								"i": "=frame.count++"
+							}
+						},
+						["frame.setMatrixAt", "=i", "=probe.matrix"],
+						["frame.setColorAt", "=i", "=new Color(color)"]
+					]
+				},
+				{
+					"if": "tower",
+					"do": [
+						{
+							"for": "z",
+							"of": [-9, -1],
+							"do": [
+								{
+									"for": "x",
+									"of": [9, 17],
+									"do": [
+										["beam", "=x", 0, "=z", "=x", 118, "=z", 0.54, "=0x9d4329"]
+									]
+								},
+								{
+									"loop": "let h = 0",
+									"while": "h < 117",
+									"then": "h += 9",
+									"do": [
+										[
+											"beam",
+											9,
+											"=h",
+											"=z",
+											17,
+											"=h + 9",
+											"=z",
+											0.26,
+											"=0xae4a2b"
+										],
+										[
+											"beam",
+											17,
+											"=h",
+											"=z",
+											9,
+											"=h + 9",
+											"=z",
+											0.26,
+											"=0xad5132"
+										],
+										[
+											"beam",
+											8.6,
+											"=h",
+											"=z",
+											17.4,
+											"=h",
+											"=z",
+											0.45,
+											"=0x703327"
+										],
+										[
+											"beam",
+											8.6,
+											"=h + 0.96",
+											"=z",
+											17.4,
+											"=h + 0.96",
+											"=z",
+											0.059,
+											"=0xc4b6a5"
+										],
+										["beam", 9, "=h", -9, 9, "=h", -1, 0.38, "=0xab533b"],
+										{
+											"for": "x",
+											"from": 9,
+											"below": 18,
+											"do": [
+												[
+													"beam",
+													"=x",
+													"=h",
+													"=z",
+													"=x",
+													"=h + 1",
+													"=z",
+													0.06,
+													"=0xaaa8a2"
+												]
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"loop": "let x = 10",
+							"while": "x <= 15",
+							"then": "x += 0.55",
+							"do": [
+								[
+									"beam",
+									"=x",
+									0,
+									-5,
+									"=x",
+									116,
+									-5,
+									0.35,
+									"=x < 12 ? 0x949b9c : 0x4a5056"
+								]
+							]
+						},
+						["beam", 13, 117, -5, 13, 133, -5, 0.25, "=0x9da9af"],
+						["beam", 8, 117, -6, 18, 117, -6, 0.79, "=0xb44b32"]
+					]
+				},
+				{
+					"let": {
+						"base": {
+							"$": [
+								"new Mesh",
+								"=new CylinderGeometry(33, 34, 1.8, 80)",
+								{
+									"$": [
+										"new MeshStandardMaterial",
+										{
+											"color": "=0x434d58"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"base.position.y": -0.9
+					}
+				},
+				["root.add", "=base"],
+				{
+					"let": {
+						"circle": {
+							"$": [
+								"new Mesh",
+								"=new TorusGeometry(14, 0.24, 6, 90)",
+								{
+									"$": [
+										"new MeshStandardMaterial",
+										{
+											"color": "=0xe4d2a6"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"circle.rotation.x": "=-Math.PI / 2"
+					}
+				},
+				["root.add", "=circle"],
+				{
+					"for": "i",
+					"from": -6,
+					"to": 6,
+					"do": [
+						[
+							"beam",
+							"=i * 4",
+							0.012,
+							-20,
+							"=i * 4",
+							0.012,
+							20,
+							0.055,
+							"=0x93999c"
+						],
+						[
+							"beam",
+							-20,
+							0.012,
+							"=i * 4",
+							20,
+							0.012,
+							"=i * 4",
+							0.055,
+							"=0x93999c"
+						]
+					]
+				},
+				{
+					"let": {
+						"terrain": {
+							"$": [
+								"new Mesh",
+								"=new PlaneGeometry(1600, 250 + 450 / scale).translate(0, (250 - 450 / scale) / 2, 0)",
+								{
+									"$": [
+										"new ShaderMaterial",
+										{
+											"vertexShader": "=`varying vec2 q; void main(){q=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`",
+											"fragmentShader": "=`varying vec2 q;\n ${noiseGLSL}\n void main(){\n float n=cloud(q*.044),haze=smoothstep(60.,345.,q.y);\n vec3 ocean=mix(vec3(.045,.13,.17),vec3(.14,.27,.33),n);\n vec3 grass=mix(vec3(.095,.14,.085),vec3(.32,.31,.18),n);\n float shore=65.+24.*cloud(q*.017);\n vec3 c=mix(grass,ocean,smoothstep(shore,shore+3.,q.y));\n if(abs(q.x-7.)<4.||abs(q.y+13.)<3.)c=mix(c,vec3(.31),1.-smoothstep(40.,80.,length(q)));\n gl_FragColor=vec4(mix(c,vec3(.69,.8,.87),haze),1.);\n #include <colorspace_fragment>\n }`"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"terrain.rotation.x": "=-Math.PI / 2",
+						"terrain.position.y": -1.5
+					}
+				},
+				["root.add", "=terrain"],
+				["root.scale.setScalar", "=scale"],
+				{
+					"give": {
+						"root": "=root",
+						"draw": {
+							"$fn": [],
+							"do": [],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "mesh",
+									"of": ["=base", "=circle", "=frame", "=terrain"],
+									"do": [["mesh.geometry.dispose"], ["mesh.material.dispose"]]
+								},
+								["frame.dispose"],
+								["root.removeFromParent"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

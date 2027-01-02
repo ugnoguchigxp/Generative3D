@@ -1,0 +1,583 @@
+{
+	"format": "film",
+	"needs": {
+		"./cues": ["chainsBreak", "firstBreaks"],
+		"./blood": ["attacked"],
+		"./grain": ["cellOf"],
+		"./kit": ["clamp", "during", "mix", "over", "smooth"],
+		"./stage": ["dolly"],
+		"./timing": ["line", "share"],
+		"./ward": ["CHART", "CLOCK"],
+		"./world": ["near", "spots"]
+	},
+	"gives": ["rush", "burst"],
+	"do": [
+		{
+			"note": "6 ぱちん。"
+		},
+		{
+			"note": "`from` から、流れが急になる。進んだ長さ。"
+		},
+		{
+			"let": {
+				"rush": {
+					"$fn": ["t", "from"],
+					"do": [
+						{
+							"let": {
+								"k": "=Math.max(0, t - from)"
+							}
+						},
+						{
+							"give": "=t * 2 + (k < 1.4 ? 5 * k * k : 9.8 + 14 * (k - 1.4))"
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "くさりの番号ごとの、はじける順。"
+		},
+		{
+			"let": {
+				"order": [5, 2, 9, 0, 7, 11, 3, 12, 1, 8, 4, 10, 6]
+			}
+		},
+		{
+			"def": "burst",
+			"takes": ["w"],
+			"do": [
+				{
+					"let": {
+						"{ s, bed, veins }": "=w",
+						"stop": "=line(\"6-1\").stop",
+						"big": "=firstBreaks",
+						"chains": "=(t) => (i) => t - chainsBreak[order.indexOf(i)]"
+					}
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["now"],
+							"do": [
+								{
+									"let": {
+										"{ row, time: t, since, after, beat }": "=now",
+										"wall": {
+											"$fn": ["hour", "night", "dawn = 0"],
+											"do": [
+												[
+													"bed.hour",
+													{
+														"night": "=night",
+														"dawn": "=dawn"
+													},
+													"=hour"
+												],
+												[
+													"bed.shoot",
+													[
+														["=CLOCK[0]", "=CLOCK[1] - 0.04", -0.5],
+														["=CLOCK[0]", "=CLOCK[1] - 0.04", "=CLOCK[2]"],
+														32
+													]
+												]
+											]
+										}
+									}
+								},
+								{
+									"if": "row === 1",
+									"do": [
+										{
+											"if": "since < 1.7",
+											"do": [
+												[
+													"bed.hour",
+													{
+														"night": 1
+													},
+													23.6
+												],
+												["bed.lies", "=t"],
+												["bed.sheet.draw", 28.92],
+												["bed.line.flow", "=0.35 + since * 0.5"],
+												[
+													"bed.shoot",
+													"=dolly([[-0.55, 1.4, 1.55], [-0.6, 1.02, 0.1], 30], [[-0.25, 1.15, 1.2], [-0.42, 0.93, 0.2], 28], over(since, 0, 1.8))"
+												],
+												{
+													"give": "=undefined"
+												}
+											]
+										},
+										{
+											"if": "after > 2.75 && after < 3.95",
+											"do": [
+												{
+													"give": "=wall(27.4 + 0.1 * (after - 2.75), 1)"
+												}
+											]
+										},
+										{
+											"if": "after > 6.5 && after < 7.75",
+											"do": [
+												{
+													"give": "=wall(29.4 + 1.9 * over(after, 6.5, 1.2), 1 - over(after, 6.5, 1.2), over(after, 6.7, 1))"
+												}
+											]
+										},
+										{
+											"let": {
+												"arrive": "=over(since, 1.7, 1.9)",
+												"strike": "=over(after, 0.1, 0.8)",
+												"far": "=after >= 3.95",
+												"her": "=far ? [mix(-1.6, 1.4, clamp((after - 4) / 6)), 4.2 + 0.4 * Math.sin(t * 1.4), 2.0] : [mix(mix(-9, -2.4, arrive), -0.55, strike), mix(4.5, 4.3, strike) + 0.02 * strike * Math.sin(t * 40), mix(2.6, 2.7, strike)]",
+												"won": "=!far && t > big + 0.1"
+											}
+										},
+										[
+											"veins.draw",
+											{
+												"t": "=t",
+												"gone": "=t * 2.2",
+												"light": "=0.35 * over(after, 7.8, 2)",
+												"burst": "=chains(t)",
+												"germs": {
+													"$if": "far",
+													"then": [],
+													"else": [
+														[
+															[1.2, 4.3, 0.1],
+															1.35,
+															{
+																"...": "=attacked(t, big, 1.9)",
+																"built": "=0.25 + 0.75 * over(since, 1.5, 6)"
+															},
+															0.55
+														]
+													]
+												},
+												"each": {
+													"$fn": ["i", "one"],
+													"do": [
+														{
+															"let": {
+																"back": "=9 * (1 - arrive)",
+																"cheers": "=t > stop + 4.2 && Math.sin(t * 5 + i * 2.1) > 0.3",
+																"[x, y, z]": "=one.at"
+															}
+														},
+														{
+															"note": "大きな一つの、まわりを空ける。"
+														},
+														{
+															"let": {
+																"wide": "=far ? 0 : 2.6 * Math.exp(-(((x - 1.2) / 4) ** 2) - ((y - 4.3) / 3) ** 2)"
+															}
+														},
+														{
+															"give": {
+																"...": "=one",
+																"at": [
+																	"=x - back",
+																	"=y + (y > 4.3 ? wide : -wide)",
+																	"=z - (far ? 0 : 1.2)"
+																],
+																"cell": "=cellOf(cheers ? \"joy\" : \"eager\", cheers)",
+																"hands": "=cheers ? 1 : 0.3"
+															}
+														}
+													]
+												}
+											},
+											[
+												{
+													"$": [
+														"w.play",
+														"=now",
+														"rin",
+														{
+															"at": "=her",
+															"turn": "=far ? 0.3 * Math.sin(t) : mix(0.75, 0.5, strike)",
+															"feels": "=won || far ? \"joy\" : \"brave\"",
+															"was": "brave",
+															"when": "=far ? now.time - 1 : big + 0.1",
+															"hands": "=far ? \"up\" : strike > 0.1 ? won ? \"up\" : \"reach\" : \"right\"",
+															"held": "=strike > 0.1 ? \"right\" : \"rest\"",
+															"moves": "=strike > 0.1 ? won ? big : stop + 0.1 : beat.spoken - 0.1",
+															"hops": "=far || won ? 0.15 : 0"
+														}
+													]
+												}
+											]
+										],
+										[
+											"veins.shoot",
+											"=far ? dolly([[0, 4.6, 15.5], [0, 4.5, 0], 38], [[0, 4.7, 13.8], [0, 4.5, 0], 38], over(after, 4, 6)) : dolly([[-1.2, 4.7, 10.4], [-0.6, 4.4, 0], 34], [[0.1, 4.6, 8.6], [0.2, 4.35, 0], 34], over(t, beat.spoken + 0.8, 3))"
+										],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"if": "row === 2",
+									"do": [
+										{
+											"let": {
+												"down": "=over(since, 2.3, 2.3)"
+											}
+										},
+										[
+											"bed.hour",
+											{
+												"night": "=1 - over(since, 0, 1.4)",
+												"dawn": 1
+											},
+											32.7
+										],
+										["bed.lies", "=t"],
+										["bed.left", 0.5, "=t"],
+										[
+											"bed.sheet.draw",
+											"=mix(28.95, 29.35, down)",
+											{
+												"usual": "=over(since, 4.2, 0.5)"
+											}
+										],
+										{
+											"if": "since < 2.2",
+											"do": [
+												[
+													"bed.shoot",
+													"=dolly([[-0.1, 1.55, 4.3], [-0.3, 1.3, 0], 34], [[-0.1, 1.55, 3.9], [-0.25, 1.35, 0], 34], over(since, 0, 2))"
+												],
+												["s.place", "=since", -0.2, 2.8, "3月15日　日曜日の朝"]
+											],
+											"else": [
+												{
+													"if": "t < share(\"6-2\", 0.62)",
+													"do": [
+														[
+															"bed.shoot",
+															"=dolly([[CHART[0] - 0.06, CHART[1] - 0.05, 0.5], [CHART[0] - 0.06, CHART[1] - 0.08, CHART[2]], 28], [[CHART[0] - 0.03, CHART[1] - 0.16, -0.2], [CHART[0] - 0.03, CHART[1] - 0.18, CHART[2]], 28], over(since, 2.2, 2.6))"
+														]
+													],
+													"else": [
+														{
+															"let": {
+																"k": "=t - share(\"6-2\", 0.62)"
+															}
+														},
+														[
+															"bed.shoot",
+															"=dolly([[-0.35, 1.45, 1.6], [-0.72, 0.88, 0], 26], [[-0.45, 1.4, 1.45], [-0.73, 0.88, 0], 26], over(k, 0, 3))"
+														]
+													]
+												}
+											]
+										},
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"if": "row === 3 || row === 4 && after < 2.6",
+									"do": [
+										{
+											"let": {
+												"from": "=row === 4 ? share(\"6-4\", 0.1) : 1e9",
+												"pulled": "=row === 4 ? smooth((t - share(\"6-4\", 0.28)) / (beat.speech.take.seconds * 0.95 + 0.5)) : 0",
+												"x": "=mix(0, 13, pulled ** 2.2)"
+											}
+										},
+										[
+											"veins.draw",
+											{
+												"t": "=t",
+												"gone": "=rush(t, from)",
+												"light": "=1 - 0.55 * over(after, -0.4, 2)",
+												"burst": "=() => 9",
+												"each": {
+													"$fn": ["i", "one"],
+													"do": [
+														{
+															"let": {
+																"[ox, oy, oz]": "=one.at",
+																"go": "=row === 4 ? Math.max(0, t - share(\"6-4\", 0.24) - i % 7 * 0.12) ** 2 * 3.4 : 0"
+															}
+														},
+														{
+															"if": "go > 24",
+															"do": [
+																{
+																	"give": "=undefined"
+																}
+															]
+														},
+														{
+															"give": {
+																"...": "=one",
+																"at": ["=ox + go", "=oy", "=oz - 0.6"],
+																"lean": "=one.lean + Math.min(1.2, go * 0.12)",
+																"cell": "=cellOf(row === 4 ? \"shock\" : \"joy\", row === 4 || Math.sin(t * 6 + i) > 0, false)",
+																"hands": "=row === 4 ? 1 : 0.5 + 0.5 * Math.sin(t * 7 + i)"
+															}
+														}
+													]
+												}
+											},
+											{
+												"$if": "x < 12.5",
+												"then": [
+													{
+														"$": [
+															"w.play",
+															"=now",
+															"rin",
+															{
+																"at": [
+																	"=x",
+																	"=4.4 + 0.25 * Math.sin(t * 5) * pulled",
+																	"=2.4 - 1.5 * pulled"
+																],
+																"turn": "=row === 4 ? -0.55 : -0.1",
+																"feels": "=row === 3 ? \"joy\" : \"shock\"",
+																"was": "joy",
+																"when": "=beat.start + 0.6",
+																"hands": "=row === 3 ? \"up\" : \"left\"",
+																"held": "up",
+																"moves": "=row === 4 ? share(\"6-4\", 0.42) : 0",
+																"lean": "=0.55 * pulled",
+																"hops": "=row === 3 ? 0.24 : 0",
+																"stretch": "=0.14 * pulled",
+																"glow": "=1 - 0.35 * pulled"
+															}
+														]
+													}
+												],
+												"else": []
+											}
+										],
+										[
+											"veins.shoot",
+											"=row === 3 ? [[0, 4.6, 9], [0, 4.55, 0], 34] : dolly([[0, 4.6, 9], [0, 4.55, 0], 34], [[1.4, 4.6, 11], [2.2, 4.5, 0], 36], over(t, share(\"6-4\", 0.2), 2))"
+										],
+										{
+											"if": "row === 3 || since < 1",
+											"do": [
+												[
+													"w.duo",
+													"=now",
+													"=1 - over(since, row === 4 ? 0.5 : 99, 0.4)",
+													[1560, 700, 235],
+													{
+														"feels": "joy",
+														"hops": 0.18,
+														"hands": "up"
+													},
+													null,
+													0.5
+												]
+											]
+										},
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"let": {
+										"share6": 0.5,
+										"at": "=spots(share6)"
+									}
+								},
+								{
+									"if": "row === 4 || row === 5",
+									"do": [
+										{
+											"note": "となりが、空いている。"
+										},
+										{
+											"let": {
+												"k": "=row === 4 ? after - 2.6 : 3 + since",
+												"looks": "=over(k, 1.3, 0.6)"
+											}
+										},
+										[
+											"w.inside",
+											{
+												"time": "=t",
+												"share": "=share6",
+												"night": 0,
+												"dawn": 1,
+												"many": 0.62
+											},
+											"=dolly(near(at.rin[1], 5.2, 0.15), near(at.rin[1], 4.2, 0.1), over(k, 0.6, 5))",
+											[
+												{
+													"$": [
+														"w.play",
+														"=now",
+														"tsubu",
+														{
+															"at": "=at.tsubu",
+															"turn": "=0.75 * looks",
+															"feels": "=k > 1.4 ? \"uneasy\" : \"glad\"",
+															"was": "glad",
+															"when": "=now.time - k + 1.4",
+															"gaze": ["=0.75 * looks", 0],
+															"hands": "rest"
+														}
+													]
+												}
+											]
+										],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"if": "row === 6",
+									"do": [
+										{
+											"note": "流れて出ていく仲間と、あとから来る仲間。"
+										},
+										{
+											"let": {
+												"out": "=share(\"6-6\", 0.08)",
+												"come": "=share(\"6-6\", 0.66)"
+											}
+										},
+										[
+											"veins.draw",
+											{
+												"t": "=t",
+												"gone": "=t * 3.4",
+												"light": 0.55,
+												"burst": "=() => 9",
+												"each": {
+													"$fn": ["i", "one"],
+													"do": [
+														{
+															"let": {
+																"[x, y, z]": "=one.at",
+																"late": "=i * 7 % 10 * 0.16",
+																"k": "=Math.max(0, t - out - late)",
+																"gone": "=1.15 * k * k",
+																"next": "=i % 2 === 0"
+															}
+														},
+														{
+															"if": "x + gone < 14",
+															"do": [
+																{
+																	"give": {
+																		"...": "=one",
+																		"at": ["=x + gone", "=y", "=z"],
+																		"lean": "=0.25 + Math.min(0.8, gone * 0.06)",
+																		"cell": "=cellOf(k > 0.3 ? \"shock\" : \"calm\", false)",
+																		"glow": "=1 - 0.4 * clamp(gone / 12)"
+																	}
+																}
+															]
+														},
+														{
+															"if": "!next",
+															"do": [
+																{
+																	"give": "=undefined"
+																}
+															]
+														},
+														{
+															"let": {
+																"enter": "=over(t, come + late, 1.6)"
+															}
+														},
+														{
+															"give": {
+																"$if": "enter > 0",
+																"then": {
+																	"...": "=one",
+																	"at": [
+																		"=mix(-15, x * 0.8 - 1, enter)",
+																		"=y",
+																		"=z"
+																	],
+																	"cell": "=cellOf(\"eager\")",
+																	"hands": 0.4
+																},
+																"else": "=undefined"
+															}
+														}
+													]
+												}
+											}
+										],
+										["veins.shoot", [[0, 4.6, 14.5], [0, 4.4, 0], 38]],
+										[
+											"s.words",
+											"おしっこへ",
+											[1500, 260],
+											60,
+											"=during(t, share(\"6-6\", 0.34), share(\"6-6\", 0.6), 0.3)",
+											"#f0d9a8"
+										],
+										[
+											"s.words",
+											"次の　仲間",
+											[470, 260],
+											60,
+											"=over(t, come + 0.3, 0.4)",
+											"#f3d28a"
+										],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"note": "ツブが、うつむく。色が、うすれていく。"
+								},
+								[
+									"w.inside",
+									{
+										"time": "=t",
+										"share": "=share6",
+										"night": 0,
+										"dawn": 1,
+										"many": 0.62
+									},
+									"=dolly(near(at.rin[1], 4.2, 0.1), near(at.rin[1], 3.4, -0.5), over(since, 0, 4))",
+									[
+										{
+											"$": [
+												"w.play",
+												"=now",
+												"tsubu",
+												{
+													"at": "=at.tsubu",
+													"turn": "=mix(0.3, 0.05, over(since, 0, 1))",
+													"feels": "sad",
+													"was": "uneasy",
+													"nod": "=0.2 * over(since, 0.4, 1)",
+													"gaze": [0, -0.5]
+												}
+											]
+										}
+									]
+								],
+								["s.fade", "=over(t, beat.spoken + 1.2, 3)"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,308 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/cast": ["cast"],
+		"../../film/reach": ["reach"],
+		"../../src/play/speech": ["speechAt"],
+		"./paths": ["paths"],
+		"../../src/play/ways": ["stepAt"],
+		"./craft": ["group"],
+		"../../film/open-sea/ocean": ["V", "ease"],
+		"./cast.json": ["default as roles"]
+	},
+	"gives": ["troupe"],
+	"do": [
+		{
+			"async": "troupe",
+			"takes": ["scene", "s", "camera"],
+			"do": [
+				{
+					"let": {
+						"hire": "=await cast()",
+						"names": {
+							"leif": "レイフ",
+							"sailor": "船乗り",
+							"eirik": "エイリーク",
+							"bjarni": "ビャルニ",
+							"tyrkir": "テュルキル",
+							"thorir": "トーリル",
+							"gudrid": "グドリード"
+						},
+						"players": {
+							"$": [
+								"Object.keys(roles).map",
+								{
+									"$fn": ["role"],
+									"do": [
+										{
+											"let": {
+												"a": "=hire(roles[role])",
+												"g": "=group(scene)"
+											}
+										},
+										["g.add", "=a.actor.object"],
+										{
+											"let": {
+												"shade": "=s.shadow(g, 0, 0.013, 0, 0.34, 0.21)"
+											}
+										},
+										{
+											"give": {
+												"role": "=role",
+												"a": "=a",
+												"g": "=g",
+												"shade": "=shade"
+											}
+										}
+									]
+								}
+							]
+						},
+						"find": "=(name) => players.find((b) => b.role === name)"
+					}
+				},
+				{
+					"def": "pose",
+					"takes": ["b", "name", "x", "z", "yaw", "m = {  }"],
+					"do": [
+						{
+							"let": {
+								"{ a, g, shade }": "=find(name)",
+								"{ u, t, line }": "=b",
+								"{ mood = \"calm\", after = 0.28, gesture, cue = 0.47, look = [x + Math.sin(yaw) * 4, 1.58, z + Math.cos(yaw) * 4] }": "=m",
+								"target": "=V(...look)"
+							}
+						},
+						{
+							"set": {
+								"target.y -": "=m.y ?? 0"
+							}
+						},
+						{
+							"let": {
+								"way": "=paths.find((a) => a.cut === b.i && a.role === name)?.way",
+								"step": "=way ? stepAt(way, u) : undefined",
+								"acting": "=line?.who === names[name]",
+								"p": {
+									"at": "=step?.at ?? [x, z]",
+									"yaw": "=step?.yaw ?? yaw",
+									"feels": {
+										"mood": "=mood",
+										"before": "=m.was ?? \"calm\"",
+										"how": "=ease((u - after) / 0.55)",
+										"since": "=Math.max(0, u - after)"
+									},
+									"looks": {
+										"at": "target",
+										"before": "before",
+										"how": "=m.before ? ease((u - (m.shift ?? 1.1)) / 0.67) : 1"
+									},
+									"...": {
+										"$&&": [
+											"=gesture && u > cue && u < cue + 3.32",
+											{
+												"gesture": {
+													"how": "=gesture",
+													"since": "=u - cue",
+													"long": 3.32,
+													"...": {
+														"$&&": [
+															"=gesture === \"point\"",
+															{
+																"to": "target"
+															}
+														]
+													}
+												}
+											}
+										]
+									},
+									"...1": {
+										"$&&": [
+											"=way && step && step.pace > 0",
+											{
+												"walk": {
+													"way": "=way",
+													"gone": "=step.gone",
+													"pace": "=step.pace",
+													"mood": "=mood"
+												}
+											}
+										]
+									},
+									"...2": {
+										"$&&": [
+											"=m.sit !== undefined",
+											{
+												"sits": {
+													"on": "seat",
+													"kind": "chair",
+													"high": "=m.sit",
+													"back": 0.1,
+													"how": "=m.seated ?? 1",
+													"draws": 0,
+													"drawn": 0
+												}
+											}
+										]
+									},
+									"...3": {
+										"$&&": [
+											"=m.nod !== undefined && u >= m.nod && u < m.nod + 1",
+											{
+												"nods": "=u - m.nod"
+											}
+										]
+									},
+									"...4": {
+										"$&&": [
+											"=acting && line",
+											{
+												"says": "=speechAt(t - line.at, line.seconds, line.take?.levels, line.take?.shapes)"
+											}
+										]
+									}
+								}
+							}
+						},
+						{
+							"set": {
+								"g.visible": true
+							}
+						},
+						["g.position.set", 0, 0, 0],
+						["g.quaternion.identity"],
+						["g.scale.setScalar", 1],
+						["g.updateMatrixWorld", true],
+						["shade.position.set", "=p.at[0]", 0.015, "=p.at[1]"],
+						[
+							"a.pose",
+							"=p",
+							"=way ? u : t",
+							{
+								"target": "=target",
+								"before": "=m.before ? V(...m.before) : target"
+							}
+						],
+						{
+							"set": {
+								"g.position.y": "=m.y ?? 0"
+							}
+						},
+						{
+							"if": "m.deck",
+							"do": [
+								["m.deck.updateWorldMatrix", true, false],
+								["g.applyMatrix4", "=m.deck.matrixWorld"]
+							]
+						},
+						["g.updateMatrixWorld", true],
+						{
+							"give": "=V(...a.actor.head().at)"
+						}
+					]
+				},
+				{
+					"def": "touch",
+					"takes": [
+						"name",
+						"side",
+						"to",
+						"curl = 0.42",
+						"power = 1",
+						"fingers = [0, -0.6, 1]",
+						"palm = [0, -1, -0.6]",
+						"elbow"
+					],
+					"do": [
+						{
+							"let": {
+								"{ a }": "=find(name)"
+							}
+						},
+						[
+							"reach",
+							"=a.actor.object",
+							{
+								"side": "=side",
+								"to": "=V(...to)",
+								"fingers": "=V(...fingers)",
+								"palm": "=V(...palm)",
+								"...": {
+									"$&&": [
+										"=elbow",
+										{
+											"elbow": "=V(...elbow)"
+										}
+									]
+								},
+								"curl": "=curl",
+								"power": "=power"
+							}
+						],
+						{
+							"give": "=a.actor.object"
+						}
+					]
+				},
+				{
+					"give": {
+						"pose": "=pose",
+						"touch": "=touch",
+						"known": "=hire.actors",
+						"head": "=(name) => V(...find(name).a.actor.head().at)",
+						"rider": "=find(\"eirik\").a",
+						"reset": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "{ a, g }",
+									"of": "=players",
+									"do": [
+										{
+											"set": {
+												"g.visible": false
+											}
+										},
+										{
+											"if": "a.actor.object.parent !== g",
+											"do": [["g.add", "=a.actor.object"]]
+										}
+									]
+								}
+							],
+							"method": true
+						},
+						"inspect": {
+							"$fn": [],
+							"give": {
+								"$": [
+									"players.filter((p) => p.g.visible || p.a.actor.object.parent !== p.g).map",
+									{
+										"$fn": ["p"],
+										"give": {
+											"name": "=p.role",
+											"...": "=p.a.face(camera)"
+										}
+									}
+								]
+							}
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "p",
+									"of": "=players",
+									"do": [["p.a.actor.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

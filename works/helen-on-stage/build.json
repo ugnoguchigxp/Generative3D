@@ -1,0 +1,406 @@
+{
+	"format": "film",
+	"needs": {
+		"three": [
+			"BoxGeometry",
+			"InstancedMesh",
+			"CanvasTexture",
+			"CylinderGeometry",
+			"Group",
+			"Mesh",
+			"MeshBasicMaterial",
+			"MeshStandardMaterial",
+			"PlaneGeometry",
+			"SphereGeometry",
+			"SRGBColorSpace",
+			"TorusGeometry",
+			"Vector3"
+		]
+	},
+	"gives": ["v", "ease", "group", "kit", "batch", "release"],
+	"do": [
+		{
+			"let": {
+				"v": "=(x = 0, y = 0, z = 0) => new Vector3(x, y, z)"
+			}
+		},
+		{
+			"def": "ease",
+			"takes": ["a", "b", "t"],
+			"do": [
+				{
+					"let": {
+						"x": "=Math.min(1, Math.max(0, (t - a) / (b - a)))"
+					}
+				},
+				{
+					"give": "=x * x * (3 - 2 * x)"
+				}
+			]
+		},
+		{
+			"def": "group",
+			"takes": ["parent", "x = 0", "y = 0", "z = 0"],
+			"do": [
+				{
+					"let": {
+						"g": "=new Group()"
+					}
+				},
+				["g.position.set", "=x", "=y", "=z"],
+				["parent.add", "=g"],
+				{
+					"give": "=g"
+				}
+			]
+		},
+		{
+			"def": "kit",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"cube": "=new BoxGeometry()",
+						"globe": "=new SphereGeometry(1, 20, 12)",
+						"tube": "=new CylinderGeometry(1, 1, 1, 24)",
+						"palette": "=new Map()"
+					}
+				},
+				{
+					"def": "form",
+					"takes": ["g", "shape", "color", "x", "y", "z"],
+					"do": [
+						{
+							"let": {
+								"m": "=typeof color === \"string\" ? palette.get(color) : color"
+							}
+						},
+						{
+							"if": "!m && typeof color === \"string\"",
+							"do": [
+								{
+									"set": {
+										"m": {
+											"$if": "color.startsWith(\"!\")",
+											"then": {
+												"$": [
+													"new MeshBasicMaterial",
+													{
+														"color": "=color.slice(1)"
+													}
+												]
+											},
+											"else": {
+												"$": [
+													"new MeshStandardMaterial",
+													{
+														"color": "=color",
+														"roughness": 0.73
+													}
+												]
+											}
+										}
+									}
+								},
+								["palette.set", "=color", "=m"]
+							]
+						},
+						{
+							"let": {
+								"object": "=new Mesh(shape, m)"
+							}
+						},
+						["object.position.set", "=x", "=y", "=z"],
+						["g.add", "=object"],
+						{
+							"give": "=object"
+						}
+					]
+				},
+				{
+					"def": "solid",
+					"takes": ["geometry", "[g, c, x, y, z, w, h, d]"],
+					"do": [
+						{
+							"let": {
+								"obj": "=form(g, geometry, c, x, y, z)"
+							}
+						},
+						["obj.scale.set", "=w", "=h", "=d"],
+						{
+							"give": "=obj"
+						}
+					]
+				},
+				{
+					"def": "band",
+					"takes": ["g", "c", "x", "y", "z", "r", "w"],
+					"do": [
+						{
+							"give": "=form(g, new TorusGeometry(r, w, 8, 48), c, x, y, z)"
+						}
+					]
+				},
+				{
+					"def": "rod",
+					"takes": ["g", "c", "a", "b", "r"],
+					"do": [
+						{
+							"let": {
+								"p": "=a.clone().lerp(b, 0.5)",
+								"u": "=b.clone().sub(a)",
+								"m": {
+									"$": [
+										"solid",
+										"=tube",
+										[
+											"=g",
+											"=c",
+											"=p.x",
+											"=p.y",
+											"=p.z",
+											"=r",
+											"=u.length()",
+											"=r"
+										]
+									]
+								}
+							}
+						},
+						["m.quaternion.setFromUnitVectors", "=v(0, 1)", "=u.normalize()"],
+						{
+							"give": "=m"
+						}
+					]
+				},
+				{
+					"let": {
+						"tex": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"tex.height": 128,
+						"tex.width": 128
+					}
+				},
+				{
+					"let": {
+						"ink": "=tex.getContext(\"2d\")",
+						"fill": "=ink.createRadialGradient(64, 64, 0, 64, 64, 64)"
+					}
+				},
+				["fill.addColorStop", 0, "#fff"],
+				["fill.addColorStop", 0.54, "#ffffff65"],
+				["fill.addColorStop", 1, "#fff0"],
+				{
+					"set": {
+						"ink.fillStyle": "=fill"
+					}
+				},
+				["ink.fillRect", 0, 0, 128, 128],
+				{
+					"let": {
+						"map": "=new CanvasTexture(tex)"
+					}
+				},
+				{
+					"set": {
+						"map.colorSpace": "=SRGBColorSpace"
+					}
+				},
+				{
+					"let": {
+						"plane": "=new PlaneGeometry()",
+						"smudge": {
+							"$fn": [
+								"g",
+								"x",
+								"y",
+								"z",
+								"w",
+								"d",
+								"color = \"#170b10\"",
+								"opacity = 0.65"
+							],
+							"do": [
+								{
+									"let": {
+										"m": {
+											"$": [
+												"form",
+												"=g",
+												"=plane",
+												{
+													"$": [
+														"new MeshBasicMaterial",
+														{
+															"color": "=color",
+															"map": "=map",
+															"transparent": true,
+															"opacity": "=opacity",
+															"depthWrite": false
+														}
+													]
+												},
+												"=x",
+												"=y",
+												"=z"
+											]
+										}
+									}
+								},
+								["m.scale.set", "=w", "=d", 1],
+								{
+									"set": {
+										"m.rotation.x": "=-Math.PI / 2"
+									}
+								},
+								{
+									"give": "=m"
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"form": "=form",
+						"box": "=(...a) => solid(cube, a)",
+						"orb": "=(...a) => solid(globe, a)",
+						"post": "=(...a) => solid(tube, a)",
+						"rod": "=rod",
+						"band": "=band",
+						"smudge": "=smudge"
+					}
+				}
+			]
+		},
+		{
+			"note": "Fold repeated, immobile details into one draw per shape and material."
+		},
+		{
+			"def": "batch",
+			"takes": ["root"],
+			"do": [
+				["root.updateMatrixWorld", true],
+				{
+					"let": {
+						"groups": "=new Map()"
+					}
+				},
+				[
+					"root.traverse",
+					{
+						"$fn": ["o"],
+						"do": [
+							{
+								"if": "!(o instanceof Mesh) || Array.isArray(o.material) || o.material.transparent",
+								"do": [
+									{
+										"give": "=undefined"
+									}
+								]
+							},
+							{
+								"let": {
+									"k": "=o.geometry.uuid + o.material.uuid",
+									"g": "=groups.get(k) ?? []"
+								}
+							},
+							["g.push", "=o"],
+							["groups.set", "=k", "=g"]
+						]
+					}
+				],
+				{
+					"let": {
+						"inv": "=root.matrixWorld.clone().invert()"
+					}
+				},
+				{
+					"for": "objects",
+					"of": "=groups.values()",
+					"do": [
+						{
+							"if": "objects.length < 3",
+							"do": ["continue"]
+						},
+						{
+							"let": {
+								"first": "=objects[0]",
+								"m": "=new InstancedMesh(first.geometry, first.material, objects.length)"
+							}
+						},
+						[
+							"objects.forEach",
+							{
+								"$fn": ["o", "i"],
+								"do": [
+									[
+										"m.setMatrixAt",
+										"=i",
+										"=inv.clone().multiply(o.matrixWorld)"
+									],
+									["o.removeFromParent"]
+								]
+							}
+						],
+						["root.add", "=m"]
+					]
+				}
+			]
+		},
+		{
+			"def": "release",
+			"takes": ["root"],
+			"do": [
+				{
+					"let": {
+						"materials": "=new Set()",
+						"shapes": "=new Set()"
+					}
+				},
+				[
+					"root.traverse",
+					{
+						"$fn": ["o"],
+						"do": [
+							{
+								"if": "o instanceof InstancedMesh",
+								"do": [["o.dispose"]]
+							},
+							{
+								"if": "o instanceof Mesh",
+								"do": [
+									["shapes.add", "=o.geometry"],
+									{
+										"for": "m",
+										"of": "=[o.material].flat()",
+										"do": [["materials.add", "=m"]]
+									}
+								]
+							}
+						]
+					}
+				],
+				{
+					"for": "m",
+					"of": "=materials",
+					"do": [
+						{
+							"if": "m instanceof MeshBasicMaterial",
+							"do": [["m.map?.dispose"]]
+						},
+						["m.dispose"]
+					]
+				},
+				{
+					"for": "shape",
+					"of": "=shapes",
+					"do": [["shape.dispose"]]
+				}
+			]
+		}
+	]
+}

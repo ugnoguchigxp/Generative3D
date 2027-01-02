@@ -1,0 +1,404 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/strata/kit": ["mesh", "rolls", "rough", "skinned"],
+		"../../film/strata/seabed": ["seabed"],
+		"./timing": ["clamp", "mix"]
+	},
+	"gives": ["SURGE", "surge", "sea"],
+	"do": [
+		{
+			"note": "大昔の、浅い海の底。割れたばかりの小石が、波が来るたびに転がって、角が取れていく。\n底と、生きた貝は、前の作品の海の底を使う。貝の殻の長さが、およそ 1。"
+		},
+		{
+			"note": "波が寄せて返す、一回の秒。"
+		},
+		{
+			"let": {
+				"SURGE": 3.2
+			}
+		},
+		{
+			"note": "寄せる所で 1、返す所で -1。行きは速く、帰りはゆっくり。"
+		},
+		{
+			"let": {
+				"surge": "=(s) => Math.sin(2 * Math.PI * s / SURGE + 0.45 * Math.sin(2 * Math.PI * s / SURGE))"
+			}
+		},
+		{
+			"def": "stoneOf",
+			"takes": ["seed", "tone"],
+			"do": [
+				{
+					"let": {
+						"rnd": "=rolls(seed)",
+						"shape": "=new T.SphereGeometry(1, 44, 30)",
+						"at": "=shape.getAttribute(\"position\")"
+					}
+				},
+				{
+					"note": "割れ目の平らな面。その内がわだけが残る。"
+				},
+				{
+					"let": {
+						"planes": {
+							"$": [
+								"Array.from",
+								{
+									"length": 11
+								},
+								{
+									"$fn": [],
+									"do": [
+										{
+											"let": {
+												"a": "=rnd() * 6.28",
+												"y": "=rnd() * 2 - 1",
+												"r": "=Math.sqrt(1 - y * y)"
+											}
+										},
+										{
+											"give": [
+												"=r * Math.cos(a)",
+												"=y",
+												"=r * Math.sin(a)",
+												"=0.5 + 0.28 * rnd()"
+											]
+										}
+									]
+								}
+							]
+						},
+						"sharp": "=new Float32Array(at.count * 3)",
+						"round": "=new Float32Array(at.count * 3)",
+						"[a, b]": ["=rnd() * 6", "=rnd() * 6"]
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=at.count",
+					"do": [
+						{
+							"let": {
+								"[x, y, z]": ["=at.getX(i)", "=at.getY(i)", "=at.getZ(i)"],
+								"r": 1.05
+							}
+						},
+						{
+							"for": "[px, py, pz, d]",
+							"of": "=planes",
+							"do": [
+								{
+									"let": {
+										"k": "=x * px + y * py + z * pz"
+									}
+								},
+								{
+									"if": "k > 0.02",
+									"do": [
+										{
+											"set": {
+												"r": "=Math.min(r, d / k)"
+											}
+										}
+									]
+								}
+							]
+						},
+						{
+							"let": {
+								"k": "=0.56 * (1 + 0.05 * Math.sin(x * 3 + a) + 0.05 * Math.sin(z * 4 + b))"
+							}
+						},
+						[
+							"sharp.set",
+							["=x * r * 1.1", "=y * r * 0.8", "=z * r * 0.95"],
+							"=i * 3"
+						],
+						[
+							"round.set",
+							["=x * k * 1.18", "=y * k * 0.76", "=z * k * 0.96"],
+							"=i * 3"
+						]
+					]
+				},
+				{
+					"let": {
+						"it": {
+							"$": [
+								"mesh",
+								"=shape",
+								{
+									"$": [
+										"skinned",
+										{
+											"color": "=tone",
+											"own": true,
+											"roughness": 0.7,
+											"bump": 0.012,
+											"paint": "=`float g=f3(p*4.);c*=.72+.5*g;b=g;`"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"it": "=it",
+						"sharp": "=sharp",
+						"round": "=round"
+					}
+				}
+			]
+		},
+		{
+			"def": "sea",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"place": "=seabed()",
+						"rnd": "=rolls(21)",
+						"tones": ["#aca592", "#8d8e84", "#b8ae97", "#7f8580", "#a19782"],
+						"stones": []
+					}
+				},
+				{
+					"loop": "let tries = 0",
+					"while": "stones.length < 34 && tries < 4000",
+					"then": "tries++",
+					"do": [
+						{
+							"let": {
+								"near": "=stones.length < 9",
+								"x": "=near ? mix(-1.9, 1.9, rnd()) : mix(-5.5, 5.5, rnd())",
+								"z": "=near ? mix(0.7, 2.3, rnd()) : mix(-3.8, 2.3, rnd())",
+								"size": "=near ? 0.24 + 0.16 * rnd() : 0.15 + 0.24 * rnd()"
+							}
+						},
+						{
+							"note": "転がっても、となりの石に入らない間をあける。"
+						},
+						{
+							"if": "stones.some((it) => Math.hypot((it.home[0] - x) * 0.8, it.home[2] - z) < (it.size + size) * 0.95)",
+							"do": ["continue"]
+						},
+						{
+							"let": {
+								"i": "=stones.length"
+							}
+						},
+						[
+							"stones.push",
+							{
+								"...": "=stoneOf(100 + i, tones[i % 5])",
+								"home": ["=x", 0, "=z"],
+								"size": "=size",
+								"reach": "=0.16 + 0.1 * rnd()",
+								"late": "=0.16 * rnd()"
+							}
+						],
+						["place.scene.add", "=stones.at(-1).it"]
+					]
+				},
+				{
+					"note": "嵐の砂と、降る灰。"
+				},
+				{
+					"let": {
+						"motes": 1500,
+						"grains": {
+							"$": [
+								"new T.Points",
+								{
+									"$": [
+										"new T.BufferGeometry().setAttribute",
+										"position",
+										{
+											"$": [
+												"new T.Float32BufferAttribute",
+												{
+													"$then": [
+														{
+															"$": [
+																"Array.from",
+																{
+																	"length": "=motes"
+																},
+																"=() => [rnd(), rnd(), rnd()]"
+															]
+														},
+														[".flat"]
+													]
+												},
+												3
+											]
+										}
+									]
+								},
+								{
+									"$": [
+										"new T.ShaderMaterial",
+										{
+											"uniforms": {
+												"second": {
+													"value": 0
+												},
+												"much": {
+													"value": 0
+												},
+												"storm": {
+													"value": 0
+												},
+												"tone": {
+													"value": "=new T.Color(\"#c9ccc6\")"
+												}
+											},
+											"transparent": true,
+											"depthWrite": false,
+											"vertexShader": "=`uniform float second,much,storm;varying float a;void main(){vec3 s=position;vec3 box=vec3(9.,5.,9.);\nvec3 way=mix(vec3(.05,-.34-.2*s.x,0.),vec3(5.2+2.*s.y,-1.4+1.2*sin(second*3.+s.z*9.),.6),storm);vec3 q=mod(s*box+way*second,box)-vec3(4.5,.1,5.6);\nq.x+=.14*sin(second*1.3+s.y*30.)*(1.-storm);vec4 m=viewMatrix*vec4(q,1.);gl_Position=projectionMatrix*m;a=step(fract(s.x*7.3+s.y*3.1),much);gl_PointSize=clamp((13.+12.*s.z)*mix(1.,1.7,storm)/max(-m.z,.3),1.5,20.);}`",
+											"fragmentShader": "=`uniform vec3 tone;varying float a;void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(tone,a*.78*smoothstep(.5,.16,r));\n#include <colorspace_fragment>\n}`"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"grains.frustumCulled": false
+					}
+				},
+				["place.scene.add", "=grains"],
+				{
+					"let": {
+						"now": {
+							"round": -1
+						}
+					}
+				},
+				{
+					"give": {
+						"...": "=place",
+						"roll": {
+							"$fn": ["second", "u"],
+							"do": [
+								{
+									"note": "小石のまるさ 0〜1 と、波の秒。"
+								},
+								{
+									"let": {
+										"changed": "=Math.abs(u - now.round) > 0.002"
+									}
+								},
+								{
+									"if": "changed",
+									"do": [
+										{
+											"set": {
+												"now.round": "=u"
+											}
+										}
+									]
+								},
+								{
+									"for": "[i, { it, sharp, round, home, size, reach, late }]",
+									"of": "=stones.entries()",
+									"do": [
+										{
+											"if": "changed",
+											"do": [
+												{
+													"note": "角が先に取れて、それから全体が丸くなる。"
+												},
+												{
+													"let": {
+														"at": "=it.geometry.getAttribute(\"position\")",
+														"k": "=clamp(u * 1.25 - 0.25 * (i * 0.37 % 1))",
+														"w": "=k * k * (3 - 2 * k)"
+													}
+												},
+												{
+													"for": "j",
+													"from": 0,
+													"below": "=at.count",
+													"do": [
+														[
+															"at.setXYZ",
+															"=j",
+															"=mix(sharp[j * 3], round[j * 3], w)",
+															"=mix(sharp[j * 3 + 1], round[j * 3 + 1], w)",
+															"=mix(sharp[j * 3 + 2], round[j * 3 + 2], w)"
+														]
+													]
+												},
+												{
+													"set": {
+														"at.needsUpdate": true
+													}
+												},
+												["it.geometry.computeVertexNormals"]
+											]
+										},
+										{
+											"let": {
+												"gone": "=reach * surge(second - late)",
+												"x": "=home[0] + gone"
+											}
+										},
+										["it.scale.setScalar", "=size"],
+										[
+											"it.rotation.set",
+											0,
+											"=0.3 * rough(i, 2)",
+											"=-gone / (size * 0.52) + i"
+										],
+										[
+											"it.position.set",
+											"=x",
+											"=place.heightAt(x, home[2]) + size * 0.42",
+											"=home[2]"
+										]
+									]
+								}
+							],
+							"method": true
+						},
+						"grains": {
+							"$fn": ["second", "much", "storm"],
+							"do": [
+								{
+									"note": "舞う粒。`storm` 1 で、横なぐりの砂。0 で、しんしんと降る灰。"
+								},
+								{
+									"let": {
+										"{ uniforms }": "=grains.material"
+									}
+								},
+								{
+									"set": {
+										"grains.visible": "=much > 0.01",
+										"uniforms.second.value": "=second",
+										"uniforms.much.value": "=much",
+										"uniforms.storm.value": "=storm"
+									}
+								},
+								[
+									"uniforms.tone.value.set",
+									"=storm > 0.5 ? \"#b7a585\" : \"#cfd0cb\""
+								]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

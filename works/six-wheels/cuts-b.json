@@ -1,0 +1,2378 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/rover": ["wheelNames"],
+		"../../film/rover/wheel": ["wheelForm"],
+		"./drive": ["keyed", "legs", "meets", "rolledOver"],
+		"./kit": [
+			"along",
+			"dark",
+			"dolly",
+			"edge",
+			"faded",
+			"nameplate",
+			"pull",
+			"push",
+			"tag",
+			"tones",
+			"ring"
+		],
+		"./places": ["BED", "CASE_WHEEL", "KERB", "ROW"],
+		"./road": [
+			"board",
+			"bones",
+			"drawing",
+			"forces",
+			"names",
+			"NEAR",
+			"plan",
+			"SIDE",
+			"snapshot",
+			"spotlight"
+		],
+		"./timing": ["clamp", "ease", "mix", "off", "on", "ramp"]
+	},
+	"gives": [
+		"PUSH",
+		"HAUL",
+		"STUCK",
+		"WAIT",
+		"TEAR",
+		"held",
+		"rig",
+		"DEPOT",
+		"TRIO",
+		"PIERCE",
+		"TIRED",
+		"MORE",
+		"cuts",
+		"FLAT",
+		"within"
+	],
+	"do": [
+		{
+			"note": "第4場から第6場。ちがう所さがし、段とかばん、一つだけの試験。"
+		},
+		{
+			"let": {
+				"within": "=(id, u) => mix(on(id), off(id), u)"
+			}
+		},
+		{
+			"note": "破れた車輪は赤茶、破れていない車輪は銀。"
+		},
+		{
+			"let": {
+				"worn": {
+					"$fn": ["{ at }", "much = 1"],
+					"do": [
+						{
+							"for": "name",
+							"of": "=wheelNames",
+							"do": [
+								{
+									"if": "!name.endsWith(\"rear\")",
+									"do": [
+										[
+											"at.rover.wheels[name].shine",
+											"=tones.worn",
+											"=0.5 * much"
+										]
+									]
+								}
+							]
+						}
+					]
+				},
+				"FLAT": {
+					"eye": [-9.4, 0.85, 0.05],
+					"to": [0, 0.8, 0.05],
+					"fov": 23
+				}
+			}
+		},
+		{
+			"note": "平らな所の真横の図。消していく三つの札。"
+		},
+		{
+			"let": {
+				"CARDS": ["車輪の形", "ささえる重さ", "通る道"]
+			}
+		},
+		{
+			"def": "cards",
+			"takes": ["{ c }", "t"],
+			"do": [
+				{
+					"for": "[i, words]",
+					"of": "=CARDS.entries()",
+					"do": [
+						{
+							"let": {
+								"id": "=`4-${i + 2}`",
+								"shown": "=ease(t, on(\"4-1\") + 3.2 + i * 0.3, on(\"4-1\") + 3.7 + i * 0.3)",
+								"same": "=ease(t, off(id) - 0.5, off(id))",
+								"gone": "=ease(t, off(id) + 0.15, off(id) + 0.6)",
+								"[x, y]": [250, "=150 + i * 124"]
+							}
+						},
+						[
+							"faded",
+							"=c",
+							"=shown * (1 - gone)",
+							{
+								"$fn": [],
+								"do": [
+									{
+										"set": {
+											"c.fillStyle": "rgba(34,28,26,.78)"
+										}
+									},
+									["c.beginPath"],
+									["c.roundRect", "=x - 190", "=y - 50", 380, 100, 16],
+									["c.fill"],
+									[
+										"tag",
+										"=c",
+										"=words",
+										["=x", "=y"],
+										1,
+										{
+											"size": 46,
+											"align": "center"
+										}
+									],
+									{
+										"if": "same > 0",
+										"do": [
+											{
+												"set": {
+													"c.strokeStyle": "=tones.pale",
+													"c.lineWidth": 9,
+													"c.lineCap": "round"
+												}
+											},
+											["c.beginPath"],
+											["c.moveTo", "=x - 165", "=y + 4"],
+											["c.lineTo", "=x - 165 + 330 * same", "=y + 4"],
+											["c.stroke"]
+										]
+									}
+								]
+							}
+						]
+					]
+				}
+			]
+		},
+		{
+			"let": {
+				"ARMS": "=on(\"4-5\") - 0.35",
+				"LOADS": "=on(\"4-3\") - 0.5"
+			}
+		},
+		{
+			"note": "重さと道は、斜め上から見る。"
+		},
+		{
+			"def": "loads",
+			"takes": ["kit", "t"],
+			"do": [
+				{
+					"let": {
+						"{ c, lens, at }": "=kit",
+						"{ plains }": "=at",
+						"z": "=0.1 + 0.55 * ease(t, on(\"4-4\") - 0.2, off(\"4-4\") + 0.3)",
+						"now": {
+							"$": [
+								"legs",
+								{
+									"$": [
+										"plains.stand",
+										{
+											"at": [0, "=z"],
+											"rolled": "=z"
+										}
+									]
+								},
+								"=z"
+							]
+						}
+					}
+				},
+				["worn", "=kit"],
+				["plains.focus", [0, 0.3, 0.2], 3.4],
+				[
+					"lens.shoot",
+					"=c",
+					"=plains",
+					{
+						"$": [
+							"dolly",
+							{
+								"eye": [-6.6, 2.3, 5],
+								"to": [-0.1, 0.62, 0.15],
+								"fov": 29
+							},
+							{
+								"eye": [-7, 3.1, 4],
+								"to": [-0.2, 0.5, -0.35],
+								"fov": 30
+							},
+							"=ease(t, LOADS, on(\"4-4\") + 0.8)"
+						]
+					}
+				],
+				{
+					"note": "同じ大きさのおもり。"
+				},
+				{
+					"let": {
+						"load": "=ease(t, on(\"4-3\") - 0.4, on(\"4-3\") + 0.1) * (1 - ease(t, off(\"4-3\") + 0.1, off(\"4-3\") + 0.5))"
+					}
+				},
+				{
+					"for": "place",
+					"of": ["front", "middle", "rear"],
+					"do": [
+						{
+							"let": {
+								"[hx, hy, hz]": "=now[place]",
+								"[x, y]": "=lens.spot([hx, hy + 0.25, hz])"
+							}
+						},
+						[
+							"faded",
+							"=c",
+							"=load",
+							{
+								"$fn": [],
+								"do": [
+									{
+										"let": {
+											"top": "=y - 118 + 22 * (1 - load)"
+										}
+									},
+									{
+										"set": {
+											"c.fillStyle": "#403a38",
+											"c.strokeStyle": "=tones.pale",
+											"c.lineWidth": 6
+										}
+									},
+									["c.beginPath"],
+									["c.moveTo", "=x - 38", "=top + 26"],
+									["c.lineTo", "=x + 38", "=top + 26"],
+									["c.lineTo", "=x + 56", "=top + 104"],
+									["c.lineTo", "=x - 56", "=top + 104"],
+									["c.closePath"],
+									["c.fill"],
+									["c.stroke"],
+									["c.beginPath"],
+									["c.arc", "=x", "=top + 12", 15, 0, 7],
+									["c.stroke"]
+								]
+							}
+						]
+					]
+				},
+				{
+					"note": "通る道。前の車輪のあとを、うしろの車輪がたどる。"
+				},
+				[
+					"faded",
+					"=c",
+					"=ease(t, on(\"4-4\") - 0.2, on(\"4-4\") + 0.3)",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"let": {
+									"points": {
+										"$": [
+											"Array.from",
+											{
+												"length": 25
+											},
+											{
+												"$fn": ["_", "i"],
+												"do": [
+													{
+														"let": {
+															"far": "=mix(-5.2, now.front[2], i / 24)"
+														}
+													},
+													{
+														"give": "=lens.spot([-1.15, plains.sandAt(-1.15, far) + 0.01, far])"
+													}
+												]
+											}
+										]
+									}
+								}
+							},
+							{
+								"set": {
+									"c.lineJoin": "round",
+									"c.lineCap": "round"
+								}
+							},
+							{
+								"for": "[wide, tone, dash]",
+								"of": [
+									[30, "rgba(40,28,22,.6)", []],
+									[9, "=tones.pale", [26, 20]]
+								],
+								"do": [
+									{
+										"set": {
+											"c.strokeStyle": "=tone",
+											"c.lineWidth": "=wide"
+										}
+									},
+									["c.setLineDash", ["=...dash"]],
+									["c.beginPath"],
+									{
+										"for": "p",
+										"of": "=points",
+										"do": [["c.lineTo", "=...p"]]
+									},
+									["c.stroke"]
+								]
+							},
+							["c.setLineDash", []]
+						]
+					}
+				],
+				["cards", "=kit", "=t"],
+				["edge", "=c", 0.25]
+			]
+		},
+		{
+			"let": {
+				"four": [
+					{
+						"at": "=on(\"4-1\") - 0.9",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"{ c, lens, at }": "=kit",
+										"{ plains }": "=at",
+										"z": 0.1,
+										"now": {
+											"$": [
+												"legs",
+												{
+													"$": [
+														"plains.stand",
+														{
+															"at": [0, "=z"],
+															"rolled": "=z"
+														}
+													]
+												},
+												"=z"
+											]
+										}
+									}
+								},
+								["worn", "=kit", "=ease(t, on(\"4-1\"), on(\"4-1\") + 0.8)"],
+								["plains.focus", [0, 0.3, 0.2], 3.2],
+								["lens.shoot", "=c", "=plains", "=FLAT"],
+								[
+									"names",
+									"=kit",
+									"=now",
+									"=ease(t, on(\"4-1\") + 0.2, on(\"4-1\") + 0.7) * (1 - ease(t, on(\"4-2\") - 0.6, on(\"4-2\") - 0.2))"
+								],
+								{
+									"note": "車輪の形。三つの輪郭が、上で重なる。"
+								},
+								{
+									"let": {
+										"lift": "=ease(t, on(\"4-2\") - 0.45, off(\"4-2\") - 0.35)",
+										"seen": "=ease(t, on(\"4-2\") - 0.6, on(\"4-2\") - 0.35) * (1 - ease(t, off(\"4-2\") + 0.1, off(\"4-2\") + 0.5))"
+									}
+								},
+								{
+									"for": "place",
+									"of": ["front", "middle", "rear"],
+									"do": [
+										{
+											"let": {
+												"[x, y]": "=lens.spot(now[place])",
+												"r": "=Math.abs(lens.spot([now[place][0], now[place][1] + 0.25, now[place][2]])[1] - y)"
+											}
+										},
+										[
+											"faded",
+											"=c",
+											"=seen",
+											{
+												"$fn": [],
+												"do": [
+													{
+														"for": "[wide, tone]",
+														"of": [
+															[17, "rgba(34,26,22,.55)"],
+															[8, "=tones.pale"]
+														],
+														"do": [
+															{
+																"set": {
+																	"c.strokeStyle": "=tone",
+																	"c.lineWidth": "=wide"
+																}
+															},
+															["c.beginPath"],
+															[
+																"c.arc",
+																"=mix(x, 860, lift)",
+																"=mix(y, 300, lift)",
+																"=r",
+																0,
+																7
+															],
+															["c.stroke"]
+														]
+													}
+												]
+											}
+										]
+									]
+								},
+								["cards", "=kit", "=t"],
+								["edge", "=c", 0.25]
+							],
+							"method": true
+						},
+						"fade": 0.5
+					},
+					{
+						"at": "=LOADS",
+						"draw": "=loads",
+						"fade": 0.4
+					},
+					{
+						"at": "=ARMS",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"{ c, lens, at }": "=kit",
+										"{ plains, rover }": "=at",
+										"z": "=0.65 + 0.5 * ramp(t, on(\"4-6\"), on(\"5-1\") - 1)",
+										"now": {
+											"$": [
+												"legs",
+												{
+													"$": [
+														"plains.stand",
+														{
+															"at": [0, "=z"],
+															"rolled": "=z"
+														}
+													]
+												},
+												"=z"
+											]
+										}
+									}
+								},
+								[
+									"rover.show",
+									{
+										"body": false,
+										"mast": false,
+										"arm": false,
+										"left": false
+									}
+								],
+								["worn", "=kit"],
+								["plains.focus", [0, 0.3, 0.7], 3.2],
+								[
+									"lens.shoot",
+									"=c",
+									"=plains",
+									{
+										"$": [
+											"dolly",
+											"=FLAT",
+											{
+												"eye": [-8.4, 0.62, 0.9],
+												"to": [0, 0.6, 0.9],
+												"fov": 21
+											},
+											"=ease(t, ARMS, on(\"4-5\") + 3)"
+										]
+									}
+								],
+								{
+									"let": {
+										"lit": "=ease(t, on(\"4-6\") - 0.1, on(\"4-6\") + 0.5)",
+										"last": "=on(\"4-8\") - 0.4",
+										"turn": "=within(\"4-7\", 0.52)",
+										"ahead": "=lit * (1 - 0.72 * ease(t, turn, turn + 0.4)) + 0.72 * ease(t, last, last + 0.4)",
+										"behind": "=lit * (1 - 0.72 * ease(t, on(\"4-7\"), on(\"4-7\") + 0.4)) + 0.72 * ease(t, turn, turn + 0.4)",
+										"force": "=ease(t, on(\"4-8\") + 0.1, on(\"4-8\") + 0.9)"
+									}
+								},
+								[
+									"bones",
+									"=kit",
+									"=now",
+									"=clamp(ahead) * (1 - force)",
+									["front", "middle"]
+								],
+								[
+									"bones",
+									"=kit",
+									"=now",
+									"=clamp(behind) * (1 - force)",
+									["rear"]
+								],
+								{
+									"let": {
+										"pulled": "=ease(t, within(\"4-8\", 0.24), within(\"4-8\", 0.24) + 0.7)"
+									}
+								},
+								[
+									"forces",
+									"=kit",
+									"=now",
+									"=t",
+									{
+										"front": "=force",
+										"middle": "=force",
+										"rear": "=pulled"
+									},
+									{
+										"grown": "=force",
+										"size": 24
+									}
+								],
+								{
+									"note": "進む向き。"
+								},
+								[
+									"faded",
+									"=c",
+									"=ease(t, on(\"4-6\"), on(\"4-6\") + 0.5)",
+									{
+										"$fn": [],
+										"do": [
+											[
+												"push",
+												"=c",
+												[
+													[1360, 190],
+													[1560, 190]
+												],
+												1,
+												{
+													"size": 16,
+													"colour": "#efe5d0"
+												}
+											],
+											[
+												"tag",
+												"=c",
+												"進む向き",
+												[1330, 190],
+												1,
+												{
+													"size": 42,
+													"align": "right"
+												}
+											]
+										]
+									}
+								],
+								[
+									"names",
+									"=kit",
+									"=now",
+									"=ease(t, on(\"4-6\"), on(\"4-6\") + 0.5)"
+								],
+								[
+									"tag",
+									"=c",
+									"押される",
+									[1330, 330],
+									"=force",
+									{
+										"size": 56,
+										"colour": "#ffd9b8",
+										"align": "center"
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"引かれる",
+									[470, 330],
+									"=pulled",
+									{
+										"size": 56,
+										"colour": "#d3ecfb",
+										"align": "center"
+									}
+								],
+								["edge", "=c", 0.3]
+							],
+							"method": true
+						},
+						"fade": 0.7
+					}
+				]
+			}
+		},
+		{
+			"note": "かばんの車輪が段に当たる所と、段の角をまわってのぼる道。"
+		},
+		{
+			"let": {
+				"R": "=CASE_WHEEL / 2",
+				"HIT": "=-Math.sqrt(R * R - (R - KERB) ** 2)"
+			}
+		},
+		{
+			"note": "-1 で段の手前、0 で角に当たり、1 でのぼりきって、その先へ。"
+		},
+		{
+			"def": "climbing",
+			"takes": ["s"],
+			"do": [
+				{
+					"if": "s <= 0",
+					"do": [
+						{
+							"give": ["=R", "=HIT + s"]
+						}
+					]
+				},
+				{
+					"let": {
+						"a0": "=Math.atan2(-HIT, R - KERB)",
+						"a": "=a0 * (1 - clamp(s))"
+					}
+				},
+				{
+					"if": "s <= 1",
+					"do": [
+						{
+							"give": ["=KERB + R * Math.cos(a)", "=-R * Math.sin(a)"]
+						}
+					]
+				},
+				{
+					"give": ["=KERB + R", "=s - 1"]
+				}
+			]
+		},
+		{
+			"let": {
+				"KERBSIDE": {
+					"eye": [-2.75, 0.42, -0.06],
+					"to": [0, 0.37, -0.06],
+					"fov": 26
+				}
+			}
+		},
+		{
+			"def": "street",
+			"takes": ["kit", "view", "s", "how"],
+			"do": [
+				{
+					"let": {
+						"{ at, lens, c }": "=kit",
+						"[y, z]": "=climbing(s)",
+						"grip": {
+							"$": [
+								"at.street.roll",
+								"=y",
+								"=z",
+								{
+									"rolled": "=z",
+									"...": "=how"
+								}
+							]
+						}
+					}
+				},
+				["at.street.hold", "=grip", "=how.way", "=how.hand ?? true"],
+				["lens.shoot", "=c", "=at.street", "=view"],
+				{
+					"give": {
+						"grip": "=grip",
+						"axle": [-0.2, "=y", "=z"]
+					}
+				}
+			]
+		},
+		{
+			"note": "取っ手を通る力。近い側の面に描く。"
+		},
+		{
+			"let": {
+				"through": "=({ lens }, { grip, axle }) => [lens.spot([-0.2, grip[1], grip[2]]), lens.spot(axle)]",
+				"PUSH": "=on(\"5-1\") - 1"
+			}
+		},
+		{
+			"note": "三度、ぶつける。"
+		},
+		{
+			"let": {
+				"knock": {
+					"$fn": ["t"],
+					"give": {
+						"$": [
+							"keyed",
+							"=t",
+							[
+								["=PUSH + 0.6", -0.62],
+								["=within(\"5-1\", 0.72)", -0.16],
+								["=off(\"5-1\") + 0.05", 0],
+								["=off(\"5-1\") + 0.55", 0],
+								["=off(\"5-1\") + 0.95", -0.13],
+								["=off(\"5-1\") + 1.35", 0],
+								["=off(\"5-1\") + 1.75", 0],
+								["=off(\"5-1\") + 2.0", -0.06],
+								["=off(\"5-1\") + 2.25", 0]
+							]
+						]
+					}
+				},
+				"bent": "=(t) => 0.07 * Math.max(ease(t, off(\"5-1\") + 0.05, off(\"5-1\") + 0.3) * (1 - ease(t, off(\"5-1\") + 0.5, off(\"5-1\") + 0.8)), ease(t, off(\"5-1\") + 1.35, off(\"5-1\") + 1.5) * (1 - ease(t, off(\"5-1\") + 1.7, off(\"5-1\") + 1.9)), ease(t, off(\"5-1\") + 2.25, off(\"5-1\") + 2.45))",
+				"HAUL": "=on(\"5-5\") - 1.35",
+				"SPLIT": "=on(\"5-7\") - 0.45",
+				"STUCK": "=on(\"5-8\") - 0.5"
+			}
+		},
+		{
+			"note": "仲間が光り始める秒。"
+		},
+		{
+			"let": {
+				"WAIT": "=off(\"5-8\") + 1.8",
+				"TEAR": "=off(\"5-8\") + 4.9",
+				"FIVE": [
+					"right-middle",
+					"right-rear",
+					"left-front",
+					"left-middle",
+					"left-rear"
+				]
+			}
+		},
+		{
+			"note": "前の車輪が石につかえた画。`lit` は光った数、`force` は力の線。"
+		},
+		{
+			"def": "held",
+			"takes": ["kit", "t", "view", "lit", "force"],
+			"do": [
+				{
+					"let": {
+						"{ c, lens, at }": "=kit",
+						"{ spiky, rover }": "=at",
+						"z": "=meets.front.touch + 0.045",
+						"way": "=rolledOver(at, z)",
+						"slip": "=0.05 * Math.max(0, t - STUCK)",
+						"rolled": "=Object.fromEntries(wheelNames.map((name) => [name, way[name] + (name === \"right-front\" ? 0 : slip)]))",
+						"now": {
+							"$": [
+								"legs",
+								{
+									"$": [
+										"spiky.stand",
+										{
+											"at": [0, "=z"],
+											"rolled": "=rolled"
+										}
+									]
+								},
+								"=z"
+							]
+						},
+						"shining": {}
+					}
+				},
+				{
+					"for": "[i, name]",
+					"of": "=FIVE.entries()",
+					"do": [
+						{
+							"set": {
+								"shining[name]": "=clamp(lit - i)"
+							}
+						},
+						["rover.wheels[name].shine", "=tones.push", "=0.75 * shining[name]"]
+					]
+				},
+				["spiky.focus", [0, 0.3, -0.7], 3.2],
+				["lens.shoot", "=c", "=spiky", "=view"],
+				{
+					"if": "force > 0",
+					"do": [
+						[
+							"forces",
+							"=kit",
+							"=now",
+							"=t",
+							{
+								"middle": 1,
+								"front": 1
+							},
+							{
+								"size": 26,
+								"grown": "=force"
+							}
+						],
+						{
+							"note": "うしろの車輪は前へ進み、腕のつなぎ目を前へ押す。"
+						},
+						[
+							"push",
+							"=c",
+							[
+								"=lens.spot(now.rear)",
+								"=lens.spot(now.joint)",
+								"=lens.spot(now.body)"
+							],
+							"=Math.min(1, force * 3)",
+							{
+								"size": 24,
+								"t": "=t",
+								"grown": "=force"
+							}
+						]
+					]
+				},
+				{
+					"give": {
+						"now": "=now",
+						"shining": "=shining"
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"DARK": "=TEAR + 0.08",
+				"five": [
+					{
+						"at": "=PUSH",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"s": "=knock(t)"
+									}
+								},
+								[
+									"street",
+									"=kit",
+									"=KERBSIDE",
+									"=s",
+									{
+										"way": -1,
+										"bend": "=bent(t)"
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"今の実験",
+									[1640, 116],
+									"=ease(t, PUSH + 0.4, PUSH + 0.9)",
+									{
+										"size": 42
+									}
+								],
+								["edge", "=kit.c", 0.2]
+							],
+							"method": true
+						},
+						"fade": 0.6
+					},
+					{
+						"at": "=on(\"5-3\") - 0.35",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"shot": {
+											"$": [
+												"street",
+												"=kit",
+												{
+													"$": [
+														"dolly",
+														"=KERBSIDE",
+														{
+															"eye": [-1.7, 0.36, -0.12],
+															"to": [0, 0.27, -0.12],
+															"fov": 27
+														},
+														"=ease(t, on(\"5-3\") - 0.35, on(\"5-3\") + 1.2)"
+													]
+												},
+												0,
+												{
+													"way": -1,
+													"bend": "=0.03 + 0.02 * Math.sin(t * 9)"
+												}
+											]
+										},
+										"{ c, lens }": "=kit",
+										"[grip, axle]": "=through(kit, shot)",
+										"corner": "=lens.spot([-0.2, KERB - 0.002, 0.004])"
+									}
+								},
+								[
+									"push",
+									"=c",
+									["=grip", "=axle", "=corner"],
+									1,
+									{
+										"size": 30,
+										"t": "=t",
+										"grown": "=ease(t, on(\"5-3\") + 0.2, on(\"5-3\") + 1.5)"
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"ななめ下へ",
+									["=corner[0] + 70", "=corner[1] - 60"],
+									"=ease(t, on(\"5-3\") + 1.2, on(\"5-3\") + 1.6)",
+									{
+										"size": 52,
+										"colour": "#ffd2ad"
+									}
+								],
+								["edge", "=c", 0.2]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=on(\"5-4\") - 0.5",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"s": {
+											"$": [
+												"keyed",
+												"=t",
+												[
+													["=on(\"5-4\") - 0.5", -0.5],
+													["=off(\"5-4\") - 0.4", -0.012],
+													["=HAUL", -0.012],
+													["=HAUL + 0.35", 0],
+													["=HAUL + 0.95", 1],
+													["=HAUL + 1.7", 1.24]
+												]
+											]
+										}
+									}
+								},
+								[
+									"street",
+									"=kit",
+									"=KERBSIDE",
+									"=s",
+									{
+										"way": 1
+									}
+								],
+								["edge", "=kit.c", 0.2]
+							],
+							"method": true
+						},
+						"fade": 0.3
+					},
+					{
+						"at": "=on(\"5-6\") - 0.35",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"u": "=ease(t, on(\"5-6\") + 0.5, off(\"5-6\") + 0.2)",
+										"shot": {
+											"$": [
+												"street",
+												"=kit",
+												{
+													"$": [
+														"dolly",
+														"=KERBSIDE",
+														{
+															"eye": [-1.7, 0.36, 0.12],
+															"to": [0, 0.27, 0.12],
+															"fov": 27
+														},
+														"=ease(t, on(\"5-6\") - 0.35, on(\"5-6\") + 1)"
+													]
+												},
+												"=u",
+												{
+													"way": 1
+												}
+											]
+										},
+										"{ c }": "=kit",
+										"[grip, axle]": "=through(kit, shot)",
+										"a": "=Math.atan2(grip[1] - axle[1], grip[0] - axle[0])",
+										"past": [
+											"=grip[0] + Math.cos(a) * 190",
+											"=grip[1] + Math.sin(a) * 190"
+										]
+									}
+								},
+								[
+									"pull",
+									"=c",
+									["=axle", "=past"],
+									"=ease(t, on(\"5-6\") + 0.1, on(\"5-6\") + 0.5)",
+									{
+										"size": 19,
+										"t": "=t"
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"ななめ上へ",
+									["=axle[0] - 90", "=axle[1] - 120"],
+									"=ease(t, on(\"5-6\") + 1, on(\"5-6\") + 1.4)",
+									{
+										"size": 52,
+										"colour": "#c5e2f3",
+										"align": "right"
+									}
+								],
+								["edge", "=c", 0.2]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=SPLIT",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"{ c, lens, at }": "=kit",
+										"{ spiky }": "=at"
+									}
+								},
+								["board", "=kit"],
+								{
+									"let": {
+										"over": "=keyed(t, [[SPLIT, meets.rear.touch - 0.12], [on(\"5-7\") + 0.8, meets.rear.touch], [within(\"5-7\", 0.42), meets.rear.down], [within(\"5-7\", 0.6), meets.rear.down + 0.22]])",
+										"stuck": "=keyed(t, [[SPLIT, meets.front.touch - 0.2], [on(\"5-7\") + 1, meets.front.touch + 0.045]])"
+									}
+								},
+								{
+									"for": "[z, y, back]",
+									"of": [
+										["=over", 0, true],
+										["=stuck", 416, false]
+									],
+									"do": [
+										{
+											"let": {
+												"now": {
+													"$": [
+														"legs",
+														{
+															"$": [
+																"spiky.stand",
+																{
+																	"at": [0, "=z"],
+																	"rolled": "=rolledOver(at, z)"
+																}
+															]
+														},
+														"=z"
+													]
+												}
+											}
+										},
+										["spiky.focus", [0, 0.2, 0], 2],
+										[
+											"lens.shoot",
+											"=c",
+											"=spiky",
+											{
+												"eye": [-6, 0.62, "=back ? 0.35 : -0.35"],
+												"to": [0, 0.4, "=back ? 0.35 : -0.35"],
+												"fov": 10.4
+											},
+											{
+												"x": 0,
+												"y": "=y",
+												"w": 1920,
+												"h": 408
+											}
+										],
+										["c.save"],
+										["c.beginPath"],
+										["c.rect", 0, "=y", 1920, 408],
+										["c.clip"],
+										{
+											"if": "back",
+											"do": [
+												[
+													"forces",
+													"=kit",
+													"=now",
+													"=t",
+													{
+														"rear": "=ease(t, on(\"5-7\"), on(\"5-7\") + 0.6)"
+													},
+													{
+														"size": 28
+													}
+												]
+											],
+											"else": [
+												[
+													"forces",
+													"=kit",
+													"=now",
+													"=t",
+													{
+														"front": "=ease(t, within(\"5-7\", 0.55), within(\"5-7\", 0.55) + 0.8)"
+													},
+													{
+														"size": 28,
+														"grown": "=ease(t, within(\"5-7\", 0.55), within(\"5-7\", 0.55) + 1.2)"
+													}
+												]
+											]
+										},
+										[
+											"tag",
+											"=c",
+											"=back ? \"後ろの車輪\" : \"前の車輪\"",
+											[70, "=y + 62"],
+											1,
+											{
+												"size": 46
+											}
+										],
+										{
+											"if": "!back",
+											"do": [
+												[
+													"tag",
+													"=c",
+													"だれが押した？",
+													[330, "=y + 190"],
+													"=ease(t, within(\"5-7\", 0.72), within(\"5-7\", 0.72) + 0.5)",
+													{
+														"size": 60
+													}
+												]
+											]
+										},
+										["c.restore"]
+									]
+								}
+							],
+							"method": true
+						},
+						"fade": 0.6
+					},
+					{
+						"at": "=STUCK",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"{ c, lens }": "=kit",
+										"out": "=ease(t, STUCK + 0.3, within(\"5-8\", 0.36))",
+										"lit": "=ramp(t, WAIT, WAIT + 2) * 5",
+										"force": "=ease(t, WAIT + 1.2, WAIT + 2.7)",
+										"{ now, shining }": "=held(kit, t, dolly(NEAR, SIDE, out), lit, force)"
+									}
+								},
+								{
+									"note": "車輪の一つずつに、モーター。"
+								},
+								{
+									"let": {
+										"motor": "=ease(t, on(\"5-8\") + 0.4, on(\"5-8\") + 1) * (1 - ease(t, WAIT, WAIT + 0.5))"
+									}
+								},
+								{
+									"for": "place",
+									"of": ["front", "middle", "rear"],
+									"do": [
+										{
+											"let": {
+												"[x, y]": "=lens.spot(now[place])"
+											}
+										},
+										[
+											"faded",
+											"=c",
+											"=motor",
+											{
+												"$fn": [],
+												"do": [
+													{
+														"set": {
+															"c.lineWidth": 9,
+															"c.strokeStyle": "rgba(32,24,20,.6)"
+														}
+													},
+													["c.beginPath"],
+													["c.arc", "=x", "=y", 33, 0, 7],
+													["c.stroke"],
+													{
+														"set": {
+															"c.strokeStyle": "=tones.pale",
+															"c.lineWidth": 6
+														}
+													},
+													["c.stroke"],
+													["c.setLineDash", [22, 30]],
+													{
+														"set": {
+															"c.lineDashOffset": "=place === \"front\" && t > within(\"5-8\", 0.74) ? 0 : t * -70"
+														}
+													},
+													["c.beginPath"],
+													["c.arc", "=x", "=y", 48, 0, 7],
+													["c.stroke"],
+													["c.setLineDash", []]
+												]
+											}
+										]
+									]
+								},
+								[
+									"plan",
+									"=kit",
+									"=shining",
+									"=ease(t, within(\"5-8\", 0.3), within(\"5-8\", 0.3) + 0.6)",
+									{
+										"held": "=ease(t, within(\"5-8\", 0.74), within(\"5-8\", 0.74) + 0.4)"
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"つかえた",
+									[
+										"=lens.spot(now.front)[0] + 210",
+										"=lens.spot(now.front)[1] - 30"
+									],
+									"=ease(t, within(\"5-8\", 0.74), within(\"5-8\", 0.74) + 0.4)",
+									{
+										"size": 44,
+										"align": "center"
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"同じ速さで、回りつづける",
+									[
+										"=(lens.spot(now.rear)[0] + lens.spot(now.middle)[0]) / 2",
+										"=lens.spot([now.rear[0], 0, now.rear[2]])[1] + 62"
+									],
+									"=ease(t, WAIT, WAIT + 0.5)",
+									{
+										"size": 48,
+										"align": "center",
+										"colour": "#ffd2ad"
+									}
+								],
+								["edge", "=c", 0.25]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=DARK",
+						"draw": {
+							"$fn": ["{ c, lens, at }", "t"],
+							"do": [
+								{
+									"let": {
+										"{ table }": "=at"
+									}
+								},
+								["table.show", "big"],
+								["table.dim", 0.93],
+								{
+									"let": {
+										"it": "=table.ones.big"
+									}
+								},
+								["it.turn", 0.02],
+								["it.wheel.glow", "=mix(3.4, 2.2, ease(t, DARK, DARK + 0.5))"],
+								{
+									"let": {
+										"[x]": "=table.ONE",
+										"shake": "=0.012 * Math.exp(-(t - DARK) * 7) * Math.sin(t * 90)"
+									}
+								},
+								[
+									"lens.shoot",
+									"=c",
+									"=table",
+									{
+										"eye": ["=x + 0.05", "=0.6 + shake", -0.92],
+										"to": ["=x + 0.03", "=0.36 + shake", 0],
+										"fov": 27
+									}
+								],
+								["dark", "=c", "=0.3 * Math.exp(-(t - DARK) * 5)"],
+								["edge", "=c", 0.5]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=on(\"5-9\") - 0.3",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"{ shining }": "=held(kit, t, SIDE, 5, 1)"
+									}
+								},
+								[
+									"plan",
+									"=kit",
+									"=shining",
+									1,
+									{
+										"held": 1
+									}
+								],
+								["edge", "=kit.c", 0.25]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=on(\"5-10\") - 0.8",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"{ c, lens, at }": "=kit",
+										"{ table }": "=at"
+									}
+								},
+								["table.show"],
+								{
+									"for": "it",
+									"of": "=Object.values(table.six)",
+									"do": [["it.turn", 0]]
+								},
+								["table.six[\"left-front\"].wheel.glow", 1.3],
+								{
+									"let": {
+										"u": "=ease(t, on(\"5-10\") - 0.8, off(\"5-10\") + 0.6)"
+									}
+								},
+								[
+									"lens.shoot",
+									"=c",
+									"=table",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [0.05, 1.9, -2.45],
+												"to": [0.1, 0.1, 0],
+												"fov": 31
+											},
+											{
+												"eye": [0.1, 1.75, -2.3],
+												"to": [0.16, 0.12, 0],
+												"fov": 30
+											},
+											"=u"
+										]
+									}
+								],
+								{
+									"let": {
+										"second": "=ease(t, within(\"5-10\", 0.5), within(\"5-10\", 0.5) + 0.7)"
+									}
+								},
+								[
+									"spotlight",
+									"=kit",
+									[
+										["=lens.spot([0.46, 0.27, ROW])", 260, 1],
+										["=lens.spot([0.46, 0.27, -ROW])", 330, "=second"]
+									],
+									0.8,
+									"=at.shade"
+								],
+								["edge", "=c", 0.3]
+							],
+							"method": true
+						},
+						"fade": 0.6
+					}
+				]
+			}
+		},
+		{
+			"note": "回る台の上の、車輪一つ。"
+		},
+		{
+			"let": {
+				"RING": {
+					"eye": [-0.6, 1.75, -4.6],
+					"to": [0.35, 0.3, 0.1],
+					"fov": 32
+				}
+			}
+		},
+		{
+			"def": "round",
+			"takes": ["{ at }", "t"],
+			"do": [
+				{
+					"let": {
+						"a": "=0.42 * (t - on(\"6-2\")) - 0.9"
+					}
+				},
+				["at.hall.turn", "=a"],
+				["at.hall.light", [0, 0, 0], 3]
+			]
+		},
+		{
+			"note": "三つの車輪の試験台。`z` は進んだ所。"
+		},
+		{
+			"def": "rig",
+			"takes": ["{ at }", "z"],
+			"do": [
+				{
+					"let": {
+						"{ hall }": "=at",
+						"left": "=hall.ride(z)"
+					}
+				},
+				["hall.light", ["=BED", 0, "=z * 0.6"], 2.6],
+				{
+					"give": "=left"
+				}
+			]
+		},
+		{
+			"let": {
+				"DEPOT": "=on(\"6-4\") - 1.7",
+				"LIFT": "=within(\"6-4\", 0.13)",
+				"TRIO": "=within(\"6-4\", 0.43)",
+				"PIERCE": "=on(\"6-5\") - 0.6",
+				"TIRED": "=within(\"6-5\", 0.26)",
+				"MORE": "=within(\"6-5\", 0.72)",
+				"six": [
+					{
+						"at": "=on(\"6-1\") - 0.6",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "作った人たちの、しくみの図。"
+								},
+								{
+									"let": {
+										"{ c, lens, at }": "=kit",
+										"{ plains }": "=at",
+										"now": {
+											"$": [
+												"legs",
+												{
+													"$": [
+														"plains.stand",
+														{
+															"at": [0, 0],
+															"ground": "=() => 0"
+														}
+													]
+												},
+												0
+											]
+										}
+									}
+								},
+								{
+									"set": {
+										"at.rover.object.visible": false
+									}
+								},
+								["plains.focus", [0, 0, 0], 3],
+								[
+									"lens.shoot",
+									"=c",
+									"=plains",
+									{
+										"eye": [-9.4, 0.78, 0],
+										"to": [0, 0.68, 0],
+										"fov": 20
+									}
+								],
+								{
+									"set": {
+										"c.fillStyle": "#3d4c56"
+									}
+								},
+								["c.fillRect", 0, 0, 1920, 1080],
+								{
+									"set": {
+										"c.strokeStyle": "rgba(200,215,222,.1)",
+										"c.lineWidth": 2
+									}
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": 40,
+									"do": [
+										["c.strokeRect", "=i * 60", -5, 0.1, 1100],
+										["c.strokeRect", -5, "=i * 60", 1940, 0.1]
+									]
+								},
+								[
+									"drawing",
+									"=kit",
+									"=now",
+									1,
+									{
+										"colour": "#d9e2e4"
+									}
+								],
+								{
+									"let": {
+										"u": "=ease(t, on(\"6-1\") + 0.3, on(\"6-1\") + 1.8)",
+										"lit": "=0.78 + 0.22 * Math.sin(t * 4)",
+										"[rear, joint, middle, body, front]": {
+											"$then": [
+												[
+													"=now.rear",
+													"=now.joint",
+													"=now.middle",
+													"=now.body",
+													"=now.front"
+												],
+												[".map", "=(it) => lens.spot(it)"]
+											]
+										}
+									}
+								},
+								[
+									"push",
+									"=c",
+									["=rear", "=joint", "=middle"],
+									"=u * lit",
+									{
+										"size": 19,
+										"t": "=t",
+										"grown": "=u"
+									}
+								],
+								[
+									"push",
+									"=c",
+									["=joint", "=body", "=front"],
+									"=u * lit",
+									{
+										"size": 19,
+										"t": "=t",
+										"grown": "=u"
+									}
+								],
+								[
+									"tag",
+									"=c",
+									"車を作る前から、分かっていたこと",
+									[112, 116],
+									"=ease(t, on(\"6-1\") + 0.4, on(\"6-1\") + 1)",
+									{
+										"size": 42
+									}
+								],
+								["edge", "=c", 0.35]
+							],
+							"method": true
+						},
+						"fade": 0.6
+					},
+					{
+						"at": "=on(\"6-2\") - 0.7",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								["round", "=kit", "=t"],
+								[
+									"kit.lens.shoot",
+									"=kit.c",
+									"=kit.at.hall",
+									{
+										"$": [
+											"dolly",
+											{
+												"...": "=RING",
+												"eye": [-1.1, 1.9, -5]
+											},
+											"=RING",
+											"=ease(t, on(\"6-2\") - 0.7, off(\"6-2\"))"
+										]
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"長もちの試験",
+									[112, 116],
+									"=ease(t, on(\"6-2\") + 0.2, on(\"6-2\") + 0.7)",
+									{
+										"size": 42
+									}
+								],
+								["ghosts", "=kit", "=t"],
+								["edge", "=kit.c", 0.3]
+							],
+							"method": true
+						},
+						"fade": 0.4
+					},
+					{
+						"at": "=DEPOT",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"{ c, lens, at }": "=kit",
+										"{ hall }": "=at"
+									}
+								},
+								["hall.light", [9.6, 1.1, -4.6], 3.2],
+								[
+									"lens.shoot",
+									"=c",
+									"=hall",
+									{
+										"$": [
+											"dolly",
+											{
+												"eye": [5.9, 1.5, -5.1],
+												"to": [9.5, 1.2, -4.6],
+												"fov": 36
+											},
+											{
+												"eye": [6.5, 1.45, -4.9],
+												"to": [9.5, 1.2, -4.6],
+												"fov": 34
+											},
+											"=ease(t, DEPOT, LIFT)"
+										]
+									}
+								],
+								{
+									"note": "戸が、左右に開く。"
+								},
+								{
+									"let": {
+										"open": "=960 * ease(t, DEPOT + 0.35, DEPOT + 1.7)"
+									}
+								},
+								{
+									"for": "s",
+									"of": [-1, 1],
+									"do": [
+										{
+											"let": {
+												"edgeAt": "=960 + s * open"
+											}
+										},
+										{
+											"set": {
+												"c.fillStyle": "#50585b"
+											}
+										},
+										[
+											"c.fillRect",
+											"=s < 0 ? edgeAt - 960 : edgeAt",
+											0,
+											960,
+											1080
+										],
+										{
+											"set": {
+												"c.fillStyle": "rgba(24,26,28,.5)"
+											}
+										},
+										{
+											"for": "i",
+											"from": 1,
+											"below": 6,
+											"do": [
+												[
+													"c.fillRect",
+													"=(s < 0 ? edgeAt - 960 : edgeAt) + i * 160",
+													0,
+													5,
+													1080
+												]
+											]
+										},
+										["c.fillRect", "=s < 0 ? edgeAt - 9 : edgeAt", 0, 9, 1080]
+									]
+								},
+								[
+									"nameplate",
+									"=c",
+									"車輪をためす人",
+									"パトリック・デグロッス",
+									"=ease(t, on(\"6-4\") + 0.2, on(\"6-4\") + 0.7)"
+								],
+								["edge", "=c", 0.3]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=LIFT",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								[
+									"handled",
+									"=kit",
+									4,
+									"=ease(t, LIFT + 0.85, LIFT + 2.45)",
+									"=ease(t, LIFT, LIFT + 0.75)"
+								],
+								[
+									"nameplate",
+									"=kit.c",
+									"車輪をためす人",
+									"パトリック・デグロッス",
+									1
+								],
+								[
+									"tag",
+									"=kit.c",
+									"=`直径 約${wheelForm.round * 200}センチ`",
+									[1808, 116],
+									1,
+									{
+										"size": 44,
+										"align": "right"
+									}
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=TRIO",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"let": {
+										"z": "=mix(-1.7, 0.3, ramp(t, TRIO, PIERCE))"
+									}
+								},
+								["rig", "=kit", "=z"],
+								{
+									"note": "棚と試験台の間から、腕でつないだ三輪を追う。"
+								},
+								[
+									"kit.lens.shoot",
+									"=kit.c",
+									"=kit.at.hall",
+									{
+										"eye": ["=BED + 3.8", 1.42, "=z - 0.96"],
+										"to": ["=BED - 0.2", 0.52, "=z"],
+										"fov": 31
+									}
+								],
+								[
+									"tag",
+									"=kit.c",
+									"三つの車輪の試験",
+									[112, 116],
+									"=ease(t, TRIO + 0.3, TRIO + 0.8)",
+									{
+										"size": 42
+									}
+								],
+								["edge", "=kit.c", 0.3]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=PIERCE",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								{
+									"note": "まんなかの車輪が、かためた石に乗る。"
+								},
+								{
+									"let": {
+										"z": "=mix(-0.98, -0.72, ramp(t, PIERCE, TIRED))"
+									}
+								},
+								["rig", "=kit", "=z"],
+								[
+									"kit.lens.shoot",
+									"=kit.c",
+									"=kit.at.hall",
+									{
+										"eye": ["=BED + 1.7", 0.62, -0.1],
+										"to": ["=BED", 0.27, -0.88],
+										"fov": 32
+									}
+								],
+								["edge", "=kit.c", 0.3]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=TIRED",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [["bending", "=kit", "=t"]],
+							"method": true
+						},
+						"fade": 0.3
+					},
+					{
+						"at": "=MORE",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								[
+									"handled",
+									"=kit",
+									7,
+									"=1 - ease(t, MORE + 0.1, MORE + 1.3)",
+									"=1 - ease(t, MORE + 1.6, MORE + 2.3)"
+								]
+							],
+							"method": true
+						}
+					},
+					{
+						"at": "=on(\"6-6\") - 0.6",
+						"draw": {
+							"$fn": ["kit", "t"],
+							"do": [
+								["board", "=kit"],
+								{
+									"let": {
+										"u": "=ramp(t, on(\"6-6\"), off(\"6-7\"))",
+										"quote": "=ease(t, on(\"6-7\") - 0.2, on(\"6-7\") + 0.6)"
+									}
+								},
+								[
+									"snapshot",
+									"=kit",
+									"big",
+									{
+										"x": 730,
+										"y": 80,
+										"w": 1090,
+										"h": 790,
+										"roll": 0
+									},
+									{
+										"turn": 0.02,
+										"close": "=mix(1, 1.12, u)"
+									}
+								],
+								["dark", "=kit.c", "=0.34 * quote"],
+								{
+									"let": {
+										"sign": "=ease(t, within(\"6-7\", 0.66), within(\"6-7\", 0.66) + 0.6)"
+									}
+								},
+								[
+									"ring",
+									"=kit.c",
+									[1285, "=mix(400, 396, u)"],
+									176,
+									"=sign",
+									11
+								],
+								[
+									"tag",
+									"=kit.c",
+									"最初の　しるし",
+									[1060, 660],
+									"=sign",
+									{
+										"size": 64,
+										"align": "center"
+									}
+								],
+								[
+									"nameplate",
+									"=kit.c",
+									"車輪をためす人",
+									"パトリック・デグロッス",
+									"=quote"
+								],
+								["edge", "=kit.c", 0.4]
+							],
+							"method": true
+						},
+						"fade": 0.5
+					}
+				]
+			}
+		},
+		{
+			"note": "棚の車輪を、手袋の両手で。`out` は手前へ出した分、`holds` は手がそえてある度合い。"
+		},
+		{
+			"def": "handled",
+			"takes": ["{ c, lens, at }", "which", "out", "holds"],
+			"do": [
+				{
+					"let": {
+						"{ hall }": "=at"
+					}
+				},
+				["hall.light", [9.6, 1.1, -4.6], 3.2],
+				{
+					"let": {
+						"it": "=hall.stored[which]",
+						"rest": "=it.position.clone()"
+					}
+				},
+				{
+					"set": {
+						"it.position.x -": "=0.42 * out",
+						"it.position.y +": "=0.09 * ease(out, 0, 0.52)"
+					}
+				},
+				{
+					"let": {
+						"centre": "=it.getWorldPosition(rest.clone())"
+					}
+				},
+				["hall.gloves", "=centre", "=holds"],
+				{
+					"note": "出し入れの間も車輪から同じ距離を保ち、手と縁を斜めから見る。"
+				},
+				{
+					"let": {
+						"{ x, y, z }": "=centre"
+					}
+				},
+				[
+					"lens.shoot",
+					"=c",
+					"=hall",
+					{
+						"eye": ["=x - 1.99", "=y + 0.38", "=z - 0.69"],
+						"to": ["=x", "=y - 0.07", "=z"],
+						"fov": 31
+					}
+				],
+				["hall.gloves"],
+				["it.position.copy", "=rest"],
+				["edge", "=c", 0.3]
+			]
+		},
+		{
+			"note": "一つだけの車輪のまわりに、いなかった物の点線。"
+		},
+		{
+			"def": "ghosts",
+			"takes": ["kit", "t"],
+			"do": [
+				{
+					"let": {
+						"{ c, lens }": "=kit",
+						"shown": "=ease(t, on(\"6-3\") - 0.1, on(\"6-3\") + 0.5)",
+						"stones": "=ease(t, within(\"6-3\", 0.32), within(\"6-3\", 0.32) + 0.5)",
+						"line": {
+							"$fn": ["alpha", "draw"],
+							"give": {
+								"$": [
+									"faded",
+									"=c",
+									"=alpha",
+									{
+										"$fn": [],
+										"do": [
+											{
+												"set": {
+													"c.lineCap": "round"
+												}
+											},
+											["c.setLineDash", [18, 16]],
+											{
+												"for": "[wide, tone]",
+												"of": [
+													[14, "rgba(24,22,22,.5)"],
+													[7, "#f6d9bd"]
+												],
+												"do": [
+													{
+														"set": {
+															"c.strokeStyle": "=tone",
+															"c.lineWidth": "=wide"
+														}
+													},
+													["c.beginPath"],
+													["draw"],
+													["c.stroke"]
+												]
+											},
+											["c.setLineDash", []]
+										]
+									}
+								]
+							}
+						},
+						"turned": {
+							"$fn": ["by"],
+							"do": [
+								{
+									"let": {
+										"a": "=kit.at.hall.arm.rotation.y + by"
+									}
+								},
+								{
+									"give": ["=1.5 * Math.cos(a)", "=-1.5 * Math.sin(a)"]
+								}
+							]
+						}
+					}
+				},
+				{
+					"for": "[x, z]",
+					"of": {
+						"$then": [
+							[-1.15, -1.95, -2.75, -3.55, -4.35],
+							[".map", "=turned"]
+						]
+					},
+					"do": [
+						{
+							"let": {
+								"[px, py]": "=lens.spot([x, 0.3, z])",
+								"r": "=Math.abs(lens.spot([x, 0.55, z])[1] - py)"
+							}
+						},
+						["line", "=shown", "=() => c.ellipse(px, py, r * 0.96, r, 0, 0, 7)"]
+					]
+				},
+				{
+					"for": "[x, z]",
+					"of": ["=turned(0.62)"],
+					"do": [
+						{
+							"let": {
+								"[a, b, d]": [
+									"=lens.spot([x - 0.3, 0.05, z])",
+									"=lens.spot([x, 0.34, z])",
+									"=lens.spot([x + 0.3, 0.05, z])"
+								]
+							}
+						},
+						[
+							"line",
+							"=stones",
+							{
+								"$fn": [],
+								"do": [
+									["c.moveTo", "=...a"],
+									["c.lineTo", "=...b"],
+									["c.lineTo", "=...d"],
+									["c.closePath"]
+								]
+							}
+						]
+					]
+				},
+				{
+					"let": {
+						"[gx, gz]": "=turned(-1.95)",
+						"[x, y]": "=lens.spot([gx, 0.68, gz])"
+					}
+				},
+				[
+					"tag",
+					"=c",
+					"押す仲間",
+					["=x", "=y - 34"],
+					"=shown",
+					{
+						"size": 44,
+						"align": "center"
+					}
+				],
+				{
+					"let": {
+						"[rx, rz]": "=turned(0.62)",
+						"[sx, sy]": "=lens.spot([rx, 0.05, rz])"
+					}
+				},
+				[
+					"tag",
+					"=c",
+					"逃げない石",
+					["=sx", "=sy + 56"],
+					"=stones",
+					{
+						"size": 44,
+						"align": "center"
+					}
+				]
+			]
+		},
+		{
+			"note": "皮を横から切って見た図。穴のそばが、何度も曲がり、ひびがのびる。"
+		},
+		{
+			"def": "bending",
+			"takes": ["{ c }", "t"],
+			"do": [
+				{
+					"set": {
+						"c.fillStyle": "#565d61"
+					}
+				},
+				["c.fillRect", 0, 0, 1920, 1080],
+				{
+					"let": {
+						"u": "=ramp(t, TIRED + 0.2, MORE - 0.2)",
+						"beatOf": "=Math.abs(Math.sin((t - TIRED) * 5.2))",
+						"crack": "=Math.floor(u * 7) / 7"
+					}
+				},
+				{
+					"note": "斜めから見た一枚の皮。左右の骨にはさまれ、まんなかが上下する。"
+				},
+				{
+					"let": {
+						"at": {
+							"$fn": ["x", "y"],
+							"do": [
+								{
+									"let": {
+										"sag": "=Math.sin(Math.PI * x) * beatOf * 92"
+									}
+								},
+								{
+									"give": ["=330 + 1090 * x + 210 * y", "=640 - 300 * y + sag"]
+								}
+							]
+						},
+						"sheet": {
+							"$fn": ["off"],
+							"do": [
+								["c.beginPath"],
+								{
+									"for": "i",
+									"from": 0,
+									"to": 40,
+									"do": [
+										["c.lineTo", "=at(i / 40, 0)[0]", "=at(i / 40, 0)[1] + off"]
+									]
+								},
+								{
+									"loop": "let i = 40",
+									"while": "i >= 0",
+									"then": "i--",
+									"do": [
+										["c.lineTo", "=at(i / 40, 1)[0]", "=at(i / 40, 1)[1] + off"]
+									]
+								},
+								["c.closePath"]
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"c.fillStyle": "rgba(24,26,28,.35)"
+					}
+				},
+				["sheet", 92],
+				["c.fill"],
+				{
+					"set": {
+						"c.fillStyle": "#7d8182"
+					}
+				},
+				["sheet", 13],
+				["c.fill"],
+				{
+					"let": {
+						"g": "=c.createLinearGradient(400, 340, 1500, 700)"
+					}
+				},
+				["g.addColorStop", 0, "#c9cac6"],
+				["g.addColorStop", 0.5, "=beatOf > 0.5 ? \"#a9aaa7\" : \"#bdbeba\""],
+				["g.addColorStop", 1, "#cfd0cc"],
+				{
+					"set": {
+						"c.fillStyle": "=g"
+					}
+				},
+				["sheet", 0],
+				["c.fill"],
+				{
+					"for": "x",
+					"of": [0, 1],
+					"do": [
+						{
+							"let": {
+								"[a, b]": ["=at(x, 0)", "=at(x, 1)"]
+							}
+						},
+						{
+							"set": {
+								"c.strokeStyle": "#90959a",
+								"c.lineWidth": 34,
+								"c.lineCap": "round"
+							}
+						},
+						["c.beginPath"],
+						["c.moveTo", "=a[0]", "=a[1] - 8"],
+						["c.lineTo", "=b[0]", "=b[1] - 8"],
+						["c.stroke"]
+					]
+				},
+				{
+					"note": "石があけた穴と、そこからのびるひび。"
+				},
+				{
+					"set": {
+						"c.fillStyle": "#33383b"
+					}
+				},
+				["c.beginPath"],
+				{
+					"for": "[x, y]",
+					"of": [
+						[0.43, 0.42],
+						[0.48, 0.52],
+						[0.53, 0.47],
+						[0.57, 0.56],
+						[0.55, 0.36],
+						[0.49, 0.4]
+					],
+					"do": [["c.lineTo", "=...at(x, y)"]]
+				},
+				["c.closePath"],
+				["c.fill"],
+				{
+					"let": {
+						"lines": [
+							[
+								[0.57, 0.55],
+								[0.64, 0.62],
+								[0.69, 0.57],
+								[0.76, 0.7],
+								[0.83, 0.66],
+								[0.9, 0.78]
+							],
+							[
+								[0.43, 0.42],
+								[0.36, 0.34],
+								[0.31, 0.4],
+								[0.23, 0.27],
+								[0.16, 0.32],
+								[0.1, 0.2]
+							]
+						]
+					}
+				},
+				{
+					"for": "way",
+					"of": "=lines",
+					"do": [
+						{
+							"let": {
+								"full": "=way.map(([x, y]) => at(x, y))"
+							}
+						},
+						{
+							"set": {
+								"c.strokeStyle": "#33383b",
+								"c.lineWidth": 9,
+								"c.lineJoin": "round"
+							}
+						},
+						["c.beginPath"],
+						{
+							"for": "i",
+							"from": 0,
+							"to": 24,
+							"do": [["c.lineTo", "=...along(full, crack * i / 24)"]]
+						},
+						["c.stroke"]
+					]
+				},
+				[
+					"tag",
+					"=c",
+					"車輪の皮",
+					[112, 116],
+					1,
+					{
+						"size": 42
+					}
+				],
+				[
+					"tag",
+					"=c",
+					"ひび",
+					["=at(0.8, 0.7)[0]", "=at(0.8, 0.7)[1] - 92"],
+					"=ease(t, TIRED + 1.2, TIRED + 1.7)",
+					{
+						"size": 48,
+						"align": "center"
+					}
+				],
+				["edge", "=c", 0.3]
+			]
+		},
+		{
+			"let": {
+				"cuts": ["=...four", "=...five", "=...six"]
+			}
+		}
+	]
+}

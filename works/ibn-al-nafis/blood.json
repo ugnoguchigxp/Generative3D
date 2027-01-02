@@ -1,0 +1,377 @@
+{
+	"format": "film",
+	"needs": {
+		"./ink": ["disc", "faded", "line", "rolls"],
+		"./timing": ["clamp", "ease", "mix"]
+	},
+	"gives": ["exchange"],
+	"do": [
+		{
+			"note": "細い管の中。赤い粒と、うすい膜と、空気の酸素。しくみを表した図で、大きさの比は本物どおりではない。"
+		},
+		{
+			"let": {
+				"[TOP, LOW]": [430, 730],
+				"SPEED": 128,
+				"STEP": 262,
+				"OXYGEN": "#d7ecf4"
+			}
+		},
+		{
+			"note": "管の壁。すこし、うねる。"
+		},
+		{
+			"let": {
+				"upper": "=(x) => TOP + 16 * Math.sin(x * 0.0052) + 6 * Math.sin(x * 0.013)",
+				"lower": "=(x) => LOW + 16 * Math.sin(x * 0.0047 + 2) + 6 * Math.sin(x * 0.012)",
+				"across": {
+					"$fn": ["y"],
+					"give": {
+						"$": [
+							"Array.from",
+							{
+								"length": 81
+							},
+							"=(_, i) => [i * 25 - 40, y(i * 25 - 40)]"
+						]
+					}
+				}
+			}
+		},
+		{
+			"note": "空気の部屋。上と下から、管に接する。"
+		},
+		{
+			"def": "sacs",
+			"takes": ["c"],
+			"do": [
+				{
+					"set": {
+						"c.fillStyle": "#dcb7ab"
+					}
+				},
+				["c.fillRect", 0, 0, 1920, 1080],
+				{
+					"for": "[x, y, rx, ry]",
+					"of": [
+						[330, 110, 560, 300],
+						[1380, 90, 600, 318],
+						[700, 1060, 640, 310],
+						[1720, 1050, 460, 296]
+					],
+					"do": [
+						{
+							"let": {
+								"g": "=c.createRadialGradient(x, y, 40, x, y, rx)"
+							}
+						},
+						["g.addColorStop", 0, "#f7fafa"],
+						["g.addColorStop", 1, "#dbe6e8"],
+						{
+							"set": {
+								"c.fillStyle": "=g",
+								"c.strokeStyle": "#c99488",
+								"c.lineWidth": 16
+							}
+						},
+						["c.beginPath"],
+						["c.ellipse", "=x", "=y", "=rx", "=ry", 0, 0, 7],
+						["c.fill"],
+						["c.stroke"]
+					]
+				}
+			]
+		},
+		{
+			"note": "赤い粒。まんなかがくぼみ、狭い所で少しつぶれる。"
+		},
+		{
+			"def": "cell",
+			"takes": ["c", "[x, y]", "bright", "bend"],
+			"do": [
+				{
+					"let": {
+						"tone": "=(a, b) => `rgb(${a.map((v, i) => Math.round(mix(v, b[i], bright))).join()})`"
+					}
+				},
+				["c.save"],
+				["c.translate", "=x", "=y"],
+				["c.rotate", "=0.06 * Math.sin(bend)"],
+				{
+					"let": {
+						"g": "=c.createLinearGradient(-90, -110, 90, 110)"
+					}
+				},
+				["g.addColorStop", 0, "=tone([138, 62, 70], [214, 98, 82])"],
+				["g.addColorStop", 1, "=tone([92, 34, 44], [168, 58, 48])"],
+				{
+					"set": {
+						"c.fillStyle": "=g"
+					}
+				},
+				["c.beginPath"],
+				["c.moveTo", -40, -122],
+				["c.bezierCurveTo", 48, -134, 100, -64, 104, 0],
+				["c.bezierCurveTo", 100, 64, 48, 134, -40, 122],
+				["c.bezierCurveTo", -92, 112, -84, 66, -58, 0],
+				["c.bezierCurveTo", -84, -66, -92, -112, -40, -122],
+				["c.fill"],
+				{
+					"set": {
+						"c.strokeStyle": "=tone([80, 28, 38], [146, 48, 42])",
+						"c.lineWidth": 4
+					}
+				},
+				["c.stroke"],
+				{
+					"let": {
+						"dent": "=c.createRadialGradient(18, 0, 6, 18, 0, 64)"
+					}
+				},
+				["dent.addColorStop", 0, "=tone([84, 30, 40], [156, 52, 44])"],
+				["dent.addColorStop", 1, "rgba(0,0,0,0)"],
+				{
+					"set": {
+						"c.fillStyle": "=dent"
+					}
+				},
+				["c.beginPath"],
+				["c.ellipse", 18, 0, 46, 72, 0, 0, 7],
+				["c.fill"],
+				["c.restore"]
+			]
+		},
+		{
+			"note": "粒が酸素をもらい始める所。ここから右へ行くほど、明るい。"
+		},
+		{
+			"let": {
+				"FROM": 520,
+				"spots": {
+					"$run": {
+						"$fn": [],
+						"do": [
+							{
+								"let": {
+									"next": "=rolls(37)"
+								}
+							},
+							{
+								"give": {
+									"$": [
+										"Array.from",
+										{
+											"length": 90
+										},
+										"=() => [next(), next(), next()]"
+									]
+								}
+							}
+						]
+					},
+					"with": []
+				}
+			}
+		},
+		{
+			"def": "exchange",
+			"takes": ["c", "s", "{ oxygen = 1, waste = 1 } = {  }"],
+			"do": [
+				["sacs", "=c"],
+				{
+					"note": "管の中。暗い赤から、明るい赤へ。"
+				},
+				{
+					"let": {
+						"wall": ["=...across(upper)", "=...across(lower).toReversed()"],
+						"g": "=c.createLinearGradient(0, 0, 1920, 0)"
+					}
+				},
+				["g.addColorStop", 0.1, "#c08a86"],
+				["g.addColorStop", 0.75, "#e4ac9c"],
+				{
+					"set": {
+						"c.fillStyle": "=g"
+					}
+				},
+				["c.beginPath"],
+				{
+					"for": "p",
+					"of": "=wall",
+					"do": [["c.lineTo", "=...p"]]
+				},
+				["c.closePath"],
+				["c.fill"],
+				{
+					"note": "空気の中にただよう、酸素。"
+				},
+				{
+					"for": "[a, b, k]",
+					"of": "=spots",
+					"do": [
+						{
+							"let": {
+								"up": "=b < 0.55",
+								"x": "=a * 1920 + 18 * Math.sin(s * 0.7 + k * 20)",
+								"y": "=(up ? 40 + 300 * b : 830 + 420 * (b - 0.55)) + 12 * Math.cos(s * 0.9 + k * 30)",
+								"near": "=up ? upper(x) - 60 : lower(x) + 60"
+							}
+						},
+						{
+							"if": "up ? y > near : y < near",
+							"do": ["continue"]
+						},
+						[
+							"faded",
+							"=c",
+							"=0.9 * oxygen",
+							{
+								"$fn": [],
+								"do": [
+									["disc", "=c", ["=x", "=y"], 10, "#7fa9bc"],
+									["disc", "=c", ["=x", "=y"], 7.5, "=OXYGEN"]
+								]
+							}
+						]
+					]
+				},
+				{
+					"let": {
+						"base": "=s * SPEED",
+						"first": "=Math.floor((-200 - base) / STEP)"
+					}
+				},
+				{
+					"for": "k",
+					"from": "=first",
+					"below": "=first + 12",
+					"do": [
+						{
+							"let": {
+								"x": "=base + k * STEP"
+							}
+						},
+						{
+							"if": "x > 2150",
+							"do": ["continue"]
+						},
+						{
+							"let": {
+								"y": "=(upper(x) + lower(x)) / 2 + 5 * Math.sin(k * 2 + s)",
+								"bright": "=ease(x, FROM, FROM + 760) * oxygen"
+							}
+						},
+						["cell", "=c", ["=x", "=y"], "=bright", "=s * 1.3 + k"],
+						{
+							"for": "j",
+							"from": 0,
+							"below": 6,
+							"do": [
+								{
+									"note": "粒が `enters` へ来た時に、膜をぬけて入る。"
+								},
+								{
+									"let": {
+										"enters": "=FROM + 40 + j * 116",
+										"since": "=(x - enters) / SPEED",
+										"side": "=j % 2 ? 1 : -1",
+										"seat": [
+											"=26 * Math.cos(j * 1.9) + 14",
+											"=52 * Math.sin(j * 2.4)"
+										]
+									}
+								},
+								{
+									"if": "since > -1.7 && oxygen > 0.01",
+									"do": [
+										{
+											"let": {
+												"u": "=clamp((since + 1.7) / 1.7)",
+												"start": [
+													"=enters + 60 * Math.sin(k * 3 + j)",
+													"=side < 0 ? 250 : 910"
+												],
+												"p": [
+													"=mix(start[0], x + seat[0], ease(u, 0, 1))",
+													"=mix(start[1], y + seat[1], ease(u, 0.1, 1))"
+												]
+											}
+										},
+										[
+											"faded",
+											"=c",
+											"=oxygen * ease(u, 0, 0.12)",
+											{
+												"$fn": [],
+												"do": [
+													["disc", "=c", "=p", 12, "#6f9db2"],
+													["disc", "=c", "=p", 9, "=OXYGEN"]
+												]
+											}
+										]
+									]
+								},
+								{
+									"note": "血からは、灰色の点が、空気のほうへ。"
+								},
+								{
+									"let": {
+										"leaves": "=FROM - 60 + j * 132",
+										"out": "=(x - leaves) / SPEED"
+									}
+								},
+								{
+									"if": "waste > 0.01 && j < 5",
+									"do": [
+										{
+											"let": {
+												"u": "=clamp(out / 2.2)"
+											}
+										},
+										{
+											"if": "u < 1",
+											"do": [
+												{
+													"let": {
+														"end": ["=leaves + 130", "=side < 0 ? 900 : 230"],
+														"p": [
+															"=mix(x - 30, end[0], ease(u, 0, 1))",
+															"=mix(y + seat[1] * 0.8, end[1], ease(u, 0, 1))"
+														]
+													}
+												},
+												[
+													"faded",
+													"=c",
+													"=waste * (1 - ease(u, 0.75, 1))",
+													{
+														"$fn": [],
+														"do": [
+															["disc", "=c", "=p", 10, "#6d6a68"],
+															["disc", "=c", "=p", 7, "#a5a19c"]
+														]
+													}
+												]
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"note": "うすい膜。"
+				},
+				{
+					"for": "y",
+					"of": ["=upper", "=lower"],
+					"do": [
+						["line", "=c", "=across(y)", "#b97f76", 17],
+						["line", "=c", "=across(y)", "#e3b3a6", 9]
+					]
+				}
+			]
+		}
+	]
+}

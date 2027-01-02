@@ -1,0 +1,352 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/strata/kit": [
+			"mesh",
+			"plain",
+			"wooden",
+			"box",
+			"bar",
+			"joined",
+			"tinted",
+			"skinned"
+		],
+		"../../film/ease": ["mix", "ease"],
+		"../../src/algorithms/random": ["randomOf"]
+	},
+	"gives": ["bridge", "rock"],
+	"do": [
+		{
+			"note": "五老滝川の水面を原点に、橋軸をX、下流を+Zとする。長さ75.6m、アーチの内径28.2m。中央の石一つずつを楔形に切る。"
+		},
+		{
+			"def": "rock",
+			"takes": ["colour", "tint=false", "bump=.009"],
+			"do": [
+				{
+					"give": "=skinned({color:colour,vertexColors:tint,bump,paint:'float a=n3(p*1.65);float d=n3(p*19.)*.55+n3(p*55.)*.3+n3(p*121.)*.15;b=.65*d+.35*a;c*=.43+.53*a+.54*d;c=mix(c,c*vec3(.48,.66,.36),.7*smoothstep(.56,.8,n3(p*.45)+.27*(d-.45)));'})"
+				}
+			]
+		},
+		{
+			"def": "bridge",
+			"takes": ["place"],
+			"do": [
+				{
+					"let": {
+						"random": "=randomOf(1854,17)",
+						"scene": "=place.scene",
+						"ring": "=[]",
+						"walls": "=[]",
+						"breaks": "=[]",
+						"wood": "=[]",
+						"arch": "=rock('#ffffff',true)",
+						"frame": "=wooden('#a97848','y')"
+					}
+				},
+				{
+					"def": "stone",
+					"takes": ["outline", "d", "chamfer=.03"],
+					"do": [
+						{
+							"let": {
+								"plan": "=new T.Shape(outline.map(([x,y])=>new T.Vector2(x,y)))"
+							}
+						},
+						{
+							"give": "=new T.ExtrudeGeometry(plan,{depth:d,bevelThickness:chamfer,bevelSize:chamfer,bevelSegments:1,steps:1}).translate(0,0,-d/2)"
+						}
+					]
+				},
+				{
+					"let": {
+						"point": "=(a,r)=>[Math.cos(a)*r,2.12+Math.sin(a)*r]",
+						"paint": "=(g,base)=>tinted(g,new T.Color(base).multiplyScalar(.76+.39*random()))"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=47",
+					"do": [
+						{
+							"let": {
+								"a": "=i*Math.PI/47+.0028",
+								"b": "=(i+1)*Math.PI/47-.0028",
+								"g": "=stone([point(a,14.12),point(b,14.12),point(b,15.44),point(a,15.44)],6.58,.034)",
+								"wedge": "=mesh(paint(g,i===23?'#b09a7b':'#a29781'),arch)"
+							}
+						},
+						{ "run": "=scene.add(wedge)" },
+						{ "run": "=ring.push(wedge)" }
+					]
+				},
+				{
+					"let": {
+						"edge": "=y=>Math.sqrt(Math.max(0,15.51**2-Math.max(0,y-2.12)**2))"
+					}
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": "=28",
+					"do": [
+						{
+							"let": {
+								"band": "=[]",
+								"fail": "=[]",
+								"bottom": "=j===23?17.68:-1.1+j*.8",
+								"top": "=j===22?17.68:-.3+j*.8",
+								"a": "=edge(bottom)",
+								"b": "=edge(top)",
+								"limit": "=37.8",
+								"depth": "=6.32+Math.max(0,15-top)*.14"
+							}
+						},
+						{
+							"for": "side",
+							"of": "=[-1,1]",
+							"do": [
+								{
+									"let": {
+										"n": "=Math.round((limit-(a+b)/2)/(j===26?2.5:1.93))"
+									}
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": "=n",
+									"do": [
+										{
+											"let": {
+												"start": "=i/n",
+												"stop": "=(i+1)/n",
+												"lo": "=x=>side*mix(a,limit,x)",
+												"hi": "=x=>side*mix(b,limit,x)",
+												"o": "=.045*side",
+												"d": "=depth+.11*random()+(j===27?.26:0)"
+											}
+										},
+										{
+											"let": {
+												"g": "=stone([[lo(start)+o,bottom+.04],[lo(stop)-o,bottom+.04],[hi(stop)-o,top-.04],[hi(start)+o,top-.04]],d)"
+											}
+										},
+										{
+											"let": {
+												"missing": "=side===-1&&j>20&&i>4&&i<7+(j-21)*.7"
+											}
+										},
+										{ "let": { "row": "=missing?fail:band" } },
+										{
+											"run": "=row.push(paint(g,j>25?'#a69c87':['#867c6b','#817768','#877f6e','#8e8878','#7c786d'][Math.floor(random()*5)]))"
+										}
+									]
+								}
+							]
+						},
+						{ "let": { "it": "=mesh(joined(band),arch)" } },
+						{ "run": "=scene.add(it)" },
+						{ "run": "=walls.push(it)" },
+						{
+							"if": "fail.length",
+							"do": [
+								{ "let": { "fallen": "=mesh(joined(fail),arch)" } },
+								{ "run": "=scene.add(fallen)" },
+								{ "run": "=breaks.push(fallen)" }
+							]
+						}
+					]
+				},
+				{
+					"note": "上面の目地を隠す笠石。放水口は中央の一か所から手前、上流側に二か所。"
+				},
+				{ "let": { "soaked": "={value:0}" } },
+				{
+					"let": {
+						"wet": "=skinned({color:'#fff',vertexColors:true,bump:.009,uniforms:{soaked},paint:'float a=n3(p*1.65);float d=n3(p*19.)*.55+n3(p*55.)*.3+n3(p*121.)*.15;b=.65*d+.35*a;c*=.43+.53*a+.54*d;c=mix(c,c*vec3(.48,.66,.36),.7*smoothstep(.56,.8,n3(p*.45)+.27*(d-.45)));float drip=n3(p*vec3(2.,.27,1.));float stain=smoothstep(.17,.58,drip)*(1.-smoothstep(19.3,20.4,p.y-a))*smoothstep(12.6,15.7,p.y+drip)*smoothstep(-9.1,-7.2,p.x+a)*(1.-smoothstep(-1.8,.25,p.x+drip));c=mix(c,c*vec3(.18,.28,.38),soaked*stain);'})"
+					}
+				},
+				{
+					"for": "m",
+					"of": "=walls",
+					"do": [{ "set": { "m.material": "=wet" } }]
+				},
+				{ "let": { "top": "=new T.Group()" } },
+				{ "run": "=scene.add(top)" },
+				{
+					"run": "=top.add(mesh(box(75.5,.14,5.84).translate(0,21.37,0),rock('#b9a582')))"
+				},
+				{
+					"for": "side",
+					"of": "=[-1,1]",
+					"do": [
+						{ "let": { "caps": "=[]" } },
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=42",
+							"do": [
+								{
+									"run": "=caps.push(paint(box(1.77,.38,.46).translate(-36.9+i*1.8,21.44,side*3.02),'#aca18d'))"
+								}
+							]
+						},
+						{ "run": "=top.add(mesh(joined(caps),arch))" }
+					]
+				},
+				{
+					"for": "[x,z]",
+					"of": "=[[0,3.3],[-1.4,-3.3],[1.4,-3.3]]",
+					"do": [
+						{
+							"let": {
+								"hole": "=mesh(box(.66,.57,.36).translate(x,19.29,z),plain('#1e241f'))",
+								"rim": "=mesh(box(1.16,1.15,.23).translate(x,19.29,z),rock('#baa98b'))"
+							}
+						},
+						{ "run": "=top.add(rim,hole)" }
+					]
+				},
+				{
+					"for": "z",
+					"of": "=[-2.7,0,2.7]",
+					"do": [
+						{
+							"for": "j",
+							"from": 0,
+							"below": "=13",
+							"do": [
+								{
+									"let": {
+										"x": "=-12+2*j",
+										"h": "=2.1+Math.sqrt(14.05**2-x*x)"
+									}
+								},
+								{ "run": "=wood.push(bar([x,-.8,z],[x,h,z],.17,.14,9))" },
+								{
+									"if": "j<12",
+									"do": [
+										{ "run": "=wood.push(bar([x,1,z],[x+2,6,z],.113))" },
+										{ "run": "=wood.push(bar([x+2,1,z],[x,6,z],.105))" }
+									]
+								},
+								{
+									"if": "j%2===0",
+									"do": [
+										{ "run": "=wood.push(bar([x,.9,-3.4],[x,.9,3.4],.15))" }
+									]
+								}
+							]
+						},
+						{
+							"for": "j",
+							"from": 0,
+							"below": "=4",
+							"do": [
+								{
+									"let": {
+										"y": "=1+4*j",
+										"w": "=Math.sqrt(14**2-Math.max(0,y-2)**2)"
+									}
+								},
+								{ "run": "=wood.push(bar([-w,y,z],[w,y,z],.15))" }
+							]
+						},
+						{
+							"for": "j",
+							"from": 0,
+							"below": "=28",
+							"do": [
+								{
+									"run": "=wood.push(bar([...point(Math.PI*j/28,13.9),z],[...point(Math.PI*(j+1)/28,13.9),z],.18))"
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"soil": "=rock('#715738',false,.058)",
+						"rubble": "=new T.Group()",
+						"pile": "=[]"
+					}
+				},
+				{
+					"run": "=rubble.add(mesh(box(16.3,4.04,5.6).translate(-14.3,19.074,-.58),soil))"
+				},
+				{
+					"run": "=rubble.add(mesh(box(19.44,4.87,5.63).translate(-20.424,18.622,-.349),soil))"
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": "=344",
+					"do": [
+						{
+							"let": {
+								"x": "=-24.9+random()*18.6",
+								"y": "=16.22+random()*4.65",
+								"z": "=1.782+random()*1.152"
+							}
+						},
+						{
+							"if": "x< -10||y>18.21",
+							"do": [
+								{
+									"run": "=pile.push(new T.IcosahedronGeometry(.14+random()*.465,0).scale(1.23,.91,1).rotateY(random()*6.28).translate(x,y,z))"
+								}
+							]
+						}
+					]
+				},
+				{ "run": "=rubble.add(mesh(joined(pile),rock('#605647',false,.102)))" },
+				{ "run": "=scene.add(rubble)" },
+				{ "let": { "scaffold": "=mesh(joined(wood),frame)" } },
+				{ "run": "=scene.add(scaffold)" },
+				{
+					"def": "at",
+					"takes": ["build", "damaged", "leak"],
+					"do": [
+						{ "set": { "soaked.value": "=leak?1:0" } },
+						{
+							"set": {
+								"scaffold.visible": "=build<1",
+								"top.visible": "=build>.94",
+								"rubble.visible": "=damaged>0"
+							}
+						},
+						{ "run": "=scaffold.scale.y=Math.max(.01,ease(build,0,.22))" },
+						{
+							"for": "[i,m]",
+							"of": "=ring.entries()",
+							"do": [
+								{
+									"set": { "m.visible": "=build>.16+.41*(1-Math.abs(23-i)/24)" }
+								}
+							]
+						},
+						{
+							"for": "[i,m]",
+							"of": "=walls.entries()",
+							"do": [{ "set": { "m.visible": "=build>.2+i*.027" } }]
+						},
+						{
+							"for": "[i,m]",
+							"of": "=breaks.entries()",
+							"do": [
+								{
+									"set": {
+										"m.visible": "=build>.2+(21+i)*.027&&damaged<1-i/breaks.length"
+									}
+								}
+							]
+						}
+					]
+				},
+				{ "give": "=at" }
+			]
+		}
+	]
+}

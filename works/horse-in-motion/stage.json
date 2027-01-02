@@ -1,0 +1,250 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/arm/place": ["place"],
+		"../../film/reach": ["reach"],
+		"./cast.json": ["default as roles"]
+	},
+	"gives": [
+		"ease",
+		"point",
+		"view",
+		"technician",
+		"paint",
+		"surface",
+		"cleanup"
+	],
+	"do": [
+		{
+			"let": {
+				"ease": "=T.MathUtils.smoothstep",
+				"point": "=(x, y, z) => new T.Vector3(x, y, z)"
+			}
+		},
+		{
+			"def": "view",
+			"takes": ["camera", "angle"],
+			"do": [
+				{
+					"give": {
+						"$fn": ["x", "y", "z", "dx", "dy", "dz", "fov = angle"],
+						"do": [
+							["camera.position.set", "=x", "=y", "=z"],
+							["camera.lookAt", "=dx", "=dy", "=dz"],
+							{
+								"set": {
+									"camera.fov": "=fov"
+								}
+							},
+							["camera.updateProjectionMatrix"]
+						]
+					}
+				}
+			]
+		},
+		{
+			"def": "technician",
+			"takes": ["player"],
+			"do": [
+				{
+					"let": {
+						"role": "=player(roles.operator)",
+						"body": "=role.actor.object"
+					}
+				},
+				{
+					"give": {
+						"body": "=body",
+						"face": "=role.face",
+						"dispose": "=() => role.actor.dispose()",
+						"stand": {
+							"$fn": [
+								"scene",
+								"t",
+								"x",
+								"z",
+								"yaw",
+								"look",
+								"mood = \"grave\"",
+								"since = 1"
+							],
+							"do": [
+								{
+									"if": "body.parent !== scene",
+									"do": [["scene.add", "=body"]]
+								},
+								{
+									"set": {
+										"body.visible": true
+									}
+								},
+								[
+									"role.pose",
+									{
+										"at": ["=x", "=z"],
+										"yaw": "=yaw",
+										"looks": {
+											"at": "mark",
+											"how": 1
+										},
+										"feels": {
+											"mood": "=mood",
+											"before": "calm",
+											"how": "=ease(since, 0, 0.46)",
+											"since": "=Math.max(0, since)",
+											"was": 4
+										}
+									},
+									"=t",
+									{
+										"mark": "=look"
+									}
+								]
+							],
+							"method": true
+						},
+						"hand": {
+							"$fn": [
+								"side",
+								"to",
+								"fingers = point(0, -0.12, -1)",
+								"palm = point(0, -1, 0)",
+								"curl = 0.14"
+							],
+							"do": [
+								[
+									"reach",
+									"=body",
+									{
+										"side": "=side",
+										"to": "=to",
+										"fingers": "=fingers",
+										"palm": "=palm",
+										"curl": "=curl"
+									}
+								]
+							],
+							"method": true
+						},
+						"points": {
+							"$fn": ["side", "at"],
+							"do": [
+								{
+									"note": "人さし指の腹を、机の上のその点に置く。"
+								},
+								[
+									"place",
+									"=body",
+									{
+										"side": "=side",
+										"at": "=at",
+										"by": "index",
+										"shape": "point",
+										"fingers": "=point(side === \"left\" ? 0.16 : -0.16, -0.42, -1)",
+										"palm": "=point(0, -1, 0)",
+										"elbow": "=point(side === \"left\" ? -0.6 : 0.6, -0.8, 0.4)"
+									}
+								]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"def": "paint",
+			"takes": ["canvas"],
+			"do": [
+				{
+					"let": {
+						"map": "=new T.CanvasTexture(canvas)"
+					}
+				},
+				{
+					"set": {
+						"map.colorSpace": "=T.SRGBColorSpace",
+						"map.anisotropy": 4
+					}
+				},
+				{
+					"give": "=map"
+				}
+			]
+		},
+		{
+			"def": "surface",
+			"takes": ["w", "h"],
+			"do": [
+				{
+					"let": {
+						"sheet": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"sheet.width": "=w",
+						"sheet.height": "=h"
+					}
+				},
+				{
+					"give": "=sheet.getContext(\"2d\")"
+				}
+			]
+		},
+		{
+			"def": "cleanup",
+			"takes": ["scene"],
+			"do": [
+				{
+					"let": {
+						"all": "=new Set()"
+					}
+				},
+				[
+					"scene.traverse",
+					{
+						"$fn": ["o"],
+						"do": [
+							{
+								"if": "o instanceof T.Mesh",
+								"do": [
+									["all.add", "=o.geometry"],
+									{
+										"for": "material",
+										"of": "=[o.material].flat()",
+										"do": [
+											{
+												"if": "material.map",
+												"do": [["all.add", "=material.map"]]
+											},
+											["all.add", "=material"]
+										]
+									},
+									{
+										"if": "o instanceof T.SkinnedMesh",
+										"do": [["all.add", "=o.skeleton"]]
+									},
+									{
+										"if": "o instanceof T.InstancedMesh",
+										"do": [["all.add", "=o"]]
+									}
+								]
+							},
+							{
+								"if": "o instanceof T.DirectionalLight",
+								"do": [["all.add", "=o.shadow"]]
+							}
+						]
+					}
+				],
+				{
+					"for": "asset",
+					"of": "=all",
+					"do": [["asset.dispose"]]
+				}
+			]
+		}
+	]
+}

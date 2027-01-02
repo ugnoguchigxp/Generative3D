@@ -1,0 +1,315 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/counting/kit": ["baked", "released"],
+		"../../film/counting/baskets": ["straw", "usual"],
+		"../../film/counting/doors": ["doorRow", "room"],
+		"../../film/counting/spill": ["spill"],
+		"../../src/things/basket": ["basket"],
+		"./set": ["airs", "mesh", "placeOf"]
+	},
+	"gives": ["MANY", "FIRST", "LAST", "hall"],
+	"do": [
+		{
+			"note": "札のかかった扉が、ずらりと並ぶ廊下。"
+		},
+		{
+			"let": {
+				"MANY": 7
+			}
+		},
+		{
+			"note": "初めの三つの扉と、なだれの扉。"
+		},
+		{
+			"let": {
+				"FIRST": 1,
+				"LAST": 4
+			}
+		},
+		{
+			"note": "扉の中の、積まれたかごの置き場所。"
+		},
+		{
+			"let": {
+				"stacked": {
+					"$fn": ["many"],
+					"give": {
+						"$": [
+							"Array.from",
+							{
+								"length": "=many"
+							},
+							{
+								"$fn": ["_", "i"],
+								"do": [
+									{
+										"if": "many === 1",
+										"do": [
+											{
+												"give": [0, 0, -0.55]
+											}
+										]
+									},
+									{
+										"if": "many === 3",
+										"do": [
+											{
+												"give": "=[[-0.22, 0, -0.42], [0.2, 0, -0.5], [-0.04, 0, -0.86]][i]"
+											}
+										]
+									},
+									{
+										"note": "七つは、下に四つ、上に三つ。"
+									},
+									{
+										"give": "=i < 4 ? [(i % 2 ? 0.2 : -0.22) + 0.02 * i, 0, i < 2 ? -0.4 : -0.82] : [[-0.2, 0.2, -0.02][i - 4], 0.15, [-0.42, -0.46, -0.84][i - 4]]"
+									}
+								]
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"def": "hall",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"place": "=placeOf(airs.hall)",
+						"{ scene }": "=place",
+						"row": {
+							"$": [
+								"doorRow",
+								{
+									"many": "=MANY"
+								}
+							]
+						},
+						"floor": "=mesh(new T.PlaneGeometry(40, 16).rotateX(-Math.PI / 2).translate(0, 0, 6), \"#8d7b66\")"
+					}
+				},
+				{
+					"set": {
+						"floor.castShadow": false
+					}
+				},
+				{
+					"let": {
+						"shape": "=baked(basket(usual))",
+						"paint": "=straw()",
+						"sets": {
+							"$": [
+								"[0, 1, 7].map",
+								{
+									"$fn": ["many"],
+									"do": [
+										{
+											"let": {
+												"it": "=new T.InstancedMesh(shape, paint, Math.max(1, many))"
+											}
+										},
+										{
+											"set": {
+												"it.count": "=many",
+												"it.receiveShadow": true,
+												"it.castShadow": true
+											}
+										},
+										{
+											"for": "[i, [x, y, z]]",
+											"of": "=stacked(many).entries()",
+											"do": [
+												[
+													"it.setMatrixAt",
+													"=i",
+													"=new T.Matrix4().makeRotationY(i * 1.7).setPosition(x, y, z)"
+												]
+											]
+										},
+										{
+											"give": {
+												"many": "=many",
+												"it": "=it"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "6本を2本ずつの時は、どの扉も三つ。"
+				},
+				{
+					"let": {
+						"three": {
+							"$": [
+								"Array.from",
+								{
+									"length": "=MANY"
+								},
+								{
+									"$fn": ["_", "nth"],
+									"do": [
+										{
+											"let": {
+												"it": "=new T.InstancedMesh(shape, paint, 3)"
+											}
+										},
+										{
+											"set": {
+												"it.receiveShadow": true,
+												"it.castShadow": true
+											}
+										},
+										{
+											"for": "[i, [x, y, z]]",
+											"of": "=stacked(3).entries()",
+											"do": [
+												[
+													"it.setMatrixAt",
+													"=i",
+													"=new T.Matrix4().makeRotationY(i * 1.7 + nth).setPosition(x, y, z)"
+												]
+											]
+										},
+										{
+											"set": {
+												"it.position.x": "=row.xOf(nth)"
+											}
+										},
+										{
+											"give": "=it"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "なだれの扉の奥に、まだ積まれている分。戸口の上まで見える。"
+				},
+				{
+					"let": {
+						"rest": "=new T.InstancedMesh(shape, paint, 60)",
+						"m": "=new T.Matrix4()"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 60,
+					"do": [
+						{
+							"let": {
+								"[a, b, d]": [
+									"=i % 3",
+									"=Math.floor(i / 3) % 4",
+									"=Math.floor(i / 12)"
+								]
+							}
+						},
+						[
+							"m.makeRotationFromEuler(new T.Euler(0.5 * Math.sin(i * 7.1), i * 2.3, 0.5 * Math.sin(i * 3.7))).setPosition",
+							"=(a - 1) * 0.29 + 0.05 * Math.sin(i * 5.3)",
+							"=0.04 + d * 0.33 + 0.05 * Math.sin(i * 2.9)",
+							"=-0.55 - 0.17 * b"
+						],
+						["rest.setMatrixAt", "=i", "=m"]
+					]
+				},
+				{
+					"set": {
+						"rest.receiveShadow": true,
+						"rest.castShadow": true,
+						"rest.position.x": "=row.xOf(LAST)"
+					}
+				},
+				{
+					"let": {
+						"heap": "=spill()"
+					}
+				},
+				{
+					"set": {
+						"heap.root.position.x": "=row.xOf(LAST)"
+					}
+				},
+				[
+					"scene.add",
+					"=row.root",
+					"=floor",
+					"=...sets.map(({ it }) => it)",
+					"=...three",
+					"=rest",
+					"=heap.root"
+				],
+				{
+					"give": {
+						"...": "=place",
+						"xOf": "=row.xOf",
+						"room": "=room",
+						"stops": "=heap.stops.at",
+						"set": {
+							"$fn": ["{ doors, zero = false, fell }"],
+							"do": [
+								{
+									"note": "1かごに0本の札の、中身にする。"
+								},
+								{
+									"note": "扉が開いてからの秒。無ければ、まだ中にある。"
+								},
+								["row.set", "=doors"],
+								{
+									"for": "it",
+									"of": "=three",
+									"do": [
+										{
+											"set": {
+												"it.visible": "=!zero"
+											}
+										}
+									]
+								},
+								{
+									"for": "[i, { it, many }]",
+									"of": "=sets.entries()",
+									"do": [
+										{
+											"set": {
+												"it.visible": "=zero && many > 0",
+												"it.position.x": "=row.xOf(FIRST + i)"
+											}
+										}
+									]
+								},
+								{
+									"set": {
+										"rest.visible": "=zero",
+										"heap.root.visible": "=fell !== undefined"
+									}
+								},
+								{
+									"if": "fell !== undefined",
+									"do": [["heap.set", "=Math.max(0, fell)"]]
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["row.dispose"], ["heap.dispose"], ["released", "=scene"]],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

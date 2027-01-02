@@ -1,0 +1,161 @@
+{
+	"format": "film",
+	"needs": {
+		"./lengths.json": ["default as lengths"]
+	},
+	"gives": ["phrases", "words"],
+	"do": [
+		{
+			"note": "文ごとの読みの長さを見積もり、実際の発声の切れ目を近くから選ぶ。答えを言う前に次の文を出さない。"
+		},
+		{
+			"def": "phrases",
+			"takes": ["b"],
+			"do": [
+				{
+					"let": {
+						"text": "=b.text",
+						"levels": "=lengths[b.id]?.levels??''",
+						"n": "=levels.length",
+						"parts": "=[]",
+						"start": 0,
+						"total": 0,
+						"pass": 0,
+						"reveal": "=({'8-2':'望遠鏡のほう','13-4':'二つ、','14-6':'まだ四億','15-9':'およそ六個'})[b.id]"
+					}
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": "=text.length",
+					"do": [
+						{
+							"let": {
+								"letter": "=text[j]"
+							}
+						},
+						{
+							"set": {
+								"pass +": "=letter>='一'&&letter<='龥'?1.8:'？。'.includes(letter)?2.3:'ゃゅょッ、'.includes(letter)?0.74:1"
+							}
+						},
+						{
+							"if": "j===text.length-1||'。？'.includes(letter)||j-start>20&&letter==='、'||reveal&&j+1===text.indexOf(reveal)",
+							"do": [
+								{
+									"run": "=parts.push({text:text.slice(start,j+1),weight:pass,at:0})"
+								},
+								{
+									"set": {
+										"total +": "=pass",
+										"pass": 0,
+										"start": "=j+1"
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"weight": 0,
+						"last": 0
+					}
+				},
+				{
+					"for": "part",
+					"of": "=parts",
+					"do": [
+						{
+							"let": {
+								"target": "=weight/total",
+								"goal": "=Math.round(n*target)",
+								"index": "=goal",
+								"radius": "=Math.min(33,Math.floor(n*0.122))",
+								"best": 0
+							}
+						},
+						{
+							"if": "target>0",
+							"do": [
+								{
+									"for": "j",
+									"from": 0,
+									"below": "=2*radius+1",
+									"do": [
+										{
+											"let": {
+												"pos": "=goal-radius+j",
+												"score": "=0.65-0.66*Math.abs(pos-goal)/Math.max(1,radius)"
+											}
+										},
+										{
+											"if": "pos>last+24 && pos<n-20",
+											"do": [
+												{
+													"for": "k",
+													"from": 0,
+													"below": 10,
+													"do": [
+														{
+															"set": {
+																"score +": "='0123'.includes(levels[pos+k-8])?0.22:-0.19"
+															}
+														}
+													]
+												},
+												{
+													"if": "score>best",
+													"do": [
+														{
+															"set": {
+																"index": "=pos",
+																"best": "=score"
+															}
+														}
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"set": {
+								"part.at": "=b.from+(b.stop-b.from)*(n?index/n:target)",
+								"last": "=index",
+								"weight +": "=part.weight"
+							}
+						}
+					]
+				},
+				{
+					"give": "=parts"
+				}
+			]
+		},
+		{
+			"let": {
+				"store": "=new Map()"
+			}
+		},
+		{
+			"def": "words",
+			"takes": ["b", "t"],
+			"do": [
+				{
+					"if": "!store.has(b.id)",
+					"do": [
+						{
+							"run": "=store.set(b.id,phrases(b))"
+						}
+					]
+				},
+				{
+					"give": "=store.get(b.id).findLast(p=>p.at<=t)?.text??''"
+				}
+			]
+		}
+	]
+}

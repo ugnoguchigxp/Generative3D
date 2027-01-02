@@ -1,0 +1,506 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/current": ["current"],
+		"../../film/ease": ["clamp", "mix"],
+		"../../film/jointed": ["jointed"],
+		"../../film/light-herd": ["lightHerd"],
+		"../../film/rope": ["hung", "rope"],
+		"../../film/stillwater": ["stillWater"],
+		"../../film/strata/kit": [
+			"box",
+			"joined",
+			"mesh",
+			"plain",
+			"rod",
+			"rolls",
+			"soft"
+		],
+		"../../film/strata/set": ["setOf"],
+		"../../src/parts/trees/grove": ["grove"],
+		"../../src/things/boatcart": ["boatcart"],
+		"./crew": ["company", "play"],
+		"./houses": ["brickHouse", "homes"],
+		"./land": ["HIGH", "land", "lie", "rail", "tilt"],
+		"./paints": ["ashlar"],
+		"./slope-parts": [
+			"DRAUGHT",
+			"KEEL",
+			"LANES",
+			"PIPE",
+			"SEAT",
+			"laden",
+			"skies",
+			"strip"
+		],
+		"three": ["* as T"],
+		"./petals": ["blossoms"]
+	},
+	"gives": ["slope"],
+	"do": [
+		{
+			"async": "slope",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"place": "=setOf(skies.morning)",
+						"scene": "=place.scene",
+						"shade": "=Object.assign(place.key.shadow, { normalBias: 0.08, bias: -0.0006 })",
+						"iron": "=plain('#5a514a', 0.5, { metalness: 0.45 })",
+						"steel": "=plain('#8a8580', 0.36, { metalness: 0.6 })",
+						"timber": "=plain('#6d5a45', 0.9)",
+						"crew": { "$await": "=company()" },
+						"STERN": -5.46,
+						"PLANK": 0.757
+					}
+				},
+				{ "note": "雪の季節は、土地の色を白へ寄せる。" },
+				{ "let": { "ground": "=land()", "soils": "=new Set()" } },
+				["ground.traverse", "=(it) => it.material && soils.add(it.material)"],
+				{
+					"for": "it",
+					"of": "=soils",
+					"do": [
+						["it.emissive.set", "#c3cbd0"],
+						{ "set": { "it.emissiveIntensity": 0 } }
+					]
+				},
+				["scene.add", "=ground", "=crew.holder"],
+				{ "note": "光の馬と、散る花びら。" },
+				{
+					"let": {
+						"herd": "=lightHerd(150, { gait: 'canter' })",
+						"blossom": "=blossoms(520)"
+					}
+				},
+				["scene.add", "=herd.object", "=blossom.object"],
+				{ "note": "水。ふもとと、坂の上。" },
+				{
+					"let": {
+						"sheet": "=(from, to) => new T.PlaneGeometry(to - from, 23).rotateX(-Math.PI / 2).translate((from + to) / 2, 0, 1.5)",
+						"below": "=stillWater(sheet(-330, 2.1), { colour: '#3d4c40', thick: 0.8, flow: [-0.1, 0.03] })",
+						"above": "=stillWater(sheet(386, 560), { colour: '#3b4d46', thick: 0.62, flow: [-0.22, 0.02] })"
+					}
+				},
+				{ "set": { "above.object.position.y": "=HIGH" } },
+				["scene.add", "=below.object", "=above.object"],
+				{ "note": "線路、まくらぎ、ロープを受けるころ。" },
+				{
+					"for": "z",
+					"of": "=LANES",
+					"do": [
+						{
+							"for": "s",
+							"of": [-1, 1],
+							"do": [
+								["scene.add", "=mesh(strip(z + s * 1.255, 0.036, 0.13), steel)"]
+							]
+						}
+					]
+				},
+				{
+					"def": "many",
+					"takes": ["shape", "stuff", "count", "put"],
+					"do": [
+						{
+							"let": {
+								"it": "=new T.InstancedMesh(shape, stuff, count)",
+								"m": "=new T.Matrix4()"
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=count",
+							"do": [
+								["put", "=m", "=i"],
+								["it.setMatrixAt", "=i", "=m"]
+							]
+						},
+						{ "set": { "it.castShadow": true, "it.receiveShadow": true } },
+						["scene.add", "=it"],
+						{ "give": "=it" }
+					]
+				},
+				[
+					"many",
+					"=box(0.24, 0.16, 3.5)",
+					"=timber",
+					1000,
+					"=(m, i) => m.makeRotationZ(tilt(-33 + Math.floor(i / 2) * 0.9)).setPosition(-33 + Math.floor(i / 2) * 0.9, rail(-33 + Math.floor(i / 2) * 0.9) - 0.19, LANES[i % 2])"
+				],
+				[
+					"many",
+					"=rod(0.13, 0.5, 14).rotateX(Math.PI / 2)",
+					"=iron",
+					80,
+					"=(m, i) => m.makeTranslation(12 + Math.floor(i / 2) * 9, rail(12 + Math.floor(i / 2) * 9) + 0.08, LANES[i % 2])"
+				],
+				{ "note": "落ちる水の管。`clear` で、鉄がすけて、中の水が見える。" },
+				{
+					"let": {
+						"curve": "=new T.CatmullRomCurve3(PIPE.map((p) => new T.Vector3(...p)), false, 'centripetal')",
+						"shell": "=plain('#4b4a47', 0.62, { metalness: 0.35, transparent: true })"
+					}
+				},
+				{
+					"let": {
+						"pipe": "=mesh(new T.TubeGeometry(curve, 420, 0.5, 18), shell)"
+					}
+				},
+				{ "set": { "pipe.renderOrder": 5 } },
+				["scene.add", "=pipe"],
+				{
+					"let": {
+						"along": "=curve.getSpacedPoints(66)",
+						"up": "=new T.Vector3(0, 0, 1)"
+					}
+				},
+				{
+					"let": {
+						"bands": "=many(new T.TorusGeometry(0.52, 0.045, 8, 26), iron, 64, (m, i) => m.makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(up, along[i + 2].clone().sub(along[i + 1]).normalize())).setPosition(along[i + 1]))"
+					}
+				},
+				[
+					"many",
+					"=box(0.7, 1.1, 1.5)",
+					"=ashlar('#8a8376', 0.6)",
+					38,
+					"=(m, i) => m.makeTranslation(12 + i * 9.6, Math.max(1.5, rail(12 + i * 9.6)) - 0.2, -8.7)"
+				],
+				{
+					"let": {
+						"falling": "=current(PIPE, { round: 0.4, kind: 'water', apart: 3.4, speed: 19 })"
+					}
+				},
+				["scene.add", "=falling.object"],
+				{ "note": "ふもとの発電所。" },
+				{
+					"let": {
+						"plant": "=brickHouse({ wide: 27, deep: 12, high: 6.8, rise: 3.2, windows: 8, door: 22.1, tone: '#8f6150' })"
+					}
+				},
+				["plant.object.position.set", -20.5, 1.12, -19.6],
+				["scene.add", "=plant.object"],
+				{ "note": "坂の上の、輪の小屋。" },
+				{
+					"let": {
+						"hut": "=brickHouse({ wide: 10, deep: 7.4, high: 4.6, rise: 2, windows: 3, door: 0, tone: '#93695a' })"
+					}
+				},
+				["hut.object.position.set", 366, 36.9, 12.4],
+				{ "set": { "hut.object.rotation.y": "=Math.PI" } },
+				["scene.add", "=hut.object"],
+				[
+					"scene.add",
+					"=mesh(joined([box(5.6, 0.36, 0.4).translate(372.4, 38.5, 0), ...[-2.6, 0, 2.6].flatMap((z) => [box(0.34, 2.4, 0.34).translate(372.4, 37.4, z)]), box(0.4, 0.36, 6).translate(372.4, 38.6, 0)]), timber)"
+				],
+				{ "note": "電線の柱と線。金色は、線を走る電気。" },
+				{
+					"let": {
+						"poles": "=Array.from({ length: 13 }, (_, i) => [2 + i * 30, 0, -12.6]).map(([x, , z]) => [x, lie(x, z), z])"
+					}
+				},
+				[
+					"scene.add",
+					"=mesh(joined(poles.flatMap(([x, y, z]) => [rod(0.15, 8.4, 10, 0.1).translate(x, y + 4.1, z), box(0.12, 0.14, 1.7).translate(x, y + 7.7, z), ...[-0.7, 0.7].map((d) => rod(0.05, 0.16, 8).translate(x, y + 7.86, z + d))])), timber)"
+				],
+				{
+					"let": {
+						"WIRE": "=[[-10, 7.4, -13.4], ...poles.flatMap(([x, y, z], i) => i ? hung([poles[i - 1][0], poles[i - 1][1] + 7.94, z + 0.7], [x, y + 7.94, z + 0.7], 0.5, 6).slice(1) : [[x, y + 7.94, z + 0.7]]), [364, 41.4, 8.8]]"
+					}
+				},
+				{
+					"for": "d",
+					"of": [0, -1.4],
+					"do": [
+						[
+							"scene.add",
+							"=mesh(new T.TubeGeometry(new T.CatmullRomCurve3(WIRE.map(([x, y, z], i) => new T.Vector3(x, y, z + (i && i < WIRE.length - 1 ? d : 0))), false, 'centripetal'), 500, 0.016, 5), iron)"
+						]
+					]
+				},
+				{
+					"let": {
+						"gold": "=current(WIRE, { round: 0.075, apart: 9, speed: 46 })"
+					}
+				},
+				["scene.add", "=gold.object"],
+				{ "note": "二台の台車と船。" },
+				{
+					"let": {
+						"carts": {
+							"$then": [
+								"=LANES",
+								[
+									".map",
+									{
+										"$fn": ["z", "i"],
+										"do": [
+											{
+												"let": {
+													"own": "=jointed(boatcart({}, 3 + i), { along: 2, rust: 0.4 })",
+													"root": "=new T.Group()",
+													"cable": "=rope({ round: 0.045, colour: '#7d6f58' })"
+												}
+											},
+											{ "set": { "own.object.rotation.y": "=Math.PI / 2" } },
+											["root.add", "=own.object"],
+											["scene.add", "=root", "=cable.object"],
+											{
+												"give": {
+													"own": "=own",
+													"root": "=root",
+													"cable": "=cable",
+													"z": "=z"
+												}
+											}
+										]
+									}
+								]
+							]
+						},
+						"boats": "=[laden('cloth', 5, 'bark'), laden('bales', 8, 'walnut')]"
+					}
+				},
+				["scene.add", "=...boats"],
+				{
+					"note": "木。北の山すそと、坂の南。`season` で装いを替える。はじめて見せる時に作る。"
+				},
+				{
+					"let": {
+						"rnd": "=rolls(1891)",
+						"spots": "=Array.from({ length: 74 }, (_, i) => ({ x: -46 + i * 6.3 + 4 * rnd(), z: -19.5 - 9 * rnd(), high: 7 + 5 * rnd(), turn: 6 * rnd() }))",
+						"wayside": "=Array.from({ length: 34 }, (_, i) => ({ x: 18 + i * 10.4 + 2 * rnd(), z: (i % 2 ? 1 : 1.15) * (10.4 + 0.9 * rnd()), high: 6.6 + 1.9 * rnd(), turn: 6 * rnd() }))"
+					}
+				},
+				{
+					"let": {
+						"rooted": "=(list) => list.map((it) => ({ ...it, y: lie(it.x, it.z) - 0.1 }))",
+						"far": "=spots.filter(({ x, z }) => x > 2 || z < -27)",
+						"near": "=wayside.filter(({ x }) => x < 352)"
+					}
+				},
+				[
+					"scene.add",
+					"=grove('cedar', rooted(far.filter((_, i) => i % 4 === 0).map((it) => ({ ...it, high: it.high * 1.5 }))))",
+					"=grove('redPine', rooted(far.filter((_, i) => i % 4 === 2)))"
+				],
+				{ "let": { "wood": "=new Map()", "season": "" } },
+				{
+					"def": "dressed",
+					"takes": ["next"],
+					"do": [
+						{ "if": "next === season", "do": [{ "give": "=undefined" }] },
+						{
+							"if": "!wood.has(next)",
+							"do": [
+								{
+									"let": {
+										"root": "=new T.Group()",
+										"dress": "=({ spring: 'flower', summer: 'leaf', autumn: 'turned', winter: 'bare', plain: 'leaf' })[next]"
+									}
+								},
+								[
+									"root.add",
+									"=grove('maple', rooted(far.filter((_, i) => i % 4 === 1)), { dress: next === 'spring' ? 'fresh' : dress })",
+									"=grove('keyaki', rooted(far.filter((_, i) => i % 4 === 3)), { dress: next === 'spring' ? 'fresh' : dress })"
+								],
+								{
+									"if": "next !== 'plain'",
+									"do": [
+										[
+											"root.add",
+											"=grove('roadsideCherry', rooted(near), { dress })"
+										]
+									]
+								},
+								["wood.set", "=next", "=root"],
+								["scene.add", "=root"]
+							]
+						},
+						{
+							"for": "[name, it]",
+							"of": "=wood",
+							"do": [{ "set": { "it.visible": "=name === next" } }]
+						},
+						{ "set": { "season": "=next" } }
+					]
+				},
+				{ "note": "ふもとの町と、坂の南の家。" },
+				{
+					"let": {
+						"town": "=[homes({ x: [-326, -62], z: [-150, -26], lie, seed: 11, thin: 0.14 }), homes({ x: [-326, 190], z: [44, 150], lie, seed: 23, thin: 0.3 })]"
+					}
+				},
+				["scene.add", "=...town.map((it) => it.object)"],
+				{ "note": "船のいる高さと傾き。水が深くなると、台車から持ち上がる。" },
+				{
+					"def": "rides",
+					"takes": ["x", "own = x"],
+					"do": [
+						{
+							"let": {
+								"level": "=x > 372 ? HIGH : 0",
+								"seat": "=rail(own) - SEAT + KEEL",
+								"float": "=level - DRAUGHT"
+							}
+						},
+						{ "let": { "free": "=clamp((float - seat + 0.12) / 0.5)" } },
+						{
+							"give": "=({ y: Math.max(seat, float), pitch: tilt(own) * (1 - free), free })"
+						}
+					]
+				},
+				{ "let": { "now": { "carts": [-19, 330], "slack": 0 } } },
+				{
+					"give": {
+						"...": "=place",
+						"boats": "=boats",
+						"carts": "=carts",
+						"falling": "=falling",
+						"gold": "=gold",
+						"stride": "=herd.stride",
+						"plant": "=plant",
+						"hut": "=hut",
+						"rides": "=rides",
+						"exposure": 1,
+						"before": {
+							"$fn": ["camera"],
+							"do": [
+								{ "note": "見えていない方の水面は、うつす手間をかけない。" },
+								{
+									"set": {
+										"below.object.visible": "=camera.position.x < 300 || camera.position.y > 70",
+										"above.object.visible": "=camera.position.x > 300 || camera.position.y > 70"
+									}
+								}
+							]
+						},
+						"set": {
+							"$fn": [
+								"t",
+								"{ sky = skies.morning, season = 'plain', carts: xs = [-19, 330], boats: free = [], slack = 0, clear = 0, water = 1, electric = 0, lamps = 0, ropes = true, focus = undefined, wakes = [], lift = [0, 0], riders = [], people, s = t, horses = [], petals = 0 }"
+							],
+							"do": [
+								["place.air", "=sky", "=t"],
+								["dressed", "=season"],
+								{
+									"for": "it",
+									"of": "=soils",
+									"do": [
+										{
+											"set": {
+												"it.emissiveIntensity": "=season === 'winter' ? 0.5 : 0"
+											}
+										}
+									]
+								},
+								{ "let": { "aboard": {} } },
+								{
+									"for": "[i, { own, root, cable, z }]",
+									"of": "=carts.entries()",
+									"do": [
+										{ "let": { "x": "=xs[i]", "a": "=tilt(x)" } },
+										["root.position.set", "=x", "=rail(x) - SEAT", "=z"],
+										{ "set": { "root.rotation.z": "=a" } },
+										{
+											"for": "k",
+											"from": 0,
+											"below": 4,
+											"do": [["own.turn", "=`axle-${k}`", "=x / 0.34"]]
+										},
+										{
+											"note": "ロープは、台車の前から線路のまんなかへ下り、坂の上の輪まで。"
+										},
+										{
+											"let": {
+												"from": "=x + 4.55",
+												"bend": "=Math.min(364, from + 9)"
+											}
+										},
+										{
+											"let": {
+												"line": "=[...hung([from, rail(from) + 0.62, z], [bend, rail(bend) + 0.24 - 0.2 * slack, z], 0.12 + 0.34 * slack, 12), ...Array.from({ length: Math.max(1, Math.ceil((371 - bend) / 7)) }, (_, k, n = Math.max(1, Math.ceil((371 - bend) / 7))) => mix(bend, 371.6, (k + 1) / n)).map((q) => [q, rail(q) + 0.24 - 0.2 * slack * soft(120, 20, q - x), z])]"
+											}
+										},
+										["cable.lay", "=line", "=x"],
+										{ "set": { "cable.object.visible": "=ropes" } },
+										{ "let": { "boat": "=boats[i]", "at": "=free[i] ?? x" } },
+										{ "let": { "{ y, pitch }": "=rides(at, x)" } },
+										["boat.position.set", "=at", "=y + lift[i]", "=z"],
+										["boat.rotation.set", 0, 0, "=pitch"],
+										{
+											"note": "船頭は、船のともに立つ。体は、坂でもまっすぐ。"
+										},
+										{
+											"let": {
+												"rider": "=riders[i]",
+												"back": "=rider?.back ?? STERN"
+											}
+										},
+										{
+											"if": "rider",
+											"do": [
+												{
+													"set": {
+														"aboard[rider.role]": "=({ yaw: Math.PI / 2, look: [at + 40, y + 6, z], ...rider, at: [at + back * Math.cos(pitch), z + (rider.side ?? 0)], ground: y + lift[i] + back * Math.sin(pitch) + PLANK })"
+													}
+												}
+											]
+										}
+									]
+								},
+								{
+									"set": {
+										"shell.opacity": "=1 - 0.7 * clear",
+										"shell.depthWrite": "=clear < 0.02"
+									}
+								},
+								["play", "=crew", "=({ ...aboard, ...people })", "=s", "=t"],
+								["falling.at", "=t", "=water", "=clear"],
+								["herd.put", "=horses"],
+								[
+									"blossom.fall",
+									"=t",
+									"=petals",
+									"=focus?.at ?? [xs[0], rail(xs[0]) + 1, 0]"
+								],
+								["gold.at", "=t", "=electric", "=electric > 0 ? 1 : 0"],
+								["plant.lit", "=lamps"],
+								["hut.lit", "=lamps"],
+								{ "for": "it", "of": "=town", "do": [["it.lit", "=lamps"]] },
+								{
+									"for": "it",
+									"of": "=[below, above]",
+									"do": [
+										["it.light", "=sky.from", "=sky.sun", "=place.fog"],
+										["it.at", "=t", "=wakes"]
+									]
+								},
+								{
+									"note": "影の細かさは広さで変わる。広い時ほど、面から離して、しまを出さない。"
+								},
+								{
+									"set": {
+										"place.key.shadow.normalBias": "=0.03 + 0.0045 * (focus?.half ?? 24)"
+									}
+								},
+								[
+									"place.focus",
+									"=focus?.at ?? [xs[0], rail(xs[0]) + 1, 0]",
+									"=focus?.half ?? 24"
+								]
+							]
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["below.dispose"], ["above.dispose"], ["crew.dispose"]]
+						}
+					}
+				}
+			]
+		}
+	]
+}

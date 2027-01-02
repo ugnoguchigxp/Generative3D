@@ -1,0 +1,172 @@
+{
+	"format": "film",
+	"needs": {
+		"./lengths.json": ["default as lengths"],
+		"./script": ["names", "plates", "script"]
+	},
+	"gives": [
+		"duration",
+		"rooms",
+		"ease",
+		"roomAt",
+		"windowOf",
+		"speech",
+		"captionEnd",
+		"captionAt",
+		"exhibit"
+	],
+	"do": [
+		{
+			"let": {
+				"duration": 930,
+				"rooms": [0, 155, 290, 490, 620, 755, "=duration"],
+				"ease": {
+					"$fn": ["t", "a", "b"],
+					"do": [
+						{
+							"let": {
+								"f": "=Math.min(1, Math.max(0, (t - a) / (b - a)))"
+							}
+						},
+						{
+							"give": "=f * f * (3 - 2 * f)"
+						}
+					]
+				},
+				"roomAt": "=(time) => Math.min(names.length - 1, rooms.findLastIndex((from) => time >= from))",
+				"silenceFrom": "=duration - 15"
+			}
+		},
+		{
+			"def": "windowOf",
+			"takes": ["i"],
+			"do": [
+				{
+					"let": {
+						"{ from, pause }": "=script[i]",
+						"next": "=script[i + 1]?.from ?? silenceFrom",
+						"end": "=plates.find((p) => p.start > from)?.start ?? silenceFrom"
+					}
+				},
+				{
+					"give": "=Math.min(next - (pause || 0.28), end - 0.08, silenceFrom) - from"
+				}
+			]
+		},
+		{
+			"note": "Offset of the spoken answer in the edited take. The replay list follows the same cue as the captions."
+		},
+		{
+			"let": {
+				"reveals": {
+					"65": ["右は", 2.62],
+					"112": ["頭蓋骨", 1.95],
+					"215": ["フリーダ", 1.6],
+					"276": ["お母さん", 1.89],
+					"316": ["『レヴィ家", 2.5],
+					"401": ["恋の神様", 1.43],
+					"520": ["トツカ", 3.89],
+					"545": ["真っ青", 1.08],
+					"678": ["十一万", 7.39],
+					"733": ["懐中時計", 3.3],
+					"813": ["フィンセント", 4.7],
+					"909": ["ゴッホ美術館", 2.92]
+				},
+				"speech": {
+					"$": [
+						"script.map",
+						{
+							"$fn": ["{ from, text }", "i"],
+							"do": [
+								{
+									"let": {
+										"seconds": "=lengths[from] ?? windowOf(i)",
+										"reveal": "=reveals[from]",
+										"opening": {
+											"$if": "reveal",
+											"then": {
+												"text": "=text.slice(0, text.indexOf(reveal[0]))",
+												"until": "=from + reveal[1]"
+											},
+											"else": "=undefined"
+										}
+									}
+								},
+								{
+									"give": {
+										"from": "=from",
+										"text": "=text",
+										"to": "=from + seconds",
+										"opening": "=opening"
+									}
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "Keep the recorded cue for the replay list. Give a newly revealed answer"
+		},
+		{
+			"note": "its own reading time on the picture, within the existing pause."
+		},
+		{
+			"def": "captionEnd",
+			"takes": ["line"],
+			"do": [
+				{
+					"give": "=Math.max(line.to, (line.opening?.until ?? line.from) + 1.9)"
+				}
+			]
+		},
+		{
+			"def": "captionAt",
+			"takes": ["time"],
+			"do": [
+				{
+					"let": {
+						"line": "=speech.find((l) => time >= l.from && time < captionEnd(l))"
+					}
+				},
+				{
+					"if": "!line",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"give": "=line.opening && time < line.opening.until ? line.opening.text : line.text"
+				}
+			]
+		},
+		{
+			"def": "exhibit",
+			"takes": ["time"],
+			"do": [
+				{
+					"if": "time < 15",
+					"do": [
+						{
+							"give": 0
+						}
+					]
+				},
+				{
+					"if": "time >= 876 && time < 884",
+					"do": [
+						{
+							"give": 23
+						}
+					]
+				},
+				{
+					"give": "=plates.findLast((p) => p.start <= time).n"
+				}
+			]
+		}
+	]
+}

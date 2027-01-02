@@ -1,0 +1,423 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/iguanodon/kit": ["add", "ease", "group", "rand"]
+	},
+	"gives": ["pickaxe", "swing"],
+	"do": [
+		{
+			"note": "Cross sections measured along the head. The narrow point and flat chisel curve"
+		},
+		{
+			"note": "Section: back towards the miner. The broad middle carries the eye for the handle."
+		},
+		{
+			"let": {
+				"head": [
+					[-0.422, -0.087, 0.002, 0.044, 1],
+					[-0.417, -0.085, 0.005, 0.044, 0.98],
+					[-0.393, -0.076, 0.01, 0.041, 0.82],
+					[-0.388, -0.074, 0.011, 0.04, 0.42],
+					[-0.35, -0.059, 0.015, 0.035, 0.28],
+					[-0.292, -0.04, 0.019, 0.029, 0.18],
+					[-0.216, -0.02, 0.022, 0.026, 0.11],
+					[-0.125, -0.005, 0.027, 0.029, 0.1],
+					[-0.092, -0.002, 0.034, 0.036, 0.13],
+					[-0.071, 0, 0.047, 0.048, 0.24],
+					[-0.057, 0, 0.051, 0.052, 0.15],
+					[-0.052, 0, 0.052, 0.053, 0.14],
+					[0.052, 0, 0.052, 0.053, 0.14],
+					[0.057, 0, 0.051, 0.052, 0.15],
+					[0.071, 0, 0.047, 0.048, 0.24],
+					[0.092, -0.002, 0.034, 0.036, 0.13],
+					[0.125, -0.005, 0.027, 0.029, 0.1],
+					[0.2, -0.017, 0.024, 0.025, 0.16],
+					[0.27, -0.034, 0.022, 0.022, 0.12],
+					[0.34, -0.056, 0.018, 0.018, 0.15],
+					[0.39, -0.076, 0.014, 0.014, 0.22],
+					[0.434, -0.098, 0.011, 0.011, 0.43],
+					[0.44, -0.101, 0.01, 0.01, 0.79],
+					[0.491, -0.131, 0.002, 0.002, 1],
+					[0.494, -0.133, 0.0006, 0.0006, 1]
+				]
+			}
+		},
+		{
+			"note": "One strip per face preserves the light catching the bevels along the forging."
+		},
+		{
+			"def": "iron",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"vertices": [],
+						"colours": [],
+						"triangles": [],
+						"cross": [
+							[1, -0.61],
+							[1, 0.61],
+							[0.69, 1],
+							[-0.69, 1],
+							[-1, 0.61],
+							[-1, -0.61],
+							[-0.69, -1],
+							[0.69, -1]
+						],
+						"cold": "=new T.Color(0x394455)",
+						"steel": "=new T.Color(0xbac7ce)"
+					}
+				},
+				{
+					"for": "face",
+					"from": 0,
+					"below": "=cross.length",
+					"do": [
+						{
+							"let": {
+								"start": "=vertices.length / 3"
+							}
+						},
+						{
+							"for": "[i, [y, offset, w, d, wear]]",
+							"of": "=head.entries()",
+							"do": [
+								{
+									"for": "j",
+									"of": ["=face", "=(face + 1) % cross.length"],
+									"do": [
+										{
+											"let": {
+												"[a, b]": "=cross[j]"
+											}
+										},
+										["vertices.push", "=offset + a * w", "=y", "=b * d"],
+										{
+											"let": {
+												"bright": "=wear + (face % 2 ? 0.25 : 0) + 0.09 * rand(i * 13 + j)"
+											}
+										},
+										[
+											"colours.push",
+											"=...cold.clone().lerp(steel, bright ** 2).toArray()"
+										],
+										{
+											"if": "i",
+											"do": [
+												{
+													"let": {
+														"k": "=start + 2 * i"
+													}
+												},
+												{
+													"if": "j === face",
+													"do": [
+														[
+															"triangles.push",
+															"=k - 2",
+															"=k",
+															"=k - 1",
+															"=k - 1",
+															"=k",
+															"=k + 1"
+														]
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"note": "Close both sharpened edges."
+				},
+				{
+					"for": "end",
+					"of": [0, "=head.length - 1"],
+					"do": [
+						{
+							"let": {
+								"first": "=end * 2",
+								"stride": "=head.length * 2"
+							}
+						},
+						{
+							"for": "i",
+							"from": 1,
+							"below": "=cross.length - 1",
+							"do": [
+								{
+									"let": {
+										"a": "=first + i * stride",
+										"b": "=a + stride"
+									}
+								},
+								["triangles.push", "=first", "=end ? b : a", "=end ? a : b"]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"geometry": "=new T.BufferGeometry()"
+					}
+				},
+				[
+					"geometry.setAttribute",
+					"position",
+					"=new T.Float32BufferAttribute(vertices, 3)"
+				],
+				[
+					"geometry.setAttribute",
+					"color",
+					"=new T.Float32BufferAttribute(colours, 3)"
+				],
+				["geometry.setIndex", "=triangles"],
+				["geometry.computeVertexNormals"],
+				{
+					"give": {
+						"$": [
+							"new T.Mesh",
+							"=geometry",
+							{
+								"$": [
+									"new T.MeshStandardMaterial",
+									{
+										"vertexColors": true,
+										"roughness": 0.41,
+										"metalness": 0.48
+									}
+								]
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"def": "ash",
+			"takes": [],
+			"do": [
+				{
+					"note": "Grain runs along the haft, growing denser on its narrow faces."
+				},
+				{
+					"let": {
+						"w": 128,
+						"h": 256,
+						"data": "=new Uint8Array(w * h * 4)"
+					}
+				},
+				{
+					"for": "y",
+					"from": 0,
+					"below": "=h",
+					"do": [
+						{
+							"for": "x",
+							"from": 0,
+							"below": "=w",
+							"do": [
+								{
+									"let": {
+										"u": "=x * Math.PI * 2 / w",
+										"v": "=y / h",
+										"rings": "=52 * Math.sin(u) + 1.5 * Math.sin(9 * v + u) + 3 * Math.cos(4 * v - u)",
+										"grain": "=Math.sin(rings) + 0.44 * Math.sin(2.8 * rings + v) + 0.28 * Math.sin(6 * rings)",
+										"tone": "=(0.88 + 0.1 * grain + 0.13 * rand(x + 347 * y)) * (1 - 0.31 * ease(v, 0.86, 0.95))"
+									}
+								},
+								[
+									"data.set",
+									["=136 * tone", "=86 * tone", "=48 * tone", 255],
+									"=4 * (y * w + x)"
+								]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"map": "=new T.DataTexture(data, w, h)"
+					}
+				},
+				{
+					"set": {
+						"map.wrapS": "=T.RepeatWrapping",
+						"map.colorSpace": "=T.SRGBColorSpace",
+						"map.generateMipmaps": true,
+						"map.minFilter": "=T.LinearMipmapLinearFilter",
+						"map.magFilter": "=T.LinearFilter",
+						"map.needsUpdate": true
+					}
+				},
+				{
+					"give": {
+						"$": [
+							"new T.MeshStandardMaterial",
+							{
+								"map": "=map",
+								"roughness": 0.73,
+								"bumpMap": "=map",
+								"bumpScale": 0.00045
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"def": "pickaxe",
+			"takes": ["parent"],
+			"do": [
+				{
+					"let": {
+						"pick": "=group(parent)"
+					}
+				},
+				{
+					"note": "The working edge points into the wall. The handle passes through the"
+				},
+				{
+					"note": "thickest part, with a steel wedge driven into its exposed end."
+				},
+				{
+					"set": {
+						"pick.rotation.order": "ZXY",
+						"pick.rotation.x": -0.54
+					}
+				},
+				["pick.add", "=iron()"],
+				{
+					"let": {
+						"wood": "=ash()"
+					}
+				},
+				{
+					"def": "along",
+					"takes": ["profile", "material"],
+					"do": [
+						{
+							"let": {
+								"points": "=profile.map(([x, r]) => new T.Vector2(r, x))",
+								"shape": "=new T.LatheGeometry(points, 16)",
+								"uv": "=shape.getAttribute(\"uv\")",
+								"pos": "=shape.getAttribute(\"position\")"
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=pos.count",
+							"do": [["uv.setY", "=i", "=(pos.getY(i) + 1.42) / 1.49"]]
+						},
+						["shape.scale", 1.2, 1, 1],
+						["shape.rotateZ", "=-Math.PI / 2"],
+						{
+							"give": "=add(pick, new T.Mesh(shape, material))"
+						}
+					]
+				},
+				[
+					"along",
+					[
+						[-1.42, 0],
+						[-1.41, 0.026],
+						[-1.38, 0.027],
+						[-1.29, 0.023],
+						[-0.82, 0.021],
+						[-0.47, 0.022],
+						[-0.23, 0.025],
+						[-0.14, 0.027],
+						[-0.11, 0.03],
+						[-0.066, 0.032],
+						[0.058, 0.032],
+						[0.064, 0.029],
+						[0.065, 0]
+					],
+					"=wood"
+				],
+				{
+					"let": {
+						"ring": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x464e58",
+									"roughness": 0.46,
+									"metalness": 0.53
+								}
+							]
+						}
+					}
+				},
+				[
+					"along",
+					[
+						[-0.113, 0.03],
+						[-0.11, 0.033],
+						[-0.105, 0.034],
+						[-0.059, 0.038],
+						[-0.048, 0.038]
+					],
+					"=ring"
+				],
+				[
+					"along",
+					[
+						[0.05, 0.031],
+						[0.05, 0.04],
+						[0.055, 0.039],
+						[0.06, 0.035],
+						[0.06, 0.031]
+					],
+					"=ring"
+				],
+				{
+					"let": {
+						"wedge": "=add(pick, new T.Mesh(new T.BoxGeometry(0.006, 0.006, 0.049), ring), 0.065)"
+					}
+				},
+				{
+					"set": {
+						"wedge.rotation.x": 0.32
+					}
+				},
+				{
+					"give": "=pick"
+				}
+			]
+		},
+		{
+			"note": "Strike, take the weight back, then lower the head out of the miner's line of sight."
+		},
+		{
+			"def": "swing",
+			"takes": ["pick", "t"],
+			"do": [
+				{
+					"let": {
+						"hit": "=T.MathUtils.clamp((t - 0.17) / 0.186, 0, 1) ** 2",
+						"retreat": "=ease(t, 0.39, 0.81)",
+						"rebound": "=t < 0.356 ? 0 : Math.exp(-32 * (t - 0.356)) * Math.sin(76 * (t - 0.356))"
+					}
+				},
+				{
+					"set": {
+						"pick.rotation.z": "=0.08 + 0.37 * hit - 0.47 * retreat - 0.055 * rebound"
+					}
+				},
+				[
+					"pick.position.set",
+					"=-0.86 - 0.04 * hit - 0.38 * retreat",
+					"=1.48 - 0.61 * hit - 0.56 * retreat",
+					"=-4.19 - 0.4 * hit + 0.23 * retreat + 0.04 * rebound"
+				]
+			]
+		}
+	]
+}

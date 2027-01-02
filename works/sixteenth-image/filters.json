@@ -1,0 +1,240 @@
+{
+	"format": "film",
+	"needs": {
+		"./ink": ["gold", "ice", "white", "faint", "rng", "sat", "smooth", "blend"],
+		"./plates": ["print", "windows", "fieldCredit"]
+	},
+	"gives": ["filters", "wavelength"],
+	"do": [
+		{
+			"def": "wavelength",
+			"takes": [
+				"p",
+				"t",
+				"y",
+				"stretch=1",
+				"col=ice",
+				"amp=46",
+				"start=221",
+				"width=1478"
+			],
+			"do": [
+				{
+					"let": {
+						"c": "=p.c"
+					}
+				},
+				{
+					"run": "=p.line(start,y,start+width,y,col+'40',2)"
+				},
+				{
+					"run": "=c.beginPath()"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 501,
+					"do": [
+						{
+							"let": {
+								"u": "=i/500",
+								"x": "=start+u*width",
+								"Y": "=y+amp*Math.sin(2*Math.PI*(u*width/(74*stretch)-t*0.47))"
+							}
+						},
+						{
+							"run": "=c.lineTo(x,Y)"
+						}
+					]
+				},
+				{
+					"set": {
+						"c.strokeStyle": "=col",
+						"c.lineWidth": 4
+					}
+				},
+				{
+					"run": "=c.stroke()"
+				}
+			]
+		},
+		{
+			"def": "filters",
+			"takes": ["p", "at", "im", "stage"],
+			"do": [
+				{
+					"let": {
+						"{c,box,dot,shine,line,text,label,source,star,frame,fit}": "=p",
+						"{t,scene:s,q,local,b,left,ch}": "=at"
+					}
+				},
+				{
+					"if": "q<1.8",
+					"do": [
+						{
+							"run": "=label('ハッブルの三世代のカメラ','渦巻銀河 M100')"
+						},
+						{
+							"run": "=fit(im.m100,960,481,1545,547)"
+						},
+						{
+							"run": "=frame(445+515*Math.floor(2.99*smooth(1,1.66,q)),481,521,521)"
+						},
+						{
+							"run": "=source('NASA / ESA / STScI')"
+						},
+						{
+							"if": "q>1.52",
+							"do": [
+								{
+									"run": "=text('2009年　広視野カメラ 3 を取り付ける',960,821,37,gold)"
+								}
+							]
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "q<3",
+					"do": [
+						{
+							"let": {
+								"n": "=q<2.23?15:q<2.64?16:17"
+							}
+						},
+						{
+							"run": "=label('ハッブルの観測画像　JD 1','黒いほど光が強い')"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 3,
+							"do": [
+								{
+									"let": {
+										"x": "=423+537*i"
+									}
+								},
+								{
+									"run": "=c.drawImage(im.data,568+155.5*i,45,148,148,x-220,245,440,440)"
+								},
+								{
+									"run": "=text((i+15)+'枚目',x,185,39,i+15===n?gold:white)"
+								},
+								{
+									"run": "=text(['F125W','F140W','F160W'][i],x,753,33,faint)"
+								},
+								{
+									"if": "i+15===n",
+									"do": [
+										{
+											"run": "=frame(x,465,473,473,gold)"
+										}
+									]
+								}
+							]
+						},
+						{
+							"run": "=source('HST / Coe et al. (2013), Fig. 2')"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "q<4",
+					"do": [
+						{
+							"run": "=label('2012年　ダン・コーらの観測','広視野カメラ 3')"
+						},
+						{
+							"run": "=fit(im.coe,600,421,375,391)"
+						},
+						{
+							"run": "=print(p,im,false,1,1270,419,493,310)"
+						},
+						{
+							"run": "=text('MACS0647-JD',1270,707,34,gold)"
+						},
+						{
+							"run": "=windows(p,q<3.4?17:15)"
+						},
+						{
+							"run": "=source('STScI   /   '+fieldCredit)"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "q<5",
+					"do": [
+						{
+							"let": {
+								"g": "=c.createLinearGradient(216,0,1026,0)"
+							}
+						},
+						{
+							"run": "=label('波の長さと色','説明図')"
+						},
+						{
+							"run": "=g.addColorStop(0,'#807fc0')"
+						},
+						{
+							"run": "=g.addColorStop(0.29,'#5697ca')"
+						},
+						{
+							"run": "=g.addColorStop(0.5,'#73b09b')"
+						},
+						{
+							"run": "=g.addColorStop(0.75,'#e6c968')"
+						},
+						{
+							"run": "=g.addColorStop(1,'#dc7056')"
+						},
+						{
+							"run": "=box(216,427,810,39,g)"
+						},
+						{
+							"run": "=box(1026,427,700,39,'#793c3e')"
+						},
+						{
+							"run": "=text('目に見える光',611,348,40)"
+						},
+						{
+							"run": "=text('赤外線',1398,348,41,gold)"
+						},
+						{
+							"run": "=wavelength(p,t,586,0.74,ice,43,216,810)"
+						},
+						{
+							"run": "=wavelength(p,t,586,2.06,gold,43,1026,700)"
+						},
+						{
+							"run": "=frame(1627,447,190,74,gold)"
+						},
+						{
+							"run": "=text('16・17 枚目',1627,733,37,gold)"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"run": "=label('ハッブル　合成画像','赤外線の一部を赤で表示')"
+				},
+				{
+					"run": "=print(p,im,false,1,960,486,716)"
+				},
+				{
+					"run": "=source(fieldCredit)"
+				}
+			]
+		}
+	]
+}

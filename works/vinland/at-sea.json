@@ -1,0 +1,1153 @@
+{
+	"format": "film",
+	"needs": {
+		"./haul": ["haul"],
+		"../../film/open-sea/ocean": ["ease", "mix"],
+		"./homestead": ["FARMHOUSE", "HARBOUR", "LOW"]
+	},
+	"gives": ["helm", "mooring", "opening", "firstVoyage", "departure", "feet"],
+	"do": [
+		{
+			"note": "高い所を上から握る右手のひじ。真下では手首が折れるので、体の外へ出す。"
+		},
+		{
+			"let": {
+				"beside": [-0.87, -1, -0.12]
+			}
+		},
+		{
+			"note": "The first helmsman and the last have their thumbs on the same scar."
+		},
+		{
+			"def": "helm",
+			"takes": ["f", "name", "pull = 0"],
+			"do": [
+				{
+					"let": {
+						"{ pose, actors, put, things, aim, u, p }": "=f",
+						"x": "=-0.13 * pull",
+						"y": "=1.11 - 0.05 * pull",
+						"z": "=0.356 - 0.045 * pull"
+					}
+				},
+				[
+					"pose",
+					"=name",
+					"=0.205 + x",
+					0.036,
+					0,
+					{
+						"mood": "=pull ? \"grave\" : \"calm\"",
+						"look": [-0.2, 1, 1]
+					}
+				],
+				{
+					"set": {
+						"put(things.tiller, x, y, z).rotation.z": "=0.083 * pull"
+					}
+				},
+				[
+					"actors.touch",
+					"=name",
+					"right",
+					["=x", "=y + 0.077", "=z + 0.026"],
+					0.82,
+					1,
+					[0, -0.4, 1],
+					[0, -1, -0.4],
+					"=beside"
+				],
+				{
+					"if": "pull",
+					"do": [
+						[
+							"actors.touch",
+							"=name",
+							"left",
+							["=x + 0.34", "=y + 0.079", "=z + 0.031"],
+							0.95
+						]
+					]
+				},
+				[
+					"aim",
+					["=x - 0.19", "=y + 0.29", "=z + 0.573 - 0.061 * p"],
+					["=x - 0.032", "=y + 0.041", "=z"],
+					"=0.04 * Math.sin(u)"
+				]
+			]
+		},
+		{
+			"def": "mooring",
+			"takes": ["f", "name"],
+			"do": [
+				{
+					"let": {
+						"{ actors, pose, aim, put, things, lift, i, p }": "=f",
+						"undo": "=i === 62 || i === 154",
+						"release": "=i === 31",
+						"loosen": "=undo ? lift(0.87, 2.63) : i === 167 ? 1 - lift(0.5, 2.4) : 0",
+						"away": "=release ? lift(1.35, 2.9) : i === 59 ? 1 - lift(0.19, 2.42) : 0",
+						"x": "=0.205 + 0.237 * loosen"
+					}
+				},
+				[
+					"pose",
+					"=name",
+					"=0.39 + 0.19 * loosen",
+					0.088,
+					0,
+					{
+						"look": [0.1, 1, 0.56]
+					}
+				],
+				["put", "=things.post", 0, 1, 0.39],
+				{
+					"let": {
+						"rope": "=put(things.knot, 0, 1 + loosen * 0.244, 0.39)"
+					}
+				},
+				{
+					"set": {
+						"rope.scale.x": "=1 + 0.25 * loosen",
+						"rope.scale.y": "=1 - 0.53 * loosen",
+						"rope.position.x": "=0.22 * ease((loosen - 0.68) / 0.32)",
+						"rope.visible": "=loosen < 0.88"
+					}
+				},
+				{
+					"let": {
+						"end": "=put(things.tie, 0.04 + 0.28 * loosen, 0.99 + 0.278 * loosen, 0.347)"
+					}
+				},
+				{
+					"set": {
+						"end.visible": "=loosen >= 0.88"
+					}
+				},
+				[
+					"actors.touch",
+					"=name",
+					"right",
+					[
+						"=x",
+						"=1.11 + away * 0.31 + loosen * 0.238",
+						"=0.493 - away * 0.24"
+					],
+					"=0.83 - away * 0.72",
+					1,
+					"=undefined",
+					"=undefined",
+					"=beside"
+				],
+				[
+					"aim",
+					[
+						"=0.27 + 0.11 * loosen",
+						"=1.36 + 0.22 * loosen",
+						"=0.99 - 0.04 * p"
+					],
+					["=0.13 + 0.13 * loosen", "=1.04 + 0.209 * loosen", 0.42]
+				]
+			]
+		},
+		{
+			"def": "opening",
+			"takes": ["f", "poster = false"],
+			"do": [
+				{
+					"let": {
+						"{ i: cut, sky, aim, put, land, big, pose, face, u, p, lift, bow, actors, things }": "=f",
+						"i": "=cut >= 140 && cut <= 143 ? cut - 136 : cut",
+						"t": "=i >= 4 && i <= 7 ? [11, 14, 19, 24][i - 4] + u : f.t"
+					}
+				},
+				["sky", "ice", 1, 0.007],
+				{
+					"let": {
+						"roll": "=0.04 * Math.sin(t * 1.37)"
+					}
+				},
+				{
+					"if": "i === 1 || poster",
+					"do": [
+						["put", "=land.greenland", -12, 0, -66],
+						[
+							"big.place",
+							"=t",
+							"=poster ? 1 : 0",
+							0,
+							0,
+							"=poster ? -2.42 : -1.12",
+							1,
+							1,
+							1,
+							true
+						],
+						[
+							"aim",
+							"=poster ? [5, 1.1, 12] : [-3.58 + 2.3 * p, 1.06 + 0.45 * Math.sin(2.12 * t), 13 - 1.5 * p]",
+							"=poster ? [-3.2, 3.42, 0] : [0, 4.61, 0]",
+							"=roll"
+						],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "i === 4",
+					"do": [
+						["bow"],
+						["put", "=land.greenland", -19, 0, -72],
+						["aim", [0, 1.68, 1], [1.3, 2, -12], "=roll"],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "i === 7 || i === 8",
+					"do": [
+						{
+							"if": "i === 7",
+							"do": [["put", "=land.reef", 7, 0, -62, "=Math.PI / 2"]]
+						},
+						{
+							"let": {
+								"wash": "=i === 8 ? 0.19 : cut === 7 ? 0.54 * lift(3, 5) : 0.31 * lift(3, 5)",
+								"drop": "=i === 8 ? 2.2 : cut === 7 ? 2.2 * lift(3.16, 5.67) : 0"
+							}
+						},
+						[
+							"aim",
+							[0, "=1.01 + 0.23 * Math.sin(2 * t) - wash", 0],
+							[0, "=0.41 - drop * 5", -15],
+							"=roll * 0.72"
+						],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				["bow"],
+				["put", "=land.greenland", -19, 0, -69],
+				{
+					"if": "i === 2",
+					"do": [
+						["helm", "=f", "leif"],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "i === 5",
+					"do": [
+						[
+							"pose",
+							"sailor",
+							-0.61,
+							0,
+							-0.54,
+							{
+								"mood": "troubled",
+								"before": [1, 1.92, 4],
+								"look": [-2.57, 1.68, 0.36],
+								"shift": 1.44,
+								"gesture": "hold-on"
+							}
+						],
+						[
+							"face",
+							"sailor",
+							"=0.22 - 0.13 * p",
+							"=0.68 - 0.12 * p",
+							-0.14,
+							0.045,
+							"=roll * 0.5"
+						]
+					],
+					"else": [
+						[
+							"pose",
+							"leif",
+							0.2,
+							0,
+							-0.29,
+							{
+								"mood": "grave",
+								"before": [-0.81, 1.98, 3],
+								"look": [1.6, 1.36, 2.5],
+								"shift": "=i === 6 ? 0.32 : 1.5",
+								"after": "=i === 6 ? 0 : 1.4"
+							}
+						],
+						["put", "=things.tiller", 0, 1.13, 0.42],
+						["actors.touch", "leif", "right", [0, 1.195, 0.42], 0.89],
+						[
+							"face",
+							"leif",
+							"=-0.08 + 0.09 * p",
+							"=i === 3 ? 0.89 - 0.21 * p : 0.45 - 0.078 * p",
+							0.139,
+							0.034,
+							"=roll * 0.5"
+						]
+					]
+				}
+			]
+		},
+		{
+			"def": "firstVoyage",
+			"takes": ["f"],
+			"do": [
+				{
+					"let": {
+						"{ i, u, p, t, sky, aim, put, land, things, big, boat, red, white, pose, actors, face, bow, shore, lift }": "=f"
+					}
+				},
+				{
+					"if": "i <= 8",
+					"do": [
+						["opening", "=f"],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"let": {
+						"s": "=p * 0.2",
+						"rock": "=0.029 * Math.sin(t * 1.22)"
+					}
+				},
+				{
+					"if": "i >= 18 && i <= 21",
+					"do": [
+						["sky", "day", 0.32, 0.002],
+						["put", "=land.isle", 0, 0, -6, 0, "=HARBOUR"],
+						{
+							"let": {
+								"z": "=12 - (t - 76) * 0.346"
+							}
+						},
+						["red.place", "=t", -9, 0, "=z", 0, 0.57, 0.32],
+						["white.place", "=t", 9, 0, "=z", 0, 0.57, 0.32],
+						{
+							"if": "i === 18 || i === 20",
+							"do": [["aim", [0, 31, 15.4], [0, 0, 2.8]]],
+							"else": [
+								{
+									"let": {
+										"x": "=i === 19 ? -9 : 9"
+									}
+								},
+								["aim", ["=x", 2.72, "=z - 0.95"], ["=x * 0.57", 0.72, 0.71]]
+							]
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "i === 11 || i === 13 || i === 34 || i === 37",
+					"do": [
+						[
+							"sky",
+							"=i === 37 ? \"dusk\" : i === 34 ? \"ice\" : \"day\"",
+							0.46
+						],
+						{
+							"if": "i === 11 || i === 13",
+							"do": [["put", "=land.iceland", "=i === 11 ? -3 : -10", 0, -43]],
+							"else": [
+								{
+									"if": "i === 37",
+									"do": [["put", "=land.greenland", 15, 0, -45]],
+									"else": [["put", "=land.ice", 0, 0, -54]]
+								}
+							]
+						},
+						{
+							"if": "i === 37",
+							"do": [
+								[
+									"boat.place",
+									"=t",
+									-1,
+									0,
+									-2,
+									1.33,
+									0.41,
+									0.5,
+									1,
+									false,
+									false
+								]
+							],
+							"else": [
+								[
+									"big.place",
+									"=t",
+									"=i === 11 ? 0 : -1 + u * 0.86",
+									0,
+									0,
+									"=i === 11 ? 1.31 : -1.34",
+									1,
+									0.54,
+									"=i === 11 ? 0.17 : i === 34 ? 0.62 : 1",
+									false,
+									"=i !== 11"
+								]
+							]
+						},
+						{
+							"if": "i === 11",
+							"do": [["aim", [8, 5, "=15 - 2 * p"], [0, 2, 0]]],
+							"else": [
+								{
+									"if": "i === 13",
+									"do": [["aim", [3, 0.58, 11], [-2, 4.6, 0], "=rock"]],
+									"else": [
+										{
+											"if": "i === 34",
+											"do": [
+												["aim", [2, "=11 + 7 * p", "=22 + 3 * p"], [0, 4, -7]]
+											],
+											"else": [["aim", [-2, 1.18, 6], [1, 0.82, -2]]]
+										}
+									]
+								}
+							]
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "i === 24 || i === 25 || i === 30 || i === 58",
+					"do": [
+						{
+							"let": {
+								"frozen": "=i === 30 || i === 58"
+							}
+						},
+						[
+							"sky",
+							"=frozen ? \"ice\" : i === 24 ? \"day\" : \"sun\"",
+							0.78,
+							0.008
+						],
+						{
+							"if": "frozen",
+							"do": [["put", "=land.ice", 0, 0, -44]],
+							"else": [
+								["put", "=i === 24 ? land.hills : land.pine", 0, 0, -27],
+								{
+									"if": "i === 24",
+									"do": [["put", "=land.cape", 0, 0, -57, 0, 1.64]]
+								}
+							]
+						},
+						{
+							"let": {
+								"x": "=(i === 58 || i === 24 ? -1 : 1) * (p - 0.5) * 10"
+							}
+						},
+						[
+							"aim",
+							["=x", "=1.35 + 0.32 * Math.sin(t)", 0],
+							[0, "=frozen ? mix(8, 2.6, lift(1, 5)) : 2", -32],
+							"=rock"
+						],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "i === 38 || i === 39",
+					"do": [
+						["sky", "=i === 38 ? \"dusk\" : \"sun\""],
+						["shore", "beach"],
+						["put", "=land.greenland", 0, "=LOW", -59],
+						["big.place", "=t", -3, 0, -26, 1.24, 1, 0.28, 0.15, false, false],
+						{
+							"if": "i === 38",
+							"do": [
+								{
+									"let": {
+										"h": {
+											"$": [
+												"f.go",
+												"bjarni",
+												{
+													"look": [-3, 1.64, 4]
+												}
+											]
+										}
+									}
+								},
+								["aim", [1.28, 1.13, 4], ["=h.x", 1.05, "=h.z"]],
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						[
+							"pose",
+							"leif",
+							0.475,
+							0,
+							-1.27,
+							{
+								"look": [0, 1.27, 0.23],
+								"nod": 4
+							}
+						],
+						[
+							"pose",
+							"bjarni",
+							-0.47,
+							0,
+							1.26,
+							{
+								"look": [0, 1.27, 0.23]
+							}
+						],
+						{
+							"let": {
+								"hand": "=lift(1, 3.4)"
+							}
+						},
+						{
+							"set": {
+								"put(things.tie, -0.054 + 0.17 * hand, 1.197, 0.079).rotation.z": -0.23
+							}
+						},
+						[
+							"actors.touch",
+							"bjarni",
+							"right",
+							[-0.124, 1.235, 0.221],
+							0.79,
+							"=1 - lift(3.5, 5)"
+						],
+						[
+							"actors.touch",
+							"leif",
+							"left",
+							[0.153, 1.245, 0.216],
+							0.72,
+							"=lift(0.46, 2.14)"
+						],
+						[
+							"aim",
+							[0.29, 1.49, "=2.39 - 0.29 * Math.sin(Math.PI * p)"],
+							[0, "=1.415 - 0.059 * Math.sin(Math.PI * p)", 0.04]
+						],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "i === 15",
+					"do": [
+						["sky", "rain", 0.92],
+						{
+							"set": {
+								"f.sea.water.position.y": -0.91
+							}
+						},
+						["aim", [0, 1.45, "=0.098 - 0.012 * p"], [0, 1.45, 0], "=rock"],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"let": {
+						"fog": "=i === 14"
+					}
+				},
+				[
+					"sky",
+					"=fog ? \"rain\" : i === 16 || i === 17 ? \"sun\" : i === 36 ? \"dusk\" : i >= 29 && i <= 35 ? \"ice\" : \"day\"",
+					"=fog ? 1.43 : 0.57",
+					"=i === 14 ? 0.01 + 0.22 * p : undefined"
+				],
+				["bow"],
+				{
+					"if": "i <= 12",
+					"do": [["put", "=land.iceland", 0, 0, -47]]
+				},
+				{
+					"if": "i === 36 || i >= 40",
+					"do": [["put", "=land.greenland", 0, 0, -47]]
+				},
+				{
+					"if": "i >= 26 && i <= 28",
+					"do": [["put", "=land.pine", 0, 0, -29]]
+				},
+				{
+					"if": "i >= 29 && i <= 33",
+					"do": [["put", "=land.ice", 0, 0, -62]]
+				},
+				{
+					"if": "i === 9 || i === 40",
+					"do": [
+						["helm", "=f", "=i === 9 ? \"bjarni\" : \"leif\""],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "i === 31",
+					"do": [
+						["mooring", "=f", "bjarni"],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "i === 14 || i === 23",
+					"do": [
+						{
+							"if": "i === 14",
+							"do": [
+								["pose", "bjarni", -0.59, 0, 3.14],
+								["put", "=land.iceland", 0, 0, -55]
+							]
+						},
+						["aim", [-0.06, 1.72, 1.33], [0.13, 1.56, -4], "=rock * 2"],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "i === 17",
+					"do": [
+						["put", "=things.rigging", -1.4, 1.07, 0, 0, 2.71],
+						["aim", [0, 1.7, 2.75], [2.66, 3.21, -4], "=rock"],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "i === 28 || i === 35",
+					"do": [
+						{
+							"give": "=haul(f, rock)"
+						}
+					]
+				},
+				{
+					"if": "i === 32 || i === 26 || i === 33",
+					"do": [
+						[
+							"pose",
+							"sailor",
+							-0.67,
+							0.79,
+							2.36,
+							{
+								"gesture": "=i === 26 ? \"point\" : undefined",
+								"look": "=i === 26 ? [-1, 3, -6] : [0, 1.57, 0]"
+							}
+						]
+					]
+				},
+				{
+					"let": {
+						"who": "=i === 41 ? \"leif\" : \"bjarni\"",
+						"gaze": "=i === 29 || i === 16 ? [0.3, 3.7, 3] : i === 22 ? [2.42, 1.64, 1] : [-1.14, 1.63, 1.4]"
+					}
+				},
+				[
+					"pose",
+					"=who",
+					0,
+					0,
+					"=i === 22 ? 0.04 : -0.39",
+					{
+						"before": "=i === 22 ? [-2, 1.6, 0.58] : [0.4, i === 10 ? 0.27 : 1.7, 1.42]",
+						"look": "=gaze",
+						"shift": "=i === 22 ? 1.76 : 0.96",
+						"mood": "=i === 36 || i === 41 ? \"glad\" : i === 12 || i === 33 ? \"grave\" : \"troubled\"",
+						"gesture": "=i === 27 ? \"shrug\" : i === 33 ? \"shake-head\" : i === 16 ? \"peer\" : i === 12 ? \"own-hands\" : undefined",
+						"nod": "=i === 36 ? 3.1 : undefined"
+					}
+				],
+				{
+					"if": "i === 10",
+					"do": [
+						[
+							"aim",
+							[0.19, 1.43, 1.52],
+							[0, "=mix(1.02, 1.54, lift(0.23, 2.4))", 0]
+						],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "i === 26",
+					"do": [
+						["aim", [0.24, 1.57, 1.91], [-0.19, 1.44, 0.23]],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "i === 32",
+					"do": [
+						["aim", [-0.88, 1.48, 2.29], [-0.12, 1.46, 0]],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				[
+					"face",
+					"=who",
+					"=i === 26 ? 0.13 : i === 33 ? 0.34 : -0.12 + s",
+					"=i === 16 ? 0.43 : i === 12 ? 0.99 : i === 41 ? 0.56 : 0.74 - 0.1 * p",
+					"=i === 22 ? 0.08 : -0.11",
+					0.01,
+					"=rock"
+				]
+			]
+		},
+		{
+			"def": "departure",
+			"takes": ["f"],
+			"do": [
+				{
+					"let": {
+						"{ i, t, u, p, sky, put, bow, pose, stand, close, aim, face, shore, land, things, big, boat, lift }": "=f"
+					}
+				},
+				{
+					"if": "i === 58",
+					"do": [
+						["firstVoyage", "=f"],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "i === 55 || i === 63",
+					"do": [
+						["sky", "=i === 55 ? \"sun\" : \"ice\""],
+						{
+							"if": "i === 55",
+							"do": [
+								[
+									"big.place",
+									"=t",
+									0,
+									0,
+									0,
+									-2.05,
+									1,
+									0.42,
+									"=lift(0.16, 2.81)"
+								],
+								{
+									"let": {
+										"raise": "=lift(0.31, 3.83)"
+									}
+								},
+								[
+									"aim",
+									[
+										"=5.6 - 1.9 * raise",
+										"=5.4 - 3.7 * raise",
+										"=10.4 - 0.8 * raise"
+									],
+									[0, "=1.76 + 3.05 * raise", 0]
+								]
+							],
+							"else": [
+								["put", "=land.ice", 0, 0, -60],
+								[
+									"boat.place",
+									"=t",
+									"=-1 + 2 * p",
+									"=0.49 * (1 - lift(0, 0.96))",
+									0,
+									-0.87,
+									0.34,
+									0.8
+								],
+								["aim", [2, 0.37, 3.4], [0, 0.54, 0]]
+							]
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "i >= 53 && i <= 62",
+					"do": [
+						["sky", "=i <= 55 ? \"sun\" : \"ice\""],
+						["bow"],
+						{
+							"if": "i < 58",
+							"do": [["put", "=land.greenland", 0, 0, -40]]
+						},
+						{
+							"if": "i === 59 || i === 62",
+							"do": [
+								["mooring", "=f", "sailor"],
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"if": "i === 56",
+							"do": [
+								["helm", "=f", "leif", "=lift(0.5, 2.3)"],
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"if": "i === 53 || i === 54",
+							"do": [
+								[
+									"pose",
+									"leif",
+									0.56,
+									0,
+									"=i === 54 ? -1.38 : 0.27",
+									{
+										"mood": "grave",
+										"look": [-2, 1.46, 2]
+									}
+								],
+								{
+									"if": "i === 53",
+									"do": [
+										[
+											"aim",
+											[1.33, 0.32, 1.34],
+											[0.53, "=0.13 + 0.99 * lift(1.43, 4)", 0.38]
+										]
+									],
+									"else": [
+										["f.go", "sailor"],
+										["f.go", "tyrkir"],
+										[
+											"aim",
+											[-2.61, "=1.93 + 0.42 * p", "=1.9 + 0.48 * p"],
+											["=0.73 + p", 1.22, 0]
+										]
+									]
+								},
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"let": {
+								"young": "=i !== 61"
+							}
+						},
+						{
+							"if": "i === 61",
+							"do": [
+								[
+									"put",
+									"=things.rigging",
+									1.48,
+									"=2 - lift(3.4, 4.87) * 1.78",
+									-0.8
+								],
+								["put", "=land.ice", -22, 0, -76]
+							]
+						},
+						[
+							"stand",
+							"=young ? \"sailor\" : \"leif\"",
+							"=young ? -1 : 1",
+							{
+								"before": [0, 1.6, 4],
+								"look": "=young ? [1.5, 1.58, 0.8] : [-2, 2.13, 2]",
+								"mood": "=young ? \"troubled\" : \"grave\"",
+								"shift": 1.61,
+								"nod": "=young ? undefined : 3.36"
+							}
+						],
+						[
+							"close",
+							"=young ? \"sailor\" : \"leif\"",
+							"=young ? -1 : 1",
+							"=i === 57 ? 0.85 : 0.51"
+						],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "i >= 64 && i <= 69",
+					"do": [
+						["sky", "ice"],
+						["shore", "stone"],
+						["put", "=land.ice", 0, "=LOW", -41],
+						{
+							"if": "i === 66",
+							"do": [
+								[
+									"aim",
+									[3, 1.62, 6],
+									[
+										0,
+										"=mix(-0.31, 2.15, lift(0.2, 3.74))",
+										"=mix(4, -6, lift(0.2, 3.8))"
+									]
+								],
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"if": "i === 64 || i === 69",
+							"do": [
+								["feet", "=f"],
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"let": {
+								"young": "=i === 67"
+							}
+						},
+						[
+							"stand",
+							"=young ? \"sailor\" : \"leif\"",
+							"=young ? -1 : 1",
+							{
+								"before": [0, 0.06, 0.27],
+								"look": "=young ? [-2, 3, 3] : [0, 1.67, 0.53]",
+								"mood": "=young ? \"surprised\" : \"glad\"",
+								"gesture": "=i === 68 ? \"own-hands\" : undefined",
+								"shift": "=i === 68 ? 2.15 : 1.16",
+								"nod": "=i === 68 ? 6 : undefined"
+							}
+						],
+						[
+							"close",
+							"=young ? \"sailor\" : \"leif\"",
+							"=young ? -1 : 1",
+							"=i === 68 ? 0.79 : 0.57"
+						],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				["sky", "sun"],
+				["shore", "farm"],
+				["put", "=land.greenland", 2, "=LOW", -52],
+				["big.place", "=t", -3, -0.4, -27, 1.35, 1, 0.23, 0.32, false, false],
+				{
+					"if": "i === 46 || i === 47",
+					"do": [
+						{
+							"set": {
+								"land.farm.visible": false
+							}
+						},
+						{
+							"let": {
+								"{ x, stumble }": "=things.ride(i === 46 ? u : 5 + u)"
+							}
+						},
+						{
+							"if": "i === 46",
+							"do": [
+								[
+									"aim",
+									["=x + 2.46 - 2 * p", 1.18, "=3.85 - 0.46 * p"],
+									["=x + 0.22", 1.18, 0]
+								]
+							],
+							"else": [
+								{
+									"let": {
+										"follow": "=x + 1.02 - 0.83 * stumble"
+									}
+								},
+								[
+									"aim",
+									["=follow + 0.39", 0.31, 1.74],
+									["=follow", 0.32, 0],
+									"=-0.12 * stumble"
+								]
+							]
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "i === 48",
+					"do": [
+						[
+							"pose",
+							"leif",
+							0,
+							0,
+							-0.28,
+							{
+								"before": [-1, 2.8, 1.72],
+								"look": [-1, 0.22, 1.72],
+								"shift": 0.59,
+								"mood": "surprised",
+								"after": 0.66
+							}
+						],
+						["face", "leif", 0.15, 0.53, -0.14],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "i === 49",
+					"do": [
+						{
+							"note": "語りの字幕が消えるまで胸の高さで待つ。踏ん張りきれず、一度肩が沈む。"
+						},
+						{
+							"let": {
+								"crouch": "=mix(0.74, 0.25, lift(0.58, 2.08))",
+								"sink": "=0.1 * lift(2.08, 2.52)"
+							}
+						},
+						[
+							"stand",
+							"eirik",
+							-1,
+							{
+								"sit": 0.16,
+								"seated": "=(crouch + sink) * (1 - lift(2.72, 4.05))",
+								"was": "pained",
+								"mood": "troubled",
+								"after": 2.85,
+								"before": [-0.11, 0, 0.36],
+								"look": [0.86, 1.59, 0.03],
+								"shift": 2.77
+							}
+						],
+						["aim", [0.31, 1.61, 1.16], [-0.45, 1.56, -0.14]],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "i === 42 || i === 52",
+					"do": [
+						["put", "=land.farmhouse", "=FARMHOUSE[0]", 0, "=FARMHOUSE[1]"],
+						["f.go", "eirik"],
+						[
+							"f.go",
+							"leif",
+							{
+								"look": [-2, 1.56, -2]
+							}
+						],
+						["aim", [1.9, 1.5, 4.34], ["=i === 42 ? -1.26 : 0.02", 1.08, -1]],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				[
+					"stand",
+					"eirik",
+					-1,
+					{
+						"before": [0.86, 1.59, 0.03],
+						"look": "=i === 45 ? [0.4, 1.64, 4] : [0.98, 1.67, 0.08]",
+						"was": "=i === 50 ? \"troubled\" : undefined",
+						"mood": "=i === 50 ? \"grave\" : \"troubled\"",
+						"gesture": "=i === 50 ? \"shake-head\" : undefined",
+						"shift": 1.63
+					}
+				],
+				[
+					"stand",
+					"leif",
+					1,
+					{
+						"mood": "=i === 51 ? \"sad\" : \"grave\"",
+						"look": [-0.83, 1.66, 0.34],
+						"gesture": "=i === 44 || i === 169 ? \"myself\" : undefined"
+					}
+				],
+				{
+					"if": "i === 43",
+					"do": [["aim", [1.24, 1.68, 0.58], [-0.41, 1.52, 0]]],
+					"else": [
+						{
+							"if": "i === 45",
+							"do": [["close", "eirik", -1, 0.42]],
+							"else": [
+								{
+									"if": "i === 50",
+									"do": [["face", "eirik", 0.53, 0.51, 0.13, 0.015]],
+									"else": [["close", "leif", 1, 0.57]]
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "feet",
+			"takes": ["f"],
+			"do": [
+				{
+					"let": {
+						"{ go, aim, i, p, u }": "=f"
+					}
+				},
+				["go", "leif"],
+				{
+					"if": "i === 79 || i === 99",
+					"do": [["go", "sailor"]]
+				},
+				{
+					"let": {
+						"x": "=mix(-1.25, 1.65, ease(u / (i === 99 ? 2 : 3.7)))"
+					}
+				},
+				["aim", ["=x + 0.45", 0.24, 1.21], ["=x", "=0.18 + 0.022 * p", 0]]
+			]
+		}
+	]
+}

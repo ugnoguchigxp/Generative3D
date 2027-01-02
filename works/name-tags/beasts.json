@@ -1,0 +1,142 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"three/examples/jsm/libs/meshopt_decoder.module.js": ["MeshoptDecoder"],
+		"three/examples/jsm/loaders/GLTFLoader.js": ["GLTFLoader"]
+	},
+	"gives": ["beast", "cow", "pig", "gull"],
+	"do": [
+		{
+			"note": "庭の生き物。牛、ぶた、飛ぶ鳥。動きは、秒だけから決まる。"
+		},
+		{
+			"async": "beast",
+			"takes": ["url", "hidden = []"],
+			"do": [
+				{
+					"let": {
+						"{ scene, animations }": "=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url.href)"
+					}
+				},
+				[
+					"scene.traverse",
+					{
+						"$fn": ["o"],
+						"do": [
+							{
+								"set": {
+									"o.receiveShadow": true,
+									"o.castShadow": true,
+									"o.frustumCulled": false
+								}
+							},
+							{
+								"if": "hidden.includes(o.name)",
+								"do": [
+									{
+										"set": {
+											"o.visible": false
+										}
+									}
+								]
+							}
+						]
+					}
+				],
+				{
+					"let": {
+						"object": "=new T.Group()"
+					}
+				},
+				["object.add", "=scene"],
+				{
+					"let": {
+						"mixer": "=new T.AnimationMixer(scene)",
+						"clips": "=new Map(animations.map((it) => [it.name, it]))",
+						"now": ""
+					}
+				},
+				{
+					"give": {
+						"object": "=object",
+						"bone": {
+							"$fn": ["name"],
+							"do": [
+								["object.updateMatrixWorld", true],
+								{
+									"give": "=scene.getObjectByName(name).getWorldPosition(new T.Vector3())"
+								}
+							]
+						},
+						"play": {
+							"$fn": ["name", "t"],
+							"do": [
+								{
+									"let": {
+										"clip": "=clips.get(name)"
+									}
+								},
+								{
+									"if": "name !== now",
+									"do": [
+										["mixer.stopAllAction"],
+										["mixer.clipAction(clip).play"],
+										{
+											"set": {
+												"now": "=name"
+											}
+										}
+									]
+								},
+								[
+									"mixer.setTime",
+									"=(t % clip.duration + clip.duration) % clip.duration"
+								]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"cow": {
+					"$fn": [],
+					"give": {
+						"$": [
+							"beast",
+							{
+								"$asset": "../../models/commons/cow.glb"
+							}
+						]
+					}
+				},
+				"pig": {
+					"$fn": [],
+					"give": {
+						"$": [
+							"beast",
+							{
+								"$asset": "../../models/commons/pig.glb"
+							}
+						]
+					}
+				},
+				"gull": {
+					"$fn": [],
+					"give": {
+						"$": [
+							"beast",
+							{
+								"$asset": "../../src/parts/birds/assets/gull.glb"
+							},
+							["gull_perch"]
+						]
+					}
+				}
+			}
+		}
+	]
+}

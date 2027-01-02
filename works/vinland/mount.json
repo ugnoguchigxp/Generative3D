@@ -1,0 +1,368 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/horse/racer": ["racehorse"],
+		"../../film/riding": ["riding"],
+		"../../film/gallop": ["stride", "beats", "reach"],
+		"./coast": ["bridleway"],
+		"./craft": ["group", "random"],
+		"../../film/open-sea/ocean": ["V", "ease"]
+	},
+	"gives": ["gallop", "mount"],
+	"do": [
+		{
+			"let": {
+				"scale": 0.92,
+				"period": "=4 * 0.377",
+				"contact": "=3 + beats[3].down / 11",
+				"stone": 10.6,
+				"travel": "=stride * scale"
+			}
+		},
+		{
+			"note": "Four hoof beats per stride in 046. Cut to the same stride in slow"
+		},
+		{
+			"note": "motion for 047. Keep the leading foot over the same patch of ground."
+		},
+		{
+			"def": "runAt",
+			"takes": ["t"],
+			"do": [
+				{
+					"let": {
+						"cycle": "=contact + (t < 5 ? (t - 5) / period : (t - 5) / 8.3) - 0.96 / 8.3",
+						"x": "=stone - scale * reach(\"LF\") + travel * (cycle - contact)",
+						"stumble": "=ease((t - 5.96) / 1.86)"
+					}
+				},
+				{
+					"give": {
+						"cycle": "=cycle",
+						"x": "=x",
+						"stumble": "=stumble"
+					}
+				}
+			]
+		},
+		{
+			"def": "gallop",
+			"takes": ["rider"],
+			"do": [
+				{
+					"let": {
+						"{ horse, run }": {
+							"$": [
+								"racehorse",
+								{
+									"coat": "bay",
+									"tone": 0.35,
+									"star": "none",
+									"socks": 0,
+									"leather": "brown"
+								},
+								1878
+							]
+						},
+						"pair": {
+							"$": [
+								"riding",
+								"=horse",
+								"=rider",
+								{
+									"scale": "=scale",
+									"cloth": [0.28, 0.37, 0.32]
+								}
+							]
+						},
+						"scene": "=pair.object"
+					}
+				},
+				{
+					"def": "ride",
+					"takes": ["t"],
+					"do": [
+						{
+							"let": {
+								"{ cycle, x, stumble }": "=runAt(t)"
+							}
+						},
+						{
+							"note": "Pitch about the planted hoof on the stone. Keep the rider at his actual stature."
+						},
+						{
+							"let": {
+								"pitch": "=stumble * 0.32"
+							}
+						},
+						["scene.rotation.set", "=pitch", "=Math.PI / 2", 0, "YXZ"],
+						{
+							"let": {
+								"support": "=stone - x",
+								"lift": "=0.089 * ease((t - 5.65) / 0.31)"
+							}
+						},
+						[
+							"scene.position.set",
+							"=stone - support * Math.cos(pitch)",
+							"=lift + support * Math.sin(pitch)",
+							0
+						],
+						{
+							"let": {
+								"phase": "=cycle - Math.floor(cycle)",
+								"pull": "=ease((t - 5.84) / 0.58)"
+							}
+						},
+						[
+							"pair.pose",
+							"=run(phase * 11)",
+							{
+								"phase": "=phase",
+								"pace": "=0.54 + 0.25 * stumble",
+								"left": "=pull * 0.85",
+								"right": "=pull"
+							},
+							"=cycle * period",
+							{
+								"looks": {
+									"at": "stone",
+									"before": "road",
+									"how": "=pull"
+								},
+								"feels": {
+									"mood": "surprised",
+									"before": "grave",
+									"how": "=stumble",
+									"since": "=Math.max(0, t - 5.96)"
+								}
+							},
+							{
+								"road": "=V(0, 1.87, 5)",
+								"stone": "=V(0.13, 0.09, support)"
+							}
+						],
+						["scene.updateMatrixWorld", true],
+						{
+							"give": {
+								"x": "=x",
+								"stumble": "=stumble"
+							}
+						}
+					]
+				},
+				{
+					"give": {
+						"scene": "=scene",
+						"ride": "=ride",
+						"dispose": "=pair.dispose",
+						"links": "=pair.links",
+						"body": "=pair.drawn.object"
+					}
+				}
+			]
+		},
+		{
+			"def": "mount",
+			"takes": ["parent", "s", "rider"],
+			"do": [
+				{
+					"let": {
+						"motion": "=gallop(rider)",
+						"{ scene }": "=motion",
+						"path": "=group(parent)"
+					}
+				},
+				["path.add", "=scene"],
+				{
+					"let": {
+						"rock": "=group(path, stone + 0.07, 0, -0.13)"
+					}
+				},
+				{
+					"set": {
+						"s.rock(rock, 0x675a50, 0, 0.023, 0, 0.149, 0.097, 0.127).rotation.z": 0.25
+					}
+				},
+				["s.rock", "=rock", "=0x76614c", 0.21, 0.01, 0.081, 0.067, 0.045, 0.06],
+				["bridleway", "=path"],
+				{
+					"let": {
+						"trail": "=group(path)",
+						"r": "=random(456)"
+					}
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": 260,
+					"do": [
+						{
+							"let": {
+								"x": "=38 * r() - 19",
+								"z": "=(j % 2 ? -1 : 1) * (0.42 + 0.37 * r())",
+								"radius": "=0.012 + 0.046 * r()"
+							}
+						},
+						[
+							"s.rock",
+							"=trail",
+							"=j % 3 ? 0x716052 : 0xa18462",
+							"=x",
+							-0.023,
+							"=z",
+							"=radius * 1.5",
+							"=radius",
+							"=radius"
+						]
+					]
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": 720,
+					"do": [
+						{
+							"let": {
+								"x": "=38 * r() - 19",
+								"z": "=(j % 2 ? 1 : -1) * (0.84 + 1.8 * r())",
+								"size": "=0.04 + 0.16 * r()"
+							}
+						},
+						{
+							"for": "k",
+							"from": -1,
+							"to": 1,
+							"do": [
+								[
+									"s.pole",
+									"=trail",
+									"=k === 1 ? 0xa9944e : 0x848040",
+									["=x", -0.05, "=z"],
+									["=x + 0.034 * k", "=size * r()", "=z + 0.056"],
+									0.012,
+									0,
+									3
+								]
+							]
+						}
+					]
+				},
+				["s.batch", "=trail"],
+				{
+					"let": {
+						"shadowPlane": "=new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2)",
+						"shadeMaterial": {
+							"$": [
+								"new T.ShaderMaterial",
+								{
+									"transparent": true,
+									"depthWrite": false,
+									"vertexShader": "=`varying vec2 p; void main(){\n\t\t\tp=position.xz;\n\t\t\tgl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);\n\t\t}`",
+									"fragmentShader": "=`varying vec2 p;void main(){\n\t\t\tgl_FragColor=vec4(.07,.04,.028,.56*pow(max(0.,1.-dot(p,p)),2.));\n\t\t}`"
+								}
+							]
+						}
+					}
+				},
+				{
+					"def": "shadow",
+					"takes": ["w", "d"],
+					"do": [
+						{
+							"let": {
+								"shade": "=s.mesh(path, shadowPlane, shadeMaterial, 0, -0.002, 0)"
+							}
+						},
+						["shade.scale.set", "=w", 1, "=d"],
+						{
+							"give": "=shade"
+						}
+					]
+				},
+				{
+					"let": {
+						"shade": "=shadow(1.95, 0.71)"
+					}
+				},
+				{
+					"set": {
+						"shadow(0.38, 0.23).position.x": "=stone + 0.045"
+					}
+				},
+				{
+					"let": {
+						"hooves": {
+							"$": [
+								"[\"hoofL\", \"hoofR\", \"heelL\", \"heelR\"].map",
+								{
+									"$fn": ["name"],
+									"give": {
+										"joint": "=motion.body.getObjectByName(name)",
+										"shadow": "=shadow(0.25, 0.14)"
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"def": "ride",
+					"takes": ["t"],
+					"do": [
+						{
+							"set": {
+								"path.visible": true
+							}
+						},
+						{
+							"let": {
+								"rider": "=motion.ride(t)",
+								"{ x }": "=rider"
+							}
+						},
+						{
+							"set": {
+								"shade.position.x": "=x - 0.29"
+							}
+						},
+						{
+							"for": "{ joint, shadow }",
+							"of": "=hooves",
+							"do": [
+								{
+									"let": {
+										"p": "=joint.getWorldPosition(new T.Vector3())"
+									}
+								},
+								["shadow.position.set", "=p.x", -0.001, "=p.z"],
+								{
+									"let": {
+										"w": "=ease((0.39 - p.y) / 0.26)"
+									}
+								},
+								["shadow.scale.set", "=0.25 * w", 1, "=0.14 * w"],
+								{
+									"set": {
+										"shadow.visible": "=w > 0"
+									}
+								}
+							]
+						},
+						{
+							"give": "=rider"
+						}
+					]
+				},
+				{
+					"give": {
+						"ride": "=ride",
+						"path": "=path",
+						"dispose": "=motion.dispose"
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,749 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/tabletop": ["closedBook", "shelf", "release"],
+		"three": ["* as T"],
+		"three/examples/jsm/utils/BufferGeometryUtils.js": ["mergeGeometries"],
+		"./models": ["benchZ", "boxPlace", "top"],
+		"./timing": ["ease"]
+	},
+	"gives": ["room"],
+	"do": [
+		{
+			"note": "科学館の展示台。奥の書架を抜いた中央に、実験室の乳白ガラスが見える。"
+		},
+		{
+			"async": "room",
+			"takes": ["scene"],
+			"do": [
+				{
+					"let": {
+						"volumes": [],
+						"hall": "=new T.Group()",
+						"booth": "=new T.Group()",
+						"windowFrame": "=new T.Group()"
+					}
+				},
+				["scene.add", "=hall", "=booth", "=windowFrame"],
+				{
+					"let": {
+						"disposables": [],
+						"wood": "=0x664133",
+						"dark": "=0x372d2e",
+						"gilt": "=0xb0864f",
+						"iron": "=0x233941",
+						"batches": "=new Map()",
+						"brass": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"vertexColors": true,
+									"roughness": 0.48,
+									"metalness": 0.17
+								}
+							]
+						},
+						"lit": {
+							"$": [
+								"new T.MeshBasicMaterial",
+								{
+									"vertexColors": true
+								}
+							]
+						},
+						"blue": {
+							"$": [
+								"new T.MeshBasicMaterial",
+								{
+									"vertexColors": true
+								}
+							]
+						},
+						"matte": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"vertexColors": true,
+									"roughness": 0.89
+								}
+							]
+						}
+					}
+				},
+				["disposables.push", "=brass", "=lit", "=blue", "=matte"],
+				{
+					"def": "put",
+					"takes": ["g", "x", "y", "z", "color", "mat"],
+					"do": [
+						["g.translate", "=x", "=y", "=z"],
+						{
+							"let": {
+								"tint": "=new T.Color(color)",
+								"a": "=new T.BufferAttribute(new Float32Array(g.getAttribute(\"position\").count * 3), 3)"
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=a.count",
+							"do": [["a.setXYZ", "=i", "=tint.r", "=tint.g", "=tint.b"]]
+						},
+						["g.setAttribute", "color", "=a"],
+						{
+							"if": "!batches.has(mat)",
+							"do": [["batches.set", "=mat", []]]
+						},
+						["batches.get(mat).push", "=g"]
+					]
+				},
+				{
+					"def": "block",
+					"takes": ["x", "y", "z", "w", "h", "d", "color", "mat = matte"],
+					"do": [
+						[
+							"put",
+							"=new T.BoxGeometry(w, h, d)",
+							"=x",
+							"=y",
+							"=z",
+							"=color",
+							"=mat"
+						]
+					]
+				},
+				{
+					"def": "finish",
+					"takes": ["parent"],
+					"do": [
+						{
+							"for": "[mat, parts]",
+							"of": "=batches",
+							"do": [
+								{
+									"let": {
+										"g": "=mergeGeometries(parts)",
+										"mesh": "=new T.Mesh(g, mat)"
+									}
+								},
+								["parent.add", "=mesh"],
+								["disposables.push", "=g"],
+								{
+									"for": "p",
+									"of": "=parts",
+									"do": [["p.dispose"]]
+								}
+							]
+						},
+						["batches.clear"]
+					]
+				},
+				["block", 0, -0.045, 0, 9, 0.09, 9, "=dark"],
+				["block", 0, 1.94, -2.84, 9, 4, 0.12, "=0x34525c"],
+				{
+					"for": "i",
+					"from": -6,
+					"to": 6,
+					"do": [["block", "=i * 0.59", 0.55, -2.7, 0.575, 1.1, 0.24, "=wood"]]
+				},
+				["block", 0, 1.13, -2.63, 8, 0.054, 0.27, "=gilt", "=brass"],
+				["block", 0, 2.16, -2.62, 2.42, 1.81, 0.09, "=0x5d96a6", "=blue"],
+				{
+					"for": "i",
+					"from": -2,
+					"to": 2,
+					"do": [
+						[
+							"block",
+							"=0.59 * i",
+							2.18,
+							-2.54,
+							"=i % 2 === 0 ? 0.085 : 0.028",
+							1.97,
+							0.11,
+							"=iron"
+						]
+					]
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": 5,
+					"do": [
+						[
+							"block",
+							0,
+							"=1.23 + 0.46 * j",
+							-2.54,
+							2.47,
+							"=j === 3 ? 0.087 : 0.029",
+							0.12,
+							"=iron"
+						]
+					]
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": 14,
+					"do": [
+						[
+							"block",
+							0,
+							"=1.28 + j * 0.103",
+							-2.48,
+							2.3,
+							0.031,
+							0.055,
+							"=0x45616a"
+						]
+					]
+				},
+				{
+					"for": "side",
+					"of": [-1, 1],
+					"do": [
+						["block", "=side * 3.57", 1.92, 0.4, 0.16, 4.1, 7, "=0x294850"],
+						{
+							"for": "i",
+							"from": 0,
+							"below": 9,
+							"do": [
+								[
+									"block",
+									"=side * 3.455",
+									1.8,
+									"=i * 0.71 - 2.7",
+									0.11,
+									3.6,
+									0.077,
+									"=wood"
+								]
+							]
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 2,
+							"do": [
+								{
+									"let": {
+										"x": "=side * (1.78 + i * 1.14)"
+									}
+								},
+								["block", "=x", 1.865, -2.56, 1.12, 2.4, 0.1, "=0x2e2825"],
+								{
+									"for": "j",
+									"of": [-1, 1],
+									"do": [
+										[
+											"block",
+											"=x + j * 0.55",
+											1.77,
+											-2.35,
+											0.093,
+											2.79,
+											0.46,
+											"=wood"
+										],
+										[
+											"block",
+											"=x + j * 0.55",
+											1.77,
+											-2.102,
+											0.014,
+											2.79,
+											0.03,
+											"=gilt",
+											"=brass"
+										]
+									]
+								},
+								{
+									"for": "row",
+									"from": 0,
+									"below": 6,
+									"do": [
+										{
+											"let": {
+												"y": "=0.67 + row * 0.405"
+											}
+										},
+										["block", "=x", "=y", -2.33, 1.09, 0.047, 0.43, "=wood"],
+										[
+											"block",
+											"=x",
+											"=y - 0.02",
+											-2.105,
+											1.09,
+											0.01,
+											0.015,
+											"=gilt",
+											"=brass"
+										],
+										{
+											"for": "n",
+											"from": 0,
+											"below": 13,
+											"do": [
+												{
+													"let": {
+														"h": "=0.208 + 0.117 * (0.5 + 0.5 * Math.sin(15.2 * n + row * 4 + x))",
+														"bx": "=x + (n - 6) * 0.074",
+														"tone": {
+															"$then": [
+																[
+																	"=0x784336",
+																	"=0x936849",
+																	"=0x304952",
+																	"=0x656346",
+																	"=0x623e35",
+																	"=0x435b5b"
+																],
+																"[(n * 7 + row * 11 + i) % 6]"
+															]
+														}
+													}
+												},
+												[
+													"volumes.push",
+													{
+														"x": "=bx",
+														"y": "=y + 0.024",
+														"z": -2.29,
+														"w": 0.068,
+														"h": "=h",
+														"d": 0.255,
+														"colour": "=tone"
+													}
+												]
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"let": {
+								"x": "=side * 1.255"
+							}
+						},
+						["block", "=x", 1.97, -2.05, 0.065, 0.68, 0.06, "=gilt", "=brass"],
+						{
+							"for": "y",
+							"of": [1.66, 2.28],
+							"do": [
+								[
+									"put",
+									"=new T.CylinderGeometry(0.11, 0.11, 0.051, 16)",
+									"=x",
+									"=y",
+									-1.98,
+									"=gilt",
+									"=brass"
+								]
+							]
+						},
+						[
+							"put",
+							"=new T.CylinderGeometry(0.084, 0.084, 0.58, 16)",
+							"=x",
+							1.97,
+							-1.98,
+							"=0xffce88",
+							"=lit"
+						],
+						{
+							"for": "z",
+							"of": [-1.22, 0.86, 2.55],
+							"do": [
+								[
+									"block",
+									"=3.34 * side",
+									1.9,
+									"=z",
+									0.12,
+									0.44,
+									0.19,
+									"=0xedba78",
+									"=lit"
+								],
+								{
+									"for": "y",
+									"of": [1.65, 2.15],
+									"do": [
+										[
+											"block",
+											"=3.34 * side",
+											"=y",
+											"=z",
+											0.18,
+											0.06,
+											0.23,
+											"=gilt",
+											"=brass"
+										]
+									]
+								}
+							]
+						}
+					]
+				},
+				["block", 0, 0.428, "=benchZ", 3.13, 0.85, 0.92, "=wood"],
+				{
+					"for": "i",
+					"from": -3,
+					"to": 3,
+					"do": [
+						["block", "=0.44 * i", 0.6, 1.096, 0.4, 0.39, 0.032, "=dark"],
+						["block", "=0.44 * i", 0.6, 1.12, 0.37, 0.36, 0.025, "=wood"],
+						[
+							"block",
+							"=0.44 * i",
+							0.685,
+							1.15,
+							0.112,
+							0.032,
+							0.032,
+							"=gilt",
+							"=brass"
+						]
+					]
+				},
+				["block", 0, 0.843, "=benchZ", 3.39, 0.025, 1.036, "=gilt", "=brass"],
+				["block", 0, 0.88, "=benchZ", 3.43, 0.058, 1.075, "=wood", "=brass"],
+				[
+					"block",
+					0,
+					0.909,
+					"=benchZ",
+					2.83,
+					0.002,
+					0.87,
+					"=0x334848",
+					"=matte"
+				],
+				{
+					"for": "z",
+					"of": [0.21, 1.03],
+					"do": [
+						["block", 0, 0.91, "=z", 2.71, 0.001, 0.004, "=gilt", "=brass"]
+					]
+				},
+				{
+					"for": "i",
+					"from": -60,
+					"to": 60,
+					"do": [
+						[
+							"block",
+							"=i * 0.022",
+							0.91,
+							0.996,
+							0.0016,
+							0.001,
+							"=i % 5 === 0 ? 0.036 : 0.016",
+							"=gilt",
+							"=brass"
+						]
+					]
+				},
+				["finish", "=hall"],
+				{
+					"let": {
+						"books": "=shelf(await closedBook(), volumes)"
+					}
+				},
+				["hall.add", "=books"],
+				[
+					"disposables.push",
+					{
+						"dispose": "=() => release(books)"
+					}
+				],
+				{
+					"note": "The examination-room exhibit has its own bright wall, viewing window and film light box."
+				},
+				["block", 0, 1.33, -0.72, 8, 3, 0.13, "=0x6c878c"],
+				["block", -0.65, 1.5, -0.643, 0.68, 0.78, 0.04, "=0xd4dcd9", "=lit"],
+				["block", 0.7, 1.695, -0.636, 0.042, 0.052, 0.12, "=iron"],
+				["block", 0.7, 1.08, -0.648, 0.67, 1.37, 0.02, "=0x40565f"],
+				{
+					"for": "y",
+					"of": [1.95, 0.32],
+					"do": [["block", 0, "=y", -0.64, 5, 0.035, 0.08, "=0xc4d5d1"]]
+				},
+				{
+					"for": "x",
+					"of": [-1.14, 0, 1.14],
+					"do": [["block", "=x", 1.14, -0.65, 0.018, 1.62, 0.048, "=0xc4d5d1"]]
+				},
+				["block", 0, "=top - 0.04", "=benchZ", 2.8, 0.08, 0.61, "=0x638289"],
+				{
+					"note": "Return wall behind the visitor in the reverse shot."
+				},
+				["block", 0, 1.68, 3.98, 8, 3.5, 0.1, "=0x39545c"],
+				["block", -3.51, 1.68, 1.82, 0.12, 3.5, 4.4, "=0x304651"],
+				{
+					"for": "i",
+					"from": -3,
+					"to": 3,
+					"do": [
+						["block", "=i * 1.05", 1.65, 3.9, 0.04, 3.4, 0.07, "=iron"],
+						[
+							"block",
+							"=i * 1.05 + 0.51",
+							2.14,
+							3.898,
+							0.8,
+							0.05,
+							0.09,
+							"=0xffdaa3",
+							"=lit"
+						]
+					]
+				},
+				["block", 0, 1.07, 3.87, 8, 0.054, 0.11, "=wood"],
+				["block", 0, -0.05, 1.8, 8, 0.1, 5, "=0x385259"],
+				["finish", "=booth"],
+				{
+					"for": "x",
+					"of": [-1.42, 1.42],
+					"do": [["block", "=x", 1.49, 0.06, 0.096, 1.47, 0.13, "=iron"]]
+				},
+				{
+					"for": "y",
+					"of": [0.8, 2.18],
+					"do": [["block", 0, "=y", 0.06, 2.88, 0.106, 0.13, "=iron"]]
+				},
+				["block", 0, 0.374, 0.06, 4, 0.76, 0.18, "=0x739599"],
+				{
+					"for": "y",
+					"of": [0.853, 2.12],
+					"do": [["block", 0, "=y", 0.06, 2.79, 0.021, 0.07, "=0xd3dfd5"]]
+				},
+				["block", 0, 2.24, 0.06, 4, 0.07, 0.13, "=0x739599"],
+				["block", 0, 2.88, 0.06, 5, 1.2, 0.18, "=0x739599"],
+				{
+					"for": "x",
+					"of": [-1.96, 1.96],
+					"do": [["block", "=x", 1.49, 0.06, 1, 1.48, 0.17, "=0x739599"]]
+				},
+				["finish", "=windowFrame"],
+				{
+					"let": {
+						"occlusion": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"occlusion.height": 128,
+						"occlusion.width": 128
+					}
+				},
+				{
+					"let": {
+						"shade": "=occlusion.getContext(\"2d\")",
+						"radial": "=shade.createRadialGradient(64, 64, 0, 64, 64, 64)"
+					}
+				},
+				["radial.addColorStop", 0, "#090c10d9"],
+				["radial.addColorStop", 0.58, "#09101684"],
+				["radial.addColorStop", 1, "#09101600"],
+				{
+					"set": {
+						"shade.fillStyle": "=radial"
+					}
+				},
+				["shade.fillRect", 0, 0, 128, 128],
+				{
+					"let": {
+						"map": "=new T.CanvasTexture(occlusion)",
+						"shadow": {
+							"$": [
+								"new T.MeshBasicMaterial",
+								{
+									"map": "=map",
+									"transparent": true,
+									"depthWrite": false
+								}
+							]
+						},
+						"plane": "=new T.PlaneGeometry(1, 1)"
+					}
+				},
+				["disposables.push", "=map", "=shadow", "=plane"],
+				{
+					"let": {
+						"spots": {
+							"$": [
+								"Array.from",
+								{
+									"length": 3
+								},
+								{
+									"$fn": [],
+									"do": [
+										{
+											"let": {
+												"pad": "=new T.Mesh(plane, shadow)"
+											}
+										},
+										{
+											"set": {
+												"pad.rotation.x": "=-Math.PI / 2"
+											}
+										},
+										["hall.add", "=pad"],
+										{
+											"give": "=pad"
+										}
+									]
+								}
+							]
+						},
+						"key": "=new T.DirectionalLight(0xffe0bf, 2.1)"
+					}
+				},
+				["key.position.set", -1.4, 2.4, 1.6],
+				{
+					"let": {
+						"rim": "=new T.DirectionalLight(0xadddeb, 1.6)"
+					}
+				},
+				["rim.position.set", 1.5, 2.1, -2],
+				{
+					"let": {
+						"fill": "=new T.HemisphereLight(0xdfedff, 0x463742, 1)",
+						"glow": "=new T.PointLight(0x9ef5bf, 0.9, 1.6)",
+						"desk": "=new T.PointLight(0xffce88, 1.1, 2.9)"
+					}
+				},
+				["desk.position.set", -0.85, 2.15, 0.1],
+				["scene.add", "=key", "=fill", "=rim", "=glow", "=desk"],
+				{
+					"set": {
+						"scene.background": "=new T.Color(0x172e36)",
+						"scene.fog": "=new T.FogExp2(0x122b38, 0.19)"
+					}
+				},
+				{
+					"give": {
+						"light": {
+							"$fn": ["s", "setup"],
+							"do": [
+								{
+									"let": {
+										"hospital": "=s.scene === 11 && s.lens !== \"compare\""
+									}
+								},
+								{
+									"set": {
+										"hall.visible": "=!hospital",
+										"booth.visible": "=hospital",
+										"windowFrame.visible": "=s.lens === \"window\" || s.lens === \"shoulder\""
+									}
+								},
+								{
+									"let": {
+										"dim": {
+											"$if": "s.view === \"glow\"",
+											"then": "=1 - 0.79 * ease(s.local / 1.9)",
+											"else": {
+												"$if": {
+													"$then": [
+														[
+															"glowFar",
+															"paper1",
+															"opening",
+															"bookShadow",
+															"handShadow",
+															"question",
+															"blackExplain"
+														],
+														[".includes", "=s.view"]
+													]
+												},
+												"then": 0.32,
+												"else": 1
+											}
+										}
+									}
+								},
+								{
+									"set": {
+										"key.intensity": "=hospital ? 3.2 : 1.04 + 1.05 * dim",
+										"rim.intensity": "=0.86 + dim",
+										"fill.intensity": "=hospital ? 1.94 : 0.53 + 0.56 * dim",
+										"desk.intensity": "=hospital ? 0 : dim * 1.55",
+										"glow.intensity": "=setup.dry ? 0 : 1.25 * setup.pass"
+									}
+								},
+								[
+									"glow.position.set",
+									"=setup.ending ? 0.26 : setup.shift - 0.22",
+									1.22,
+									0.78
+								],
+								["blue.color.setScalar", "=0.46 * dim"],
+								["lit.color.setScalar", "=hospital ? 1 : dim"],
+								[
+									"spots.forEach",
+									{
+										"$fn": ["spot", "i"],
+										"do": [
+											{
+												"let": {
+													"triple": "=s.lens === \"compare\" && s.view === \"printNote\"",
+													"x": "=triple ? 0.48 : setup.ending ? 0.39 : setup.comparing ? 0.31 : setup.shift"
+												}
+											},
+											{
+												"set": {
+													"spot.visible": "=i !== 1 || setup.hand || setup.box || setup.deck || setup.steel || setup.book"
+												}
+											},
+											{
+												"if": "setup.ending || setup.comparing",
+												"do": [
+													{
+														"set": {
+															"spot.visible": "=triple || i !== 1"
+														}
+													}
+												]
+											},
+											[
+												"spot.position.set",
+												"=(i - 1) * x",
+												"=top + 0.0012",
+												"=i === 1 && setup.box ? boxPlace.at[1] : benchZ"
+											],
+											[
+												"spot.scale.set",
+												"=i === 1 ? 0.48 : 0.68",
+												"=i === 1 ? 0.54 : 0.38",
+												1
+											]
+										]
+									}
+								]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "d",
+									"of": "=disposables",
+									"do": [["d.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

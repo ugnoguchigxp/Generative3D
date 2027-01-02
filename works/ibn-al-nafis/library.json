@@ -1,0 +1,165 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./book": ["book"],
+		"./forms": ["ball", "box", "joined", "mesh", "plainStuff", "rod"],
+		"./ink": ["rolls"],
+		"./set": ["setOf"],
+		"./sheets": ["oldPage"]
+	},
+	"gives": ["DESK", "library"],
+	"do": [
+		{
+			"note": "図書館の机。ランプと、本の棚。写本を、開く。"
+		},
+		{
+			"let": {
+				"DESK": 0.76,
+				"air": {
+					"low": "#6b6257",
+					"high": "#6b6257",
+					"from": [-0.6, 0.8, 0.45],
+					"sun": "#ffeccc",
+					"power": 2.2,
+					"above": "#d9d5c9",
+					"below": "#8d7356",
+					"soft": 1.7
+				}
+			}
+		},
+		{
+			"def": "library",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"place": "=setOf(air)",
+						"{ scene }": "=place",
+						"dark": "=plainStuff(\"#5a4030\", 0.55)"
+					}
+				},
+				[
+					"scene.add",
+					"=mesh(box(2.4, 0.05, 1.1, 0.3).translate(0, DESK - 0.025, 0.25), plainStuff(\"#7d5a3e\", 0.5))",
+					"=mesh(box(0.86, 0.004, 0.6, 0.3).translate(0, DESK + 0.002, 0.2), plainStuff(\"#59685a\", 0.95))",
+					"=mesh(box(6, 0.1, 5).translate(0, -0.05, 0), plainStuff(\"#6d5442\", 0.8))"
+				],
+				{
+					"note": "奥の棚。"
+				},
+				{
+					"let": {
+						"next": "=rolls(61)",
+						"colours": ["#6f3f35", "#4e5b52", "#7d6540", "#48505f", "#5f4a3b"],
+						"stacks": "=colours.map(() => [])",
+						"shelf": []
+					}
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": 6,
+					"do": [
+						[
+							"shelf.push",
+							"=box(5, 0.03, 0.3).translate(0, 0.3 + j * 0.42, 2.2)"
+						],
+						{
+							"loop": "let x = -2.4",
+							"while": "x < 2.4",
+							"then": "",
+							"do": [
+								{
+									"let": {
+										"wide": "=0.025 + 0.04 * next()",
+										"high": "=0.24 + 0.12 * next()"
+									}
+								},
+								[
+									"stacks[Math.floor(next() * colours.length)].push",
+									"=box(wide * 0.94, high, 0.2).translate(x + wide / 2, 0.315 + j * 0.42 + high / 2, 2.18)"
+								],
+								{
+									"set": {
+										"x +": "=wide"
+									}
+								}
+							]
+						}
+					]
+				},
+				[
+					"scene.add",
+					"=mesh(joined(shelf), dark)",
+					"=mesh(box(5, 3, 0.04).translate(0, 1.5, 2.36), dark)"
+				],
+				{
+					"for": "[i, own]",
+					"of": "=stacks.entries()",
+					"do": [
+						["scene.add", "=mesh(joined(own), plainStuff(colours[i], 0.8))"]
+					]
+				},
+				{
+					"note": "緑のかさの、机のランプ。"
+				},
+				{
+					"let": {
+						"shade": "=plainStuff(\"#5d7a66\", 0.35)"
+					}
+				},
+				{
+					"set": {
+						"shade.side": "=T.DoubleSide"
+					}
+				},
+				[
+					"scene.add",
+					"=mesh(joined([rod(0.07, 0.02, 30).translate(0.52, DESK + 0.01, 0.42), rod(0.008, 0.34, 12).translate(0.52, DESK + 0.18, 0.42), ball(0.012).translate(0.52, DESK + 0.36, 0.42)]), plainStuff(\"#a18a56\", 0.4, 0.4))",
+					"=mesh(new T.CylinderGeometry(0.05, 0.12, 0.09, 36, 1, true).translate(0.52, DESK + 0.33, 0.42), shade)"
+				],
+				{
+					"let": {
+						"lamp": "=new T.PointLight(\"#ffdca4\", 0.7, 2.4, 1.6)"
+					}
+				},
+				["lamp.position.set", 0.48, "=DESK + 0.3", 0.36],
+				["scene.add", "=lamp"],
+				{
+					"let": {
+						"old": {
+							"$": [
+								"book",
+								{
+									"$": [
+										"oldPage",
+										5,
+										{
+											"bright": 4
+										}
+									]
+								},
+								"=oldPage(8)",
+								"#6a4130"
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"old.root.rotation.y": "=Math.PI"
+					}
+				},
+				["old.root.position.set", 0, "=DESK + 0.005", 0.2],
+				["scene.add", "=old.root"],
+				{
+					"give": {
+						"...": "=place",
+						"old": "=old"
+					}
+				}
+			]
+		}
+	]
+}

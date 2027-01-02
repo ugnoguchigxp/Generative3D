@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="ja">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>江戸町歩き　散歩と舞台</title>
+		<style>
+			* {
+				box-sizing: border-box;
+			}
+			:root {
+				--ink: #273634;
+				--paper: #fcf7ea;
+				--red: #983d2b;
+				--faint: #665e50;
+				--rule: #d9ceba;
+				font:
+					14px/1.6 "Hiragino Sans",
+					"Yu Gothic",
+					sans-serif;
+				color: var(--ink);
+			}
+			body {
+				margin: 0;
+				overflow: hidden;
+				background: #313834;
+			}
+			canvas {
+				width: 100vw;
+				height: 100dvh;
+				display: block;
+				touch-action: none;
+				cursor: grab;
+			}
+			canvas:active {
+				cursor: grabbing;
+			}
+			[hidden],
+			body.hide main {
+				display: none !important;
+			}
+			button,
+			select,
+			input {
+				font: inherit;
+				color: inherit;
+				min-width: 0;
+			}
+			button,
+			select {
+				cursor: pointer;
+			}
+			button,
+			input,
+			select {
+				background: #fffaf0;
+				border: 1px solid var(--rule);
+				border-radius: 5px;
+				padding: 8px 12px;
+			}
+			button:hover {
+				background: #ede3cf;
+			}
+			button[aria-pressed="true"],
+			.primary {
+				color: var(--paper);
+				background: var(--red);
+				border-color: var(--red);
+			}
+			.primary:hover {
+				background: #793322;
+			}
+			:focus-visible {
+				outline: 3px solid #c58848;
+				outline-offset: 2px;
+			}
+			header,
+			footer {
+				position: fixed;
+				left: 0;
+				right: 0;
+				display: flex;
+				pointer-events: none;
+				color: var(--paper);
+			}
+			header {
+				top: 0;
+				padding: 24px 30px 58px;
+				align-items: flex-start;
+				justify-content: space-between;
+				background: linear-gradient(#191b1ebf, transparent);
+			}
+			h1,
+			h2 {
+				font:
+					600 26px/1.3 "Yu Mincho",
+					"Hiragino Mincho ProN",
+					serif;
+				letter-spacing: 0.12em;
+				margin: 0;
+			}
+			h1 {
+				display: flex;
+				align-items: center;
+				gap: 11px;
+				text-shadow: 0 1px 6px #1d1712;
+			}
+			h1 span {
+				font: 500 12px/1.5 serif;
+				letter-spacing: 0.04em;
+				color: #f6e6d6;
+				background: #8c392b;
+				border: 1px solid #dfba9b;
+				padding: 4px 6px;
+			}
+			#place {
+				margin-top: 7px;
+				text-shadow:
+					0 2px 4px #121818,
+					0 1px 7px #1a1511;
+				font-size: 13px;
+				letter-spacing: 0.055em;
+				max-width: 54vw;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+				overflow: hidden;
+			}
+			#sight {
+				pointer-events: auto;
+				margin-top: 8px;
+				padding: 4px 11px;
+				font-size: 13px;
+				background: #243634d9;
+				border-color: #f4ead354;
+			}
+			#sight:hover {
+				background: #8c392b;
+			}
+			nav,
+			#dock,
+			.row {
+				display: flex;
+				gap: 7px;
+				align-items: center;
+			}
+			nav,
+			#dock,
+			aside {
+				pointer-events: auto;
+			}
+			nav button {
+				background: #202b2bd9;
+				border-color: #f4ead354;
+				padding: 8px 14px;
+			}
+			nav button:hover {
+				background: #3e4846;
+			}
+			footer {
+				bottom: 0;
+				flex-direction: column;
+				align-items: center;
+				gap: 11px;
+				padding: 55px 12px 21px;
+				background: linear-gradient(transparent, #171815b8);
+			}
+			#dock,
+			aside {
+				background: var(--paper);
+				color: var(--ink);
+				border: 1px solid #fdf5df78;
+				box-shadow: 0 6px 30px #1c100e42;
+				border-radius: 9px;
+			}
+			#dock {
+				padding: 7px;
+				max-width: 98vw;
+			}
+			#dock button {
+				font-weight: 600;
+			}
+			#dock select {
+				border-color: transparent;
+				background: transparent;
+			}
+			#hint {
+				font-size: 12px;
+				letter-spacing: 0.05em;
+				text-shadow: 0 2px 4px #171511;
+			}
+			aside {
+				position: fixed;
+				top: 86px;
+				right: 26px;
+				width: 322px;
+				max-width: 94vw;
+				padding: 21px;
+				max-height: calc(100dvh - 105px);
+				overflow: auto;
+			}
+			h2 {
+				font-size: 20px;
+			}
+			.head {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				margin-bottom: 18px;
+			}
+			.head button {
+				border: none;
+				background: none;
+				font-size: 20px;
+				line-height: 1;
+				padding: 5px;
+			}
+			label {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 8px;
+				margin: 10px 0;
+			}
+			label input,
+			label select {
+				width: 162px;
+			}
+			input[type="checkbox"] {
+				width: auto;
+				accent-color: var(--red);
+			}
+			p,
+			small {
+				color: var(--faint);
+				font-size: 13px;
+				margin: 8px 0;
+			}
+			hr {
+				height: 1px;
+				border: none;
+				background: var(--rule);
+				margin: 16px 0;
+			}
+			.row > * {
+				flex: 1;
+				text-align: center;
+			}
+			#results {
+				display: grid;
+				gap: 6px;
+				margin: 12px 0;
+			}
+			#results button {
+				text-align: left;
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+			}
+			#results span {
+				font-size: 12px;
+				opacity: 0.86;
+			}
+			#details {
+				min-height: 2.3em;
+			}
+			#issue,
+			#wait {
+				position: fixed;
+				inset: 0;
+				margin: auto;
+				width: fit-content;
+				height: fit-content;
+				max-width: 84vw;
+				color: var(--paper);
+				padding: 14px 23px;
+				border-radius: 6px;
+				background: #242722e8;
+			}
+			#issue {
+				top: auto;
+				bottom: 140px;
+			}
+			@media (max-width: 780px) {
+				header {
+					padding: 13px 12px 50px;
+				}
+				h1 {
+					font-size: 20px;
+					gap: 5px;
+				}
+				h1 span {
+					display: none;
+				}
+				nav button {
+					font-size: 12px;
+					padding: 7px;
+				}
+				#place {
+					font-size: 11px;
+				}
+				aside {
+					right: 10px;
+					top: 66px;
+					max-height: calc(100dvh - 77px);
+				}
+				#dock {
+					font-size: 12px;
+					gap: 2px;
+					padding: 5px;
+				}
+				#dock button,
+				#dock select {
+					padding: 8px 6px;
+				}
+				footer {
+					padding-bottom: 13px;
+				}
+				#hint {
+					font-size: 11px;
+					text-align: center;
+				}
+			}
+			@media (max-width: 560px) {
+				body.panel footer {
+					display: none;
+				}
+				aside {
+					top: auto;
+					bottom: 8px;
+					max-height: 48dvh;
+				}
+				#hint {
+					display: none;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<canvas aria-label="江戸の町人地"></canvas>
+		<main hidden>
+			<header>
+				<div>
+					<h1><span>江戸後期</span>江戸町歩き</h1>
+					<div id="place"></div>
+					<button id="sight" hidden></button>
+				</div>
+				<nav>
+					<button id="open">しおりと設定</button
+					><button id="finder">舞台を探す</button>
+				</nav>
+			</header>
+			<footer>
+				<div id="dock">
+					<button class="primary" id="auto">▶ 自動散歩</button>
+					<select id="course" aria-label="散歩の道順">
+						<option value="mixed">気ままに</option>
+						<option value="shops">店を巡る</option>
+						<option value="wells">井戸に寄る</option>
+					</select>
+					<button id="reverse">引き返す</button
+					><button id="home">出発点</button>
+				</div>
+				<div id="hint">
+					ドラッグで見回す　／　矢印キー・WASD で歩く　／　H で操作を隠す
+				</div>
+			</footer>
+			<aside id="options" hidden>
+				<div class="head">
+					<h2>しおりと設定</h2>
+					<button aria-label="設定を閉じる" class="close">×</button>
+				</div>
+				<label
+					>土地の種<input
+						id="seed"
+						type="number"
+						min="0"
+						max="4294967295"
+						step="1"
+						required
+				/></label>
+				<label>地区番号<input id="block" type="text" required /></label>
+				<label
+					>散歩の種<input
+						id="trip"
+						type="number"
+						min="0"
+						max="4294967295"
+						step="1"
+						required
+				/></label>
+				<div class="row">
+					<button id="apply" class="primary">この町を開く</button>
+				</div>
+				<p>
+					地区 0
+					の両側へ町が続きます。負の番号にも移動できます。散歩の種を変えると、同じ町で道順が変わります。
+				</p>
+				<hr />
+				<div class="row">
+					<button id="save">しおりを保存</button
+					><button id="load">読み込む</button>
+				</div>
+				<input id="file" type="file" accept=".json,application/json" hidden />
+				<p>
+					現在地と向きを保存します。散歩の続きや、保存した舞台もここから開けます。
+				</p>
+			</aside>
+			<aside id="stages" hidden>
+				<div class="head">
+					<h2>舞台を探す</h2>
+					<button aria-label="散歩に戻る" class="close">×</button>
+				</div>
+				<label
+					>場面<select id="use">
+						<option value="any">現在地の近く</option>
+						<option value="shop">店先の受け渡し</option>
+						<option value="landmark">町の目印</option>
+						<option value="gate">裏木戸の出迎え</option>
+						<option value="well">井戸端の立ち話</option>
+						<option value="road">表通りを歩く</option>
+					</select></label
+				>
+				<label
+					>人数<select id="people">
+						<option value="2">二人</option>
+						<option value="3">三人</option>
+					</select></label
+				>
+				<div id="results"></div>
+				<div class="row">
+					<button id="more">次の候補</button
+					><button id="further">隣の地区へ</button>
+				</div>
+				<div id="choice">
+					<hr />
+					<div class="row" id="shots">
+						<button data-shot="wide">全景</button
+						><button data-shot="medium">寄り</button
+						><button data-shot="above">俯瞰</button>
+					</div>
+					<label
+						>立ち位置を表示<input id="marks" type="checkbox" checked
+					/></label>
+					<p id="details"></p>
+					<div class="row">
+						<button id="export">舞台を保存</button
+						><button id="from" class="primary">ここから歩く</button>
+					</div>
+				</div>
+			</aside>
+		</main>
+		<div id="issue" role="alert" hidden></div>
+		<div id="wait" role="status">江戸の町並みを組み立てています</div>
+		<script id="input" type="application/json">
+			/*data*/
+		</script>
+		<script>
+			/*code*/
+		</script>
+	</body>
+</html>

@@ -1,0 +1,991 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"three/examples/jsm/libs/meshopt_decoder.module.js": ["MeshoptDecoder"],
+		"three/examples/jsm/loaders/GLTFLoader.js": ["GLTFLoader"],
+		"three/examples/jsm/utils/BufferGeometryUtils.js": ["toCreasedNormals"],
+		"../../src/algorithms/boat/shaped": ["shaped"],
+		"../../src/algorithms/boat/ship": ["planned"],
+		"../../src/parts/ship/three": ["made"],
+		"./assets": ["assets"],
+		"./people": ["openPeople"],
+		"../../src/algorithms/farmland": ["fieldPlan"],
+		"../../film/farmland/field": ["cultivate"]
+	},
+	"gives": ["paint", "openStage"],
+	"do": [
+		{
+			"note": "粒の色は、全編で同じ。窒素は青、水素は白、炭素は黒、酸素は赤茶。金色は、追いかける印だけ。"
+		},
+		{
+			"let": {
+				"paint": {
+					"nitrogen": "#5b88ad",
+					"hydrogen": "#e3e7e2",
+					"carbon": "#2c2e33",
+					"oxygen": "#a5685c",
+					"mark": "#dcb553",
+					"bond": "#a9b2b3",
+					"steel": "#87919a",
+					"liner": "#c8ced0",
+					"gluten": "#bf9a58",
+					"crumb": "#dfcfb0",
+					"hot": "#c26a45"
+				}
+			}
+		},
+		{
+			"note": "空の上と下、床、日の色と強さ、日の向き。"
+		},
+		{
+			"let": {
+				"moods": {
+					"kitchen": [
+						"#3f4c4e",
+						"#8a7f6c",
+						"#6f5a47",
+						"#ffe2b8",
+						2.9,
+						[-3, 5, 4]
+					],
+					"field": [
+						"#7f9aa5",
+						"#c3c0a6",
+						"#7a7250",
+						"#fff0cf",
+						2.8,
+						[-4, 6, 4]
+					],
+					"dark": ["#101d24", "#22343b", "#1c2b31", "#fff1da", 2.6, [-3, 5, 6]],
+					"storm": [
+						"#39474f",
+						"#7a8583",
+						"#5f5c48",
+						"#e6ecf0",
+						2.1,
+						[-2, 6, 4]
+					],
+					"desert": ["#7f98a0", "#d0b996", "#a58763", "#fff0d2", 3, [-4, 6, 3]],
+					"sea": ["#6f8c98", "#b9c4bc", "#3f5f69", "#fff1d8", 2.9, [-4, 6, 4]],
+					"lab": ["#26343a", "#5d655f", "#5a4a3d", "#ffe9c8", 2.7, [-3, 5, 5]],
+					"bunker": [
+						"#20282c",
+						"#49514f",
+						"#3f4544",
+						"#f3ead8",
+						2.5,
+						[2, 6, 5]
+					],
+					"works": [
+						"#75838a",
+						"#b3b1a2",
+						"#666a5a",
+						"#ffe2b4",
+						2.9,
+						[-5, 5, 4]
+					],
+					"grave": [
+						"#1c2022",
+						"#3b3f3f",
+						"#303332",
+						"#d9dcda",
+						1.7,
+						[-3, 5, 3]
+					],
+					"dusk": ["#54606c", "#c79f78", "#6a5442", "#ffd19a", 2.9, [-5, 3, 4]]
+				},
+				"shapes": {
+					"box": "=() => new T.BoxGeometry(1, 1, 1)",
+					"disc": "=() => new T.CylinderGeometry(1, 1, 1, 40)",
+					"cone": "=() => new T.ConeGeometry(1, 1, 24)",
+					"ring": "=() => new T.TorusGeometry(1, 0.035, 10, 56)",
+					"band": "=() => new T.TorusGeometry(1, 0.13, 12, 48)",
+					"ball": "=() => new T.SphereGeometry(1, 28, 18)"
+				},
+				"most": 2600,
+				"up": "=new T.Vector3(0, 1, 0)"
+			}
+		},
+		{
+			"async": "openStage",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"loader": "=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)",
+						"clay": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"vertexColors": true,
+									"roughness": 0.82,
+									"side": "=T.DoubleSide"
+								}
+							]
+						},
+						"ember": "=clay.clone()"
+					}
+				},
+				{
+					"note": "麦だけの色。まだ若い間は、緑に寄せる。"
+				},
+				{
+					"let": {
+						"crop": "=clay.clone()",
+						"young": "=new T.Color(\"#93ad77\")",
+						"spare": ["=clay", "=ember", "=crop"]
+					}
+				},
+				{
+					"note": "3場面と11場面の硝石船。共通のバークの水線を海面に合わせる。"
+				},
+				{
+					"let": {
+						"plan": {
+							"$": [
+								"planned",
+								{
+									"kind": "barque"
+								},
+								1913
+							]
+						},
+						"body": "=made(shaped(plan), clay, plan.asked.draught)",
+						"barque": "=new T.Group()"
+					}
+				},
+				["barque.add", "=...body.meshes"],
+				["barque.scale.setScalar", "=2.8 / plan.asked.long"],
+				{
+					"for": "part",
+					"of": "=body.meshes",
+					"do": [
+						{
+							"set": {
+								"part.receiveShadow": true,
+								"part.castShadow": true
+							}
+						}
+					]
+				},
+				["spare.push", "=body"],
+				{
+					"let": {
+						"stock": "=new Map()",
+						"plots": "=new Map()"
+					}
+				},
+				[
+					"await Promise.all",
+					{
+						"$": [
+							"Object.keys(assets).map",
+							{
+								"$async": ["name"],
+								"do": [
+									{
+										"let": {
+											"{ scene }": "=await loader.loadAsync(assets[name].href)",
+											"root": "=new T.Group()"
+										}
+									},
+									{
+										"for": "node",
+										"of": "=scene.children.slice()",
+										"do": [
+											{
+												"if": "!(node instanceof T.Mesh)",
+												"do": [
+													{
+														"fail": "=new Error(`${name}/${node.name}`)"
+													}
+												]
+											},
+											{
+												"let": {
+													"plain": "=node.geometry"
+												}
+											},
+											{
+												"if": "!plain.hasAttribute(\"normal\")",
+												"do": [
+													{
+														"set": {
+															"node.geometry": "=toCreasedNormals(plain, 0.62)"
+														}
+													},
+													["plain.dispose"]
+												]
+											},
+											["node.material.dispose"],
+											{
+												"set": {
+													"node.material": "=clay",
+													"node.receiveShadow": true,
+													"node.castShadow": true
+												}
+											},
+											["spare.push", "=node.geometry"],
+											{
+												"note": "The quantisation of the places stays on the mesh; what moves is the group around it."
+											},
+											{
+												"let": {
+													"part": "=new T.Group()"
+												}
+											},
+											{
+												"set": {
+													"part.name": "=node.name"
+												}
+											},
+											["part.add", "=node"],
+											["root.add", "=part"]
+										]
+									},
+									["stock.set", "=name", "=root"]
+								]
+							}
+						]
+					}
+				],
+				{
+					"let": {
+						"scene": "=new T.Scene()",
+						"camera": "=new T.PerspectiveCamera(32, 1920 / 1080, 0.05, 120)"
+					}
+				},
+				{
+					"note": "The words are below: the middle of what is seen lies higher than that of the picture."
+				},
+				["camera.setViewOffset", 1920, 1080, 0, 66, 1920, 1080],
+				{
+					"let": {
+						"sun": "=new T.DirectionalLight()"
+					}
+				},
+				{
+					"set": {
+						"sun.castShadow": true
+					}
+				},
+				["sun.shadow.mapSize.set", 2048, 2048],
+				{
+					"set": {
+						"sun.shadow.bias": -0.0006,
+						"sun.shadow.normalBias": 0.02
+					}
+				},
+				{
+					"let": {
+						"sky": "=new T.HemisphereLight()",
+						"rim": "=new T.DirectionalLight(\"#b9d3dc\", 0.9)"
+					}
+				},
+				["scene.add", "=sun", "=sun.target", "=sky", "=rim", "=rim.target"],
+				{
+					"let": {
+						"floorMaterial": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"roughness": 0.95
+								}
+							]
+						},
+						"floor": "=new T.Mesh(new T.CircleGeometry(60, 48), floorMaterial)"
+					}
+				},
+				{
+					"set": {
+						"floor.rotation.x": "=-Math.PI / 2",
+						"floor.receiveShadow": true
+					}
+				},
+				["scene.add", "=floor"],
+				{
+					"let": {
+						"fog": "=new T.Fog(\"#000\", 9, 34)"
+					}
+				},
+				{
+					"set": {
+						"scene.fog": "=fog"
+					}
+				},
+				{
+					"let": {
+						"skies": "=new Map()"
+					}
+				},
+				{
+					"for": "mood",
+					"of": "=Object.keys(moods)",
+					"do": [
+						{
+							"let": {
+								"[top, low]": "=moods[mood]",
+								"g": "=document.createElement(\"canvas\")"
+							}
+						},
+						{
+							"set": {
+								"g.width": 8,
+								"g.height": 512
+							}
+						},
+						{
+							"let": {
+								"c": "=g.getContext(\"2d\")",
+								"fill": "=c.createLinearGradient(0, 0, 0, 512)"
+							}
+						},
+						["fill.addColorStop", 0, "=top"],
+						["fill.addColorStop", 0.62, "=low"],
+						["fill.addColorStop", 1, "=low"],
+						{
+							"set": {
+								"c.fillStyle": "=fill"
+							}
+						},
+						["c.fillRect", 0, 0, 8, 512],
+						{
+							"let": {
+								"t": "=new T.CanvasTexture(g)"
+							}
+						},
+						{
+							"set": {
+								"t.colorSpace": "=T.SRGBColorSpace"
+							}
+						},
+						["skies.set", "=mood", "=t"]
+					]
+				},
+				[
+					"spare.push",
+					"=floorMaterial",
+					"=floor.geometry",
+					"=...skies.values()"
+				],
+				{
+					"let": {
+						"grains": {
+							"$": [
+								"new T.InstancedMesh",
+								"=new T.SphereGeometry(1, 22, 15)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"roughness": 0.5
+										}
+									]
+								},
+								"=most"
+							]
+						},
+						"sticks": {
+							"$": [
+								"new T.InstancedMesh",
+								"=new T.CylinderGeometry(1, 1, 1, 12)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"roughness": 0.6
+										}
+									]
+								},
+								700
+							]
+						}
+					}
+				},
+				{
+					"for": "mesh",
+					"of": ["=grains", "=sticks"],
+					"do": [
+						{
+							"set": {
+								"mesh.castShadow": true,
+								"mesh.receiveShadow": true,
+								"mesh.frustumCulled": false
+							}
+						},
+						["mesh.setColorAt", 0, "=new T.Color(\"#fff\")"],
+						["scene.add", "=mesh"],
+						["spare.push", "=mesh", "=mesh.geometry", "=mesh.material"]
+					]
+				},
+				{
+					"note": "`castShadow` を切り替えると、three.js が粒の並びを送り直さず、前のコマが1度だけ残る。影の方の材料を替える。"
+				},
+				{
+					"let": {
+						"noShadow": {
+							"$": [
+								"new T.MeshDepthMaterial",
+								{
+									"colorWrite": false,
+									"depthWrite": false
+								}
+							]
+						}
+					}
+				},
+				["spare.push", "=noShadow"],
+				{
+					"let": {
+						"kinds": {
+							"box": "=shapes.box()",
+							"disc": "=shapes.disc()",
+							"cone": "=shapes.cone()",
+							"ring": "=shapes.ring()",
+							"band": "=shapes.band()",
+							"ball": "=shapes.ball()"
+						}
+					}
+				},
+				["spare.push", "=...Object.values(kinds)"],
+				{
+					"let": {
+						"people": "=await openPeople(scene)",
+						"objects": "=new T.Group()"
+					}
+				},
+				["scene.add", "=objects"],
+				{
+					"let": {
+						"copies": "=new Map()",
+						"solids": [],
+						"taken": "=new Map()",
+						"solid": 0,
+						"grain": 0,
+						"stick": 0,
+						"m": "=new T.Matrix4()",
+						"q": "=new T.Quaternion()",
+						"a": "=new T.Vector3()",
+						"b": "=new T.Vector3()",
+						"s": "=new T.Vector3()",
+						"color": "=new T.Color()",
+						"stage": {
+							"scene": "=scene",
+							"camera": "=camera",
+							"people": "=people",
+							"floating": {
+								"$fn": [],
+								"do": [
+									{
+										"note": "空気の中の粒に、影を落とさせない。`begin` の後で呼ぶ。"
+									},
+									{
+										"for": "mesh",
+										"of": ["=grains", "=sticks"],
+										"do": [
+											{
+												"set": {
+													"mesh.customDepthMaterial": "=noShadow"
+												}
+											}
+										]
+									}
+								],
+								"method": true
+							},
+							"begin": {
+								"$fn": ["mood", "ground = true", "wide = 4"],
+								"do": [
+									{
+										"note": "前のコマを忘れて、その場の光にする。`wide` は影の届く広さ。"
+									},
+									["objects.clear"],
+									["people.away"],
+									["taken.clear"],
+									{
+										"set": {
+											"solid": "=grain = stick = 0"
+										}
+									},
+									{
+										"for": "mesh",
+										"of": ["=grains", "=sticks"],
+										"do": [
+											{
+												"set": {
+													"mesh.customDepthMaterial": "=undefined"
+												}
+											}
+										]
+									},
+									{
+										"let": {
+											"[top, low, soil, light, power, from]": "=moods[mood]"
+										}
+									},
+									{
+										"set": {
+											"scene.background": "=skies.get(mood)"
+										}
+									},
+									["fog.color.set", "=low"],
+									{
+										"set": {
+											"fog.near": 9,
+											"fog.far": 34,
+											"floor.visible": "=ground",
+											"floor.position.y": 0
+										}
+									},
+									["floorMaterial.color.set", "=soil"],
+									["sun.color.set", "=light"],
+									{
+										"set": {
+											"sun.intensity": "=power"
+										}
+									},
+									[
+										"sun.position.set(from[0], from[1], from[2]).multiplyScalar",
+										1.6
+									],
+									["sun.target.position.set", 0, 0, 0],
+									{
+										"let": {
+											"eye": "=sun.shadow.camera"
+										}
+									},
+									{
+										"set": {
+											"eye.left": "=eye.bottom = -wide",
+											"eye.right": "=eye.top = wide",
+											"eye.near": 0.5,
+											"eye.far": 30
+										}
+									},
+									["eye.updateProjectionMatrix"],
+									["rim.position.set", "=-from[0]", 3, -5],
+									["sky.color.set(top).lerp", "=color.set(\"#ffffff\")", 0.55],
+									[
+										"sky.groundColor.set(soil).lerp",
+										"=color.set(\"#8d8a80\")",
+										0.4
+									],
+									{
+										"set": {
+											"sky.intensity": "=mood === \"grave\" ? 1.0 : 1.5",
+											"ember.emissiveIntensity": 0
+										}
+									},
+									["crop.color.set", "#ffffff"]
+								],
+								"method": true
+							},
+							"ripe": {
+								"$fn": ["much"],
+								"do": [
+									{
+										"note": "麦の実りぐあい。0で若い緑、1で金色。"
+									},
+									[
+										"crop.color.copy(young).lerp",
+										"=color.set(\"#ffffff\")",
+										"=much"
+									]
+								],
+								"method": true
+							},
+							"lit": {
+								"$fn": ["x", "y", "z"],
+								"do": [
+									{
+										"note": "影の中心を、見る所へ移す。"
+									},
+									["sun.position.add", "=a.set(x, y, z)"],
+									["sun.target.position.set", "=x", "=y", "=z"]
+								],
+								"method": true
+							},
+							"sunlight": {
+								"$fn": ["more"],
+								"do": [
+									{
+										"note": "いなずま。"
+									},
+									{
+										"set": {
+											"sun.intensity +": "=more"
+										}
+									}
+								],
+								"method": true
+							},
+							"clear": {
+								"$fn": ["near", "far"],
+								"do": [
+									{
+										"set": {
+											"fog.near": "=near",
+											"fog.far": "=far"
+										}
+									}
+								],
+								"method": true
+							},
+							"see": {
+								"$fn": ["from", "to", "angle = 32"],
+								"do": [
+									["camera.position.set", "=...from"],
+									["camera.up.copy", "=up"],
+									{
+										"set": {
+											"camera.fov": "=angle"
+										}
+									},
+									["camera.updateProjectionMatrix"],
+									["camera.lookAt", "=...to"],
+									["camera.updateMatrixWorld"]
+								],
+								"method": true
+							},
+							"spot": {
+								"$fn": ["at"],
+								"do": [
+									{
+										"note": "画面の、どこに見えるか（1920×1080）。"
+									},
+									["a.set(...at).project", "=camera"],
+									{
+										"give": [
+											"=(a.x * 0.5 + 0.5) * 1920",
+											"=(0.5 - a.y * 0.5) * 1080"
+										]
+									}
+								],
+								"method": true
+							},
+							"ship": {
+								"$fn": ["x", "time"],
+								"do": [
+									[
+										"barque.position.set",
+										"=x",
+										"=0.018 * Math.sin(time * 1.6)",
+										0
+									],
+									[
+										"barque.rotation.set",
+										"=0.014 * Math.sin(time * 1.3)",
+										"=-Math.PI / 2 + 0.18",
+										"=0.04 * Math.sin(time * 1.1)",
+										"YXZ"
+									],
+									["objects.add", "=barque"]
+								],
+								"method": true
+							},
+							"put": {
+								"$fn": ["name", "how = {  }"],
+								"do": [
+									{
+										"let": {
+											"nth": "=taken.get(name) ?? 0"
+										}
+									},
+									["taken.set", "=name", "=nth + 1"],
+									{
+										"let": {
+											"own": "=copies.get(name) ?? []"
+										}
+									},
+									["copies.set", "=name", "=own"],
+									{
+										"let": {
+											"it": "=own[nth] ?? (own[nth] = stock.get(name).clone())",
+											"{ at = [0, 0, 0], size = 1, turn = [0, 0, 0], only, hide }": "=how"
+										}
+									},
+									["it.position.set", "=...at"],
+									["it.scale.setScalar", "=Math.max(0.0001, size)"],
+									["it.rotation.set", "=...turn", "YXZ"],
+									{
+										"for": "part",
+										"of": "=it.children",
+										"do": [
+											["part.position.set", 0, 0, 0],
+											["part.rotation.set", 0, 0, 0],
+											["part.scale.setScalar", 1],
+											{
+												"set": {
+													"part.visible": "=(!only || only.includes(part.name)) && !hide?.includes(part.name)",
+													"part.children[0].material": "=name === \"wheat\" ? crop : clay"
+												}
+											}
+										]
+									},
+									["objects.add", "=it"],
+									{
+										"give": {
+											"all": "=it",
+											"part": {
+												"$fn": ["called"],
+												"do": [
+													{
+														"let": {
+															"found": "=it.children.find((c) => c.name === called)"
+														}
+													},
+													{
+														"if": "!found",
+														"do": [
+															{
+																"fail": "=new Error(`${name}/${called}`)"
+															}
+														]
+													},
+													{
+														"give": "=found"
+													}
+												],
+												"method": true
+											},
+											"hot": {
+												"$fn": [
+													"called",
+													"much",
+													"of = \"#7d3f26\"",
+													"under = \"#80604f\""
+												],
+												"do": [
+													{
+														"note": "赤く焼けた部分。いなずまは、`of` で色を替える。"
+													},
+													["ember.color.set", "=under"],
+													["ember.emissive.set", "=of"],
+													{
+														"set": {
+															"ember.emissiveIntensity": "=much",
+															"this.part(called).children[0].material": "=ember"
+														}
+													}
+												],
+												"method": true
+											}
+										}
+									}
+								],
+								"method": true
+							},
+							"solid": {
+								"$fn": ["shape", "at", "size", "paintOf", "look = {  }"],
+								"do": [
+									{
+										"let": {
+											"it": "=solids[solid]"
+										}
+									},
+									{
+										"if": "!it",
+										"do": [
+											{
+												"set": {
+													"it": "=new T.Mesh(kinds.box, new T.MeshStandardMaterial())"
+												}
+											},
+											["solids.push", "=it"],
+											["spare.push", "=it.material"]
+										]
+									},
+									{
+										"set": {
+											"solid +": 1
+										}
+									},
+									{
+										"let": {
+											"{ turn = [0, 0, 0], opacity = 1, glow = 0, shadow = true }": "=look"
+										}
+									},
+									{
+										"set": {
+											"it.geometry": "=kinds[shape]"
+										}
+									},
+									["it.position.set", "=...at"],
+									["it.scale.set", "=...size.map((v) => Math.max(0.0001, v))"],
+									["it.rotation.set", "=...turn", "YXZ"],
+									["it.material.color.set", "=paintOf"],
+									["it.material.emissive.set", "=paintOf"],
+									{
+										"set": {
+											"it.material.emissiveIntensity": "=glow",
+											"it.material.roughness": "=look.rough ?? 0.75"
+										}
+									},
+									{
+										"let": {
+											"seeThrough": "=opacity < 0.999"
+										}
+									},
+									{
+										"if": "it.material.transparent !== seeThrough",
+										"do": [
+											{
+												"set": {
+													"it.material.transparent": "=seeThrough",
+													"it.material.needsUpdate": true
+												}
+											}
+										]
+									},
+									{
+										"set": {
+											"it.material.depthWrite": "=!seeThrough",
+											"it.material.opacity": "=opacity",
+											"it.castShadow": "=shadow && !seeThrough",
+											"it.receiveShadow": true,
+											"it.renderOrder": "=seeThrough ? 2 : 0"
+										}
+									},
+									["objects.add", "=it"]
+								],
+								"method": true
+							},
+							"grain": {
+								"$fn": ["at", "r", "paintOf", "flat = [1, 1, 1]"],
+								"do": [
+									{
+										"if": "r <= 0.00005 || grain >= most",
+										"do": [
+											{
+												"give": "=undefined"
+											}
+										]
+									},
+									[
+										"m.compose",
+										"=a.set(...at)",
+										"=q.identity()",
+										"=s.set(r * flat[0], r * flat[1], r * flat[2])"
+									],
+									["grains.setMatrixAt", "=grain", "=m"],
+									["grains.setColorAt", "=grain++", "=color.set(paintOf)"]
+								],
+								"method": true
+							},
+							"stick": {
+								"$fn": ["from", "to", "r", "paintOf"],
+								"do": [
+									{
+										"if": "stick >= 700 || r <= 0",
+										"do": [
+											{
+												"give": "=undefined"
+											}
+										]
+									},
+									["a.set", "=...from"],
+									["b.set", "=...to"],
+									{
+										"let": {
+											"long": "=a.distanceTo(b)"
+										}
+									},
+									{
+										"if": "long < 1e-5",
+										"do": [
+											{
+												"give": "=undefined"
+											}
+										]
+									},
+									[
+										"q.setFromUnitVectors",
+										"=up",
+										"=s.subVectors(b, a).divideScalar(long)"
+									],
+									["m.compose", "=a.lerp(b, 0.5)", "=q", "=s.set(r, long, r)"],
+									["sticks.setMatrixAt", "=stick", "=m"],
+									["sticks.setColorAt", "=stick++", "=color.set(paintOf)"]
+								],
+								"method": true
+							},
+							"ready": {
+								"$fn": [],
+								"do": [
+									{
+										"note": "書いた物を、描く前に数える。"
+									},
+									{
+										"set": {
+											"grains.count": "=grain",
+											"sticks.count": "=stick"
+										}
+									},
+									{
+										"for": "mesh",
+										"of": ["=grains", "=sticks"],
+										"do": [
+											{
+												"set": {
+													"mesh.instanceMatrix.needsUpdate": true,
+													"mesh.instanceColor.needsUpdate": true
+												}
+											}
+										]
+									}
+								],
+								"method": true
+							},
+							"dispose": {
+								"$fn": [],
+								"do": [
+									["people.dispose"],
+									{
+										"for": "it",
+										"of": "=spare",
+										"do": [["it.dispose"]]
+									}
+								],
+								"method": true
+							},
+							"plot": {
+								"$fn": ["wide", "deep", "x", "y", "z"],
+								"do": [
+									{
+										"let": {
+											"key": "=[wide,deep,x,y,z].join('/')",
+											"plot": "=plots.get(key)"
+										}
+									},
+									{
+										"if": "!plot",
+										"do": [
+											{
+												"let": {
+													"plan": "=fieldPlan({wide,deep,at:[x,z],bed:y+.004,bank:{wide:.1,high:.08,slope:.4,edges:[]}})"
+												}
+											},
+											{
+												"set": {
+													"plot": "=cultivate(plan,[{kind:'fallow',row:.46,ridge:{wide:.37,high:.022}}],1913,{close:false})"
+												}
+											},
+											["plots.set", "=key", "=plot"],
+											["spare.push", "=plot"]
+										]
+									},
+									["objects.add", "=plot.object"]
+								],
+								"method": true
+							}
+						}
+					}
+				},
+				{
+					"give": "=stage"
+				}
+			]
+		}
+	]
+}

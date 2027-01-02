@@ -1,0 +1,727 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"]
+	},
+	"gives": [
+		"ivory",
+		"ink",
+		"light",
+		"muted",
+		"gold",
+		"red",
+		"blue",
+		"teal",
+		"text",
+		"slab",
+		"paper",
+		"stroke",
+		"dot",
+		"limit",
+		"ease",
+		"card",
+		"heading",
+		"backdrop",
+		"typewriterRoom",
+		"center",
+		"trace",
+		"pulse",
+		"photo",
+		"lower",
+		"seal"
+	],
+	"do": [
+		{
+			"let": {
+				"ivory": "#f0e6ce",
+				"ink": "#292d30",
+				"light": "#f6eddb",
+				"muted": "#bfbaaa",
+				"gold": "#d6af7c",
+				"red": "#a94e43",
+				"blue": "#477d91",
+				"teal": "#7db8aa",
+				"sans": "\"Hiragino Sans\", \"Noto Sans CJK JP\", sans-serif",
+				"serif": "\"Hiragino Mincho ProN\", \"YuMincho\", serif"
+			}
+		},
+		{
+			"def": "text",
+			"takes": [
+				"c",
+				"label",
+				"x",
+				"y",
+				"size = 47",
+				"color = light",
+				"align = \"left\"",
+				"style = \"sans\""
+			],
+			"do": [
+				{
+					"set": {
+						"c.fillStyle": "=color",
+						"c.textAlign": "=align",
+						"c.textBaseline": "middle",
+						"c.font": "=`${style === \"serif\" ? 600 : 650} ${size}px ${style === \"mono\" ? \"Menlo, monospace\" : style === \"serif\" ? serif : sans}`"
+					}
+				},
+				["c.fillText", "=label", "=x", "=y"]
+			]
+		},
+		{
+			"def": "slab",
+			"takes": ["c", "x", "y", "w", "h", "fill", "r = 6"],
+			"do": [
+				{
+					"set": {
+						"c.fillStyle": "=fill"
+					}
+				},
+				["c.beginPath"],
+				["c.roundRect", "=x", "=y", "=w", "=h", "=r"],
+				["c.fill"]
+			]
+		},
+		{
+			"def": "paper",
+			"takes": ["c", "x", "y", "w", "h", "shade = ivory"],
+			"do": [
+				["c.save"],
+				{
+					"set": {
+						"c.shadowColor": "#050809c0",
+						"c.shadowBlur": 31,
+						"c.shadowOffsetY": 16
+					}
+				},
+				["slab", "=c", "=x", "=y", "=w", "=h", "=shade", 3],
+				["c.restore"],
+				{
+					"set": {
+						"c.strokeStyle": "#92867363",
+						"c.lineWidth": 1
+					}
+				},
+				["c.strokeRect", "=x + 7", "=y + 7", "=w - 14", "=h - 14"]
+			]
+		},
+		{
+			"def": "stroke",
+			"takes": ["c", "points", "color", "width = 4"],
+			"do": [
+				{
+					"if": "points.length < 2",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				["c.beginPath"],
+				[
+					"points.forEach",
+					"=([x, y], i) => i === 0 ? c.moveTo(x, y) : c.lineTo(x, y)"
+				],
+				{
+					"set": {
+						"c.strokeStyle": "=color",
+						"c.lineWidth": "=width",
+						"c.lineCap": "round",
+						"c.lineJoin": "round"
+					}
+				},
+				["c.stroke"]
+			]
+		},
+		{
+			"def": "dot",
+			"takes": ["c", "x", "y", "size", "fill"],
+			"do": [
+				["c.beginPath"],
+				["c.arc", "=x", "=y", "=size", 0, "=Math.PI * 2"],
+				{
+					"set": {
+						"c.fillStyle": "=fill"
+					}
+				},
+				["c.fill"]
+			]
+		},
+		{
+			"let": {
+				"limit": "=(x) => Math.min(1, Math.max(0, x))",
+				"ease": {
+					"$fn": ["t", "a", "b"],
+					"do": [
+						{
+							"let": {
+								"p": "=limit((t - a) / (b - a))"
+							}
+						},
+						{
+							"give": "=p * p * (3 - p * 2)"
+						}
+					]
+				}
+			}
+		},
+		{
+			"def": "card",
+			"takes": [
+				"c",
+				"label",
+				"x",
+				"y",
+				"w",
+				"h = 97",
+				"palette = ivory",
+				"color = ink",
+				"size = 44"
+			],
+			"do": [
+				["paper", "=c", "=x", "=y", "=w", "=h", "=palette"],
+				[
+					"text",
+					"=c",
+					"=label",
+					"=x + w / 2",
+					"=y + h / 2",
+					"=size",
+					"=color",
+					"center"
+				]
+			]
+		},
+		{
+			"def": "heading",
+			"takes": ["c", "detail", "title"],
+			"do": [
+				["text", "=c", "=detail", 120, 103, 29, "=gold"],
+				["text", "=c", "=title", 120, 178, 61, "=light", "left", "serif"],
+				[
+					"stroke",
+					"=c",
+					[
+						[120, 228],
+						[1800, 228]
+					],
+					"#dde5dc37",
+					2
+				]
+			]
+		},
+		{
+			"def": "backdrop",
+			"takes": ["c", "hue"],
+			"do": [
+				{
+					"let": {
+						"colors": {
+							"wood": ["#604536", "#1c1719"],
+							"lab": ["#264148", "#101c25"],
+							"chalk": ["#33423d", "#172324"]
+						},
+						"shade": "=c.createRadialGradient(1030, 360, 40, 1010, 485, 1160)"
+					}
+				},
+				["shade.addColorStop", 0, "=colors[hue][0]"],
+				["shade.addColorStop", 1, "=colors[hue][1]"],
+				{
+					"set": {
+						"c.fillStyle": "=shade"
+					}
+				},
+				["c.fillRect", 0, 0, 1920, 1080],
+				["c.save"],
+				{
+					"if": "hue === \"wood\"",
+					"do": [
+						{
+							"for": "j",
+							"from": 0,
+							"below": 140,
+							"do": [
+								{
+									"let": {
+										"y": "=j * 8"
+									}
+								},
+								["c.beginPath"],
+								["c.moveTo", 0, "=y"],
+								[
+									"c.bezierCurveTo",
+									720,
+									"=y + Math.sin(j * 0.3) * 44",
+									1570,
+									"=y - 12",
+									1920,
+									"=y + 3"
+								],
+								{
+									"set": {
+										"c.strokeStyle": "=j % 3 ? \"#321e131a\" : \"#ffdeb20b\"",
+										"c.lineWidth": "=2 + j % 4"
+									}
+								},
+								["c.stroke"]
+							]
+						}
+					],
+					"else": [
+						{
+							"set": {
+								"c.fillStyle": "#c8e7dd17"
+							}
+						},
+						{
+							"for": "j",
+							"from": 0,
+							"below": 22,
+							"do": [
+								{
+									"for": "i",
+									"from": 0,
+									"below": 40,
+									"do": [["c.fillRect", "=26 + i * 48", "=22 + j * 48", 2, 2]]
+								}
+							]
+						}
+					]
+				},
+				["c.restore"]
+			]
+		},
+		{
+			"def": "typewriterRoom",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"scene": "=new T.Scene()"
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=new T.Color(0x201c22)",
+						"scene.fog": "=new T.Fog(0x211e23, 5, 12)"
+					}
+				},
+				{
+					"let": {
+						"camera": "=new T.PerspectiveCamera(43, 16 / 9, 0.1, 30)",
+						"wood": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x684d3c",
+									"roughness": 0.78
+								}
+							]
+						},
+						"body": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x192321",
+									"roughness": 0.38,
+									"metalness": 0.38
+								}
+							]
+						},
+						"iron": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x9b9384",
+									"roughness": 0.43,
+									"metalness": 0.69
+								}
+							]
+						},
+						"key": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0xb1a591",
+									"roughness": 0.62
+								}
+							]
+						},
+						"stock": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0xd8c799",
+									"roughness": 0.89,
+									"side": "=T.DoubleSide"
+								}
+							]
+						},
+						"wall": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x47372f",
+									"roughness": 1
+								}
+							]
+						}
+					}
+				},
+				{
+					"def": "box",
+					"takes": ["host", "mat", "x", "y", "z", "w", "h", "d"],
+					"do": [
+						{
+							"let": {
+								"o": "=new T.Mesh(new T.BoxGeometry(w, h, d), mat)"
+							}
+						},
+						["o.position.set", "=x", "=y", "=z"],
+						["host.add", "=o"],
+						{
+							"give": "=o"
+						}
+					]
+				},
+				["box", "=scene", "=wood", 0, -0.11, 0, 10, 0.22, 5.8],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 11,
+					"do": [
+						["box", "=scene", "=wall", "=-5 + i", 0.005, 0, 0.012, 0.002, 5.8]
+					]
+				},
+				["box", "=scene", "=wall", 0, 2.7, -2.1, 12, 5.4, 0.16],
+				["box", "=scene", "=wall", -3.8, 2.7, -0.3, 0.16, 5.4, 6],
+				{
+					"let": {
+						"type": "=new T.Group()"
+					}
+				},
+				["type.position.set", 0.9, 0, 0.08],
+				["scene.add", "=type"],
+				["box", "=type", "=body", 0, 0.18, 0, 2.45, 0.33, 1.52],
+				["box", "=type", "=body", 0, 0.45, -0.42, 2.22, 0.32, 0.7],
+				["box", "=type", "=iron", 0, 0.63, -0.57, 2.59, 0.075, 0.18],
+				{
+					"let": {
+						"roller": "=new T.Mesh(new T.CylinderGeometry(0.104, 0.104, 2.48, 24), body)"
+					}
+				},
+				{
+					"set": {
+						"roller.rotation.z": "=Math.PI / 2"
+					}
+				},
+				["roller.position.set", 0, 0.77, -0.58],
+				["type.add", "=roller"],
+				{
+					"let": {
+						"keys": [],
+						"keyShape": "=new T.CylinderGeometry(0.074, 0.079, 0.065, 12)"
+					}
+				},
+				{
+					"for": "row",
+					"from": 0,
+					"below": 4,
+					"do": [
+						{
+							"for": "column",
+							"from": 0,
+							"below": 11,
+							"do": [
+								{
+									"let": {
+										"cap": "=new T.Mesh(keyShape, key)"
+									}
+								},
+								[
+									"cap.position.set",
+									"=(column - 5) * 0.186 + row * 0.034",
+									"=0.365 + row * 0.022",
+									"=0.63 - row * 0.205"
+								],
+								["type.add", "=cap"],
+								["keys.push", "=cap"]
+							]
+						}
+					]
+				},
+				["box", "=type", "=iron", 0, 0.36, 0.74, 0.88, 0.065, 0.094],
+				{
+					"let": {
+						"page": "=new T.Mesh(new T.PlaneGeometry(1.7, 0.99), stock)"
+					}
+				},
+				{
+					"set": {
+						"page.rotation.x": -0.21
+					}
+				},
+				["page.position.set", -0.16, 1.16, -0.68],
+				["type.add", "=page"],
+				{
+					"set": {
+						"box(scene, stock, 2.72, 0.022, 0.5, 0.9, 0.02, 0.76).rotation.y": -0.17,
+						"box(scene, wood, 2.62, 0.047, 0.49, 0.77, 0.034, 0.035).rotation.y": 0.32
+					}
+				},
+				{
+					"let": {
+						"main": "=new T.PointLight(0xffd6a6, 35, 16, 1.85)"
+					}
+				},
+				["main.position.set", 1.9, 3.2, 1.35],
+				[
+					"scene.add",
+					"=main",
+					"=new T.HemisphereLight(0x9db6d1, 0x74654f, 1.45)"
+				],
+				{
+					"give": {
+						"draw": {
+							"$fn": ["renderer", "time"],
+							"do": [
+								{
+									"let": {
+										"title": "=time < 5",
+										"push": "=ease(time, 5, 24)",
+										"pressed": "=time >= 9 && time < 17 ? Math.floor(time * 7) % keys.length : -1"
+									}
+								},
+								[
+									"keys.forEach",
+									{
+										"$fn": ["cap", "i"],
+										"do": [
+											{
+												"set": {
+													"cap.position.y": "=0.365 + Math.floor(i / 11) * 0.022 - (i === pressed ? 0.046 : 0)"
+												}
+											}
+										]
+									}
+								],
+								{
+									"set": {
+										"page.position.y": "=1.16 + ease(time, 9, 24) * 0.24"
+									}
+								},
+								[
+									"camera.position.set",
+									"=title ? -1.45 : -1.75 + push * 0.55",
+									"=2.6 - push * 0.6",
+									"=4.15 - push * 0.9"
+								],
+								["camera.lookAt", "=title ? -0.88 : 0.55", 0.62, -0.12],
+								["renderer.render", "=scene", "=camera"]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"let": {
+										"geometries": "=new Set()"
+									}
+								},
+								[
+									"scene.traverse",
+									{
+										"$fn": ["child"],
+										"do": [
+											{
+												"if": "child instanceof T.Mesh",
+												"do": [["geometries.add", "=child.geometry"]]
+											}
+										]
+									}
+								],
+								{
+									"for": "g",
+									"of": "=geometries",
+									"do": [["g.dispose"]]
+								},
+								{
+									"for": "mat",
+									"of": ["=wood", "=body", "=iron", "=key", "=stock", "=wall"],
+									"do": [["mat.dispose"]]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"def": "center",
+			"takes": [
+				"c",
+				"s",
+				"x",
+				"y",
+				"size = 45",
+				"color = light",
+				"kind = \"sans\""
+			],
+			"do": [
+				["text", "=c", "=s", "=x", "=y", "=size", "=color", "center", "=kind"]
+			]
+		},
+		{
+			"def": "trace",
+			"takes": ["c", "from", "to", "p", "color = gold", "width = 6"],
+			"do": [
+				{
+					"let": {
+						"x": "=from[0] + (to[0] - from[0]) * limit(p)",
+						"y": "=from[1] + (to[1] - from[1]) * limit(p)"
+					}
+				},
+				["stroke", "=c", ["=from", ["=x", "=y"]], "=color", "=width"],
+				{
+					"if": "p > 0 && p < 1",
+					"do": [["dot", "=c", "=x", "=y", "=width + 5", "=ivory"]]
+				}
+			]
+		},
+		{
+			"def": "pulse",
+			"takes": ["c", "x", "y", "r", "color", "amount = 1"],
+			"do": [
+				{
+					"if": "amount > 0",
+					"do": [
+						{
+							"let": {
+								"grad": "=c.createRadialGradient(x, y, 0, x, y, r * 2)"
+							}
+						},
+						["grad.addColorStop", 0, "=color + \"ab\""],
+						["grad.addColorStop", 1, "=color + \"00\""],
+						["c.save"],
+						{
+							"set": {
+								"c.globalAlpha": "=amount",
+								"c.fillStyle": "=grad"
+							}
+						},
+						["c.fillRect", "=x - 2 * r", "=y - 2 * r", "=4 * r", "=4 * r"],
+						["c.restore"]
+					]
+				},
+				["dot", "=c", "=x", "=y", "=r + 5", "#0c191f"],
+				["dot", "=c", "=x", "=y", "=r + 2", "#c7b99d"],
+				["dot", "=c", "=x", "=y", "=r", "=amount > 0.15 ? color : \"#344147\""],
+				{
+					"if": "amount > 0.3",
+					"do": [
+						[
+							"dot",
+							"=c",
+							"=x - r * 0.28",
+							"=y - r * 0.36",
+							"=0.18 * r",
+							"#fff3dd"
+						]
+					]
+				}
+			]
+		},
+		{
+			"def": "photo",
+			"takes": ["c", "image", "x", "y", "w", "h", "zoom = 1"],
+			"do": [
+				["paper", "=c", "=x - 16", "=y - 16", "=w + 32", "=h + 32"],
+				{
+					"let": {
+						"scale": "=Math.max(w / image.width, h / image.height) * zoom",
+						"sw": "=w / scale",
+						"sh": "=h / scale"
+					}
+				},
+				[
+					"c.drawImage",
+					"=image",
+					"=(image.width - sw) * 0.5",
+					"=(image.height - sh) * 0.28",
+					"=sw",
+					"=sh",
+					"=x",
+					"=y",
+					"=w",
+					"=h"
+				]
+			]
+		},
+		{
+			"def": "lower",
+			"takes": ["c", "small", "big"],
+			"do": [
+				{
+					"let": {
+						"grad": "=c.createLinearGradient(0, 512, 0, 965)"
+					}
+				},
+				["grad.addColorStop", 0, "#06111400"],
+				["grad.addColorStop", 1, "#061114ef"],
+				{
+					"set": {
+						"c.fillStyle": "=grad"
+					}
+				},
+				["c.fillRect", 0, 512, 1920, 568],
+				["text", "=c", "=small", 120, 694, 33, "=gold"],
+				["text", "=c", "=big", 120, 787, 65, "=light", "left", "serif"]
+			]
+		},
+		{
+			"def": "seal",
+			"takes": ["c", "x", "y", "ok", "r = 39"],
+			"do": [
+				["c.save"],
+				["c.translate", "=x", "=y"],
+				["c.rotate", -0.19],
+				{
+					"if": "ok",
+					"do": [
+						{
+							"set": {
+								"c.lineWidth": 10,
+								"c.strokeStyle": "=red"
+							}
+						},
+						["c.beginPath"],
+						["c.ellipse", 0, 0, "=r", "=r * 0.92", 0, 0, "=Math.PI * 2"],
+						["c.stroke"]
+					],
+					"else": [
+						{
+							"for": "d",
+							"of": [-1, 1],
+							"do": [
+								[
+									"stroke",
+									"=c",
+									[
+										["=-r", "=d * r"],
+										["=r", "=-d * r"]
+									],
+									"=blue",
+									10
+								]
+							]
+						}
+					]
+				},
+				["c.restore"]
+			]
+		}
+	]
+}

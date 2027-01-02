@@ -1,0 +1,175 @@
+{
+	"format": "film",
+	"needs": {
+		"./set": ["mix3"],
+		"./timing": ["ease"]
+	},
+	"gives": [
+		"along",
+		"seated",
+		"kneeling",
+		"facingPage",
+		"resting",
+		"pressing",
+		"holding"
+	],
+	"do": [
+		{
+			"note": "見ている人の手と、くり返し使う身ぶり。顔は、枠の外に置く。"
+		},
+		{
+			"note": "Stop: 通る点と、着く秒。間は、なめらかに動く。"
+		},
+		{
+			"def": "along",
+			"takes": ["stops", "t"],
+			"do": [
+				{
+					"let": {
+						"next": "=stops.findIndex(([at]) => at > t)"
+					}
+				},
+				{
+					"if": "next === 0",
+					"do": [
+						{
+							"give": "=stops[0][1]"
+						}
+					]
+				},
+				{
+					"if": "next < 0",
+					"do": [
+						{
+							"give": "=stops.at(-1)[1]"
+						}
+					]
+				},
+				{
+					"let": {
+						"[a, b]": ["=stops[next - 1]", "=stops[next]"]
+					}
+				},
+				{
+					"give": "=mix3(a[1], b[1], ease(t, a[0], b[0]))"
+				}
+			]
+		},
+		{
+			"note": "机の手前にすわる人の、目から見る。カメラは、机のふちの上、高さ1.1 mほどに置く。"
+		},
+		{
+			"let": {
+				"seated": {
+					"$fn": [
+						"touches",
+						"{ x = 0, z = 0.62, sits = 0.45, tilt = 0.28, yaw = Math.PI, eyes = true } = {  }"
+					],
+					"give": {
+						"at": ["=x", "=z"],
+						"yaw": "=yaw",
+						"look": ["=x", 0.7, "=yaw === 0 ? 0.4 : -0.4"],
+						"sits": "=sits",
+						"tilt": "=tilt",
+						"touches": "=touches",
+						"still": true,
+						"eyes": "=eyes"
+					}
+				}
+			}
+		},
+		{
+			"note": "むしろの手前に、すわった人の目から。カメラは、高さ0.7 mほど。"
+		},
+		{
+			"let": {
+				"kneeling": {
+					"$fn": ["x", "touches", "{ z = 0.92, tilt = 0.7 } = {  }"],
+					"give": {
+						"at": ["=x", "=z"],
+						"yaw": "=Math.PI",
+						"look": ["=x", 0, -0.2],
+						"sits": 0,
+						"tilt": "=tilt",
+						"touches": "=touches",
+						"still": true,
+						"eyes": true
+					}
+				}
+			}
+		},
+		{
+			"note": "奥（-z）を向いて書く人の、板か紙。押さえる手が左に来るよう、紙もその人の側から見た向きに置く。`mark` は、場所の向きのまま。"
+		},
+		{
+			"let": {
+				"facingPage": {
+					"$fn": ["at", "high", "[x, y, z]"],
+					"give": {
+						"at": "=at",
+						"high": "=high",
+						"yaw": "=Math.PI",
+						"since": 3,
+						"mark": ["=-x", "=y", "=-z"]
+					}
+				}
+			}
+		},
+		{
+			"note": "机の上で休む手。画の外の、もう片方も同じ。"
+		},
+		{
+			"let": {
+				"resting": {
+					"$fn": ["side", "at"],
+					"give": {
+						"side": "=side",
+						"at": "=at",
+						"by": "palm",
+						"fingers": ["=side === \"left\" ? 0.28 : -0.28", -0.12, -1],
+						"palm": [0, -1, 0.1],
+						"pose": "rest"
+					}
+				}
+			}
+		},
+		{
+			"note": "人さし指で、押す。"
+		},
+		{
+			"let": {
+				"pressing": {
+					"$fn": ["side", "at", "more = {  }"],
+					"give": {
+						"side": "=side",
+						"at": "=at",
+						"by": "tip",
+						"fingers": ["=side === \"left\" ? 0.2 : -0.2", -0.62, -0.75],
+						"palm": [0, -0.8, 0.6],
+						"pose": "point",
+						"...": "=more"
+					}
+				}
+			}
+		},
+		{
+			"note": "かごのふちを、上から持つ。"
+		},
+		{
+			"let": {
+				"holding": {
+					"$fn": ["side", "at", "more = {  }"],
+					"give": {
+						"side": "=side",
+						"at": "=at",
+						"by": "pinch",
+						"fingers": ["=side === \"left\" ? 0.25 : -0.25", -0.75, -0.65],
+						"palm": ["=side === \"left\" ? 0.5 : -0.5", -0.45, -0.3],
+						"pose": "rim",
+						"...": "=more"
+					}
+				}
+			}
+		}
+	]
+}

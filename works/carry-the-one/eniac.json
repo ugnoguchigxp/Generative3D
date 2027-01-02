@@ -1,0 +1,415 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/workbench/kit": ["add", "box", "chance"]
+	},
+	"gives": ["eniac", "heap"],
+	"do": [
+		{
+			"note": "ENIAC の部屋の壁。黒い盤、明かり、つまみ、差した線。長さはメートル。"
+		},
+		{
+			"let": {
+				"[WIDE, HIGH]": [0.62, 2.35]
+			}
+		},
+		{
+			"def": "eniac",
+			"takes": ["stuff", "panels"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"next": "=chance(1946)",
+						"black": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x3a3e40",
+									"roughness": 0.62,
+									"metalness": 0.2
+								}
+							]
+						},
+						"dark": {
+							"$": [
+								"new T.MeshStandardMaterial",
+								{
+									"color": "=0x25282a",
+									"roughness": 0.7
+								}
+							]
+						},
+						"spots": [],
+						"knobs": [],
+						"plugs": []
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=panels",
+					"do": [
+						{
+							"let": {
+								"x": "=(i - (panels - 1) / 2) * (WIDE + 0.02)"
+							}
+						},
+						[
+							"add",
+							"=root",
+							"=box(WIDE, HIGH, 0.5, 0.012)",
+							"=black",
+							["=x", "=HIGH / 2 + 0.05", -0.25]
+						],
+						[
+							"add",
+							"=root",
+							"=box(WIDE - 0.08, 0.46, 0.012, 0.006)",
+							"=dark",
+							["=x", 1.92, 0.004]
+						],
+						[
+							"add",
+							"=root",
+							"=box(WIDE - 0.08, 0.72, 0.012, 0.006)",
+							"=dark",
+							["=x", 1.22, 0.004]
+						],
+						[
+							"add",
+							"=root",
+							"=box(WIDE - 0.08, 0.3, 0.012, 0.006)",
+							"=dark",
+							["=x", 0.52, 0.004]
+						],
+						{
+							"for": "r",
+							"from": 0,
+							"below": 6,
+							"do": [
+								{
+									"for": "k",
+									"from": 0,
+									"below": 10,
+									"do": [
+										[
+											"spots.push",
+											"=new T.Vector3(x - 0.225 + 0.05 * k, 1.75 + 0.066 * r, 0.018)"
+										]
+									]
+								}
+							]
+						},
+						{
+							"for": "r",
+							"from": 0,
+							"below": 4,
+							"do": [
+								{
+									"for": "k",
+									"from": 0,
+									"below": 4,
+									"do": [
+										[
+											"knobs.push",
+											"=new T.Vector3(x - 0.19 + 0.127 * k, 0.96 + 0.17 * r, 0.03)"
+										]
+									]
+								}
+							]
+						},
+						{
+							"for": "k",
+							"from": 0,
+							"below": 8,
+							"do": [
+								[
+									"plugs.push",
+									"=new T.Vector3(x - 0.22 + 0.063 * k, 0.45 + 0.13 * (k % 2), 0.02)"
+								]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"at": "=new T.Matrix4()",
+						"many": {
+							"$fn": ["shape", "material", "where"],
+							"do": [
+								{
+									"let": {
+										"all": "=new T.InstancedMesh(shape, material, where.length)"
+									}
+								},
+								{
+									"set": {
+										"all.castShadow": false
+									}
+								},
+								{
+									"for": "[i, { x, y, z }]",
+									"of": "=where.entries()",
+									"do": [
+										["all.setMatrixAt", "=i", "=at.makeTranslation(x, y, z)"]
+									]
+								},
+								["root.add", "=all"],
+								{
+									"give": "=all"
+								}
+							]
+						},
+						"lamps": {
+							"$": [
+								"many",
+								"=new T.SphereGeometry(0.0125, 10, 8)",
+								{
+									"$": [
+										"new T.MeshBasicMaterial",
+										{
+											"color": "=0xffffff"
+										}
+									]
+								},
+								"=spots"
+							]
+						}
+					}
+				},
+				[
+					"many",
+					"=new T.CylinderGeometry(0.028, 0.034, 0.035, 20).rotateX(Math.PI / 2)",
+					"=stuff.ink",
+					"=knobs"
+				],
+				[
+					"many",
+					"=new T.BoxGeometry(0.008, 0.045, 0.012).translate(0, 0.006, 0.02)",
+					"=stuff.ivory",
+					"=knobs"
+				],
+				[
+					"many",
+					"=new T.CylinderGeometry(0.016, 0.016, 0.03, 14).rotateX(Math.PI / 2)",
+					"=stuff.oldBrass",
+					"=plugs"
+				],
+				{
+					"let": {
+						"rubber": {
+							"$": [
+								"[0x37302c, 0x5d4238, 0x3f4a4b].map",
+								{
+									"$fn": ["c"],
+									"give": {
+										"$": [
+											"new T.MeshStandardMaterial",
+											{
+												"color": "=c",
+												"roughness": 0.75
+											}
+										]
+									}
+								}
+							]
+						},
+						"cords": {
+							"$": [
+								"Array.from",
+								{
+									"length": "=panels * 4"
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"from": "=plugs[Math.floor(next() * plugs.length)]",
+												"to": "=plugs[Math.min(plugs.length - 1, Math.max(0, plugs.indexOf(from) + Math.floor(6 + next() * 13) * (next() < 0.5 ? -1 : 1)))]",
+												"mid": "=from.clone().add(to).multiplyScalar(0.5)"
+											}
+										},
+										{
+											"set": {
+												"mid.y": "=0.12 + 0.24 * next()",
+												"mid.z": "=0.14 + 0.16 * next()"
+											}
+										},
+										{
+											"let": {
+												"cord": {
+													"$": [
+														"add",
+														"=root",
+														{
+															"$": [
+																"new T.TubeGeometry",
+																{
+																	"$": [
+																		"new T.CatmullRomCurve3",
+																		[
+																			"=from.clone().setZ(0.02)",
+																			"=from.clone().setZ(0.09).setY(from.y - 0.03)",
+																			"=mid",
+																			"=to.clone().setZ(0.09).setY(to.y - 0.03)",
+																			"=to.clone().setZ(0.02)"
+																		]
+																	]
+																},
+																40,
+																0.0095,
+																7
+															]
+														},
+														"=rubber[i % 3]"
+													]
+												}
+											}
+										},
+										{
+											"give": "=cord"
+										}
+									]
+								}
+							]
+						},
+						"[off, on]": ["=new T.Color(0x3b2f27)", "=new T.Color(0xffbe74)"],
+						"tone": "=new T.Color()"
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"cords": "=cords",
+						"plugs": "=plugs",
+						"pose": {
+							"$fn": ["t", "power", "busy"],
+							"do": [
+								{
+									"note": "`power` は左から点いていく割合。`busy` は点滅の速さ。`still` のあいだは止まる。"
+								},
+								{
+									"let": {
+										"step": "=Math.floor(t * busy)"
+									}
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": "=spots.length",
+									"do": [
+										{
+											"let": {
+												"panel": "=Math.floor(i / 60)",
+												"row": "=Math.floor(i % 60 / 10)",
+												"lit": "=Math.imul(panel * 6 + row + 1, 2654435761 + 40503 * Math.imul(step, panel + 3)) >>> 0",
+												"alive": "=panel < power * panels ? 1 : 0"
+											}
+										},
+										[
+											"tone.copy(off).lerp",
+											"=on",
+											"=alive * (lit % 10 === i % 10 ? 1 : 0)"
+										],
+										["lamps.setColorAt", "=i", "=tone"]
+									]
+								},
+								{
+									"set": {
+										"lamps.instanceColor.needsUpdate": true
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "床に積もった線の山。"
+		},
+		{
+			"def": "heap",
+			"takes": ["size = 1"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"next": "=chance(77)",
+						"rubber": {
+							"$": [
+								"[0x37302c, 0x5d4238, 0x3f4a4b, 0x6a5a44].map",
+								{
+									"$fn": ["c"],
+									"give": {
+										"$": [
+											"new T.MeshStandardMaterial",
+											{
+												"color": "=c",
+												"roughness": 0.75
+											}
+										]
+									}
+								}
+							]
+						},
+						"cords": {
+							"$": [
+								"Array.from",
+								{
+									"length": 34
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"layer": "=i / 34",
+												"points": {
+													"$": [
+														"Array.from",
+														{
+															"length": 9
+														},
+														{
+															"$fn": [],
+															"do": [
+																{
+																	"let": {
+																		"a": "=next() * 7",
+																		"r": "=(0.75 - 0.42 * layer) * Math.sqrt(next())"
+																	}
+																},
+																{
+																	"give": "=new T.Vector3(r * Math.cos(a) * 1.35, 0.025 + 0.28 * layer * (1 - r) + 0.03 * next(), r * Math.sin(a))"
+																}
+															]
+														}
+													]
+												}
+											}
+										},
+										{
+											"give": "=add(root, new T.TubeGeometry(new T.CatmullRomCurve3(points), 90, 0.017, 7), rubber[i % 4])"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["root.scale.setScalar", "=size"],
+				{
+					"give": {
+						"root": "=root",
+						"cords": "=cords"
+					}
+				}
+			]
+		}
+	]
+}

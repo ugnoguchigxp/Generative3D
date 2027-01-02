@@ -1,0 +1,591 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./timing": ["clamp", "mix"]
+	},
+	"gives": [
+		"mix3",
+		"dolly",
+		"airs",
+		"between",
+		"placeOf",
+		"lens",
+		"mesh",
+		"box",
+		"shades",
+		"halo"
+	],
+	"do": [
+		{
+			"note": "立体の場所を一つ作る。空の色、日の光、まわりの明るさと、影の届く広さ。"
+		},
+		{
+			"let": {
+				"mix3": "=(a, b, u) => [mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u)]",
+				"dolly": {
+					"$fn": ["a", "b", "u"],
+					"give": {
+						"eye": "=mix3(a.eye, b.eye, u)",
+						"to": "=mix3(a.to, b.to, u)",
+						"fov": "=mix(a.fov, b.fov, u)"
+					}
+				}
+			}
+		},
+		{
+			"note": "Air\nlow: 地平線と、頭の上の空。\nfrom: 日の来る方。"
+		},
+		{
+			"let": {
+				"airs": {
+					"day": {
+						"low": "#d5d3c4",
+						"high": "#87a3b6",
+						"from": [-0.62, 0.74, 0.34],
+						"sun": "#ffe9c9",
+						"power": 2.7,
+						"above": "#cdd9e2",
+						"below": "#a08d70",
+						"soft": 1.3,
+						"fog": 0.0034
+					},
+					"dusk": {
+						"low": "#c79a7c",
+						"high": "#4d5b7c",
+						"from": [0.7, 0.26, -0.5],
+						"sun": "#f0b088",
+						"power": 1.1,
+						"above": "#8c97b6",
+						"below": "#6c5a4c",
+						"soft": 0.95,
+						"fog": 0.0045
+					},
+					"night": {
+						"low": "#1c2941",
+						"high": "#0b1220",
+						"from": [0.42, 0.74, 0.46],
+						"sun": "#a9bde0",
+						"power": 0.95,
+						"above": "#61739a",
+						"below": "#2e3038",
+						"soft": 0.72,
+						"fog": 0.004
+					},
+					"early": {
+						"low": "#5d6480",
+						"high": "#172238",
+						"from": [0.3, 0.5, -0.75],
+						"sun": "#b9b4c6",
+						"power": 0.85,
+						"above": "#7d89a6",
+						"below": "#46403e",
+						"soft": 0.95,
+						"fog": 0.004
+					},
+					"sunrise": {
+						"low": "#f0bd8c",
+						"high": "#7488a6",
+						"from": [0.2, 0.2, -0.96],
+						"sun": "#ffc68e",
+						"power": 2.7,
+						"above": "#b9c0cf",
+						"below": "#8d7460",
+						"soft": 1.15,
+						"fog": 0.003
+					},
+					"dark": {
+						"low": "#0a0d14",
+						"high": "#0a0d14",
+						"from": [-0.42, 0.86, 0.34],
+						"sun": "#f4e4cb",
+						"power": 0,
+						"above": "#6d7890",
+						"below": "#4a4139",
+						"soft": 0.36
+					},
+					"morning": {
+						"low": "#f3e7cf",
+						"high": "#f3e7cf",
+						"from": [-0.42, 0.42, -0.62],
+						"sun": "#ffe0b0",
+						"power": 3.6,
+						"above": "#d5dade",
+						"below": "#a08c74",
+						"soft": 1.9
+					},
+					"lamp": {
+						"low": "#10151f",
+						"high": "#10151f",
+						"from": [0.3, 0.9, 0.3],
+						"sun": "#ffd9a4",
+						"power": 0.5,
+						"above": "#747a8c",
+						"below": "#54473c",
+						"soft": 0.6
+					},
+					"hall": {
+						"low": "#59564f",
+						"high": "#59564f",
+						"from": [-0.34, 0.66, 0.68],
+						"sun": "#fff0d8",
+						"power": 2.3,
+						"above": "#cfd2d2",
+						"below": "#7d705f",
+						"soft": 1.05
+					}
+				}
+			}
+		},
+		{
+			"note": "昼の庭。"
+		},
+		{
+			"note": "日が落ちたあと。"
+		},
+		{
+			"note": "夜明け前。東（奥）が、少しだけ明るい。"
+		},
+		{
+			"note": "日が、奥からのぼる。"
+		},
+		{
+			"note": "黒い部屋。手もとだけを、小さな灯りで見せる。"
+		},
+		{
+			"note": "朝の実験室。窓は左の奥。"
+		},
+		{
+			"note": "夜の実験室と、食卓。"
+		},
+		{
+			"note": "戸の並ぶ、窓の無い廊下。"
+		},
+		{
+			"let": {
+				"three": "=(a, b, u) => `#${new T.Color(a).lerp(new T.Color(b), u).getHexString()}`",
+				"between": {
+					"$fn": ["a", "b", "u"],
+					"do": [
+						{
+							"let": {
+								"t": "=clamp(u)"
+							}
+						},
+						{
+							"give": {
+								"low": "=three(a.low, b.low, t)",
+								"high": "=three(a.high, b.high, t)",
+								"sun": "=three(a.sun, b.sun, t)",
+								"above": "=three(a.above, b.above, t)",
+								"below": "=three(a.below, b.below, t)",
+								"from": "=mix3(a.from, b.from, t)",
+								"power": "=mix(a.power, b.power, t)",
+								"soft": "=mix(a.soft, b.soft, t)",
+								"fog": "=mix(a.fog ?? 0, b.fog ?? 0, t)"
+							}
+						}
+					]
+				}
+			}
+		},
+		{
+			"def": "placeOf",
+			"takes": ["first"],
+			"do": [
+				{
+					"let": {
+						"scene": "=new T.Scene()",
+						"key": "=new T.DirectionalLight()"
+					}
+				},
+				{
+					"set": {
+						"key.castShadow": true
+					}
+				},
+				["key.shadow.mapSize.set", 2048, 2048],
+				{
+					"set": {
+						"key.shadow.normalBias": 0.02,
+						"key.shadow.bias": -0.0003
+					}
+				},
+				{
+					"let": {
+						"fill": "=new T.HemisphereLight()",
+						"uniforms": {
+							"low": {
+								"value": "=new T.Color()"
+							},
+							"high": {
+								"value": "=new T.Color()"
+							}
+						},
+						"dome": {
+							"$": [
+								"new T.Mesh",
+								"=new T.SphereGeometry(900, 32, 20)",
+								{
+									"$": [
+										"new T.ShaderMaterial",
+										{
+											"uniforms": "=uniforms",
+											"side": "=T.BackSide",
+											"depthWrite": false,
+											"fog": false,
+											"vertexShader": "varying vec3 r;void main(){r=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+											"fragmentShader": "=`uniform vec3 low,high;varying vec3 r;\nfloat h(vec2 p){return fract(52.98*fract(dot(p,vec2(.0671,.00584))));}\nvoid main(){float y=normalize(r).y;gl_FragColor=vec4(mix(low,high,pow(smoothstep(-.02,.8,y),.6))+(h(gl_FragCoord.xy)-.5)/255.,1.);\n#include <colorspace_fragment>\n}`"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"dome.renderOrder": -20
+					}
+				},
+				["scene.add", "=dome", "=key", "=key.target", "=fill"],
+				{
+					"let": {
+						"fog": "=new T.FogExp2(\"#fff\", 0)"
+					}
+				},
+				{
+					"set": {
+						"scene.fog": "=fog"
+					}
+				},
+				{
+					"let": {
+						"now": "=first"
+					}
+				},
+				{
+					"def": "air",
+					"takes": ["next"],
+					"do": [
+						{
+							"set": {
+								"now": "=next"
+							}
+						},
+						["uniforms.low.value.set", "=next.low"],
+						["uniforms.high.value.set", "=next.high"],
+						["key.color.set", "=next.sun"],
+						{
+							"set": {
+								"key.intensity": "=next.power",
+								"key.castShadow": "=next.power > 0"
+							}
+						},
+						["fill.color.set", "=next.above"],
+						["fill.groundColor.set", "=next.below"],
+						{
+							"set": {
+								"fill.intensity": "=next.soft"
+							}
+						},
+						["fog.color.set", "=next.low"],
+						{
+							"set": {
+								"fog.density": "=next.fog ?? 0"
+							}
+						}
+					]
+				},
+				["air", "=first"],
+				{
+					"give": {
+						"scene": "=scene",
+						"key": "=key",
+						"fill": "=fill",
+						"dome": "=dome",
+						"air": "=air",
+						"focus": {
+							"$fn": ["at", "half"],
+							"do": [
+								{
+									"note": "影の届く所のまんなかと、そこからの広さ。寄りでは小さくすると、影のふちが細かい。"
+								},
+								{
+									"let": {
+										"way": "=new T.Vector3(...now.from).normalize()"
+									}
+								},
+								["key.target.position.set", "=...at"],
+								[
+									"key.position.set(...at).addScaledVector",
+									"=way",
+									"=half * 3 + 6"
+								],
+								{
+									"note": "広く写す時ほど、影の一目が粗い。寄りでは、物の足もとに光を漏らさない。"
+								},
+								{
+									"set": {
+										"key.shadow.normalBias": "=Math.min(0.05, 0.003 + half * 0.0025)"
+									}
+								},
+								{
+									"let": {
+										"box": "=key.shadow.camera"
+									}
+								},
+								[
+									"Object.assign",
+									"=box",
+									{
+										"left": "=-half",
+										"right": "=half",
+										"top": "=half",
+										"bottom": "=-half",
+										"near": 0.1,
+										"far": "=half * 7 + 14"
+									}
+								],
+								["box.updateProjectionMatrix"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"def": "lens",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"camera": "=new T.PerspectiveCamera(35, 16 / 9, 0.02, 1900)"
+					}
+				},
+				{
+					"set": {
+						"renderer.shadowMap.enabled": true,
+						"renderer.shadowMap.type": "=T.PCFShadowMap"
+					}
+				},
+				{
+					"give": {
+						"camera": "=camera",
+						"renderer": "=renderer",
+						"aim": {
+							"$fn": ["{ eye, to, fov }"],
+							"do": [
+								["camera.position.set", "=...eye"],
+								{
+									"set": {
+										"camera.fov": "=fov"
+									}
+								},
+								["camera.updateProjectionMatrix"],
+								["camera.lookAt", "=...to"],
+								["camera.updateMatrixWorld", true]
+							],
+							"method": true
+						},
+						"shoot": {
+							"$fn": [
+								"c",
+								"place",
+								"view",
+								"[x, y, w, h] = [0, 0, 1920, 1080]"
+							],
+							"do": [
+								{
+									"note": "一枚写して、画のその四角へ置く。"
+								},
+								{
+									"set": {
+										"camera.aspect": "=w / h"
+									}
+								},
+								["this.aim", "=view"],
+								["place.dome.position.copy", "=camera.position"],
+								["renderer.render", "=place.scene", "=camera"],
+								["c.drawImage", "=renderer.domElement", "=x", "=y", "=w", "=h"]
+							],
+							"method": true
+						},
+						"spot": {
+							"$fn": ["at"],
+							"do": [
+								{
+									"note": "今の画の中で、その点がある所。1920×1080 で。"
+								},
+								{
+									"let": {
+										"p": "=new T.Vector3(...at).project(camera)"
+									}
+								},
+								{
+									"give": ["=960 * (1 + p.x)", "=540 * (1 - p.y)"]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "物の形と塗り。影を落とし、影を受ける。"
+		},
+		{
+			"def": "mesh",
+			"takes": ["shape", "paint", "at = [0, 0, 0]", "turn = [0, 0, 0]"],
+			"do": [
+				{
+					"let": {
+						"it": {
+							"$": [
+								"new T.Mesh",
+								"=shape",
+								{
+									"$if": "typeof paint === \"string\"",
+									"then": {
+										"$": [
+											"new T.MeshStandardMaterial",
+											{
+												"color": "=paint",
+												"roughness": 0.9
+											}
+										]
+									},
+									"else": "=paint"
+								}
+							]
+						}
+					}
+				},
+				["it.position.set", "=...at"],
+				["it.rotation.set", "=...turn"],
+				{
+					"set": {
+						"it.receiveShadow": true,
+						"it.castShadow": true
+					}
+				},
+				{
+					"give": "=it"
+				}
+			]
+		},
+		{
+			"let": {
+				"box": "=(wide, high, deep) => new T.BoxGeometry(wide, high, deep)",
+				"shades": {
+					"$fn": ["root"],
+					"do": [
+						[
+							"root.traverse",
+							{
+								"$fn": ["it"],
+								"do": [
+									{
+										"if": "it instanceof T.Mesh",
+										"do": [
+											{
+												"set": {
+													"it.receiveShadow": true,
+													"it.castShadow": true
+												}
+											}
+										]
+									}
+								]
+							}
+						],
+						{
+							"give": "=root"
+						}
+					]
+				},
+				"soft": "=undefined"
+			}
+		},
+		{
+			"note": "まんなかが明るく、縁で消える光。"
+		},
+		{
+			"def": "halo",
+			"takes": ["colour", "size"],
+			"do": [
+				{
+					"if": "!soft",
+					"do": [
+						{
+							"let": {
+								"canvas": "=document.createElement(\"canvas\")"
+							}
+						},
+						{
+							"set": {
+								"canvas.height": 128,
+								"canvas.width": 128
+							}
+						},
+						{
+							"let": {
+								"c": "=canvas.getContext(\"2d\")",
+								"g": "=c.createRadialGradient(64, 64, 0, 64, 64, 64)"
+							}
+						},
+						{
+							"for": "[at, a]",
+							"of": [
+								[0, 1],
+								[0.2, 0.5],
+								[0.5, 0.13],
+								[1, 0]
+							],
+							"do": [["g.addColorStop", "=at", "=`rgba(255,255,255,${a})`"]]
+						},
+						{
+							"set": {
+								"c.fillStyle": "=g"
+							}
+						},
+						["c.fillRect", 0, 0, 128, 128],
+						{
+							"set": {
+								"soft": "=new T.CanvasTexture(canvas)"
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"it": {
+							"$": [
+								"new T.Sprite",
+								{
+									"$": [
+										"new T.SpriteMaterial",
+										{
+											"map": "=soft",
+											"color": "=colour",
+											"transparent": true,
+											"blending": "=T.AdditiveBlending",
+											"depthWrite": false,
+											"fog": false
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["it.scale.setScalar", "=size"],
+				{
+					"give": "=it"
+				}
+			]
+		}
+	]
+}

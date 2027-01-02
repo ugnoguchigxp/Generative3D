@@ -1,0 +1,234 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/caption": ["drawCaption", "drawDialogue"],
+		"../../film/poster": ["aside", "poster"],
+		"./cast.json": ["default as cast"],
+		"./clank": ["morning"],
+		"./cuts": ["cuts"],
+		"./cuts-2": ["room"],
+		"./ink": ["faded", "veil"],
+		"./kinds": ["released"],
+		"./models": ["models"],
+		"./people": ["company"],
+		"./script": ["announced", "credit"],
+		"./set": ["airs", "lens"],
+		"./timing": [
+			"captionAt",
+			"clamp",
+			"duration",
+			"ease",
+			"fps",
+			"POSTER",
+			"STILL"
+		]
+	},
+	"do": [],
+	"film": {
+		"size": [1920, 1080],
+		"fps": "=fps",
+		"duration": "=duration",
+		"seed": 628,
+		"create": {
+			"$async": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"sheet": {
+							"$fn": [],
+							"do": [
+								{
+									"let": {
+										"canvas": {
+											"$": [
+												"Object.assign",
+												"=document.createElement(\"canvas\")",
+												{
+													"width": "=width",
+													"height": "=height"
+												}
+											]
+										}
+									}
+								},
+								{
+									"give": {
+										"canvas": "=canvas",
+										"c": "=canvas.getContext(\"2d\")"
+									}
+								}
+							]
+						},
+						"{ canvas, c }": "=sheet()",
+						"before": "=sheet()",
+						"cover": {
+							"$await": {
+								"$": [
+									"poster",
+									"=renderer",
+									{
+										"...": "=announced",
+										"who": "=cast.brahmagupta",
+										"feels": "grave"
+									}
+								]
+							}
+						},
+						"kit": {
+							"c": "=c",
+							"eye": "=lens(renderer)",
+							"crew": "=await company()",
+							"models": "=await models()",
+							"renderer": "=renderer"
+						}
+					}
+				},
+				{
+					"give": {
+						"canvas": "=canvas",
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								{
+									"let": {
+										"begin": "=() => c.setTransform(width / 1920, 0, 0, height / 1080, 0, 0)"
+									}
+								},
+								["begin"],
+								{
+									"note": "終わりの静止では、時計を止める。"
+								},
+								{
+									"let": {
+										"now": "=Math.min(time, STILL)"
+									}
+								},
+								{
+									"if": "time < POSTER",
+									"do": [
+										{
+											"note": "題のうしろ。暗い机で、動きつづける、あの計算機。"
+										},
+										{
+											"let": {
+												"desk": "=room(kit.models)"
+											}
+										},
+										[
+											"desk.set",
+											{
+												"air": {
+													"...": "=airs.night",
+													"power": 0.7,
+													"soft": 0.8
+												},
+												"machine": "=morning(time)",
+												"aimed": 1,
+												"lit": 1
+											}
+										],
+										["desk.focus", [0.5, 0.86, -1.78], 0.8],
+										{
+											"note": "前に描いたカットの人と、画の形を残さない。"
+										},
+										["kit.crew.clear"],
+										{
+											"set": {
+												"kit.eye.camera.aspect": "=16 / 9"
+											}
+										},
+										[
+											"aside",
+											"=kit.eye.camera",
+											{
+												"eye": [0.86, 1.2, -0.92],
+												"to": [0.5, 0.86, -1.78],
+												"fov": 30
+											},
+											"=time / POSTER"
+										],
+										["renderer.render", "=desk.scene", "=kit.eye.camera"],
+										["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080],
+										["cover.over", "=c", "=time", "=time / POSTER"],
+										["veil", "=c", "=ease(time, POSTER - 0.4, POSTER)"],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"let": {
+										"i": "=Math.max(0, cuts.findLastIndex(({ at }) => at <= now + 1e-6))",
+										"cut": "=cuts[i]",
+										"u": "=cut.fade ? clamp((now - cut.at) / cut.fade) : 1"
+									}
+								},
+								{
+									"if": "u < 1 && i",
+									"do": [
+										["cuts[i - 1].draw", "=kit", "=now"],
+										["before.c.drawImage", "=canvas", 0, 0],
+										["begin"]
+									]
+								},
+								["cut.draw", "=kit", "=now"],
+								{
+									"if": "u < 1",
+									"do": [
+										["c.resetTransform"],
+										[
+											"faded",
+											"=c",
+											"=1 - u * u * (3 - 2 * u)",
+											"=() => c.drawImage(before.canvas, 0, 0)"
+										],
+										["begin"]
+									]
+								},
+								{
+									"let": {
+										"line": "=captionAt(time)"
+									}
+								},
+								{
+									"if": "line",
+									"do": [
+										[
+											"drawDialogue",
+											"=c",
+											"=line.text",
+											{
+												"$if": "line.who",
+												"then": {
+													"speaker": "=line.who"
+												},
+												"else": {}
+											}
+										]
+									]
+								},
+								{
+									"if": "time > STILL + 1 && time < duration - 1.6",
+									"do": [["drawCaption", "=c", "=credit"]]
+								},
+								[
+									"veil",
+									"=c",
+									"=ease(time, duration - 2, duration - 0.08)",
+									"#000"
+								]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["released"], ["kit.crew.dispose"], ["cover.dispose"]],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

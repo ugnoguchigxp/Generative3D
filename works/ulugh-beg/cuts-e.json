@@ -1,0 +1,813 @@
+{
+	"format": "film",
+	"needs": {
+		"./ink": [
+			"aside",
+			"board",
+			"card",
+			"disc",
+			"faded",
+			"GOLD",
+			"line",
+			"PALE",
+			"place as label",
+			"RED",
+			"ring",
+			"spot",
+			"tag"
+		],
+		"./side": [
+			"at",
+			"beam",
+			"between",
+			"bow",
+			"from",
+			"hole",
+			"house",
+			"mark",
+			"ramp as slope",
+			"sun",
+			"sunAt"
+		],
+		"./sun": ["END", "HALF_YEAR", "onDay", "R", "SUMMER", "WINTER"],
+		"./timing": ["during", "ease", "mix", "off", "on", "ramp"]
+	},
+	"gives": ["SLOPE", "lowered", "days", "cards", "cutsE"],
+	"do": [
+		{
+			"note": "第5場。穴と、弓の形の坂。いつも同じ真横から。太陽は左、目盛りは右下。"
+		},
+		{
+			"note": "砂の絵、まるい線、坂の図の置き方。"
+		},
+		{
+			"let": {
+				"SAND": {
+					"hole": [580, 256],
+					"s": "=640 / R"
+				},
+				"ROUND": {
+					"hole": [960, 505],
+					"s": "=335 / R"
+				},
+				"SLOPE": {
+					"hole": [650, 262],
+					"s": "=560 / R"
+				},
+				"FAR0": 440,
+				"FAR1": 215
+			}
+		},
+		{
+			"note": "穴が下がったときに、光が坂へ当たる所。`d` は下がったメートル。穴の元の所から見た高さの角で返す。"
+		},
+		{
+			"def": "lowered",
+			"takes": ["alt", "d"],
+			"do": [
+				{
+					"let": {
+						"a": "=alt * Math.PI / 180",
+						"t": "=-d * Math.sin(a) + Math.sqrt(R * R - (d * Math.cos(a)) ** 2)"
+					}
+				},
+				{
+					"give": "=Math.atan2(d + t * Math.sin(a), t * Math.cos(a)) * 180 / Math.PI"
+				}
+			]
+		},
+		{
+			"let": {
+				"T": {
+					"turn": "=on(\"5-2\") + 0.2",
+					"hole": "=on(\"5-3\") + 0.9",
+					"summer": "=on(\"5-5\") - 0.2",
+					"down": ["=on(\"5-6\") + 0.7", "=off(\"5-6\") + 0.7"],
+					"answer": "=on(\"5-8\") - 1.15",
+					"again": "=off(\"5-8\") + 0.1",
+					"fall": "=on(\"5-9\") + 0.4",
+					"days": ["=on(\"5-10\") - 2.4", "=on(\"5-10\") + 1.4"],
+					"drop": "=on(\"5-11\") + 0.3",
+					"keep": "=on(\"5-12\") + 0.1",
+					"house": "=on(\"5-13\") + 0.3",
+					"light": "=on(\"5-14\") + 0.2"
+				}
+			}
+		},
+		{
+			"note": "半年ぶんの、日ごとの丸。`u` まで重ねる。"
+		},
+		{
+			"def": "days",
+			"takes": ["c", "v", "u", "alpha = 1", "r = 9", "step = 7"],
+			"do": [
+				{
+					"loop": "let d = 0",
+					"while": "d <= HALF_YEAR * u + 0.01",
+					"then": "d += step",
+					"do": [
+						[
+							"faded",
+							"=c",
+							"=alpha * 0.85",
+							"=() => disc(c, at(v, onDay(d)), r, \"#f4cf85\")"
+						]
+					]
+				}
+			]
+		},
+		{
+			"def": "draw",
+			"takes": ["c", "t"],
+			"do": [
+				["board", "=c"],
+				{
+					"let": {
+						"v": "=between(between(SAND, ROUND, ease(t, T.turn - 0.4, T.turn + 1.1)), SLOPE, ease(t, T.keep - 0.2, T.keep + 1.4))",
+						"far": "=mix(FAR0, FAR1, ease(t, T.keep - 0.2, T.keep + 1.4))",
+						"solid": "=ease(t, T.keep + 0.6, T.keep + 1.6)",
+						"dark": "=ease(t, T.house + 1.6, T.house + 2.8)",
+						"grown": "=ease(t, T.house, T.house + 1.9)",
+						"cut": "=ease(t, T.drop, T.drop + 0.9)"
+					}
+				},
+				{
+					"note": "建物。地面は、坂のいちばん下。"
+				},
+				{
+					"if": "grown > 0",
+					"do": [
+						{
+							"let": {
+								"g": "=from(v, 0, -R - 0.9)[1]"
+							}
+						},
+						[
+							"faded",
+							"=c",
+							"=ease(t, T.house, T.house + 0.8)",
+							{
+								"$fn": [],
+								"do": [
+									{
+										"set": {
+											"c.fillStyle": "#7c6c55"
+										}
+									},
+									["c.fillRect", 0, "=g", 1920, "=1080 - g"],
+									[
+										"line",
+										"=c",
+										[
+											[0, "=g"],
+											[1920, "=g"]
+										],
+										"#b3a477",
+										7
+									]
+								]
+							}
+						],
+						[
+							"house",
+							"=c",
+							"=v",
+							"=R + 0.9",
+							{
+								"grown": "=grown",
+								"dark": "=dark"
+							}
+						]
+					]
+				},
+				{
+					"note": "砂の絵の、壁と屋根の線が消えて、まるい線がのこる。"
+				},
+				[
+					"faded",
+					"=c",
+					"=1 - ease(t, T.turn - 0.6, T.turn + 0.2)",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"let": {
+									"p": "=(x, y) => from(SAND, x, y)"
+								}
+							},
+							[
+								"line",
+								"=c",
+								["=p(0, -R)", "=p(0, 0)", "=p(47, 0)", "=p(47, -R)"],
+								"=PALE",
+								9
+							]
+						]
+					}
+				],
+				{
+					"let": {
+						"sweep": "=ease(t, T.turn, T.turn + 1.5)",
+						"[a0, a1]": [
+							"=mix(20, 20 - 135, sweep)",
+							"=mix(90, 90 + 155, sweep)"
+						]
+					}
+				},
+				[
+					"faded",
+					"=c",
+					"=1 - cut",
+					"=() => bow(c, v, a0, Math.min(a1, a0 + 360), PALE, 9)"
+				],
+				{
+					"if": "cut > 0",
+					"do": [
+						[
+							"faded",
+							"=c",
+							"=0.42 * cut * (1 - solid * 0.7)",
+							"=() => bow(c, v, 90, 360 + END, PALE, 4, [6, 16])"
+						],
+						[
+							"faded",
+							"=c",
+							"=cut * (1 - solid)",
+							{
+								"$fn": [],
+								"do": [
+									["bow", "=c", "=v", "=SUMMER", 90, "#8b96a8", 9],
+									["bow", "=c", "=v", "=END", "=WINTER", "#8b96a8", 9]
+								]
+							}
+						]
+					]
+				},
+				[
+					"slope",
+					"=c",
+					"=v",
+					{
+						"alpha": "=solid"
+					}
+				],
+				{
+					"note": "日ごとの光。"
+				},
+				{
+					"let": {
+						"pile": "=ramp(t, ...T.days)"
+					}
+				},
+				{
+					"if": "pile > 0",
+					"do": [
+						["days", "=c", "=v", "=pile", "=1 - solid * 0.9"],
+						[
+							"faded",
+							"=c",
+							"=ease(t, T.days[1] - 0.4, T.days[1] + 0.4) * (1 - solid * 0.75)",
+							"=() => bow(c, v, WINTER, SUMMER, GOLD, 17)"
+						]
+					]
+				},
+				{
+					"let": {
+						"alt": {
+							"$run": {
+								"$fn": [],
+								"do": [
+									{
+										"if": "t < T.down[0]",
+										"do": [
+											{
+												"give": "=SUMMER"
+											}
+										]
+									},
+									{
+										"if": "t < T.again",
+										"do": [
+											{
+												"give": "=onDay(HALF_YEAR * ease(t, ...T.down))"
+											}
+										]
+									},
+									{
+										"note": "いちど夏へもどって、また下がる。"
+									},
+									{
+										"if": "t < T.days[0]",
+										"do": [
+											{
+												"give": "=onDay(HALF_YEAR * (t < T.fall ? 1 - ease(t, T.again, T.again + 1) : ease(t, T.fall, off(\"5-9\") + 0.1)))"
+											}
+										]
+									},
+									{
+										"if": "t < T.light - 0.6",
+										"do": [
+											{
+												"give": "=onDay(HALF_YEAR * pile)"
+											}
+										]
+									},
+									{
+										"give": "=onDay(HALF_YEAR * 0.5 * (1 + Math.cos(ramp(t, T.light - 0.6, off(\"5-14\") + 1) * Math.PI)))"
+									}
+								]
+							},
+							"with": []
+						},
+						"now": "=alt",
+						"shown": "=ease(t, on(\"5-4\") - 0.3, on(\"5-4\") + 0.3) * (1 - during(t, T.drop + 0.4, T.light, 0.5))"
+					}
+				},
+				["sun", "=c", "=v", "=now", "=shown", "=far"],
+				{
+					"let": {
+						"lit": 0,
+						"run": 1
+					}
+				},
+				{
+					"if": "t < T.down[0] + 0.3",
+					"do": [
+						{
+							"set": {
+								"run": "=ramp(t, T.summer, T.summer + 0.9)",
+								"lit": "=run > 0 ? 1 - ease(t, T.down[0] - 0.5, T.down[0]) : 0"
+							}
+						}
+					],
+					"else": [
+						{
+							"if": "t >= T.answer && t < T.again",
+							"do": [
+								{
+									"set": {
+										"run": "=ramp(t, T.answer, T.answer + 0.9)",
+										"lit": 1
+									}
+								}
+							],
+							"else": [
+								{
+									"if": "t >= T.again",
+									"do": [
+										{
+											"set": {
+												"lit": "=shown"
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"if": "lit > 0",
+					"do": [
+						[
+							"beam",
+							"=c",
+							"=v",
+							"=now",
+							{
+								"run": "=run",
+								"alpha": "=lit",
+								"far": "=far"
+							}
+						],
+						{
+							"if": "run >= 1",
+							"do": [["spot", "=c", "=at(v, now)", "=solid ? 12 : 11", "=lit"]]
+						}
+					]
+				},
+				["hole", "=c", "=v", "=ease(t, T.hole - 0.6, T.hole)", 0.86],
+				{
+					"if": "t < T.hole + 1.6",
+					"do": [
+						[
+							"faded",
+							"=c",
+							"=during(t, T.hole - 0.2, T.hole + 1.6, 0.3)",
+							"=() => ring(c, v.hole, 66, GOLD, 6)"
+						]
+					]
+				},
+				[
+					"mark",
+					"=c",
+					"=v",
+					"=SUMMER",
+					"summer",
+					"=ease(t, T.summer + 0.85, T.summer + 1.2)"
+				],
+				[
+					"mark",
+					"=c",
+					"=v",
+					"=WINTER",
+					"winter",
+					"=ease(t, T.answer + 0.85, T.answer + 1.2)"
+				],
+				{
+					"note": "上か、下か。"
+				},
+				{
+					"let": {
+						"ask": "=during(t, on(\"5-7\") + 0.5, T.answer + 0.2, 0.35)"
+					}
+				},
+				{
+					"if": "ask > 0",
+					"do": [
+						{
+							"for": "[a, b, name, where]",
+							"of": [
+								["=SUMMER - 6", "=SUMMER - 25", "上？", "=SUMMER - 15.5"],
+								["=SUMMER + 6", "=SUMMER + 25", "下？", "=SUMMER + 40"]
+							],
+							"do": [
+								[
+									"faded",
+									"=c",
+									"=ask * (0.72 + 0.28 * Math.sin(t * 5))",
+									{
+										"$fn": [],
+										"do": [
+											[
+												"bow",
+												"=c",
+												"=v",
+												"=Math.min(a, b)",
+												"=Math.max(a, b)",
+												"=GOLD",
+												9,
+												[],
+												"=R + 5"
+											],
+											{
+												"let": {
+													"s": "=Math.sign(b - a)",
+													"[p, q, r]": [
+														"=at(v, b + s * 5, R + 5)",
+														"=at(v, b, R + 2.6)",
+														"=at(v, b, R + 7.4)"
+													]
+												}
+											},
+											{
+												"set": {
+													"c.fillStyle": "=GOLD"
+												}
+											},
+											["c.beginPath"],
+											{
+												"for": "k",
+												"of": ["=p", "=q", "=r"],
+												"do": [["c.lineTo", "=...k"]]
+											},
+											["c.fill"],
+											[
+												"tag",
+												"=c",
+												"=name",
+												"=at(v, where, R + 14 - (b > a ? 6 : 0))",
+												66,
+												"=GOLD"
+											]
+										]
+									}
+								]
+							]
+						}
+					]
+				},
+				[
+					"aside",
+					"=c",
+					"しくみを示す図",
+					"=ease(t, on(\"5-3\") - 1, on(\"5-3\"))"
+				]
+			]
+		},
+		{
+			"let": {
+				"SINK": 5.2
+			}
+		},
+		{
+			"note": "日付が進み、穴が、まわりの屋根ごと下がる。"
+		},
+		{
+			"let": {
+				"REY": {
+					"$fn": ["{ c }", "t"],
+					"do": [
+						["board", "=c"],
+						{
+							"set": {
+								"c.fillStyle": "#2a1f1a5c"
+							}
+						},
+						["c.fillRect", 0, 0, 1920, 1080],
+						{
+							"let": {
+								"v": "=SLOPE",
+								"fell": ["=on(\"5-16\") + 3.9", "=on(\"5-16\") + 5.7"],
+								"d": "=SINK * ease(t, ...fell)",
+								"low": {
+									"hole": ["=v.hole[0]", "=v.hole[1] + d * v.s"],
+									"s": "=v.s"
+								}
+							}
+						},
+						{
+							"note": "床をほっていたかどうかは、資料で分かれる。壁の下は、地面をかかずに、うすく消す。"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 14,
+							"do": [
+								{
+									"let": {
+										"y": "=from(v, 0, -R + 1.5)[1] + i * 8"
+									}
+								},
+								["c.save"],
+								["c.beginPath"],
+								["c.rect", 0, "=i ? y : 0", 1920, "=i ? 8 : y + 8"],
+								["c.clip"],
+								[
+									"house",
+									"=c",
+									"=low",
+									"=R + 8 - d",
+									{
+										"dark": 1,
+										"alpha": "=1 - i / 14"
+									}
+								],
+								["c.restore"]
+							]
+						},
+						["slope", "=c", "=v"],
+						{
+							"let": {
+								"season": "=ease(t, on(\"5-16\") + 1.8, on(\"5-16\") + 5.4)",
+								"alt": "=onDay(HALF_YEAR * season)",
+								"first": "=during(t, on(\"5-16\") + 0.1, on(\"5-16\") + 2, 0.4)",
+								"last": "=on(\"5-17\") - 1.4"
+							}
+						},
+						[
+							"sun",
+							"=c",
+							"=low",
+							"=alt",
+							"=ease(t, on(\"5-16\") - 0.2, on(\"5-16\") + 0.3)",
+							"=FAR1"
+						],
+						{
+							"if": "first > 0",
+							"do": [
+								[
+									"beam",
+									"=c",
+									"=v",
+									"=SUMMER",
+									{
+										"run": "=ramp(t, on(\"5-16\") + 0.1, on(\"5-16\") + 0.8)",
+										"alpha": "=first",
+										"far": "=FAR1"
+									}
+								],
+								{
+									"if": "t > on(\"5-16\") + 0.8",
+									"do": [["spot", "=c", "=at(v, SUMMER)", 12, "=first"]]
+								}
+							]
+						},
+						[
+							"mark",
+							"=c",
+							"=v",
+							"=SUMMER",
+							"summer",
+							"=ease(t, on(\"5-16\") + 0.8, on(\"5-16\") + 1.1)"
+						],
+						{
+							"if": "d > 0",
+							"do": [
+								["ring", "=c", "=v.hole", 26, "#e9eef5", 4, [8, 9]],
+								[
+									"faded",
+									"=c",
+									"=ease(t, fell[1] - 0.3, fell[1] + 0.3)",
+									{
+										"$fn": [],
+										"do": [
+											{
+												"let": {
+													"x": "=v.hole[0] - 74"
+												}
+											},
+											[
+												"line",
+												"=c",
+												[
+													["=x", "=v.hole[1]"],
+													["=x", "=low.hole[1] - 6"]
+												],
+												"=PALE",
+												6
+											],
+											{
+												"set": {
+													"c.fillStyle": "=PALE"
+												}
+											},
+											["c.beginPath"],
+											{
+												"for": "[dx, dy]",
+												"of": [
+													[0, 8],
+													[-15, -16],
+													[15, -16]
+												],
+												"do": [["c.lineTo", "=x + dx", "=low.hole[1] + dy"]]
+											},
+											["c.fill"]
+										]
+									}
+								]
+							]
+						},
+						{
+							"let": {
+								"ghost": "=ease(t, last, last + 0.8)"
+							}
+						},
+						{
+							"if": "ghost > 0",
+							"do": [
+								{
+									"let": {
+										"[a, b]": ["=sunAt(v, WINTER, FAR1)", "=at(v, WINTER)"]
+									}
+								},
+								[
+									"faded",
+									"=c",
+									"=0.9 * ghost",
+									"=() => line(c, [a, b], \"#e9eef5\", 5, [14, 14])"
+								],
+								["mark", "=c", "=v", "=WINTER", "winter", "=ghost"]
+							]
+						},
+						{
+							"let": {
+								"hit": "=lowered(WINTER, SINK)",
+								"real": "=ramp(t, on(\"5-17\") - 0.3, on(\"5-17\") + 0.7)"
+							}
+						},
+						{
+							"if": "real > 0",
+							"do": [
+								{
+									"let": {
+										"[a, b]": ["=sunAt(low, WINTER, FAR1)", "=at(v, hit)"]
+									}
+								},
+								[
+									"line",
+									"=c",
+									["=a", ["=mix(a[0], b[0], real)", "=mix(a[1], b[1], real)"]],
+									"=GOLD",
+									8
+								],
+								{
+									"if": "real >= 1",
+									"do": [
+										["spot", "=c", "=b", 13],
+										[
+											"faded",
+											"=c",
+											"=ease(t, on(\"5-17\") + 1, on(\"5-17\") + 1.6)",
+											{
+												"$fn": [],
+												"do": [
+													[
+														"bow",
+														"=c",
+														"=v",
+														"=WINTER + 1.2",
+														"=hit - 1.4",
+														"=RED",
+														8,
+														[],
+														"=R + 4.2"
+													],
+													[
+														"tag",
+														"=c",
+														"ずれる",
+														"=at(v, (WINTER + hit) / 2 + 2, R + 12.5)",
+														60,
+														"=RED"
+													]
+												]
+											}
+										]
+									]
+								}
+							]
+						},
+						["hole", "=c", "=low", 1, 0.86],
+						[
+							"label",
+							"=c",
+							"レイの町",
+							"=during(t, on(\"5-15\") + 0.6, on(\"5-18\") - 0.3)",
+							"およそ1000年前"
+						],
+						[
+							"aside",
+							"=c",
+							"下がり方を、大きくかいた図",
+							"=during(t, fell[0], on(\"5-18\") - 0.3)"
+						],
+						["cards", "=c", "=t", "=on(\"5-18\") + 0.2", "=on(\"5-19\") + 1"]
+					]
+				}
+			}
+		},
+		{
+			"note": "約束ごとの、二枚の札。"
+		},
+		{
+			"def": "cards",
+			"takes": ["c", "t", "first", "second", "y = 420"],
+			"do": [
+				{
+					"let": {
+						"veil": "=ease(t, first - 0.4, first + 0.2)"
+					}
+				},
+				[
+					"faded",
+					"=c",
+					"=0.55 * veil",
+					{
+						"$fn": [],
+						"do": [
+							{
+								"set": {
+									"c.fillStyle": "#0d1420"
+								}
+							},
+							["c.fillRect", 0, 0, 1920, 1080]
+						]
+					}
+				],
+				[
+					"card",
+					"=c",
+					"大きいこと",
+					[590, "=y"],
+					"=ease(t, first, first + 0.35)",
+					"=30 * (1 - ease(t, first, first + 0.35))"
+				],
+				[
+					"card",
+					"=c",
+					"動かないこと",
+					[1330, "=y"],
+					"=ease(t, second, second + 0.35)",
+					"=30 * (1 - ease(t, second, second + 0.35))"
+				]
+			]
+		},
+		{
+			"let": {
+				"cutsE": [
+					{
+						"at": "=on(\"5-1\") - 1.2",
+						"draw": "=({ c }, t) => draw(c, t)",
+						"fade": 0.9
+					},
+					{
+						"at": "=on(\"5-15\") - 0.7",
+						"draw": "=REY",
+						"fade": 0.8
+					}
+				]
+			}
+		}
+	]
+}

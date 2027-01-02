@@ -1,0 +1,622 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/gallery/frame": ["surround"],
+		"../../film/gallery/hall": ["hall"],
+		"../../film/workshop": ["art", "group", "lens", "mix"],
+		"./moves": ["viewAt"],
+		"./timing": ["ease", "roomAt"]
+	},
+	"gives": ["installation", "display"],
+	"do": [
+		{
+			"let": {
+				"ratio": "=(photo) => photo.naturalWidth / photo.naturalHeight"
+			}
+		},
+		{
+			"note": "Display heights in metres, indexed by plate number."
+		},
+		{
+			"let": {
+				"heights": [
+					0, 2.5, 1.96, 0, 0, 2.07, 4.4, 1.45, 2.04, 1.56, 2.48, 2.32, 1.41,
+					2.22, 2.29, 1.59, 2.19, 2.1, 1.51, 1.42, 1.4, 1.56, 1.56, 1.54, 1.68,
+					2.18, 3.52
+				]
+			}
+		},
+		{
+			"def": "installation",
+			"takes": ["time", "n"],
+			"do": [
+				{
+					"if": "n === 0",
+					"do": [
+						{
+							"give": "=time < 15 ? \"entry\" : \"warning\""
+						}
+					]
+				},
+				{
+					"if": "n === 3 && (time >= 76 && time < 96 || time >= 104)",
+					"do": [
+						{
+							"give": "bridge"
+						}
+					]
+				},
+				{
+					"if": "n === 17 && time >= 539",
+					"do": [
+						{
+							"give": "firing"
+						}
+					]
+				},
+				{
+					"give": "=String(n)"
+				}
+			]
+		},
+		{
+			"def": "display",
+			"takes": ["k", "f", "photos", "camera", "n", "time"],
+			"do": [
+				{
+					"let": {
+						"scene": "=hall(k, f, roomAt(time), n)",
+						"image": "=photos[(n || 1) - 1]",
+						"bridge": "=installation(time, n) === \"bridge\"",
+						"pair": "=n === 22 || n === 17 && time >= 539",
+						"table": "=n === 3 || n === 4",
+						"set": "=group(scene)",
+						"h": "=table ? 0.32 : n === 0 ? 2.64 : heights[n]",
+						"w": "=h * ratio(image)"
+					}
+				},
+				{
+					"set": {
+						"set.position.y": "=n === 6 ? 4.16 : n === 9 ? 1.31 : Math.max(1.76, h / 2 + 0.79)"
+					}
+				},
+				{
+					"let": {
+						"animate": "=undefined",
+						"maps": []
+					}
+				},
+				{
+					"def": "print",
+					"takes": ["photo"],
+					"do": [
+						{
+							"let": {
+								"material": "=art(photo)"
+							}
+						},
+						["maps.push", "=material.map"],
+						{
+							"give": "=material"
+						}
+					]
+				},
+				{
+					"def": "hang",
+					"takes": ["no", "x", "y", "height"],
+					"do": [
+						{
+							"let": {
+								"photo": "=photos[no - 1]",
+								"width": "=ratio(photo) * height",
+								"panel": "=group(set, x, y, 0)"
+							}
+						},
+						[
+							"k.mesh",
+							"=panel",
+							"=new T.PlaneGeometry(width, height)",
+							"=print(photo)",
+							0,
+							0,
+							0
+						],
+						{
+							"if": "no === 6 || no === 1 || no === 26",
+							"do": [
+								[
+									"k.box",
+									"=panel",
+									"=no === 6 ? 0x997e62 : 0x201916",
+									0,
+									0,
+									-0.081,
+									"=width + 0.024",
+									"=height + 0.024",
+									0.125
+								],
+								{
+									"if": "no === 26",
+									"do": [
+										[
+											"k.mesh",
+											"=panel",
+											"=new T.PlaneGeometry(width * 1.12, height * 1.16)",
+											"=f.shadow",
+											0.012,
+											-0.052,
+											-0.144
+										]
+									]
+								}
+							],
+							"else": [
+								[
+									"surround",
+									"=k",
+									"=f",
+									"=panel",
+									"=width",
+									"=height",
+									"=no >= 19 || no === 2",
+									"=[2, 19, 20, 21].includes(no)"
+								]
+							]
+						}
+					]
+				},
+				{
+					"if": "table",
+					"do": [
+						{
+							"note": "The right edge is wound up as the reader opens the roll on the left."
+						},
+						["set.position.set", 0, 1.02, 2],
+						{
+							"set": {
+								"set.rotation.x": "=-Math.PI / 2"
+							}
+						},
+						["k.box", "=set", "=f.wood", 0, 0, -0.079, 8, 2.7, 0.124],
+						["k.box", "=set", "=0x303e3a", 0, 0, -0.011, 7.72, 2.16, 0.018],
+						{
+							"let": {
+								"source": "=bridge ? photos[26] : image",
+								"silk": "=print(source)",
+								"sheet": "=k.mesh(set, new T.PlaneGeometry(1, h), silk, 0, 0, 0)",
+								"rails": {
+									"$": [
+										"[-1, 1].map",
+										{
+											"$fn": ["s"],
+											"do": [
+												{
+													"let": {
+														"roller": "=group(set)"
+													}
+												},
+												[
+													"k.disc",
+													"=roller",
+													"=n === 3 ? 0xaa855e : 0xdad6c6",
+													0,
+													0,
+													0.024,
+													0.024,
+													"=h + 0.042"
+												],
+												{
+													"for": "end",
+													"of": [-1, 1],
+													"do": [
+														[
+															"k.disc",
+															"=roller",
+															"=k.dark",
+															0,
+															"=end * (h / 2 + 0.035)",
+															0.024,
+															0.013,
+															0.045
+														],
+														[
+															"k.disc",
+															"=roller",
+															"=f.gilding",
+															0,
+															"=end * (h / 2 + 0.027)",
+															0.024,
+															0.016,
+															0.007
+														]
+													]
+												},
+												{
+													"give": {
+														"roller": "=roller",
+														"s": "=s"
+													}
+												}
+											]
+										}
+									]
+								}
+							}
+						},
+						{
+							"set": {
+								"animate": {
+									"$fn": ["t"],
+									"do": [
+										{
+											"let": {
+												"open": "=ease(t, 129, 132.4)",
+												"left": 0,
+												"right": 1
+											}
+										},
+										{
+											"if": "n === 4",
+											"do": [
+												{
+													"set": {
+														"left": "=mix(0.565, 0.148, open)",
+														"right": 0.922
+													}
+												}
+											],
+											"else": [
+												{
+													"if": "!bridge",
+													"do": [
+														{
+															"let": {
+																"advance": "=ease(t, 68, 76)",
+																"flatten": "=ease(t, 96, 101)"
+															}
+														},
+														{
+															"set": {
+																"right": "=mix(1, 0.572, advance) + 0.428 * flatten",
+																"left": "=mix(0.943, 0.86, ease(t, 60, 66)) - 0.414 * advance - 0.446 * flatten"
+															}
+														}
+													]
+												}
+											]
+										},
+										{
+											"set": {
+												"w": "=h * ratio(source) * (right - left)",
+												"sheet.scale.x": "=w",
+												"silk.map.repeat.x": "=right - left",
+												"silk.map.offset.x": "=left"
+											}
+										},
+										{
+											"for": "{ roller, s }",
+											"of": "=rails",
+											"do": [
+												{
+													"set": {
+														"roller.position.x": "=s * w / 2",
+														"roller.rotation.y": "=left * h * ratio(source) / 0.024"
+													}
+												}
+											]
+										}
+									]
+								}
+							}
+						}
+					],
+					"else": [
+						{
+							"if": "n === 0",
+							"do": [
+								{
+									"set": {
+										"w": "=h * 4 / 3"
+									}
+								},
+								{
+									"if": "time < 15",
+									"do": [["hang", 1, 0, 0, "=h"]],
+									"else": [
+										{
+											"for": "s",
+											"of": [-1, 1],
+											"do": [
+												[
+													"k.box",
+													"=set",
+													"=0x4c3929",
+													"=3.52 * s",
+													0,
+													-0.06,
+													1.36,
+													2.84,
+													0.17
+												],
+												[
+													"k.box",
+													"=set",
+													"=f.gilding",
+													"=2.85 * s",
+													0,
+													0.03,
+													0.023,
+													2.8,
+													0.025
+												]
+											]
+										}
+									]
+								}
+							],
+							"else": [
+								{
+									"if": "pair",
+									"do": [
+										{
+											"let": {
+												"leftNo": "=n === 22 ? 21 : 13",
+												"a": "=h * ratio(photos[leftNo - 1])",
+												"b": "=w",
+												"gap": "=h * (n === 22 ? 0.243 : 0.23)"
+											}
+										},
+										{
+											"set": {
+												"w": "=a + gap + b"
+											}
+										},
+										["hang", "=leftNo", "=-(b + gap) / 2", 0, "=h"],
+										[
+											"hang",
+											"=n",
+											"=(a + gap) / 2",
+											"=n === 22 ? -0.008 : 0",
+											"=h"
+										]
+									],
+									"else": [
+										{
+											"if": "n === 9",
+											"do": [
+												[
+													"k.box",
+													"=set",
+													"=k.dark",
+													0,
+													"=-h / 2 - 0.08",
+													0.21,
+													"=w * 1.21",
+													0.14,
+													0.72
+												],
+												[
+													"k.box",
+													"=set",
+													"=0x251e16",
+													0,
+													"=-h / 2 - 0.33",
+													0.18,
+													"=w * 1.12",
+													0.42,
+													0.59
+												],
+												{
+													"let": {
+														"angle": 0.227
+													}
+												},
+												{
+													"for": "side",
+													"of": [-1, 1],
+													"do": [
+														{
+															"for": "outside",
+															"of": [0, 1],
+															"do": [
+																{
+																	"let": {
+																		"i": "=side === -1 ? 1 - outside : outside + 2",
+																		"u": "=w / 4",
+																		"wing": "=group(set, side * (0.045 + (0.5 + outside) * u * Math.cos(angle)), 0, 0.008 + 0.5 * u * Math.sin(angle))"
+																	}
+																},
+																{
+																	"set": {
+																		"wing.rotation.y": "=side * (outside === 0 ? -angle : angle)"
+																	}
+																},
+																{
+																	"let": {
+																		"picture": "=print(image)"
+																	}
+																},
+																{
+																	"set": {
+																		"picture.map.repeat.x": 0.25,
+																		"picture.map.offset.x": "=i * 0.25"
+																	}
+																},
+																[
+																	"k.mesh",
+																	"=wing",
+																	"=new T.PlaneGeometry(u, h)",
+																	"=picture",
+																	0,
+																	0,
+																	0
+																],
+																[
+																	"k.box",
+																	"=wing",
+																	"=k.dark",
+																	0,
+																	0,
+																	-0.02,
+																	"=u + 0.012",
+																	"=h + 0.024",
+																	0.036
+																],
+																{
+																	"for": "end",
+																	"of": [-1, 1],
+																	"do": [
+																		[
+																			"k.box",
+																			"=wing",
+																			"=k.brass",
+																			"=end * u / 2",
+																			"=-h / 2 - 0.018",
+																			-0.017,
+																			0.02,
+																			0.02,
+																			0.03
+																		]
+																	]
+																}
+															]
+														}
+													]
+												}
+											],
+											"else": [
+												{
+													"if": "n === 8",
+													"do": [
+														{
+															"note": "The fresco and its deep reveal look down into the gallery."
+														},
+														["set.position.set", 0, 4.14, 4.25],
+														{
+															"set": {
+																"set.rotation.x": "=Math.PI / 2"
+															}
+														},
+														["hang", "=n", 0, 0, "=h"],
+														[
+															"k.box",
+															"=set",
+															"=0xc4a482",
+															0,
+															0,
+															-0.186,
+															10,
+															8.45,
+															0.09
+														],
+														{
+															"for": "s",
+															"of": [-1, 1],
+															"do": [
+																{
+																	"for": "j",
+																	"from": 0,
+																	"below": 3,
+																	"do": [
+																		[
+																			"k.box",
+																			"=set",
+																			"=j === 1 ? f.gilding : 0xefd5a7",
+																			0,
+																			"=s * (h / 2 + 0.21 + 0.123 * j)",
+																			-0.05,
+																			"=w + 1.5",
+																			0.11,
+																			"=0.23 - 0.045 * j"
+																		],
+																		[
+																			"k.box",
+																			"=set",
+																			"=j === 1 ? f.gilding : 0xefd5a7",
+																			"=s * (w / 2 + 0.21 + 0.123 * j)",
+																			0,
+																			-0.06,
+																			0.11,
+																			"=h + 0.41",
+																			"=0.19 - 0.031 * j"
+																		]
+																	]
+																}
+															]
+														}
+													],
+													"else": [["hang", "=n", 0, 0, "=h"]]
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": {
+						"scene": "=scene",
+						"leave": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "map",
+									"of": "=maps",
+									"do": [
+										["map.dispose"],
+										{
+											"set": {
+												"map.needsUpdate": true
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						},
+						"aim": {
+							"$fn": ["t"],
+							"do": [
+								["animate?.", "=t"],
+								{
+									"let": {
+										"v": "=viewAt(t)",
+										"scale": "=Math.min((1650 - v.label * 443) / w, (pair ? 668 : 798 - v.label * 61) / h) * v.zoom",
+										"px": "=1 / scale",
+										"x": "=(v.x - 0.5) * w + v.label * 255 * px",
+										"y": "=(0.5 - v.y) * h - (pair ? 127 : 78) * px",
+										"fov": "=n === 6 || n === 0 ? 46 : n === 8 ? 57 : 34",
+										"d": "=540 * px / Math.tan(fov * Math.PI / 360)",
+										"to": "=new T.Vector3(x, y, 0)",
+										"eye": "=to.clone().add(new T.Vector3(Math.sin(v.yaw) * Math.cos(v.pitch), Math.sin(v.pitch), Math.cos(v.yaw) * Math.cos(v.pitch)).multiplyScalar(d))"
+									}
+								},
+								["set.localToWorld", "=eye"],
+								["set.localToWorld", "=to"],
+								{
+									"set": {
+										"camera.near": "=Math.min(0.3, d * 0.15)"
+									}
+								},
+								["lens", "=camera", "=eye.toArray()", "=to.toArray()", "=fov"],
+								{
+									"note": "Maintain the reading direction looking straight down on the table or up at the ceiling."
+								},
+								["camera.up.set(0, 1, 0).applyQuaternion", "=set.quaternion"],
+								["camera.lookAt", "=to"],
+								["camera.updateMatrixWorld"],
+								{
+									"give": "=v.label"
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

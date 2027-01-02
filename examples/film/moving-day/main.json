@@ -1,0 +1,135 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["Color", "PerspectiveCamera", "Scene"],
+		"../../../film/moving-day": [
+			"breadBag",
+			"halfRoll",
+			"movingTruck",
+			"screwdriver"
+		],
+		"../../../film/workshop": ["group", "lens", "workshop"]
+	},
+	"do": [
+		{
+			"note": "引っ越しの朝の小物の見本。始めの4秒は机の上の物、後の4秒は引っ越し車。"
+		}
+	],
+	"film": {
+		"duration": 8,
+		"fps": 24,
+		"size": [1920, 1080],
+		"seed": 9,
+		"create": {
+			"$fn": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"k": "=workshop()",
+						"scene": "=new Scene()",
+						"camera": "=new PerspectiveCamera(30, width / height, 0.02, 40)"
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=new Color(0xe2cdae)"
+					}
+				},
+				["k.light", "=scene", 4.5],
+				["k.box", "=scene", "=k.honey", 0, -0.02, 0, 9, 0.04, 9],
+				{
+					"let": {
+						"table": "=group(scene)",
+						"halves": "=[1, -1].map((side) => halfRoll(k, table, side))"
+					}
+				},
+				["breadBag(k, table).position.set", 0.25, 0, -0.08],
+				{
+					"let": {
+						"driver": "=screwdriver(k, table)"
+					}
+				},
+				["driver.position.set", -0.27, 0.021, 0.02],
+				["driver.rotation.set", "=Math.PI / 2", 0, 0.7],
+				{
+					"let": {
+						"truck": "=movingTruck(k, scene)"
+					}
+				},
+				{
+					"set": {
+						"truck.group.rotation.y": "=-Math.PI / 2"
+					}
+				},
+				{
+					"let": {
+						"shadows": "=renderer.shadowMap.enabled"
+					}
+				},
+				{
+					"set": {
+						"renderer.shadowMap.enabled": true
+					}
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								{
+									"let": {
+										"near": "=time < 4",
+										"apart": "=0.06 * Math.min(1, Math.max(0, time - 1))"
+									}
+								},
+								{
+									"set": {
+										"table.visible": "=near",
+										"truck.group.visible": "=!near"
+									}
+								},
+								{
+									"for": "[i, half]",
+									"of": "=halves.entries()",
+									"do": [
+										["half.position.set", 0, 0.041, "=i ? -apart : apart"],
+										{
+											"set": {
+												"half.rotation.y": "=i ? 0 : apart * 6"
+											}
+										}
+									]
+								},
+								{
+									"if": "near",
+									"do": [
+										["lens", "=camera", [0.25, 0.42, 0.95], [0, 0.07, 0], 34]
+									],
+									"else": [
+										["lens", "=camera", [-4.6, 2.3, 7.5], [0, 1.38, 0], 31]
+									]
+								},
+								["renderer.render", "=scene", "=camera"]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["truck.dispose"],
+								["k.dispose"],
+								{
+									"set": {
+										"renderer.shadowMap.enabled": "=shadows"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

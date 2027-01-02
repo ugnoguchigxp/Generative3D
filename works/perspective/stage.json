@@ -1,0 +1,393 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/caption": ["drawCaption", "drawDialogue"],
+		"../../film/poster": ["poster"],
+		"../../film/workshop": ["art", "workshop"],
+		"./edit": ["setup"],
+		"./cast.json": ["default as roles"],
+		"./gallery": ["label", "study"],
+		"./guide": ["presenter"],
+		"./machine": ["optics"],
+		"./seat": ["seat"],
+		"./room": ["atelier"],
+		"./script": ["credit"],
+		"./square": ["square", "silver"],
+		"./timing": ["duration", "ease", "lineAt", "shotAt"]
+	},
+	"gives": ["create"],
+	"do": [
+		{
+			"async": "picture",
+			"takes": ["url"],
+			"do": [
+				{
+					"let": {
+						"image": "=new Image()"
+					}
+				},
+				{
+					"set": {
+						"image.src": "=url.href"
+					}
+				},
+				["await image.decode"],
+				{
+					"give": "=image"
+				}
+			]
+		},
+		{
+			"async": "create",
+			"takes": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"[photo, portrait]": {
+							"$await": {
+								"$": [
+									"Promise.all",
+									[
+										{
+											"$": [
+												"picture",
+												{
+													"$asset": "./milkmaid.webp"
+												}
+											]
+										},
+										{
+											"$": [
+												"picture",
+												{
+													"$asset": "./portrait.webp"
+												}
+											]
+										}
+									]
+								]
+							}
+						},
+						"k": "=workshop()",
+						"camera": "=new T.PerspectiveCamera(36, 16 / 9, 0.012, 100)",
+						"sheet": {
+							"$fn": [],
+							"do": [
+								{
+									"let": {
+										"a": "=document.createElement(\"canvas\")"
+									}
+								},
+								{
+									"set": {
+										"a.width": "=width",
+										"a.height": "=height"
+									}
+								},
+								{
+									"give": "=a"
+								}
+							]
+						},
+						"canvas": "=sheet()",
+						"c": "=canvas.getContext(\"2d\")",
+						"reflection": "=sheet()",
+						"shadow": "=renderer.shadowMap.enabled"
+					}
+				},
+				{
+					"set": {
+						"renderer.shadowMap.enabled": true
+					}
+				},
+				{
+					"let": {
+						"room": "=atelier(k)",
+						"city": "=square(k)",
+						"model": "=optics(k, camera)"
+					}
+				},
+				["city.view", "=camera"],
+				["renderer.render", "=city.scene", "=camera"],
+				{
+					"let": {
+						"r": "=reflection.getContext(\"2d\")"
+					}
+				},
+				{
+					"set": {
+						"r.filter": "contrast(0.94) saturate(0.78) sepia(0.23)"
+					}
+				},
+				["r.drawImage", "=renderer.domElement", 0, 0, "=width", "=height"],
+				{
+					"let": {
+						"silverMap": "=new T.CanvasTexture(reflection)"
+					}
+				},
+				{
+					"set": {
+						"silverMap.colorSpace": "=T.SRGBColorSpace"
+					}
+				},
+				{
+					"let": {
+						"painting": "=art(photo)"
+					}
+				},
+				["painting.map.offset.set", "=40 / 960", "=80 / 1104"],
+				["painting.map.repeat.set", "=886 / 960", "=985 / 1104"],
+				{
+					"let": {
+						"host": {
+							"$await": {
+								"$": [
+									"presenter",
+									"=k",
+									"=room.scene",
+									"=camera",
+									"=painting",
+									"=art(portrait)",
+									{
+										"$": [
+											"new T.MeshBasicMaterial",
+											{
+												"map": "=silverMap"
+											}
+										]
+									}
+								]
+							}
+						},
+						"easel": "=seat(k, camera, painting, host.guide)",
+						"cover": {
+							"$await": {
+								"$": [
+									"poster",
+									"=renderer",
+									{
+										"lead": "この絵に、",
+										"main": "ほんとうの穴がある",
+										"under": "遠近法　絵の中に隠れた数学",
+										"who": "=roles.guide",
+										"feels": "calm"
+									}
+								]
+							}
+						}
+					}
+				},
+				{
+					"def": "film",
+					"takes": ["scene"],
+					"do": [
+						["renderer.render", "=scene", "=camera"],
+						["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080]
+					]
+				},
+				{
+					"def": "apparatus",
+					"takes": [],
+					"do": [
+						["c.save"],
+						{ "set": { "c.strokeStyle": "#fff0c7", "c.lineWidth": 3 } },
+						{
+							"for": "[name, x, y, point]",
+							"of": [
+								["目の位置", 131, 733, [0, 1.08, 8.2]],
+								["穴の開いた絵", 132, 323, [0, 1.2, 7.9]],
+								["鏡", 561, 407, [0, 1.2, 7.36]],
+								["洗礼堂の扉", 1450, 700, [0, 1.08, 0.15]]
+							],
+							"do": [
+								{ "let": { "at": "=new T.Vector3(...point).project(camera)" } },
+								["c.beginPath"],
+								["c.moveTo", "=x + 24", "=y - 12"],
+								["c.lineTo", "=(1 + at.x) * 960", "=(1 - at.y) * 540"],
+								["c.stroke"],
+								["label", "=c", "=name", "=x", "=y"]
+							]
+						},
+						["c.restore"]
+					]
+				},
+				{
+					"give": {
+						"canvas": "=canvas",
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								[
+									"c.setTransform",
+									"=width / 1920",
+									0,
+									0,
+									"=height / 1080",
+									0,
+									0
+								],
+								{
+									"if": "time < 5",
+									"do": [
+										["study", "=c", "=photo", 0, 0],
+										["cover.over", "=c", "=time", "=time / 5"],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"let": {
+										"{ from, n, span }": "=shotAt(time)",
+										"u": "=Math.min(0.999999, (time - from) / span)",
+										"set": "=setup(n, u)"
+									}
+								},
+								{
+									"if": "set === \"seat\"",
+									"do": [
+										["easel.act", "=n", "=u", "=time", "=host.mouth(time)"],
+										["film", "=easel.scene"]
+									],
+									"else": [
+										{
+											"if": "set === \"guide\"",
+											"do": [
+												["host.act", "=n", "=u", "=time"],
+												["film", "=room.scene"],
+												{
+													"if": "n === 9",
+													"do": [["label", "=c", "15世紀初め　フィレンツェ"]]
+												},
+												{
+													"if": "n === 16",
+													"do": [["label", "=c", "ここからは現代の比較実験"]]
+												},
+												{
+													"if": "n === 10",
+													"do": [
+														[
+															"label",
+															"=c",
+															"ブルネレスキ　後世の肖像（1568年）"
+														]
+													]
+												}
+											],
+											"else": [
+												{
+													"if": "set === \"door\"",
+													"do": [
+														{
+															"set": {
+																"city.rig.visible": false
+															}
+														},
+														[
+															"city.view",
+															"=camera",
+															"=n === 18 || n === 19 ? 0.68 : 0"
+														],
+														["film", "=city.scene"],
+														["silver", "=c", "=reflection", "=n", "=u"]
+													],
+													"else": [
+														{
+															"if": "set === \"rig\"",
+															"do": [
+																["city.outside", "=camera", "=n", "=u"],
+																["film", "=city.scene"],
+																{ "if": "n === 11", "do": [["apparatus"]] },
+																{
+																	"if": "n === 10",
+																	"do": [
+																		[
+																			"label",
+																			"=c",
+																			"フィレンツェ　洗礼堂と仕掛けの復元模型"
+																		]
+																	]
+																}
+															],
+															"else": [
+																{
+																	"if": "set === \"bench\"",
+																	"do": [
+																		["model.act", "=n", "=u"],
+																		{
+																			"let": {
+																				"hand": "=n === 34 || n === 31 ? host.measure(model.scene, n, u, time, model.leaf) : undefined"
+																			}
+																		},
+																		["film", "=model.scene"],
+																		["hand?.removeFromParent"],
+																		{
+																			"if": "n === 49",
+																			"do": [["label", "=c", "紙で試してみる"]]
+																		}
+																	],
+																	"else": [
+																		["study", "=c", "=photo", "=n", "=u"]
+																	]
+																}
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								},
+								{
+									"let": {
+										"line": "=lineAt(time)"
+									}
+								},
+								{
+									"if": "line",
+									"do": [["drawDialogue", "=c", "=line.text"]]
+								},
+								{
+									"if": "n === 65 && u < 0.79",
+									"do": [["drawCaption", "=c", "=credit"]]
+								},
+								{
+									"if": "time > duration - 1.28",
+									"do": [
+										{
+											"set": {
+												"c.fillStyle": "=\"rgba(0,0,0,\" + ease(time, duration - 1.28, duration - 0.08) + \")\""
+											}
+										},
+										["c.fillRect", 0, 0, 1920, 1080]
+									]
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["cover.dispose"],
+								["host.dispose"],
+								["k.dispose"],
+								{
+									"for": "s",
+									"of": ["=room", "=city", "=model", "=easel"],
+									"do": [["s.key.shadow.dispose"]]
+								},
+								{
+									"set": {
+										"renderer.shadowMap.enabled": "=shadow"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

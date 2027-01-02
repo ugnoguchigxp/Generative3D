@@ -1,0 +1,84 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/cast": ["cast"],
+		"../../film/company": ["companyOf"],
+		"../../film/workbench/hand": ["hands"],
+		"./cast.json": ["default as roles"],
+		"./timing": ["beats"]
+	},
+	"gives": ["company", "handy", "play"],
+	"do": [
+		{
+			"note": "出る人たちと、手もとの手。場所ごとに一組つくる。共通の舞台は、載せた人に自分の光を組み込むため。体と服の仕立ては、全部の場所で一度だけ。"
+		},
+		{
+			"let": {
+				"hired": null
+			}
+		},
+		{
+			"def": "troupe",
+			"takes": [],
+			"do": [
+				{
+					"if": "!hired",
+					"do": [
+						{
+							"set": {
+								"hired": "=cast()"
+							}
+						}
+					]
+				},
+				{
+					"give": "=hired"
+				}
+			]
+		},
+		{
+			"async": "company",
+			"takes": [],
+			"do": [
+				{
+					"give": {
+						"$await": "=companyOf({ roles, names: { student: '田辺', tanabe: '田辺', takagi: '高木', agent: '会社の人', devereux: 'デブロー' }, beats, cap: () => undefined, hire: await troupe() })"
+					}
+				}
+			]
+		},
+		{
+			"async": "handy",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"{ actors }": {
+							"$await": "=troupe()"
+						}
+					}
+				},
+				{
+					"give": {
+						"$await": "=hands(actors)"
+					}
+				}
+			]
+		},
+		{
+			"note": "`people` は、役の名前と、その動き。`s` は、カットの始まりからの秒。"
+		},
+		{
+			"def": "play",
+			"takes": ["crew", "people", "s", "t"],
+			"do": [
+				["crew.clear"],
+				{
+					"for": "[role, act]",
+					"of": "=Object.entries(people ?? {})",
+					"do": [["crew.pose", "=role", "=act", "=act.s ?? s", "=t"]]
+				}
+			]
+		}
+	]
+}

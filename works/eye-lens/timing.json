@@ -1,0 +1,295 @@
+{
+	"format": "film",
+	"needs": {
+		"./script": ["scenes", "speaker"],
+		"./takes": ["takes"]
+	},
+	"gives": [
+		"fps",
+		"readFocus",
+		"N_FLUID",
+		"N_NATURAL",
+		"N_PMMA",
+		"relativePower",
+		"MATCHED_PMMA_CURVATURE",
+		"focalRatio",
+		"beats",
+		"duration",
+		"chapters",
+		"at",
+		"starts",
+		"caption"
+	],
+	"do": [
+		{
+			"let": {
+				"fps": 24,
+				"readFocus": "=12 / fps"
+			}
+		},
+		{
+			"note": "眼内レンズの光学モデル（説明用の薄肉レンズ近似）。"
+		},
+		{
+			"let": {
+				"N_FLUID": 1.336
+			}
+		},
+		{
+			"note": "房水・硝子体の屈折率（約1.336）"
+		},
+		{
+			"let": {
+				"N_NATURAL": 1.406
+			}
+		},
+		{
+			"note": "天然水晶体の等価屈折率（約1.406〜1.42）"
+		},
+		{
+			"let": {
+				"N_PMMA": 1.49
+			}
+		},
+		{
+			"note": "アクリル樹脂（PMMA / Perspex）の屈折率"
+		},
+		{
+			"note": "同じ曲率半径の天然水晶体を基準（1.0）とした、相対的な屈折力。\n薄肉レンズの式 P ∝ (n_lens - n_fluid) * curvatureScale に従う。"
+		},
+		{
+			"def": "relativePower",
+			"takes": ["nLens", "curvatureScale = 1"],
+			"do": [
+				{
+					"give": "=(nLens - N_FLUID) / (N_NATURAL - N_FLUID) * curvatureScale"
+				}
+			]
+		},
+		{
+			"note": "同じ屈折力を得るために必要な曲率倍率（天然水晶体=1.0）。"
+		},
+		{
+			"let": {
+				"MATCHED_PMMA_CURVATURE": "=(N_NATURAL - N_FLUID) / (N_PMMA - N_FLUID)"
+			}
+		},
+		{
+			"note": "目の模型座標での焦点X位置（px換算の正規化値: 0=レンズ面, 1=網膜面）。\n角膜が全体の約2/3（CORNEA_SHARE）の屈折力を担い、残りを水晶体が担うと仮定。\n無水晶体（p=0）では網膜より大きく後ろ（約1.5倍）。\n同曲率PMMA（p≈2.2）では網膜より大きく手前（約0.71）。\n曲率補正PMMA（p=1.0）と天然水晶体（p=1.0）では網膜（1.0）。"
+		},
+		{
+			"let": {
+				"CORNEA_SHARE": "=2 / 3"
+			}
+		},
+		{
+			"def": "focalRatio",
+			"takes": ["lensRelativePower"],
+			"do": [
+				{
+					"let": {
+						"total": "=CORNEA_SHARE + (1 - CORNEA_SHARE) * lensRelativePower"
+					}
+				},
+				{
+					"give": "=1 / total"
+				}
+			]
+		},
+		{
+			"let": {
+				"beats": [],
+				"recordings": "=new Map(takes.map((take) => [take.view, take]))",
+				"frame": 0
+			}
+		},
+		{
+			"for": "[i, scene]",
+			"of": "=scenes.entries()",
+			"do": [
+				{
+					"let": {
+						"lastSpoken": "=scene.lines.findLastIndex(([, text]) => Boolean(text))"
+					}
+				},
+				{
+					"for": "[j, line]",
+					"of": "=scene.lines.entries()",
+					"do": [
+						{
+							"let": {
+								"[view, text, more = 0]": "=line",
+								"start": "=frame / fps",
+								"take": "=recordings.get(view)"
+							}
+						},
+						{
+							"if": "Boolean(take) !== Boolean(text)",
+							"do": [
+								{
+									"fail": "=new Error(\"台本と録音が一致しません。\" + view)"
+								}
+							]
+						},
+						{
+							"note": "「ひ」の前に半秒、冒頭と同じぼけから一行目へピントを合わせる。"
+						},
+						{
+							"let": {
+								"lead": "=view === \"read\" ? readFocus : 0.2",
+								"tail": "=view === \"read\" ? 0.35 : j === lastSpoken ? 1.05 : 0.65",
+								"secs": "=take ? lead + take.seconds + tail + more : more"
+							}
+						},
+						{
+							"set": {
+								"frame +": "=Math.ceil(secs * fps - 1e-9)"
+							}
+						},
+						{
+							"if": "view === \"closingAdvice\"",
+							"do": [
+								{
+									"set": {
+										"frame": "=Math.ceil(frame / 3) * 3"
+									}
+								}
+							]
+						},
+						[
+							"beats.push",
+							{
+								"id": "=`${i + 1}-${j + 1}`",
+								"scene": "=i + 1",
+								"start": "=start",
+								"end": "=frame / fps",
+								"view": "=view",
+								"text": "=text",
+								"voice": "=speaker(view)",
+								"...": {
+									"$&&": [
+										"=take",
+										{
+											"speech": {
+												"start": "=start + lead",
+												"take": "=take"
+											}
+										}
+									]
+								}
+							}
+						]
+					]
+				}
+			]
+		},
+		{
+			"let": {
+				"duration": "=frame / fps",
+				"chapters": {
+					"$": [
+						"scenes.map",
+						{
+							"$fn": ["{ name }", "i"],
+							"do": [
+								{
+									"let": {
+										"own": "=beats.filter((b) => b.scene === i + 1)"
+									}
+								},
+								{
+									"give": {
+										"name": "=name",
+										"scene": "=i + 1",
+										"start": "=own[0].start",
+										"end": "=own.at(-1).end"
+									}
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"def": "at",
+			"takes": ["time"],
+			"do": [
+				{
+					"let": {
+						"clamped": "=Math.max(0, Math.min(duration - 1e-6, time))",
+						"b": "=beats.find((it) => clamped < it.end) ?? beats.at(-1)"
+					}
+				},
+				{
+					"give": {
+						"...": "=b",
+						"time": "=clamped",
+						"local": "=Math.max(0, Math.min(b.end - b.start, clamped - b.start))",
+						"progress": "=Math.max(0, Math.min(1, (clamped - b.start) / Math.max(1e-6, b.end - b.start)))"
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"starts": "=Object.fromEntries(beats.map((b) => [b.view, b.start]))"
+			}
+		},
+		{
+			"def": "caption",
+			"takes": ["b"],
+			"do": [
+				{
+					"if": "!b.speech",
+					"do": [
+						{
+							"give": "=b.text"
+						}
+					]
+				},
+				{
+					"let": {
+						"t": "=b.time - b.speech.start",
+						"{ parts, seconds }": "=b.speech.take"
+					}
+				},
+				{
+					"if": "t > seconds + 0.18 || b.view === \"read\" && t < 0",
+					"do": [
+						{
+							"give": ""
+						}
+					]
+				},
+				{
+					"let": {
+						"from": 0
+					}
+				},
+				{
+					"for": "[index, boundary]",
+					"of": "=parts",
+					"do": [
+						{
+							"if": "t < boundary",
+							"do": [
+								{
+									"give": "=b.text.slice(from, index).trim()"
+								}
+							]
+						},
+						{
+							"set": {
+								"from": "=index"
+							}
+						}
+					]
+				},
+				{
+					"give": "=b.text.slice(from).trim()"
+				}
+			]
+		}
+	]
+}

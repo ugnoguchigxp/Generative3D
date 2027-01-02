@@ -1,0 +1,182 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/caption": ["drawCaption", "drawDialogue"],
+		"./script": ["credit", "nico"],
+		"./timing": ["ease", "finish", "period", "race", "tally", "duration"]
+	},
+	"gives": ["overlay"],
+	"do": [
+		{
+			"note": "End the tally as the hand comes up, before another sweep can look like a point."
+		},
+		{
+			"let": {
+				"clear": "=finish + period - 0.62"
+			}
+		},
+		{
+			"def": "overlay",
+			"takes": ["c", "f"],
+			"do": [
+				{
+					"let": {
+						"t": "=f.time"
+					}
+				},
+				{
+					"note": "The two counts are always on the same sides as the people at the start."
+				},
+				{
+					"if": "t >= race && t < clear",
+					"do": [
+						["c.save"],
+						{
+							"set": {
+								"c.globalAlpha": "=ease((clear - t) / 0.45)",
+								"c.textAlign": "center"
+							}
+						},
+						{
+							"for": "i",
+							"of": [0, 1],
+							"do": [
+								{
+									"let": {
+										"x": "=i ? 1688 : 232",
+										"n": "=tally(t, i ? \"lia\" : \"nico\")"
+									}
+								},
+								{
+									"set": {
+										"c.fillStyle": "#132435de"
+									}
+								},
+								["c.beginPath"],
+								["c.roundRect", "=x - 183", 65, 366, 118, 24],
+								["c.fill"],
+								{
+									"set": {
+										"c.fillStyle": "=i ? \"#f8bf85\" : \"#acdfed\"",
+										"c.font": "bold 38px \"Hiragino Sans\",sans-serif"
+									}
+								},
+								["c.fillText", "=i ? \"島　リア\" : \"船　ニコ\"", "=x", 112],
+								{
+									"for": "j",
+									"from": 0,
+									"below": 3,
+									"do": [
+										["c.beginPath"],
+										["c.arc", "=x + (j - 1) * 62", 149, 15, 0, "=Math.PI * 2"],
+										{
+											"set": {
+												"c.strokeStyle": "=c.fillStyle",
+												"c.lineWidth": 3
+											}
+										},
+										{
+											"if": "j < n",
+											"do": [["c.fill"]],
+											"else": [["c.stroke"]]
+										}
+									]
+								}
+							]
+						},
+						["c.restore"]
+					]
+				},
+				{
+					"if": "f.view === \"note\"",
+					"do": [
+						["drawCaption", "=c", "=credit"],
+						{
+							"set": {
+								"c.fillStyle": "=\"rgba(9,17,31,\" + ease((t - duration + 2) / 1.98) + \")\""
+							}
+						},
+						["c.fillRect", 0, 0, 1920, 1080],
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "!f.speech",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"let": {
+						"{ start, take }": "=f.speech"
+					}
+				},
+				{
+					"if": "t < start - 0.1 || t >= start + take.seconds + 0.2",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"let": {
+						"pause": "=f.text.indexOf(\"……\")",
+						"split": "=pause > 0 ? f.text.slice(0, pause).split(/[、。！？…　]+/).filter(Boolean).length : 0",
+						"after": "=f.phrases[split] ?? start",
+						"reveal": "=split && t < after ? pause + 2 : undefined"
+					}
+				},
+				{
+					"if": "f.view === \"what\" && t < (f.phrases[2] ?? start) && t >= after",
+					"do": [
+						{
+							"set": {
+								"reveal": "=f.text.indexOf(\"約束\")"
+							}
+						}
+					]
+				},
+				{
+					"if": "f.view === \"out\" && t < (f.phrases[2] ?? start)",
+					"do": [
+						{
+							"set": {
+								"reveal": "=f.text.indexOf(\"せーの\")"
+							}
+						}
+					]
+				},
+				{
+					"if": "f.view === \"keep\" && t < (f.phrases[3] ?? start)",
+					"do": [
+						{
+							"set": {
+								"reveal": "=t < (f.phrases[2] ?? after) ? pause + 2 : f.text.indexOf(\"夜番\")"
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"spoken": "=f.text.startsWith(\"……\") ? f.text.slice(2) : f.text"
+					}
+				},
+				[
+					"drawDialogue",
+					"=c",
+					"=spoken",
+					{
+						"speaker": "=f.voice",
+						"reveal": "=reveal",
+						"accent": "=f.voice === nico ? \"#acdfed\" : f.voice === \"リア\" ? \"#ffbf79\" : \"#ffda8b\""
+					}
+				]
+			]
+		}
+	]
+}

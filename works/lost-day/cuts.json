@@ -1,0 +1,169 @@
+{
+	"format": "film",
+	"needs": {
+		"./timing": ["beats", "fps", "off", "line"]
+	},
+	"gives": ["cuts", "cutAt"],
+	"do": [
+		{
+			"note": "Keep each handover uncut. The top view is reserved for the crossings."
+		},
+		{
+			"note": "Move down to the walkers at eye level between passes."
+		},
+		{
+			"let": {
+				"plan": {
+					"title": ["coast"],
+					"land": ["ship", [0.55, "n"]],
+					"home": ["two", [0.49, "sea"]],
+					"date": ["reverse"],
+					"log": ["pass", [0.73, "two"]],
+					"early": ["paper", [0.47, "n"]],
+					"promise": ["two", [0.59, "l"]],
+					"replace": ["coast"],
+					"together": ["reverse", [0.52, "port"]],
+					"empty": ["wide", [0.34, "key"], [0.65, "l"]],
+					"search": ["over", [0.46, "sea"]],
+					"dark": ["horizon", [0.54, "l"]],
+					"ignite": ["l", [0.63, "key"], [0.9, "port"]],
+					"lit": ["ship", [0.36, "n"]],
+					"flags": ["l", [0.4, "flag"]],
+					"what": ["n", [0.35, "hesitate"], [0.74, "reverse"]],
+					"landfall": ["two", [0.55, "l"]],
+					"sprint": ["dash"],
+					"late": ["door", [0.6, "l"]],
+					"believed": ["n", [0.45, "pass"]],
+					"read": ["two", [0.21, "paper"], [0.59, "l"]],
+					"lost": ["reverse", [0.55, "two"]],
+					"missed": ["n", [0.68, "l"]],
+					"snore": ["over", [0.57, "n"]],
+					"sorry": ["two", [0.81, "l"]],
+					"stayed": ["l", [0.68, "reverse"]],
+					"gone": ["n", [0.55, "two"]],
+					"stay": ["l", [0.43, "two"]],
+					"morning": ["reverse", [0.6, "over"]],
+					"watch": ["over", [0.56, "n"]],
+					"refuse": ["n", [0.49, "pass"]],
+					"leave": ["wide", [0.49, "chase"]],
+					"wait": ["orbit"],
+					"glint": ["follow"],
+					"tease": ["l", [0.48, "return"]],
+					"west": ["two", [0.5, "pass"]],
+					"noon": ["reverse", [0.61, "lamp"]],
+					"race": ["l", [0.6, "two"]],
+					"bet": ["n", [0.66, "l"]],
+					"stake": ["over", [0.44, "wide"]],
+					"zero": ["high", [0.28, "follow"], [0.8, "high"]],
+					"one": ["high"],
+					"oneShip": ["high"],
+					"two": ["high", [0.38, "follow"]],
+					"nearly": ["follow", [0.55, "high"]],
+					"three": ["high", [0.35, "two"]],
+					"only": ["n", [0.78, "l"]],
+					"lap": ["reverse", [0.39, "orbit"], [0.74, "n"]],
+					"tiny": ["l", [0.62, "reverse"]],
+					"weds": ["n", [0.65, "two"]],
+					"thurs": ["l", [0.47, "over"]],
+					"keep": ["diary", [0.36, "n"], [0.73, "two"]],
+					"regret": ["l", [0.63, "reverse"]],
+					"answer": ["n", [0.48, "l"]],
+					"found": ["l", [0.51, "two"]],
+					"awake": ["two", [0.51, "moon"]],
+					"sleep": ["two", [0.4, "n"]],
+					"jump": ["n", [0.51, "horizon"]],
+					"ready": ["l", [0.53, "two"]],
+					"hands": ["reverse", [0.5, "wide"]],
+					"out": [
+						"key",
+						[
+							"=(off + 0.18 - line(\"out\").start) / (line(\"out\").end - line(\"out\").start)",
+							"lamp"
+						]
+					],
+					"thanks": ["n"],
+					"homeAgain": ["l", [0.45, "two"]],
+					"note": ["final"]
+				},
+				"cuts": {
+					"$": [
+						"beats.flatMap",
+						{
+							"$fn": ["b"],
+							"do": [
+								{
+									"let": {
+										"[initial, ...more]": "=plan[b.view]",
+										"at": "=(u) => Math.round((b.start + (b.end - b.start) * u) * fps)"
+									}
+								},
+								{
+									"give": {
+										"$": [
+											"[initial, ...more.map((m) => m[1])].map",
+											{
+												"$fn": ["lens", "i"],
+												"give": {
+													"lens": "=lens",
+													"view": "=b.view",
+													"from": "=at(more[i - 1]?.[0] ?? 0)",
+													"to": "=at(more[i]?.[0] ?? 1)"
+												}
+											}
+										]
+									}
+								}
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"def": "cutAt",
+			"takes": ["f"],
+			"do": [
+				{
+					"let": {
+						"frame": "=Math.floor(f.time * fps + 1e-6)",
+						"index": "=cuts.findIndex((c) => frame < c.to)",
+						"shot": "=cuts[index]",
+						"a": "=index",
+						"b": "=index"
+					}
+				},
+				{
+					"while": "cuts[a - 1]?.lens === shot.lens",
+					"do": [
+						{
+							"set": {
+								"a -": 1
+							}
+						}
+					]
+				},
+				{
+					"while": "cuts[b + 1]?.lens === shot.lens",
+					"do": [
+						{
+							"set": {
+								"b +": 1
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"start": "=cuts[a].from"
+					}
+				},
+				{
+					"give": {
+						"...": "=shot",
+						"progress": "=(frame - start) / (cuts[b].to - start)"
+					}
+				}
+			]
+		}
+	]
+}

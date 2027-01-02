@@ -1,0 +1,508 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/things/threadbook": ["threadbook"],
+		"./kit": ["built", "box", "mesh", "painted", "serif", "tones", "wooden"],
+		"./chart": ["record"],
+		"./paper": ["ground", "sheet"],
+		"./set": ["airs", "setOf"]
+	},
+	"gives": ["SPOTS", "library"],
+	"do": [
+		{
+			"note": "記録の本。三冊を、一つの机にならべる。読む人は手前（+z）にいる。右がとじ目。"
+		},
+		{
+			"let": {
+				"[WIDE, TALL, THICK]": [0.19, 0.28, 0.02]
+			}
+		},
+		{
+			"note": "一冊ごとの、名前と、読む行。書き写した本文から、その話に出る句だけ。"
+		},
+		{
+			"let": {
+				"texts": [
+					{
+						"name": "宋會要",
+						"stuff": "kraft",
+						"lines": [
+							{
+								"text": "晝見如太白",
+								"x": 0.74,
+								"y": 0.17,
+								"size": 138
+							}
+						]
+					},
+					{
+						"name": "宋史　天文志",
+						"stuff": "book-cloth",
+						"lines": [
+							{
+								"text": "出天關東南可數寸",
+								"x": 0.835,
+								"y": 0.12,
+								"size": 100
+							}
+						]
+					},
+					{
+						"name": "宋史　本紀",
+						"stuff": "green-glaze",
+						"lines": [
+							{
+								"text": "客星…至是沒",
+								"x": 0.74,
+								"y": 0.17,
+								"size": 138
+							}
+						]
+					}
+				],
+				"SPOTS": [
+					[-0.42, 0, 0],
+					[0, 0, 0],
+					[0.42, 0, 0]
+				]
+			}
+		},
+		{
+			"def": "library",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"place": "=setOf(airs.lamplit)",
+						"{ scene }": "=place"
+					}
+				},
+				[
+					"scene.add",
+					"=mesh(box(3, 0.05, 1.5).translate(0, -0.025, 0), wooden(\"#4e3629\"))"
+				],
+				{
+					"let": {
+						"light": "=new T.PointLight(\"#ffc98d\", 1.5, 5, 1.5)"
+					}
+				},
+				["light.position.set", -0.5, 0.85, -0.35],
+				{
+					"set": {
+						"light.castShadow": true
+					}
+				},
+				["light.shadow.mapSize.set", 1024, 1024],
+				{
+					"set": {
+						"light.shadow.normalBias": 0.006
+					}
+				},
+				{
+					"let": {
+						"near": "=new T.PointLight(\"#ffe2bd\", 0.7, 5, 1.5)"
+					}
+				},
+				["near.position.set", 0.5, 0.9, 0.6],
+				["scene.add", "=light", "=near"],
+				{
+					"note": "二冊目の頁の、星の図。0 で無く、1 で客星まで描けている。"
+				},
+				{
+					"let": {
+						"map": {
+							"shown": 0,
+							"star": 0
+						},
+						"books": {
+							"$": [
+								"texts.map",
+								{
+									"$fn": ["{ name, stuff, lines }", "i"],
+									"do": [
+										{
+											"let": {
+												"it": {
+													"$": [
+														"built",
+														{
+															"$": [
+																"threadbook",
+																{
+																	"wide": "=WIDE",
+																	"tall": "=TALL",
+																	"thick": "=THICK",
+																	"stuff": "=stuff"
+																}
+															]
+														}
+													]
+												},
+												"root": "=it.root"
+											}
+										},
+										["root.position.set", "=...SPOTS[i]"],
+										{
+											"set": {
+												"root.rotation.y": "=[0.05, 0, -0.04][i]"
+											}
+										},
+										{
+											"let": {
+												"title": {
+													"$": [
+														"mesh",
+														"=new T.PlaneGeometry(WIDE * 0.165, TALL * 0.615).rotateX(-Math.PI / 2).translate(-WIDE / 2 + 0.008 + WIDE * 0.085, THICK + 0.0008, -TALL / 2 + 0.01 + TALL * 0.31)",
+														{
+															"$": [
+																"new T.MeshStandardMaterial",
+																{
+																	"roughness": 0.95,
+																	"map": {
+																		"$": [
+																			"painted",
+																			160,
+																			880,
+																			{
+																				"$fn": ["c", "w", "h"],
+																				"do": [
+																					[
+																						"ground",
+																						"=c",
+																						"=w",
+																						"=h",
+																						"#e7ddc5",
+																						0.03
+																					],
+																					{
+																						"set": {
+																							"c.strokeStyle": "rgba(50,40,30,.5)",
+																							"c.lineWidth": 5
+																						}
+																					},
+																					[
+																						"c.strokeRect",
+																						12,
+																						12,
+																						"=w - 24",
+																						"=h - 24"
+																					],
+																					{
+																						"set": {
+																							"c.fillStyle": "=tones.ink",
+																							"c.font": "=`700 104px ${serif}`",
+																							"c.textAlign": "center",
+																							"c.textBaseline": "middle"
+																						}
+																					},
+																					{
+																						"let": {
+																							"letters": "=[...name].filter((v) => v !== \"　\")",
+																							"gap": "=Math.min(150, 760 / letters.length)"
+																						}
+																					},
+																					{
+																						"set": {
+																							"c.font": "=`700 ${Math.min(104, gap * 0.86)}px ${serif}`"
+																						}
+																					},
+																					{
+																						"for": "[k, letter]",
+																						"of": "=letters.entries()",
+																						"do": [
+																							[
+																								"c.fillText",
+																								"=letter",
+																								"=w / 2",
+																								"=100 + k * gap"
+																							]
+																						]
+																					}
+																				]
+																			}
+																		]
+																	}
+																}
+															]
+														}
+													]
+												}
+											}
+										},
+										{
+											"set": {
+												"title.castShadow": false
+											}
+										},
+										{
+											"let": {
+												"cover": "=it.joints.get(\"front\")"
+											}
+										},
+										["title.position.copy(cover.position).negate"],
+										["cover.add", "=title"],
+										{
+											"let": {
+												"wide": "=WIDE - 0.026",
+												"page": {
+													"$": [
+														"sheet",
+														["=wide", "=TALL - 0.014"],
+														800,
+														"=lines",
+														{
+															"$fn": ["c", "w", "h"],
+															"do": [
+																["ground", "=c", "=w", "=h", "#e4d9c0", 0.05],
+																{
+																	"note": "木版の本の、囲みと行の線。"
+																},
+																{
+																	"set": {
+																		"c.strokeStyle": "rgba(60,46,34,.46)",
+																		"c.lineWidth": 5
+																	}
+																},
+																["c.strokeRect", 46, 60, "=w - 92", "=h - 120"],
+																{
+																	"set": {
+																		"c.lineWidth": 2
+																	}
+																},
+																{
+																	"if": "i !== 1",
+																	"do": [
+																		{
+																			"for": "k",
+																			"from": 1,
+																			"below": 4,
+																			"do": [
+																				{
+																					"let": {
+																						"x": "=46 + (w - 92) * k / 4"
+																					}
+																				},
+																				["c.beginPath"],
+																				["c.moveTo", "=x", 60],
+																				["c.lineTo", "=x", "=h - 60"],
+																				["c.stroke"]
+																			]
+																		}
+																	],
+																	"else": [
+																		{
+																			"let": {
+																				"x": "=46 + (w - 92) * 5 / 7"
+																			}
+																		},
+																		["c.beginPath"],
+																		["c.moveTo", "=x", 60],
+																		["c.lineTo", "=x", "=h - 60"],
+																		["c.stroke"],
+																		[
+																			"record",
+																			"=c",
+																			["=w * 0.41", "=h * 0.45"],
+																			262,
+																			{
+																				"alpha": "=map.shown",
+																				"star": "=map.star",
+																				"ink": "=tones.ink"
+																			}
+																		]
+																	]
+																}
+															]
+														}
+													]
+												}
+											}
+										},
+										["page.root.position.set", -0.0065, "=THICK - 0.0007", 0],
+										["root.add", "=page.root"],
+										["scene.add", "=root"],
+										{
+											"give": {
+												"root": "=root",
+												"cover": "=cover",
+												"page": "=page"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "一行が、紙から紙へ、写されていく。"
+				},
+				{
+					"let": {
+						"copies": {
+							"$": [
+								"[[\"#e6dcc4\", 112, 0.64], [\"#ddd2b8\", 124, 0.6], [\"#e9e0ca\", 104, 0.66]].map",
+								{
+									"$fn": ["[tone, size, x]", "i"],
+									"do": [
+										{
+											"let": {
+												"it": {
+													"$": [
+														"sheet",
+														[0.17, 0.26],
+														700,
+														[
+															{
+																"text": "晝見如太白",
+																"x": "=x",
+																"y": 0.17,
+																"size": "=size"
+															}
+														],
+														"=(c, w, h) => ground(c, w, h, tone, 0.05)"
+													]
+												}
+											}
+										},
+										[
+											"it.root.position.set",
+											"=0.52 - 0.26 * i",
+											0.001,
+											"=0.01 * (i % 2)"
+										],
+										{
+											"set": {
+												"it.root.rotation.y": "=[0.05, -0.04, 0.03][i]"
+											}
+										},
+										["scene.add", "=it.root"],
+										{
+											"give": "=it"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"...": "=place",
+						"books": "=books",
+						"copies": "=copies",
+						"light": "=light",
+						"open": {
+							"$fn": ["i", "u"],
+							"do": [
+								{
+									"note": "表紙のめくれ具合。0 で閉じ、1 で右へ開ききる。"
+								},
+								{
+									"set": {
+										"books[i].cover.rotation.z": "=-2.98 * u",
+										"books[i].page.root.visible": "=u > 0.02"
+									}
+								}
+							],
+							"method": true
+						},
+						"clear": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "[i, it]",
+									"of": "=books.entries()",
+									"do": [
+										{
+											"set": {
+												"it.root.visible": true
+											}
+										},
+										["it.root.position.set", "=...SPOTS[i]"],
+										{
+											"set": {
+												"it.cover.rotation.z": 0,
+												"it.page.root.visible": false
+											}
+										}
+									]
+								},
+								{
+									"for": "it",
+									"of": "=copies",
+									"do": [
+										{
+											"set": {
+												"it.root.visible": false
+											}
+										}
+									]
+								},
+								["place.air", "=airs.lamplit"],
+								["place.focus", [0, 0, 0], 0.9],
+								{
+									"set": {
+										"light.intensity": 1.5,
+										"near.intensity": 0.7
+									}
+								}
+							],
+							"method": true
+						},
+						"chart": {
+							"$fn": ["shown", "star"],
+							"do": [
+								{
+									"note": "二冊目に、星の図を描き足す。"
+								},
+								{
+									"let": {
+										"[a, b]": "=[shown, star].map((v) => Math.round(v * 12) / 12)"
+									}
+								},
+								{
+									"if": "a === map.shown && b === map.star",
+									"do": [
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								[
+									"Object.assign",
+									"=map",
+									{
+										"shown": "=a",
+										"star": "=b"
+									}
+								],
+								["books[1].page.fresh"]
+							],
+							"method": true
+						},
+						"on": {
+							"$fn": ["i", "x", "y"],
+							"do": [
+								{
+									"note": "本の頁の、割合で言った所。"
+								},
+								{
+									"let": {
+										"p": "=new T.Vector3((x - 0.5) * (WIDE - 0.026), 0.001, (y - 0.5) * (TALL - 0.014))"
+									}
+								},
+								["books[i].root.updateMatrixWorld", true],
+								{
+									"give": "=books[i].page.root.localToWorld(p).toArray()"
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

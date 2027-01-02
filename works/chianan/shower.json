@@ -1,0 +1,198 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/workshop": ["group"],
+		"./light": ["batch", "canvasOf", "sheet"],
+		"../../src/algorithms/random": ["randomOf"]
+	},
+	"gives": ["shower"],
+	"do": [
+		{
+			"note": "斜めの雨脚と田を覆う濁水。水が上がる間だけ、小さな波紋が広がっては消える。"
+		},
+		{
+			"def": "shower",
+			"takes": ["w", "scene", "surge"],
+			"do": [
+				{
+					"let": {
+						"rnd": "=randomOf(548,35)",
+						"rain": "=group(scene)",
+						"wet": "=new T.MeshBasicMaterial({color:0xcde2e4})"
+					}
+				},
+				{
+					"loop": "let i=0",
+					"while": "i<1350",
+					"then": "i++",
+					"do": [
+						{
+							"let": {
+								"dot": "=w.box(rain,wet,rnd()*27-13,rnd()*11-1,rnd()*10.14-5.68,.008,.202,.008)"
+							}
+						},
+						{
+							"set": {
+								"dot.rotation.z": "=-.22",
+								"dot.castShadow": false
+							}
+						}
+					]
+				},
+				{
+					"run": "=batch(rain)"
+				},
+				{
+					"let": {
+						"ring": "=new T.RingGeometry(.923,1,19)"
+					}
+				},
+				{
+					"run": "=ring.rotateX(-Math.PI/2)"
+				},
+				{
+					"let": {
+						"marks": "=new T.InstancedMesh(ring,new T.MeshBasicMaterial({color:0xf7e6ca,transparent:true,opacity:.51,depthWrite:false}),540)",
+						"it": "=new T.Object3D()",
+						"pts": "=[]"
+					}
+				},
+				{
+					"set": {
+						"marks.frustumCulled": false
+					}
+				},
+				{
+					"run": "=scene.add(marks)"
+				},
+				{
+					"let": {
+						"map": "=canvasOf(256,256)",
+						"p": "=map.getContext('2d')"
+					}
+				},
+				{
+					"set": {
+						"p.fillStyle": "#b3b6bb"
+					}
+				},
+				{
+					"run": "=p.fillRect(0,0,256,256)"
+				},
+				{
+					"loop": "let i=0",
+					"while": "i<638",
+					"then": "i++",
+					"do": [
+						{
+							"set": {
+								"p.fillStyle": "=i%2?'#fff9de9d':'#94856773'"
+							}
+						},
+						{
+							"run": "=p.fillRect(rnd()*256,rnd()*256,rnd()*17,1.46)"
+						}
+					]
+				},
+				{
+					"let": {
+						"tex": "=sheet(map)"
+					}
+				},
+				{
+					"set": {
+						"tex.wrapS": "=T.RepeatWrapping",
+						"tex.wrapT": "=T.RepeatWrapping"
+					}
+				},
+				{
+					"run": "=tex.repeat.set(7,8)"
+				},
+				{
+					"let": {
+						"m": "=surge.layer.material"
+					}
+				},
+				{
+					"set": {
+						"m.map": "=tex"
+					}
+				},
+				{
+					"run": "=m.color.setHex(0xb49e73)"
+				},
+				{
+					"run": "=m.emissive.setHex(0x393830)"
+				},
+				{
+					"loop": "let i=0",
+					"while": "i<540",
+					"then": "i++",
+					"do": [
+						{
+							"run": "=pts.push([rnd()*21-11,rnd()*12.2-5.4,rnd(),rnd()*.18+.038])"
+						}
+					]
+				},
+				{
+					"def": "showerAt",
+					"takes": ["t", "wet", "flood"],
+					"do": [
+						{
+							"set": {
+								"rain.visible": "=wet",
+								"rain.position.y": "=-(t*8.17%3)",
+								"rain.position.x": "=-(t*1.83%2)",
+								"marks.visible": "=flood"
+							}
+						},
+						{
+							"if": "!flood",
+							"do": [
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"set": {
+								"tex.offset.x": "=-.192*t",
+								"tex.offset.y": "=.211*t"
+							}
+						},
+						{
+							"for": "[i,[x,z,a,r]]",
+							"of": "=pts.entries()",
+							"do": [
+								{
+									"let": {
+										"f": "=(t*1.39+a)%1"
+									}
+								},
+								{
+									"run": "=it.position.set(x,surge.layer.position.y+.014+.037*Math.sin(9*f+i),z)"
+								},
+								{
+									"run": "=it.scale.setScalar(r*f)"
+								},
+								["it.updateMatrix"],
+								{
+									"run": "=marks.setMatrixAt(i,it.matrix)"
+								}
+							]
+						},
+						{
+							"set": {
+								"marks.instanceMatrix.needsUpdate": true
+							}
+						}
+					]
+				},
+				{
+					"give": "=showerAt"
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,129 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/tabletop": [
+			"openBook",
+			"closedBook",
+			"quill",
+			"pencil",
+			"paperStock"
+		],
+		"three": ["* as T"],
+		"three/examples/jsm/libs/meshopt_decoder.module.js": ["MeshoptDecoder"],
+		"three/examples/jsm/loaders/GLTFLoader.js": ["GLTFLoader"]
+	},
+	"gives": ["loaded"],
+	"do": [
+		{
+			"note": "前からある模型。大きさは、いちばん長い辺を1にそろえる。底のまん中が原点。"
+		},
+		{
+			"let": {
+				"files": {
+					"manchester": {
+						"$asset": "../../src/props/modelled/assets/tubemachine.glb"
+					},
+					"home": {
+						"$asset": "../../models/things/homecomputer.glb"
+					}
+				}
+			}
+		},
+		{
+			"async": "loaded",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"loader": "=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)",
+						"one": {
+							"$async": ["file"],
+							"do": [
+								{
+									"let": {
+										"{ scene }": "=await loader.loadAsync(file.href)",
+										"size": "=new T.Box3().setFromObject(scene)",
+										"long": "=size.getSize(new T.Vector3())",
+										"middle": "=size.getCenter(new T.Vector3())"
+									}
+								},
+								[
+									"scene.position.set",
+									"=-middle.x",
+									"=-size.min.y",
+									"=-middle.z"
+								],
+								[
+									"scene.traverse",
+									{
+										"$fn": ["o"],
+										"do": [
+											{
+												"if": "o instanceof T.Mesh",
+												"do": [
+													{
+														"set": {
+															"o.receiveShadow": true,
+															"o.castShadow": true
+														}
+													}
+												]
+											}
+										]
+									}
+								],
+								{
+									"let": {
+										"root": "=new T.Group()"
+									}
+								},
+								["root.add", "=scene"],
+								{
+									"let": {
+										"to": "=1 / Math.max(long.x, long.y, long.z)"
+									}
+								},
+								["root.scale.setScalar", "=to"],
+								{
+									"give": {
+										"root": "=root",
+										"size": "=long.multiplyScalar(to)"
+									}
+								}
+							]
+						},
+						"[manchester, home, open, closed, plume, graphite, sheet]": {
+							"$await": {
+								"$": [
+									"Promise.all",
+									[
+										"=one(files.manchester)",
+										"=one(files.home)",
+										"=openBook()",
+										"=closedBook()",
+										"=quill()",
+										"=pencil()",
+										"=paperStock()"
+									]
+								]
+							}
+						}
+					}
+				},
+				{
+					"give": {
+						"manchester": "=manchester",
+						"home": "=home",
+						"open": "=open",
+						"closed": "=closed",
+						"tools": {
+							"quill": "=plume",
+							"pencil": "=graphite",
+							"sheet": "=sheet"
+						}
+					}
+				}
+			]
+		}
+	]
+}

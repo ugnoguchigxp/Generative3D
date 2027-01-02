@@ -1,0 +1,241 @@
+{
+	"format": "film",
+	"needs": {
+		"./timing": ["counted", "ease", "polarity", "transmission", "weightCount"]
+	},
+	"gives": ["expose"],
+	"do": [
+		{
+			"note": "All signals are illustrative. The film never presents the opacity of the drawing as measured data."
+		},
+		{
+			"def": "expose",
+			"takes": ["m", "s", "setup"],
+			"do": [
+				{
+					"let": {
+						"{ view: v, local: t }": "=s"
+					}
+				},
+				{
+					"def": "image",
+					"takes": ["board", "mode", "rings"],
+					"do": [
+						{
+							"let": {
+								"{ ctx: c, map }": "=board",
+								"col": "=polarity(mode)"
+							}
+						},
+						{
+							"set": {
+								"c.fillStyle": "=col.background"
+							}
+						},
+						["c.fillRect", 0, 0, 640, 720],
+						{
+							"if": "mode === \"plate\" && s.scene === 9 && ![\"polarityShow\", \"polarityCompare\", \"printNote\"].includes(v)",
+							"do": [
+								{
+									"set": {
+										"c.fillStyle": "#556a76"
+									}
+								},
+								["c.fillRect", 0, 0, 640, 720],
+								{
+									"set": {
+										"c.fillStyle": "#81939b"
+									}
+								},
+								["c.beginPath"],
+								["c.moveTo", 0, 160],
+								["c.lineTo", 266, 0],
+								["c.lineTo", 334, 0],
+								["c.lineTo", 0, 209],
+								["c.fill"]
+							],
+							"else": [
+								{
+									"if": "mode === \"screen\" && setup.box",
+									"do": [
+										{
+											"set": {
+												"c.fillStyle": "=col.flesh"
+											}
+										},
+										["c.fillRect", 37, 226, 566, 237],
+										{
+											"for": "i",
+											"from": 0,
+											"below": "=weightCount",
+											"do": [
+												{
+													"let": {
+														"x": "=105 + i * 108",
+														"r": "=39 - i * 4",
+														"h": "=117 - i * 13"
+													}
+												},
+												{
+													"set": {
+														"c.fillStyle": "=col.ring"
+													}
+												},
+												["c.beginPath"],
+												[
+													"c.roundRect",
+													"=x - r",
+													"=434 - h",
+													"=r * 2",
+													"=h",
+													8
+												],
+												["c.fill"],
+												["c.beginPath"],
+												[
+													"c.roundRect",
+													"=x - r * 0.45",
+													"=409 - h",
+													"=r * 0.9",
+													30,
+													8
+												],
+												["c.fill"],
+												{
+													"if": "v === \"boxOpen\" && i < counted(t) || v === \"boxNote\"",
+													"do": [
+														{
+															"set": {
+																"c.font": "600 61px sans-serif",
+																"c.textAlign": "center"
+															}
+														},
+														[
+															"c.fillText",
+															"=String(i + 1)",
+															"=x",
+															"=287 - h * 0.56"
+														]
+													]
+												}
+											]
+										}
+									],
+									"else": [
+										{
+											"if": "mode === \"screen\" && setup.steel",
+											"do": [
+												{
+													"let": {
+														"foil": "=v === \"foilShow\"",
+														"pair": "=foil ? [transmission.foil1, transmission.foilStack] : [transmission.alu15mm, transmission.lead1_5mm]"
+													}
+												},
+												[
+													"pair.forEach",
+													{
+														"$fn": ["pass", "i"],
+														"do": [
+															{
+																"set": {
+																	"c.fillStyle": "=\"rgba(4,15,22,\" + (1 - pass) + \")\""
+																}
+															},
+															["c.fillRect", "=34 + i * 308", 102, 261, 509]
+														]
+													}
+												]
+											],
+											"else": [
+												{
+													"if": "mode !== \"screen\" || setup.hand || setup.ending || setup.comparing || v === \"polarityCompare\"",
+													"do": [
+														["c.save"],
+														{
+															"let": {
+																"rise": "=v === \"handShadow\" ? 1 - ease((t - 1.5) / 1.56) : 0"
+															}
+														},
+														["c.translate", 351, "=721 + rise * 653"],
+														["c.scale", 3120, -3120],
+														{
+															"set": {
+																"c.shadowBlur": 6
+															}
+														},
+														{
+															"for": "layer",
+															"of": ["flesh", "bone", "ring"],
+															"do": [
+																{
+																	"if": "layer === \"ring\" && !rings",
+																	"do": ["continue"]
+																},
+																{
+																	"set": {
+																		"c.fillStyle": "=c.shadowColor = col[layer]"
+																	}
+																},
+																["c.fill", "=m.palm[layer]"]
+															]
+														},
+														["c.restore"]
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"if": "mode === \"screen\"",
+							"do": [
+								{
+									"set": {
+										"c.fillStyle": "=`rgba(11,26,27,${1 - setup.pass})`"
+									}
+								},
+								["c.fillRect", 0, 0, 640, 720]
+							]
+						},
+						{
+							"let": {
+								"shade": "=c.createRadialGradient(320, 338, 150, 320, 338, 498)"
+							}
+						},
+						["shade.addColorStop", 0, "#00121a00"],
+						["shade.addColorStop", 1, "#02151c58"],
+						{
+							"set": {
+								"c.fillStyle": "=shade"
+							}
+						},
+						["c.fillRect", 0, 0, 640, 720],
+						{
+							"set": {
+								"map.needsUpdate": true
+							}
+						}
+					]
+				},
+				{
+					"if": "m.screen.mesh.parent?.visible",
+					"do": [["image", "=m.screen", "screen", "=s.scene === 9"]]
+				},
+				{
+					"if": "m.plate.mesh.parent?.visible",
+					"do": [["image", "=m.plate", "plate", "=s.scene === 9"]]
+				},
+				{
+					"if": "m.paper.mesh.visible",
+					"do": [["image", "=m.paper", "print", true]]
+				},
+				{
+					"if": "m.clinic.mesh.visible",
+					"do": [["image", "=m.clinic", "plate", false]]
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,213 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/workshop": ["group"],
+		"./light": ["batch", "soft"],
+		"../../src/algorithms/random": ["randomOf"],
+		"../../src/things/shovel": ["shovel"],
+		"../../film/counting/kit": ["built"],
+		"../../film/farmland/surface": ["soil"],
+		"../../film/farmland/ridges": ["furrowSurface"]
+	},
+	"gives": ["furrows"],
+	"do": [
+		{
+			"note": "共通シャベルの刃を原点に移し、三度の音に合わせて手前へ掘る。第一打から畝を順に切り、土の粒が重力で落ちる。"
+		},
+		{
+			"def": "furrows",
+			"takes": ["w", "g"],
+			"do": [
+				{
+					"let": {
+						"still": "=group(g)",
+						"sections": "=[]",
+						"bits": "=[]",
+						"rnd": "=randomOf(1919,67)",
+						"geo": "=new T.IcosahedronGeometry(1,1)",
+						"earth": "=soil('#79523a')",
+						"exposed": "=soil('#674532')",
+						"tool": "=built(shovel({wide:.26,long:1.3,wood:\"oak\"}))",
+						"blade": "=group(g)"
+					}
+				},
+				{
+					"run": "=blade.add(tool)"
+				},
+				{
+					"run": "=tool.position.set(.65,-.018,0)"
+				},
+				{
+					"set": {
+						"blade.rotation.order": "YXZ"
+					}
+				},
+				{
+					"def": "ridge",
+					"takes": ["p", "x", "z", "len", "tails"],
+					"do": [
+						{
+							"set": {
+								"w.mesh(p,furrowSurface([0],{wide:.64,high:.272},len,tails),earth,x,0,z).rotation.y": "=Math.PI/2"
+							}
+						}
+					]
+				},
+				{
+					"loop": "let i=0",
+					"while": "i<8",
+					"then": "i++",
+					"do": [
+						{
+							"let": {
+								"z": "=-3.45+i*.89",
+								"intact": "=group(g,0,0,z)",
+								"sides": "=group(g,0,0,z)",
+								"strip": "=group(g,0,0,z)",
+								"slope": "=.27+Math.sin(i*2.7)*.046"
+							}
+						},
+						{
+							"run": "=ridge(intact,0,0,13.67,[.44,.44])"
+						},
+						{
+							"for": "s",
+							"of": "=[-1,1]",
+							"do": [
+								{
+									"run": "=ridge(sides,3.61*s,0,6.45,s<0?[.44,slope]:[slope,.44])"
+								}
+							]
+						},
+						{
+							"run": "=ridge(strip,0,0,.82,[.095,.095])"
+						},
+						{
+							"run": "=batch(sides)"
+						},
+						{
+							"run": "=sections.push({intact,sides,strip})"
+						}
+					]
+				},
+				{
+					"run": "=w.box(still,exposed,0,-.021,-.324,.92,.048,7.18)"
+				},
+				{
+					"run": "=batch(still)"
+				},
+				{
+					"loop": "let i=0",
+					"while": "i<168",
+					"then": "i++",
+					"do": [
+						{
+							"let": {
+								"r": "=.004+.019*rnd()**2",
+								"o": "=w.mesh(g,geo,i%2?earth:exposed,0,0,0)"
+							}
+						},
+						{
+							"run": "=o.scale.set(1.16*r,.82*r,.94*r)"
+						},
+						{
+							"run": "=bits.push({o,r,x:rnd(),v:1.2+rnd()*1.64,a:rnd()-.5})"
+						}
+					]
+				},
+				{
+					"def": "strike",
+					"takes": ["i"],
+					"do": [
+						{
+							"give": "=.131+Math.floor(i/3)*1.31+(i%3)*.18"
+						}
+					]
+				},
+				{
+					"def": "open",
+					"takes": ["dt"],
+					"do": [
+						{
+							"for": "[i,row]",
+							"of": "=sections.entries()",
+							"do": [
+								{
+									"let": {
+										"age": "=dt-strike(i)"
+									}
+								},
+								{
+									"set": {
+										"row.intact.visible": "=age<0",
+										"row.sides.visible": "=age>=0",
+										"row.strip.visible": "=age>=0",
+										"row.strip.position.y": "=-.54*soft(age,0,.232)"
+									}
+								}
+							]
+						},
+						{
+							"for": "[i,p]",
+							"of": "=bits.entries()",
+							"do": [
+								{
+									"let": {
+										"k": "=Math.floor(i/21)",
+										"age": "=dt-strike(k)",
+										"s": "=i%2?-1:1"
+									}
+								},
+								{
+									"set": {
+										"p.o.visible": "=age>=0"
+									}
+								},
+								{
+									"if": "age<0",
+									"do": ["continue"]
+								},
+								{
+									"let": {
+										"u": "=Math.min(.597,age)"
+									}
+								},
+								{
+									"run": "=p.o.position.set(s*(.028+p.x*.239+Math.min(.522,u)*p.v*.752),Math.max(p.r,.244+age*p.v-4.905*age*age),-3.45+k*.89+p.a*.87)"
+								},
+								{
+									"set": {
+										"p.o.rotation.z": "=s*u*7"
+									}
+								}
+							]
+						},
+						{
+							"let": {
+								"phase": "=Math.floor((dt+.25)/1.31)",
+								"now": "=dt-phase*1.31",
+								"dig": "=soft(now,-.23,.151)",
+								"lift": "=soft(now,.237,.689)"
+							}
+						},
+						{
+							"set": {
+								"blade.visible": "=dt>=0&&phase<3&&now<.72"
+							}
+						},
+						{
+							"run": "=blade.position.set(-.19+lift*.76,1.235-dig*1.222+lift*1.26,-3.45+2.67*phase)"
+						},
+						{
+							"run": "=blade.rotation.set(.08,.442,1.162-.416*lift)"
+						}
+					]
+				},
+				{
+					"give": "=open"
+				}
+			]
+		}
+	]
+}

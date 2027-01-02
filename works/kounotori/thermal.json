@@ -1,0 +1,330 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./metal": ["V", "pose", "pi", "mix", "ease"],
+		"./lab": ["sample"],
+		"./locker": ["coldStore"]
+	},
+	"gives": ["thermal"],
+	"do": [
+		{
+			"def": "thermal",
+			"takes": ["w"],
+			"do": [
+				{
+					"let": {
+						"{p,group,mesh,box,ball,bar,rim,cyl,badge,view,skyAt,light,flash,shine}": "=w",
+						"locker": "=group(p)",
+						"lid": "=group(locker,-.33,0,.27)",
+						"root": "=group(p)",
+						"shell": "=group(root)",
+						"shield": "=group(shell,0,-.19,0)",
+						"inner": "=group(root)",
+						"outer": "=group(root)",
+						"rack": "=group(root)",
+						"chips": [],
+						"lid1": "=group(root)",
+						"lid2": "=group(root)"
+					}
+				},
+				{
+					"run": "=coldStore(locker,lid,w)"
+				},
+				{
+					"run": "=cyl(shell,0x645038,.422,.421,.052,.257,0,0,64,true,pi/2,pi)"
+				},
+				{
+					"run": "=cyl(shell,'steel',.26,.058,.273,.236)"
+				},
+				{
+					"run": "=cyl(shell,'dark',.421,.042,-.17,.417)"
+				},
+				{
+					"run": "=cyl(shield,'black',.313,.114,-.057,.413)"
+				},
+				{
+					"run": "=cyl(shield,0xb66a36,.326,.022,-.109,.343)"
+				},
+				{
+					"run": "=rim(shell,'foil',.407,.014,-.121)"
+				},
+				{
+					"for": "s",
+					"of": "=[-1,1]",
+					"do": [
+						{
+							"run": "=bar(shell,'steel',.015,[.412*s,-.148,0],[s*.26,.254,0])"
+						},
+						{
+							"run": "=box(shell,'dark',.136,.127,.206,s*.305,-.066,-.045)"
+						},
+						{
+							"run": "=box(shell,'ice',.114,.087,.09,s*.229,.052,0)"
+						},
+						{
+							"run": "=box(shell,'foil',.097,.056,.109,s*.198,.144,0)"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 5,
+							"do": [
+								{
+									"run": "=box(shell,'steel',.011,.106,.006,s*(.248+i*.026),-.065,.061)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"note": "断面の切り欠きは構造説明用。奥の半周と上下のふた、切断面の２本の縦線で銀の二重壁を示す。"
+				},
+				{
+					"def": "flask",
+					"takes": ["g", "r", "height", "cap"],
+					"do": [
+						{
+							"for": "s",
+							"of": "=[0,1]",
+							"do": [
+								{
+									"let": {
+										"a": "=r-.019*s",
+										"h": "=height-.031*s",
+										"tint": "=s?0xc6b4a6:0xbcc5cc"
+									}
+								},
+								{
+									"run": "=cyl(g,tint,a,h,0,a,0,0,72,true,pi/2,pi)"
+								},
+								{
+									"for": "v",
+									"of": "=[-1,1]",
+									"do": [
+										{
+											"run": "=box(g,tint,.006,h,.012,v*a,0,0)"
+										},
+										{
+											"run": "=cyl(v>0?cap:g,tint,a+.003,.006,h*.5*v)"
+										},
+										{
+											"run": "=rim(g,'white',a,.003,h*.5*v)"
+										}
+									]
+								}
+							]
+						},
+						{
+							"run": "=rim(g,'brass',r,.004,-height*.426)"
+						},
+						{
+							"run": "=rim(g,'steel',r,.0037,height*.464)"
+						},
+						{
+							"run": "=rim(cap,'white',r-.009,.004,height*.5)"
+						},
+						{
+							"for": "side",
+							"of": "=[-1,1]",
+							"do": [
+								{
+									"run": "=w.round(g,'brass',.009,.024,.014,.002,side*r,height*.38,0)"
+								},
+								{
+									"run": "=w.round(g,'steel',.011,.014,.012,.003,side*r,height*.39,.006)"
+								}
+							]
+						}
+					]
+				},
+				{
+					"run": "=flask(inner,.085,.206,lid1)"
+				},
+				{
+					"run": "=flask(outer,.129,.275,lid2)"
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 4,
+					"do": [
+						{
+							"let": {
+								"x": "=(i%2-.5)*.018",
+								"z": "=(Math.floor(i/2)-.5)*.018",
+								"v": "=sample(rack,w)"
+							}
+						},
+						{
+							"run": "=pose(v.tube,x,0,z,0,0,pi/2,.039)"
+						}
+					]
+				},
+				{
+					"run": "=cyl(rack,'blue',.035,.014,-.073)"
+				},
+				{
+					"run": "=cyl(rack,'blue',.035,.014,.073)"
+				},
+				{
+					"for": "s",
+					"of": "=[-1,1]",
+					"do": [
+						{
+							"let": {
+								"o": "=group(root)"
+							}
+						},
+						{
+							"run": "=chips.push(o)"
+						},
+						{
+							"run": "=w.round(o,0x8baebe,.023,.151,.062,.006)"
+						},
+						{
+							"run": "=box(o,'ice',.024,.007,.064,0,.062,0)"
+						},
+						{
+							"run": "=box(o,'ice',.024,.007,.064,0,-.062,0)"
+						}
+					]
+				},
+				{
+					"def": "draw",
+					"takes": ["a"],
+					"do": [
+						{
+							"let": {
+								"{n,t,q,fov,u}": "=a",
+								"fridge": "=n===48",
+								"hull": "=n===49||n===68",
+								"burn": "=n===68",
+								"first": "=ease(26.5,30.38,q)",
+								"second": "=ease(34.22,39.06,q)",
+								"take": "=ease(.43,.89,u)"
+							}
+						},
+						{
+							"run": "=skyAt(t,fridge?5:4)"
+						},
+						{
+							"run": "=pose(root,0,0,0,.038,.22-.31*u,0)"
+						},
+						{
+							"set": {
+								"locker.visible": "=fridge",
+								"lid.rotation.y": "=-1.98*ease(.046,.415,u)",
+								"shell.visible": "=hull",
+								"inner.visible": "=!fridge",
+								"outer.visible": "=n===51||burn",
+								"rack.visible": "=n!==49",
+								"shield.scale.y": "=burn?1-.56*u:1"
+							}
+						},
+						{
+							"run": "=rack.position.set(0,0,fridge?.189+.347*take:0)"
+						},
+						{
+							"run": "=inner.position.set(0,hull?0:-.439*(1-first),0)"
+						},
+						{
+							"run": "=outer.position.set(0,burn?0:-.672*(1-second),0)"
+						},
+						{
+							"for": "[i,o]",
+							"of": "=chips.entries()",
+							"do": [
+								{
+									"set": {
+										"o.visible": "=!fridge&&n!==49"
+									}
+								},
+								{
+									"run": "=o.position.set((i===0?-1:1)*(.045+(hull?0:.167*(1-ease(23,26.2,q)))),0,0)"
+								}
+							]
+						},
+						{
+							"if": "fridge",
+							"do": [
+								{
+									"run": "=view(fov,1.154-.763*take,[0,0,.197+.341*take],[.171-.126*take,.114,1])"
+								},
+								{
+									"set": {
+										"w.ambient.intensity": 1.63,
+										"flash.intensity": "=.112*ease(0,.3,u)"
+									}
+								},
+								{
+									"run": "=flash.position.set(-.1,.18,.32)"
+								}
+							]
+						},
+						{
+							"if": "n===49",
+							"do": [
+								{
+									"run": "=view(fov,1.25-.57*ease(.33,.95,u),[0,.019,0],[.26-.26*u,.21,1])"
+								}
+							]
+						},
+						{
+							"if": "n===50||n===51",
+							"do": [
+								{
+									"run": "=view(fov,n===50?.507-.135*first:.372+.207*ease(0,.32,u),[0,-.041,0],[0,.16,1])"
+								}
+							]
+						},
+						{
+							"if": "burn",
+							"do": [
+								{
+									"run": "=view(fov,.94,[0,-.048,0],[.04,.096,1])"
+								},
+								{
+									"run": "=flash.position.set(0,-.45,.2)"
+								},
+								{
+									"set": {
+										"flash.intensity": "=1.37+Math.sin(t*7)*.18"
+									}
+								},
+								{
+									"for": "i",
+									"from": 0,
+									"below": 52,
+									"do": [
+										{
+											"let": {
+												"k": "=i/52",
+												"x": "=.825*k-.412",
+												"v": "=(t*1.1+k*8)%1"
+											}
+										},
+										{
+											"run": "=shine.puff(V(x*(1+.31*v),-.33+.069*u+v*.247*k**2,.079),.09+.042*Math.sin(i*13),i%2?0xff7836:0xffcd7c,.55*(1-v),k,.21)"
+										}
+									]
+								}
+							]
+						},
+						{
+							"set": {
+								"lid1.visible": "=inner.visible",
+								"lid2.visible": "=outer.visible",
+								"lid1.position.y": "=hull?0:.331*(1-ease(30.45,32.77,q))",
+								"lid2.position.y": "=burn?0:.46*(1-ease(39.1,40.91,q))"
+							}
+						}
+					]
+				},
+				{
+					"give": "=draw"
+				}
+			]
+		}
+	]
+}

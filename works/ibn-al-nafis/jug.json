@@ -1,0 +1,125 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./forms": ["mesh", "plainStuff"],
+		"./timing": ["ease"]
+	},
+	"gives": ["pitcher"],
+	"do": [
+		{
+			"note": "ハーヴィーの水さし。"
+		},
+		{
+			"note": "取っ手と口のある、素焼きの水さし。口は -x の向き。原点は、底のまんなか。"
+		},
+		{
+			"def": "pitcher",
+			"takes": ["skin", "band"],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"wall": {
+							"$then": [
+								[
+									[0, 0.002],
+									[0.044, 0.002],
+									[0.05, 0.01],
+									[0.066, 0.05],
+									[0.068, 0.085],
+									[0.052, 0.128],
+									[0.037, 0.152],
+									[0.036, 0.176],
+									[0.046, 0.196],
+									[0.041, 0.196],
+									[0.031, 0.175],
+									[0.032, 0.152],
+									[0.046, 0.126],
+									[0.06, 0.085],
+									[0.058, 0.05],
+									[0, 0.014]
+								],
+								[".map", "=([r, y]) => new T.Vector2(r, y)"]
+							]
+						},
+						"body": "=new T.LatheGeometry(wall, 44)"
+					}
+				},
+				{
+					"note": "口を、-x へ、つまみ出す。"
+				},
+				{
+					"let": {
+						"at": "=body.getAttribute(\"position\")"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=at.count",
+					"do": [
+						{
+							"let": {
+								"[x, y, z]": ["=at.getX(i)", "=at.getY(i)", "=at.getZ(i)"],
+								"up": "=ease(y, 0.165, 0.196)",
+								"way": "=Math.max(0, -x / (Math.hypot(x, z) || 1)) ** 5"
+							}
+						},
+						[
+							"at.setXYZ",
+							"=i",
+							"=x - 0.026 * up * way",
+							"=y + 0.007 * up * way",
+							"=z * (1 - 0.35 * up * way)"
+						]
+					]
+				},
+				["body.computeVertexNormals"],
+				{
+					"let": {
+						"clay": "=plainStuff(skin, 0.75)"
+					}
+				},
+				{
+					"set": {
+						"clay.side": "=T.DoubleSide"
+					}
+				},
+				{
+					"let": {
+						"handle": {
+							"$": [
+								"new T.TubeGeometry",
+								{
+									"$": [
+										"new T.CatmullRomCurve3",
+										[
+											"=new T.Vector3(0.04, 0.184, 0)",
+											"=new T.Vector3(0.082, 0.182, 0)",
+											"=new T.Vector3(0.106, 0.14, 0)",
+											"=new T.Vector3(0.094, 0.09, 0)",
+											"=new T.Vector3(0.064, 0.07, 0)"
+										]
+									]
+								},
+								30,
+								0.0085,
+								12
+							]
+						}
+					}
+				},
+				[
+					"root.add",
+					"=mesh(body, clay)",
+					"=mesh(handle, clay)",
+					"=mesh(new T.TorusGeometry(0.0585, 0.0035, 8, 44).rotateX(Math.PI / 2).translate(0, 0.115, 0), plainStuff(band, 0.7))"
+				],
+				{
+					"give": "=root"
+				}
+			]
+		}
+	]
+}

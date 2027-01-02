@@ -1,0 +1,603 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["PerspectiveCamera"],
+		"../../film/caption": ["drawCaption", "drawDialogue"],
+		"../../film/poster": ["aside", "poster"],
+		"./acting": ["players"],
+		"./build": ["ease", "release", "v"],
+		"./camera": ["cameraAt"],
+		"./cast.json": ["default as roles"],
+		"./objects": ["cabinet"],
+		"./script": ["announced", "credit"],
+		"./theatre": ["theatre"],
+		"./timing": ["at", "cue", "caption", "freeze", "duration", "fps"],
+		"./well": ["well"]
+	},
+	"do": [
+		{
+			"def": "sign",
+			"takes": ["c", "text"],
+			"do": [
+				{
+					"set": {
+						"c.font": "600 36px \"Hiragino Mincho ProN\",serif",
+						"c.textAlign": "left",
+						"c.fillStyle": "#1c1520df"
+					}
+				},
+				["c.fillRect", 65, 58, "=c.measureText(text).width + 68", 76],
+				{
+					"set": {
+						"c.fillStyle": "#dcb077"
+					}
+				},
+				["c.fillRect", 65, 58, 6, 76],
+				{
+					"set": {
+						"c.fillStyle": "#ffedcd"
+					}
+				},
+				["c.fillText", "=text", 98, 109]
+			]
+		},
+		{
+			"def": "ribbon",
+			"takes": ["c", "text", "x = 960", "y = 107"],
+			"do": [
+				{
+					"set": {
+						"c.font": "600 53px Georgia,\"Hiragino Mincho ProN\",serif"
+					}
+				},
+				{
+					"let": {
+						"w": "=Math.max(317, c.measureText(text).width + 88)"
+					}
+				},
+				{
+					"set": {
+						"c.fillStyle": "#192529e6"
+					}
+				},
+				["c.fillRect", "=x - w / 2", "=y - 52", "=w", 104],
+				{
+					"set": {
+						"c.fillStyle": "#e9c18b"
+					}
+				},
+				["c.fillRect", "=x - w / 2", "=y + 49", "=w", 3],
+				{
+					"set": {
+						"c.textAlign": "center",
+						"c.fillStyle": "#fff2d7"
+					}
+				},
+				["c.fillText", "=text", "=x", "=y + 18"]
+			]
+		},
+		{
+			"def": "spell",
+			"takes": ["c", "word", "meaning", "since", "pace"],
+			"do": [
+				{
+					"if": "since < 0",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"let": {
+						"n": "=Math.min(word.length, Math.floor(since / pace) + 1)"
+					}
+				},
+				[
+					"ribbon",
+					"=c",
+					"=word.slice(0, n).split(\"\").join(\"  \") + (n === word.length && meaning ? \"　\" + meaning : \"\")"
+				]
+			]
+		},
+		{
+			"def": "print",
+			"takes": ["c", "b", "t"],
+			"do": [
+				["c.save"],
+				{
+					"let": {
+						"wash": "=c.createRadialGradient(960, 453, 355, 960, 477, 1178)"
+					}
+				},
+				["wash.addColorStop", 0, "#19081900"],
+				[
+					"wash.addColorStop",
+					1,
+					"=b.scene >= 1 && b.scene <= 3 ? \"#60482349\" : \"#10041498\""
+				],
+				{
+					"set": {
+						"c.fillStyle": "=wash"
+					}
+				},
+				["c.fillRect", 0, 0, 1920, 1080],
+				{
+					"choose": "b.view",
+					"cases": [
+						{
+							"is": "list",
+							"do": [["sign", "=c", "公演のための質問集から"], "break"]
+						},
+						{
+							"is": "taste",
+							"do": []
+						},
+						{
+							"is": "fingers",
+							"do": [
+								["sign", "=c", "ヘレン・ケラー『私の生きる世界』から"],
+								"break"
+							]
+						},
+						{
+							"is": "spring",
+							"do": [["sign", "=c", "1887年4月　アラバマ州"], "break"]
+						},
+						{
+							"is": "receive",
+							"do": [["sign", "=c", "あなたへの問題"], "break"]
+						},
+						{
+							"is": "choose",
+							"do": []
+						},
+						{
+							"is": "confused",
+							"do": [
+								{
+									"if": "t < cue(\"confused\", 1)",
+									"do": [
+										{
+											"for": "[i, word]",
+											"of": "=[\"カップ\", \"水\", \"飲む\"].entries()",
+											"do": [
+												{
+													"if": "t >= cue(\"choose\", i)",
+													"do": [
+														["ribbon", "=c", "=word", "=960 + (i - 1) * 393"]
+													]
+												}
+											]
+										}
+									]
+								},
+								"break"
+							]
+						},
+						{
+							"is": "water",
+							"do": [
+								{
+									"if": "t < cue(\"water\", 2)",
+									"do": [["sign", "=c", "ヘレンの自伝から"]]
+								},
+								{
+									"if": "t >= cue(\"water\", 3)",
+									"do": [
+										[
+											"spell",
+											"=c",
+											"WATER",
+											"",
+											"=t - cue(\"water\", 3)",
+											0.104
+										]
+									],
+									"else": [
+										["spell", "=c", "WATER", "", "=t - cue(\"water\", 2)", 0.28]
+									]
+								},
+								"break"
+							]
+						},
+						{
+							"is": "meaning",
+							"do": [
+								{
+									"if": "t >= cue(\"meaning\", 1)",
+									"do": [["ribbon", "=c", "W A T E R　　水"]]
+								},
+								"break"
+							]
+						},
+						{
+							"is": "awakening",
+							"do": []
+						},
+						{
+							"is": "naming",
+							"do": []
+						},
+						{
+							"is": "liveThings",
+							"do": []
+						},
+						{
+							"is": "bloom",
+							"do": [["sign", "=c", "ヘレンの自伝から"], "break"]
+						},
+						{
+							"is": "repeat",
+							"do": [
+								["sign", "=c", "アン・サリバンの手紙　　1887年4月5日"],
+								"break"
+							]
+						},
+						{
+							"is": "teacher",
+							"do": [
+								[
+									"spell",
+									"=c",
+									"TEACHER",
+									"先生",
+									"=t - cue(\"teacher\", 1)",
+									0.197
+								],
+								"break"
+							]
+						},
+						{
+							"is": "abstract",
+							"do": [
+								["sign", "=c", "その後のこと　　ヘレンの自伝から"],
+								"break"
+							]
+						},
+						{
+							"is": "pattern",
+							"do": [
+								[
+									"sign",
+									"=c",
+									"=t >= b.stop ? \"どこが変わった？\" : \"大小のビーズ　　並べ方の例\""
+								],
+								"break"
+							]
+						},
+						{
+							"is": "pause",
+							"do": [
+								{
+									"if": "b.local > 1.8",
+									"do": [["ribbon", "=c", "小さい玉が、あと一つ", 960, 279]]
+								},
+								"break"
+							]
+						},
+						{
+							"is": "think",
+							"do": [
+								{
+									"if": "t < cue(\"think\", 2)",
+									"do": [["sign", "=c", "ヘレンの自伝の続き"]]
+								},
+								[
+									"spell",
+									"=c",
+									"THINK",
+									"考える",
+									"=t - cue(\"think\", 3) + 0.03",
+									0.206
+								],
+								"break"
+							]
+						},
+						{
+							"is": "letter",
+							"do": []
+						},
+						{
+							"is": "living",
+							"do": []
+						},
+						{
+							"is": "fear",
+							"do": [["sign", "=c", "『ミッドストリーム』　第十三章"], "break"]
+						},
+						{
+							"is": "choice",
+							"do": [["sign", "=c", "ヘレン・ケラーの回想録から"], "break"]
+						},
+						{
+							"is": "prepare",
+							"do": []
+						},
+						{
+							"is": "bridge",
+							"do": [
+								[
+									"sign",
+									"=c",
+									"=t < cue(\"bridge\", 1) ? \"1887年　井戸のそばで\" : \"1920年　舞台の上で\""
+								],
+								"break"
+							]
+						},
+						{
+							"is": "dream",
+							"do": [["sign", "=c", "公演のための問答資料から"], "break"]
+						},
+						{
+							"is": "book",
+							"do": [
+								[
+									"sign",
+									"=c",
+									"=t < cue(\"book\", 1) ? \"公演のための質問集から\" : \"ヘレン・ケラー『私の生きる世界』から\""
+								],
+								"break"
+							]
+						},
+						{
+							"is": "chase",
+							"do": [
+								["sign", "=c", "ヘレン・ケラー『私の生きる世界』から"],
+								"break"
+							]
+						},
+						{
+							"is": "yourTurn",
+							"do": [
+								{
+									"if": "t >= b.stop",
+									"do": [
+										["ribbon", "=c", "先生に教わる前、何を考えていましたか。"]
+									]
+								},
+								"break"
+							]
+						},
+						{
+							"is": "source",
+							"do": [
+								{
+									"if": "t >= cue(\"source\", 1)",
+									"do": [["sign", "=c", "ヘレン・ケラー『私の生きる世界』から"]]
+								},
+								"break"
+							]
+						},
+						{
+							"is": "radio",
+							"do": [["sign", "=c", "ヘレン・ケラーの回想録から"], "break"]
+						}
+					]
+				},
+				["c.restore"],
+				["c.save"],
+				{
+					"let": {
+						"text": "=caption(b)"
+					}
+				},
+				{
+					"if": "text",
+					"do": [
+						[
+							"drawDialogue",
+							"=c",
+							"=text",
+							{
+								"speaker": "=b.voice"
+							}
+						]
+					]
+				},
+				{
+					"if": "t > freeze + 0.5",
+					"do": [["drawCaption", "=c", "=credit"]]
+				},
+				{
+					"let": {
+						"dark": "=ease(duration - 2, duration - 0.2, t)"
+					}
+				},
+				{
+					"if": "dark > 0",
+					"do": [
+						{
+							"set": {
+								"c.fillStyle": "=\"rgba(16,9,18,\" + dark + \")\""
+							}
+						},
+						["c.fillRect", 0, 0, 1920, 1080]
+					]
+				},
+				["c.restore"]
+			]
+		}
+	],
+	"film": {
+		"fps": "=fps",
+		"duration": "=duration",
+		"size": [1920, 1080],
+		"seed": 706,
+		"create": {
+			"$async": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"stage": "=await theatre()",
+						"garden": "=well()",
+						"desk": "=await cabinet()",
+						"cast": "=await players(stage.scene, garden.scene)",
+						"front": {
+							"$await": {
+								"$": [
+									"poster",
+									"=renderer",
+									{
+										"...": "=announced",
+										"who": "=roles.anne",
+										"feels": "calm"
+									}
+								]
+							}
+						},
+						"camera": "=new PerspectiveCamera(32, 16 / 9, 0.03, 36)",
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=width",
+						"canvas.height": "=height"
+					}
+				},
+				{
+					"let": {
+						"c": {
+							"$": [
+								"canvas.getContext",
+								"2d",
+								{
+									"alpha": false
+								}
+							]
+						}
+					}
+				},
+				["c.scale", "=width / 1920", "=height / 1080"],
+				{
+					"let": {
+						"state": {}
+					}
+				},
+				{
+					"give": {
+						"canvas": "=canvas",
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								{
+									"let": {
+										"b": "=at(Math.min(time, freeze - 0.001))",
+										"cut": "=cameraAt(b, camera)",
+										"kind": "=cut.kind",
+										"memory": "=kind === \"well\"",
+										"titled": "=b.view === \"curtain\""
+									}
+								},
+								{
+									"if": "kind === \"well\" || kind === \"stage\"",
+									"do": [
+										{
+											"note": "Recall the same water in the palm before asking about an abstract word."
+										},
+										{
+											"let": {
+												"pose": "=b.view === \"abstract\" && b.t < cue(\"abstract\", 1) ? at(cue(\"water\") + 0.43 + b.local) : b"
+											}
+										},
+										{
+											"if": "memory",
+											"do": [["garden.update", "=pose.t", "=cast.step"]],
+											"else": [["stage.update", "=b.t"]]
+										},
+										["cast.pose", "=pose", "=memory"],
+										{
+											"note": "The poster has the teacher near the lens, and her pupil alone on the stage."
+										},
+										{
+											"set": {
+												"cast.actors.anne.actor.object.visible": "=!titled"
+											}
+										},
+										{
+											"if": "titled",
+											"do": [
+												[
+													"aside",
+													"=camera",
+													{
+														"eye": [0.5, 1.5, 3.1],
+														"to": [-0.313, 1.12, 0],
+														"fov": 32
+													},
+													"=b.local / 5"
+												]
+											]
+										}
+									],
+									"else": [["desk.show", "=kind", "=b"]]
+								},
+								{
+									"set": {
+										"renderer.shadowMap.enabled": "=kind !== \"well\" && kind !== \"stage\""
+									}
+								},
+								[
+									"renderer.render",
+									"=memory ? garden.scene : kind === \"stage\" ? stage.scene : desk.scene",
+									"=camera"
+								],
+								["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080],
+								{
+									"if": "titled",
+									"do": [["front.over", "=c", "=b.local", "=b.local / 5"]],
+									"else": [["print", "=c", "=b", "=time"]]
+								},
+								{
+									"set": {
+										"state": {
+											"view": "=b.view",
+											"cut": "=cut",
+											"subtitle": "=caption(b)",
+											"memory": "=memory"
+										}
+									}
+								},
+								{
+									"if": "memory",
+									"do": [
+										{
+											"let": {
+												"at": "=(name) => cast.actors.child.actor.object.getObjectByName(\"left_hand\" + name).getWorldPosition(v()).toArray()"
+											}
+										},
+										{
+											"set": {
+												"state.wrist": "=at(\"\")",
+												"state.knuckle": "=at(\"_middle_1\")",
+												"state.fingertip": "=at(\"_middle_4\")"
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						},
+						"inspect": "=() => state",
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["cast.dispose"],
+								["front.dispose"],
+								["desk.dispose"],
+								["release", "=desk.scene"],
+								["stage.dispose"],
+								["release", "=stage.scene"],
+								["garden.dispose"],
+								["release", "=garden.scene"]
+							],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

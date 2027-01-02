@@ -1,0 +1,959 @@
+{
+	"format": "film",
+	"needs": {
+		"./art": ["cream", "gold"],
+		"./timing": ["action", "afterBreak", "ease", "salvage"]
+	},
+	"gives": ["pickup"],
+	"do": [
+		{
+			"def": "pickup",
+			"takes": ["c", "a", "m", "b"],
+			"do": [
+				{
+					"let": {
+						"{ view: v, progress: p, time: t }": "=b",
+						"{ cable, put }": "=m",
+						"{ sky, label, word, glow, stroke, disk, waves }": "=a",
+						"q": "=ease(p)",
+						"surface": "=v === \"surface\" || v === \"slip\" || v === \"rock\""
+					}
+				},
+				{
+					"def": "hook",
+					"takes": ["x", "y", "top", "size", "roll = 0"],
+					"do": [
+						{
+							"let": {
+								"eyeX": "=x - size * 1.34 * Math.sin(roll)",
+								"eyeY": "=y - size * 1.34 * Math.cos(roll)"
+							}
+						},
+						{
+							"if": "eyeY > top",
+							"do": [
+								[
+									"cable",
+									[
+										["=eyeX", "=top", "=-size * 0.19"],
+										["=eyeX", "=eyeY", "=-size * 0.19"]
+									],
+									"=Math.max(4, size * 0.024)",
+									"=surface ? \"#80532f\" : \"#dacba8\""
+								]
+							]
+						},
+						{
+							"note": "夕空には濃い綱、暗い海底には明るい綱を重ねる。"
+						},
+						[
+							"put",
+							"grapnel",
+							"=x",
+							"=y",
+							"=size",
+							0.06,
+							0,
+							"=roll",
+							"=-size * 0.19"
+						]
+					]
+				},
+				{
+					"if": "[\"route\", \"across\", \"catch\"].includes(v)",
+					"do": [
+						["a.bed", true],
+						{
+							"for": "i",
+							"from": 0,
+							"below": 10,
+							"do": [
+								["stroke", "#b0c9ba1c", 2, ["=i * 206", 0], ["=i * 206", 1080]]
+							]
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 6,
+							"do": [
+								["stroke", "#b0c9ba1c", 2, [0, "=i * 206"], [1920, "=i * 206"]]
+							]
+						},
+						["label", "海底を上から　｜　模型", 336, 90],
+						{
+							"let": {
+								"x": 317
+							}
+						},
+						[
+							"cable",
+							[
+								["=x", 470],
+								[1120, 470],
+								[2040, 470]
+							],
+							5.5
+						],
+						{
+							"if": "v !== \"route\" || p > 0.4",
+							"do": [
+								["c.save"],
+								["c.setLineDash", [26, 22]],
+								["stroke", "#c5dddf88", 6, [247, 382], [1930, 382]],
+								["c.restore"],
+								["word", "船が通った道", 1565, 318, 42]
+							]
+						},
+						{
+							"if": "v === \"across\"",
+							"do": [
+								["c.save"],
+								["c.setLineDash", [25, 16]],
+								["stroke", "=cream", 6, [1050, 771], [1050, 197]],
+								["c.restore"],
+								["stroke", "=cream", 6, [1014, 240], [1050, 179], [1086, 240]]
+							]
+						},
+						{
+							"if": "v === \"route\"",
+							"do": [
+								{
+									"let": {
+										"along": "=x + (1050 - x) * ease((p - 0.12) / 0.46)"
+									}
+								},
+								["glow", "=along", 470, 107, "#ffc87477"],
+								["disk", "=along", 470, 13, "=gold"],
+								{
+									"if": "p > 0.58",
+									"do": [["label", "電線の途中", 1050, 591, "=gold"]]
+								}
+							],
+							"else": [
+								{
+									"let": {
+										"y": "=v === \"catch\" ? 786 - 316 * ease(p / action.catch) : 786"
+									}
+								},
+								["hook", 1050, "=y", -45, 181]
+							]
+						}
+					],
+					"else": [
+						{
+							"if": "[\"lift\", \"strain\", \"link\", \"empty\"].includes(v)",
+							"do": [
+								["a.deep", "=t"],
+								["label", "海底を横から　｜　模型", 336, 90],
+								{
+									"let": {
+										"released": "=v === \"link\" ? ease((p - action.link) / (0.54 - action.link)) : v === \"empty\" ? 1 : 0",
+										"y": "=783 - 361 * (v === \"lift\" ? q : 1) * (1 - released)",
+										"z": "=149 + 130 * released"
+									}
+								},
+								[
+									"cable",
+									[
+										[12, 792],
+										[478, 786],
+										[748, "=(786 + y) / 2 + (786 - y) * 0.13"],
+										[973, "=y"],
+										[1212, "=(786 + y) / 2 + (786 - y) * 0.13"],
+										[1524, 786],
+										[2007, 792]
+									],
+									5
+								],
+								["hook", 973, "=y", "=z", 161],
+								[
+									"cable",
+									[
+										[973, -71, -32],
+										[973, "=150 - 92 * released", -32]
+									],
+									8,
+									"#decda8"
+								],
+								{
+									"if": "v !== \"lift\"",
+									"do": [
+										{
+											"if": "released < 0.5",
+											"do": [
+												["label", "ロープのつなぎ目", 1301, 184],
+												["stroke", "=cream", 3, [1090, 184], [1012, 149]]
+											]
+										},
+										{
+											"for": "h",
+											"of": ["=150 - 92 * released", "=z"],
+											"do": [
+												["c.save"],
+												["c.beginPath"],
+												["c.ellipse", 973, "=h", 17, 25, 0, 0, "=2 * Math.PI"],
+												{
+													"set": {
+														"c.lineWidth": 8,
+														"c.strokeStyle": "#b7cace"
+													}
+												},
+												["c.stroke"],
+												["c.restore"]
+											]
+										}
+									]
+								},
+								{
+									"if": "v === \"empty\"",
+									"do": [["label", "電線", 503, 685, "=gold"]]
+								}
+							],
+							"else": [
+								{
+									"if": "surface",
+									"do": [
+										{
+											"let": {
+												"rock": "=v === \"rock\""
+											}
+										},
+										["sky", "=t", 503],
+										{
+											"let": {
+												"fall": "=v === \"slip\" ? ease((p - action.slip) / (0.78 - action.slip)) : 0",
+												"y": "=rock ? 887 - 361 * ease((b.time - b.start) / 1.48) : 817 - 315 * (v === \"surface\" ? q : 1)",
+												"angle": "=-fall * 1.17"
+											}
+										},
+										[
+											"hook",
+											"=920 + 197 * Math.sin(angle)",
+											"=y",
+											-7,
+											311,
+											"=angle"
+										],
+										{
+											"if": "rock",
+											"do": [
+												[
+													"put",
+													"stone",
+													980,
+													"=y + 2",
+													610,
+													0.09,
+													-0.18,
+													0,
+													-19
+												]
+											],
+											"else": [
+												[
+													"cable",
+													[
+														[114, 1145],
+														[489, "=790 + fall * 480"],
+														[790, "=y + 60 + fall * 558"],
+														[920, "=y + fall * 558"],
+														[1070, "=y + 75 + fall * 542"],
+														[1341, "=820 + fall * 438"],
+														[1550, 1171]
+													],
+													6.5
+												]
+											]
+										},
+										[
+											"label",
+											"=rock ? \"数日後\" : \"1866 年　8 月 17 日\"",
+											328,
+											96
+										],
+										{
+											"give": {
+												"$fn": [],
+												"do": [
+													["waves", "=t", 927, 654, 512],
+													{
+														"if": "!rock && fall > 0 && fall < 0.95",
+														"do": [
+															{
+																"for": "i",
+																"from": 0,
+																"below": 36,
+																"do": [
+																	{
+																		"let": {
+																			"r": "=fall * (i * 43 % 421)"
+																		}
+																	},
+																	[
+																		"disk",
+																		"=937 + r * Math.cos(i)",
+																		"=646 - Math.abs(r * Math.sin(i)) * (1 - fall) * 1.8",
+																		"=3 + i % 8",
+																		"#e1f3e5ba"
+																	]
+																]
+															}
+														]
+													}
+												]
+											}
+										}
+									],
+									"else": [
+										{
+											"if": "v === \"rise\"",
+											"do": [
+												{
+													"note": "Cut in at the bow. Keep the west tail at left; the right arm runs on towards Ireland."
+												},
+												{
+													"let": {
+														"{ up }": "=salvage(t)",
+														"y": "=959 - 407 * up"
+													}
+												},
+												["sky", "=t", 553, true],
+												["put", "eastern", 1699, 604, 408, 0.04, -0.13],
+												["hook", 781, "=y", 16, 215],
+												[
+													"cable",
+													[
+														[525, "=y + 398"],
+														[644, "=y + 226"],
+														[781, "=y"],
+														[936, "=y + 134"],
+														[1283, "=y + 453"],
+														[2012, 1196]
+													],
+													5
+												],
+												["label", "9 月 2 日　午前 1 時前", 406, 94],
+												{
+													"give": {
+														"$fn": [],
+														"do": [
+															{
+																"if": "up > 0.78",
+																"do": [
+																	["glow", 780, 606, 135, "#faf2ce51"],
+																	{
+																		"for": "j",
+																		"from": 0,
+																		"below": 14,
+																		"do": [
+																			{
+																				"let": {
+																					"dz": "=(p * 530 + j * 37) % 115"
+																				}
+																			},
+																			[
+																				"disk",
+																				"=677 + j * 17",
+																				"=583 + dz",
+																				"=3 + j % 3",
+																				"#c6e1ddaa"
+																			]
+																		]
+																	}
+																]
+															}
+														]
+													}
+												}
+											],
+											"else": [
+												{
+													"if": "v === \"saw\" || v === \"deck\"",
+													"do": [
+														["sky", "=t", 697, true],
+														{
+															"let": {
+																"cut": "=v === \"deck\" ? 1 : ease((p - action.cut) / (0.99 - action.cut))",
+																"inboard": "=v === \"deck\" ? q : 0",
+																"cx": 1012,
+																"cy": 484
+															}
+														},
+														{
+															"set": {
+																"put(\"sheave\", cx, cy, 380, 0, 0, 0, -20)(\"wheel\").rotation.z": "=inboard * 3.43"
+															}
+														},
+														{
+															"note": "船体の断面は手前の電線と色を分け、滑車の台を舷側で受ける。"
+														},
+														{
+															"set": {
+																"c.fillStyle": "#193544"
+															}
+														},
+														["c.fillRect", 695, 723, 1230, 367],
+														["stroke", "#966341", 36, [677, 724], [1920, 724]],
+														["stroke", "#b08e57", 6, [692, 752], [1920, 752]],
+														{
+															"loop": "let x = 736",
+															"while": "x < 1920",
+															"then": "x += 106",
+															"do": [["disk", "=x", 783, 7, "#91a0a1"]]
+														},
+														[
+															"label",
+															"船首の断面　｜　模型",
+															1617,
+															637,
+															"=cream",
+															34
+														],
+														[
+															"cable",
+															[
+																[276, 1174],
+																[440, "=680 + 489 * cut"],
+																[587, "=443 + 611 * cut"],
+																["=747 - 85 * cut", "=356 + 711 * cut"]
+															],
+															6.5
+														],
+														[
+															"cable",
+															[
+																["=747 - 654 * inboard", "=356 - 65 * inboard"],
+																["=890 - 247 * inboard", "=309 - 18 * inboard"],
+																[1012, 291],
+																[1154, 354],
+																[1205, 485],
+																[1238, 757],
+																[1281, 1120]
+															],
+															6.5
+														],
+														{
+															"if": "v === \"saw\"",
+															"do": [
+																{
+																	"note": "Rope stoppers hold the bight on either side of the saw."
+																},
+																{
+																	"for": "[x, y]",
+																	"of": [
+																		[653, 401],
+																		[848, 321]
+																	],
+																	"do": [
+																		{
+																			"if": "x < 747 && cut > 0",
+																			"do": ["continue"]
+																		},
+																		{
+																			"for": "d",
+																			"of": [-7, 0, 7],
+																			"do": [
+																				[
+																					"cable",
+																					[
+																						["=x - 5 + d", "=y - 11", -9],
+																						["=x - 5 + d", "=y - 8", 9],
+																						["=x + 4 + d", "=y + 10", 10],
+																						["=x + 6 + d", "=y + 11", -10]
+																					],
+																					2.6,
+																					"#dcd6b7"
+																				]
+																			]
+																		}
+																	]
+																},
+																{
+																	"note": "刃が線に届いてから、刃と平行に往復させる。"
+																},
+																{
+																	"let": {
+																		"u": "=Math.max(0, Math.min(1, (p - action.saw) / (action.cut - action.saw)))",
+																		"travel": "=43 * Math.sin(u * Math.PI * 10)",
+																		"approach": "=ease((p - action.saw + 0.22) / 0.22)"
+																	}
+																},
+																[
+																	"put",
+																	"saw",
+																	"=748 + travel * Math.cos(0.52)",
+																	"=217 + 107 * approach + 24 * u + travel * Math.sin(0.52) - 360 * cut",
+																	211,
+																	0,
+																	0,
+																	-0.52,
+																	65
+																],
+																[
+																	"label",
+																	"左　｜　短いほうを切り離す",
+																	337,
+																	139
+																]
+															]
+														},
+														[
+															"label",
+															"右　｜　アイルランドへ",
+															1512,
+															139,
+															"=gold"
+														],
+														{
+															"if": "v === \"deck\"",
+															"do": [
+																[
+																	"label",
+																	"新しい端",
+																	"=Math.min(569, 747 - 654 * inboard + 88)",
+																	485,
+																	"=gold",
+																	51
+																],
+																[
+																	"stroke",
+																	"=cream",
+																	3,
+																	[
+																		"=747 - 654 * inboard",
+																		"=382 - 70 * inboard"
+																	],
+																	[
+																		"=Math.min(620, 747 - 654 * inboard + 60)",
+																		429
+																	]
+																]
+															]
+														}
+													],
+													"else": [
+														{
+															"let": {
+																"s": "=salvage(t)",
+																"{ rightY: r, centerY: y, leftY: l, split: f }": "=s",
+																"X": 910,
+																"R": 1466,
+																"L": 328,
+																"sea": 315,
+																"shipX": "=R + 116 - (R - X - 47) * s.moving",
+																"otherX": "=L + 117 - (1 - s.medway) * 700"
+															}
+														},
+														["sky", "=t", "=sea", true],
+														[
+															"a.fill",
+															317,
+															1080,
+															"#27647ad9",
+															"#102f46",
+															"#0e2031"
+														],
+														[
+															"put",
+															"eastern",
+															"=shipX",
+															"=sea",
+															154,
+															0.09,
+															-0.18
+														],
+														{
+															"if": "s.medway > 0",
+															"do": [
+																[
+																	"put",
+																	"medway",
+																	"=otherX",
+																	"=sea",
+																	105,
+																	0.09,
+																	-0.09
+																]
+															]
+														},
+														{
+															"if": "s.support > 0",
+															"do": [
+																[
+																	"put",
+																	"buoy",
+																	"=R",
+																	"=sea - 56 * (1 - s.support)",
+																	89,
+																	0.08,
+																	-0.2,
+																	0,
+																	85
+																]
+															]
+														},
+														{
+															"note": "沈むかぎ、接触、引き上げを一つの動きで追う。光は今支える一点だけ。"
+														},
+														{
+															"def": "lower",
+															"takes": ["x", "end", "drop", "size", "focus"],
+															"do": [
+																{
+																	"if": "drop <= 0",
+																	"do": [
+																		{
+																			"give": "=undefined"
+																		}
+																	]
+																},
+																{
+																	"let": {
+																		"h": "=sea + (end - sea) * drop"
+																	}
+																},
+																{
+																	"if": "focus",
+																	"do": [["glow", "=x", "=h", 133, "#ffce7777"]]
+																},
+																["hook", "=x", "=h", "=sea - 24", "=size"]
+															]
+														},
+														{
+															"let": {
+																"first": "=v === \"both\" && p < action.buoy",
+																"second": "=v === \"both\" && p >= action.buoy && p < 0.69"
+															}
+														},
+														[
+															"lower",
+															"=R",
+															"=r",
+															"=s.eastDrop",
+															79,
+															"=first || v === \"move\""
+														],
+														[
+															"lower",
+															"=X",
+															"=y",
+															"=s.centerDrop",
+															79,
+															"=second"
+														],
+														[
+															"lower",
+															"=L",
+															"=l + f * 34",
+															"=s.leftDrop",
+															72,
+															"=v === \"both\" && !second || v === \"order\""
+														],
+														{
+															"let": {
+																"trough": "=Math.min(813, Math.max(l, y) + 112)"
+															}
+														},
+														{
+															"note": "海中で切った後、左端は海底へ。大きな船のかぎには、短いほうが垂れたまま残る。"
+														},
+														{
+															"let": {
+																"fallen": ["=L - 30 * f", "=l + (812 - l) * f"],
+																"tail": [
+																	"=L + 411 * f",
+																	"=l + (y + 216 - l) * f"
+																]
+															}
+														},
+														[
+															"cable",
+															[
+																[-57, 818],
+																[104, "=812 - (812 - l) * 0.13 * (1 - f)"],
+																[
+																	"=L - 88",
+																	"=812 - (812 - l) * 0.61 * (1 - f)"
+																],
+																"=fallen"
+															],
+															4.5,
+															"=f === 1 ? \"#ad9880\" : \"#efab56\""
+														],
+														[
+															"cable",
+															[
+																"=tail",
+																[
+																	"=572 + 213 * f",
+																	"=trough + (y + 139 - trough) * f"
+																],
+																["=X", "=y"],
+																[1187, "=Math.min(812, Math.max(y, r) + 101)"],
+																["=R", "=r"],
+																[1706, "=812 - 34 * s.east"],
+																[2014, 817]
+															],
+															4.5
+														],
+														{
+															"if": "v === \"move\" || v === \"both\" && !s.medway",
+															"do": [["label", "海の断面　｜　模型", 317, 100]]
+														},
+														{
+															"if": "v === \"think\" || v === \"break\" && !f",
+															"do": [
+																["label", "左", 542, 484, "=cream", 50],
+																["label", "右", 1215, 484, "=cream", 50]
+															]
+														},
+														{
+															"if": "v === \"order\" || v === \"why\" || v === \"think\"",
+															"do": [
+																[
+																	"word",
+																	"なぜ、左で切る？",
+																	938,
+																	790,
+																	62,
+																	"=cream",
+																	"=a.book"
+																]
+															]
+														},
+														{
+															"if": "f > 0 && f < 1",
+															"do": [
+																["glow", "=...fallen", 115, "#fbbc5fca"],
+																["glow", "=...tail", 115, "#fbbc5fca"]
+															]
+														},
+														{
+															"if": "v === \"short\"",
+															"do": [
+																["label", "海底に落ちた部分", 313, 642],
+																[
+																	"stroke",
+																	"=cream",
+																	3,
+																	[313, 686],
+																	["=fallen[0]", "=fallen[1] - 22"]
+																],
+																["glow", "=...fallen", 96, "#ffc87488"]
+															]
+														},
+														{
+															"let": {
+																"elapsed": "=v === \"remain\" ? t - b.speech.start : -1"
+															}
+														},
+														{
+															"if": "v === \"remain\"",
+															"do": [
+																{
+																	"if": "elapsed < afterBreak.tail",
+																	"do": [
+																		["glow", "=X", "=y", 104, "#ffc87488"]
+																	],
+																	"else": [
+																		{
+																			"if": "elapsed < afterBreak.ireland",
+																			"do": [
+																				[
+																					"label",
+																					"短いしっぽ",
+																					489,
+																					653,
+																					"=gold"
+																				],
+																				[
+																					"stroke",
+																					"=gold",
+																					3,
+																					[590, 687],
+																					["=tail[0] - 12", "=tail[1] - 12"]
+																				],
+																				["glow", "=...tail", 86, "#ffc87488"]
+																			],
+																			"else": [
+																				{
+																					"let": {
+																						"along": "=ease((elapsed - afterBreak.ireland) / 2.65)"
+																					}
+																				},
+																				[
+																					"glow",
+																					"=1520 + along * 280",
+																					497,
+																					98,
+																					"#ffc87466"
+																				]
+																			]
+																		}
+																	]
+																}
+															]
+														},
+														{
+															"if": "v === \"lighter\"",
+															"do": [
+																["label", "引き上げるのに必要な力", 439, 527],
+																[
+																	"stroke",
+																	"#7f9da4",
+																	27,
+																	[225, 606],
+																	[653, 606]
+																],
+																{
+																	"note": "甲板に切り替わる前に、半分になった長さを見せる。"
+																},
+																{
+																	"let": {
+																		"reduced": "=ease((p - 0.16) / 0.34)"
+																	}
+																},
+																[
+																	"stroke",
+																	"=gold",
+																	27,
+																	[225, 606],
+																	["=653 - reduced * 214", 606]
+																],
+																{
+																	"if": "reduced === 1",
+																	"do": [["word", "約半分に", 439, 686, 44]]
+																}
+															]
+														},
+														{
+															"give": {
+																"$fn": [],
+																"do": [
+																	{
+																		"if": "v === \"both\"",
+																		"do": [
+																			{
+																				"if": "s.support > 0",
+																				"do": [
+																					{
+																						"let": {
+																							"tint": "=first ? gold : cream"
+																						}
+																					},
+																					[
+																						"stroke",
+																						"=tint",
+																						3,
+																						["=R + 44", 349],
+																						["=R + 103", 405]
+																					],
+																					[
+																						"label",
+																						"浮き",
+																						"=R + 166",
+																						410,
+																						"=tint",
+																						37
+																					]
+																				]
+																			},
+																			{
+																				"if": "s.moving > 0",
+																				"do": [
+																					[
+																						"label",
+																						"大きな船",
+																						"=shipX",
+																						72,
+																						"=second ? gold : cream",
+																						38
+																					]
+																				]
+																			},
+																			{
+																				"if": "s.medway > 0.85",
+																				"do": [
+																					[
+																						"label",
+																						"仲間の船",
+																						"=otherX",
+																						98,
+																						"=gold",
+																						38
+																					]
+																				]
+																			}
+																		],
+																		"else": [
+																			{
+																				"if": "v !== \"move\"",
+																				"do": [
+																					[
+																						"label",
+																						"アイルランドへ",
+																						1660,
+																						424,
+																						"=gold",
+																						38
+																					],
+																					[
+																						"stroke",
+																						"=gold",
+																						5,
+																						[1520, 498],
+																						[1800, 498]
+																					],
+																					[
+																						"stroke",
+																						"=gold",
+																						5,
+																						[1779, 482],
+																						[1800, 498],
+																						[1779, 514]
+																					]
+																				]
+																			}
+																		]
+																	},
+																	{
+																		"if": "[\"order\", \"why\", \"think\", \"break\"].includes(v)",
+																		"do": [
+																			[
+																				"label",
+																				"メドウェイ号",
+																				391,
+																				92,
+																				"=cream",
+																				32
+																			],
+																			[
+																				"label",
+																				"グレート・イースタン号",
+																				1051,
+																				54,
+																				"=cream",
+																				32
+																			]
+																		]
+																	}
+																]
+															}
+														}
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=() => {}"
+				}
+			]
+		}
+	]
+}

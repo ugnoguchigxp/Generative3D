@@ -1,0 +1,274 @@
+{
+	"format": "film",
+	"needs": {
+		"three": [
+			"Color",
+			"DirectionalLight",
+			"HemisphereLight",
+			"Mesh",
+			"MeshLambertMaterial",
+			"OrthographicCamera",
+			"PlaneGeometry",
+			"Scene"
+		],
+		"../../../film/crowd": ["crowd", "horsePace"],
+		"../../../src/play/ways": ["walked", "stepAt"]
+	},
+	"gives": ["takes"],
+	"do": [
+		{
+			"note": "時代の違う兵を同じ群衆に入れ、正面、斜め、背面、行進を確かめる。"
+		},
+		{
+			"def": "lineup",
+			"takes": ["mount", "...dress"],
+			"do": [
+				{
+					"let": {
+						"riding": "=mount === \"horse\"",
+						"people": {
+							"$": [
+								"dress.map",
+								{
+									"$fn": ["equipment", "i"],
+									"give": {
+										"seed": "=24 + i",
+										"equipment": "=equipment",
+										"mount": "=mount"
+									}
+								}
+							]
+						},
+						"x": "=(i) => (i - (dress.length - 1) / 2) * (riding ? 3.1 : 5.6 / dress.length)"
+					}
+				},
+				{
+					"give": {
+						"duration": 9,
+						"fps": 24,
+						"size": [1920, 1080],
+						"seed": 24,
+						"create": {
+							"$async": ["{ renderer, width, height }"],
+							"do": [
+								{
+									"let": {
+										"group": "=await crowd(people)",
+										"stand": {
+											"$": [
+												"group.cycle",
+												8,
+												16,
+												{
+													"$fn": [],
+													"give": {
+														"at": [0, 0],
+														"yaw": 0
+													}
+												}
+											]
+										},
+										"paths": "=people.map((_, i) => walked([[x(i), 0], [x(i), 7]], 0, 0, 0, group.body(i)))",
+										"scene": "=new Scene()"
+									}
+								},
+								{
+									"set": {
+										"scene.background": "=new Color(\"#cecabf\")"
+									}
+								},
+								{
+									"let": {
+										"ground": {
+											"$": [
+												"new Mesh",
+												"=new PlaneGeometry(riding ? 160 : 40, riding ? 160 : 40)",
+												{
+													"$": [
+														"new MeshLambertMaterial",
+														{
+															"color": "#cecabf"
+														}
+													]
+												}
+											]
+										}
+									}
+								},
+								{
+									"set": {
+										"ground.rotation.x": "=-Math.PI / 2"
+									}
+								},
+								{
+									"let": {
+										"light": "=new DirectionalLight(\"#fff3dd\", 2.05)",
+										"span": "=riding ? Math.max(3.65, dress.length * 1.6) : 3",
+										"half": "=span * height / width",
+										"camera": "=new OrthographicCamera(-span, span, half, -half, 0.05, 40)",
+										"total": 17,
+										"run": "=horsePace(\"canter\", total)",
+										"shadows": "=renderer.shadowMap.enabled"
+									}
+								},
+								{
+									"set": {
+										"renderer.shadowMap.enabled": "=light.castShadow = group.object.castShadow = ground.receiveShadow = true"
+									}
+								},
+								["light.shadow.mapSize.set", 1024, 1024],
+								[
+									"scene.add",
+									"=group.object",
+									"=ground",
+									"=new HemisphereLight(0xfff8ed, 0x918272, 1.7)",
+									"=light",
+									"=light.target"
+								],
+								{
+									"give": {
+										"draw": {
+											"$fn": ["{ time }"],
+											"do": [
+												{
+													"let": {
+														"t": "=time - 5",
+														"z": 0,
+														"shift": 0
+													}
+												},
+												{
+													"for": "[i, way]",
+													"of": "=paths.entries()",
+													"do": [
+														{
+															"if": "t < 0",
+															"do": [
+																[
+																	"stand",
+																	"=i",
+																	["=x(i)", 0, 0],
+																	"=time < 1.5 ? 0 : time < 3 ? 0.79 : Math.PI - 0.34",
+																	"=time + 0.42 * i"
+																]
+															],
+															"else": [
+																{
+																	"if": "riding",
+																	"do": [
+																		{
+																			"let": {
+																				"gone": "=run.gone(t)",
+																				"yaw": 0.87
+																			}
+																		},
+																		{
+																			"set": {
+																				"z": "=gone * Math.cos(yaw)",
+																				"shift": "=gone * Math.sin(yaw)"
+																			}
+																		},
+																		[
+																			"group.pose",
+																			"=i",
+																			{
+																				"at": ["=x(i) + shift", "=z"],
+																				"yaw": "=yaw",
+																				"going": {
+																					"gait": "canter",
+																					"gone": "=gone",
+																					"total": "=total"
+																				}
+																			},
+																			"=t"
+																		]
+																	],
+																	"else": [
+																		{
+																			"let": {
+																				"{ at, yaw, gone, pace }": "=stepAt(way, t)"
+																			}
+																		},
+																		{
+																			"set": {
+																				"z": "=at[1]"
+																			}
+																		},
+																		[
+																			"group.pose",
+																			"=i",
+																			{
+																				"at": "=at",
+																				"yaw": "=yaw",
+																				"walk": {
+																					"gone": "=gone",
+																					"pace": "=pace",
+																					"way": "=way",
+																					"mood": "calm"
+																				}
+																			},
+																			"=t"
+																		]
+																	]
+																}
+															]
+														}
+													]
+												},
+												["light.position.set", "=shift - 3", 6, "=z + 3"],
+												["light.target.position.set", "=shift", 0, "=z"],
+												["camera.position.set", "=shift", 2.9, "=z + 10"],
+												[
+													"camera.lookAt",
+													"=shift",
+													"=riding ? 1.65 : 1.29",
+													"=z"
+												],
+												["renderer.render", "=scene", "=camera"]
+											],
+											"method": true
+										},
+										"dispose": {
+											"$fn": [],
+											"do": [
+												{
+													"set": {
+														"renderer.shadowMap.enabled": "=shadows"
+													}
+												},
+												["light.shadow.dispose"],
+												["ground.material.dispose"],
+												["ground.geometry.dispose"],
+												["group.dispose"]
+											],
+											"method": true
+										}
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"foot": "=lineup.bind(null, \"foot\")",
+				"mounted": "=lineup.bind(null, \"horse\")",
+				"takes": {
+					"east": "=foot(\"ancient-china\", \"mongol\", \"qing\", \"ashigaru\")",
+					"west": "=foot(\"islamic\", \"scythian\", \"line-infantry\", \"russian\")",
+					"shields": "=foot(\"greek\", \"roman\", \"viking\", \"medieval\")",
+					"armies": "=foot(\"continental\", \"line-infantry\", \"ww1-german\", \"ww1\")",
+					"ride-east": "=mounted(\"ancient-china\", \"mongol\", \"qing\", \"ashigaru\")",
+					"ride-west": "=mounted(\"islamic\", \"scythian\", \"line-infantry\", \"russian\")",
+					"ride-shields": "=mounted(\"greek\", \"roman\", \"viking\", \"medieval\")",
+					"ride-armies": "=mounted(\"continental\", \"napoleonic\", \"ww1-german\", \"ww1\", \"modern\")",
+					"saddle": "=mounted(\"mongol\", \"roman\")"
+				}
+			}
+		}
+	],
+	"film": "=foot(\"roman\", \"medieval\", \"napoleonic\", \"ww1\", \"modern\")"
+}

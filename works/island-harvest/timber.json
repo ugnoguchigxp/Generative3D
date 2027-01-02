@@ -1,0 +1,78 @@
+{
+	"format": "film",
+	"needs": {
+		"../../src/algorithms/works": ["works", "tube", "trunk"],
+		"../../src/parts/works/standard": ["standardWorks"],
+		"../../src/parts/garden/pavilions": ["arbourOf"],
+		"./solids": ["maps"]
+	},
+	"gives": ["arbour", "tree", "log", "wood"],
+	"do": [
+		{
+			"def": "wood",
+			"takes": ["p", "item"],
+			"do": [
+				{
+					"let": {
+						"object": "=standardWorks(item)"
+					}
+				},
+				{
+					"run": "=maps.push(object.geometry,object.material)"
+				},
+				{
+					"run": "=p.add(object)"
+				}
+			]
+		},
+		{
+			"def": "arbour",
+			"takes": ["p"],
+			"do": [
+				{
+					"for": "part",
+					"of": "=arbourOf((x,y,z)=>[x,y,-2.56-z],125)",
+					"do": [
+						{
+							"run": "=wood(p,part)"
+						}
+					]
+				}
+			]
+		},
+		{
+			"def": "tree",
+			"takes": ["p", "x", "z", "high", "radius", "lean=0"],
+			"do": [
+				{
+					"let": {
+						"box": "=works()"
+					}
+				},
+				{
+					"run": "=trunk(box,[x,0,z],{high:high+.6,radius,roots:7,lean:[lean,0,0]},{stuff:'bark',shade:1.12,seed:38})"
+				},
+				{
+					"run": "=wood(p,box)"
+				}
+			]
+		},
+		{
+			"def": "log",
+			"takes": ["p", "y", "z", "radius", "wide"],
+			"do": [
+				{
+					"let": {
+						"box": "=works()"
+					}
+				},
+				{
+					"run": "=tube(box,[[[-wide,y,z],radius*.98],[[-wide*.5,y+.004,z+.012],radius*1.03],[[.05,y+.001,z],radius],[[wide,y-.016,z-.006],radius*.89]],{stuff:'bark',shade:.94,seed:42,sides:28})"
+				},
+				{
+					"run": "=wood(p,box)"
+				}
+			]
+		}
+	]
+}

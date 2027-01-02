@@ -1,0 +1,3862 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/mars": ["marsAirs", "marsOutdoors"],
+		"../../film/rover": [
+			"curiosityRover",
+			"hubs",
+			"over",
+			"roverWheel",
+			"wheelNames",
+			"WHEELS"
+		],
+		"../../film/rover/tracks": ["track"],
+		"../../film/rover/wheel": ["onWheel", "ribAngle", "wheelForm"],
+		"../../film/solar/earth": ["loadEarth"],
+		"../../film/solar/model": ["loadMars"],
+		"../../film/antenna": ["dishAntenna"],
+		"../../film/workbench/hand": ["hands", "reach"],
+		"../../film/workbench/kit": ["materials", "mirrored"],
+		"../../film/tabletop": ["pencil"],
+		"../../src/things/keyboard": ["keyboard"],
+		"../../src/things/monitor": ["monitor"],
+		"../../src/things/planter": ["planter"],
+		"../../src/things/suitcase": ["suitcase"],
+		"../../src/parts/rocks/kinds": ["rockPaints"],
+		"../../src/parts/rocks/scatter": ["scatter"],
+		"../../src/parts/rocks/standard": ["standardRocks"],
+		"./kit": ["built", "mesh", "painted", "plain", "rolls"],
+		"./wheels": ["big", "first", "june2014", "lf2021", "march2017"],
+		"./flight.json": ["default as flight"]
+	},
+	"gives": [
+		"ROW",
+		"LANE",
+		"STONE",
+		"KERB",
+		"CASE_WHEEL",
+		"BED",
+		"SPIKE",
+		"earthDay",
+		"placesOf",
+		"hubs",
+		"marsAirs",
+		"onWheel",
+		"over"
+	],
+	"do": [
+		{
+			"note": "画を撮る場所。黒い机、火星の二か所、街の段、研究所の机、試験場。"
+		},
+		{
+			"let": {
+				"rod": {
+					"$fn": ["a", "b", "r", "stuff"],
+					"do": [
+						{
+							"let": {
+								"[from, to]": ["=new T.Vector3(...a)", "=new T.Vector3(...b)"],
+								"way": "=to.clone().sub(from)",
+								"it": "=mesh(new T.CylinderGeometry(r, r, way.length(), 16), stuff)"
+							}
+						},
+						["it.position.copy(from).addScaledVector", "=way", 0.5],
+						[
+							"it.quaternion.setFromUnitVectors",
+							"=new T.Vector3(0, 1, 0)",
+							"=way.normalize()"
+						],
+						{
+							"give": "=it"
+						}
+					]
+				},
+				"box": "=(w, h, d) => new T.BoxGeometry(w, h, d)"
+			}
+		},
+		{
+			"def": "lamp",
+			"takes": ["scene", "colour", "power", "at", "to", "half", "size = 2048"],
+			"do": [
+				{
+					"let": {
+						"it": "=new T.DirectionalLight(colour, power)"
+					}
+				},
+				["it.position.set", "=...at"],
+				["it.target.position.set", "=...to"],
+				{
+					"set": {
+						"it.castShadow": true
+					}
+				},
+				["it.shadow.mapSize.set", "=size", "=size"],
+				{
+					"set": {
+						"it.shadow.normalBias": "=half * 0.003",
+						"it.shadow.bias": -0.0003
+					}
+				},
+				[
+					"Object.assign",
+					"=it.shadow.camera",
+					{
+						"left": "=-half",
+						"right": "=half",
+						"top": "=half",
+						"bottom": "=-half",
+						"near": 0.1,
+						"far": 40
+					}
+				],
+				["scene.add", "=it", "=it.target"],
+				{
+					"give": "=it"
+				}
+			]
+		},
+		{
+			"note": "右の車輪は、模型の中で半回りして付いている。破れた所がこちらを向くだけ、回しておく。"
+		},
+		{
+			"let": {
+				"RIGHT": 2.03
+			}
+		},
+		{
+			"note": "机に並べた車輪の、前後の間。"
+		},
+		{
+			"let": {
+				"ROW": 0.66
+			}
+		},
+		{
+			"note": "黒い机。六つの車輪を、上から見た車のとおりに並べる。となりに、一つだけを見せる所。"
+		},
+		{
+			"def": "table",
+			"takes": ["env"],
+			"do": [
+				{
+					"let": {
+						"scene": "=new T.Scene()"
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=new T.Color(\"#121315\")",
+						"scene.fog": "=new T.Fog(\"#121315\", 4.5, 12)",
+						"scene.environment": "=env",
+						"scene.environmentIntensity": 0.3
+					}
+				},
+				{
+					"let": {
+						"key": "=lamp(scene, \"#ffeedd\", 2.3, [2.2, 3.4, -2.6], [0, 0.2, 0], 1.7)",
+						"rim": "=new T.DirectionalLight(\"#a9bfd6\", 0.9)"
+					}
+				},
+				["rim.position.set", -2.5, 1.6, 3],
+				[
+					"scene.add",
+					"=rim",
+					"=new T.HemisphereLight(\"#cdd3da\", \"#2c2826\", 0.34)"
+				],
+				{
+					"let": {
+						"top": {
+							"$": [
+								"mesh",
+								"=new T.PlaneGeometry(60, 60).rotateX(-Math.PI / 2)",
+								{
+									"$": [
+										"plain",
+										"#1a1b1e",
+										0.82,
+										{
+											"envMapIntensity": 0.25
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"top.castShadow": false
+					}
+				},
+				["scene.add", "=top"],
+				{
+					"let": {
+						"steel": {
+							"$": [
+								"plain",
+								"#4c4f54",
+								0.4,
+								{
+									"metalness": 0.5
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "内側から軸を受ける、小さな台。"
+				},
+				{
+					"let": {
+						"standing": {
+							"$fn": ["state", "s", "at", "options"],
+							"do": [
+								{
+									"let": {
+										"root": "=new T.Group()"
+									}
+								},
+								["root.position.set", "=...at"],
+								{
+									"let": {
+										"wheel": "=roverWheel(state, options)"
+									}
+								},
+								{
+									"set": {
+										"wheel.object.rotation.y": "=s < 0 ? Math.PI : 0"
+									}
+								},
+								["root.add", "=wheel.object"],
+								{
+									"let": {
+										"foot": "=mesh(box(0.2, 0.02, 0.26), steel)"
+									}
+								},
+								["foot.position.set", "=-s * 0.3", "=0.01 - at[1]", 0],
+								{
+									"let": {
+										"post": "=mesh(box(0.035, at[1] + 0.03, 0.07), steel)"
+									}
+								},
+								["post.position.set", "=-s * 0.26", "=(0.03 - at[1]) / 2", 0],
+								{
+									"let": {
+										"axle": "=mesh(new T.CylinderGeometry(0.028, 0.028, 0.16, 20).rotateZ(Math.PI / 2), steel)"
+									}
+								},
+								{
+									"set": {
+										"axle.position.x": "=-s * 0.2"
+									}
+								},
+								["root.add", "=foot", "=post", "=axle"],
+								["scene.add", "=root"],
+								{
+									"give": {
+										"root": "=root",
+										"wheel": "=wheel",
+										"turn": {
+											"$fn": ["by"],
+											"do": [
+												{
+													"note": "前へ、これだけ回った所。"
+												},
+												{
+													"set": {
+														"wheel.object.rotation.x": "=s > 0 ? by : RIGHT - by"
+													}
+												},
+												{
+													"note": "(向きを先に、回りを後に。)"
+												},
+												{
+													"set": {
+														"wheel.object.rotation.order": "YXZ"
+													}
+												}
+											],
+											"method": true
+										}
+									}
+								}
+							]
+						},
+						"spots": {},
+						"six": {}
+					}
+				},
+				{
+					"for": "name",
+					"of": "=wheelNames",
+					"do": [
+						{
+							"let": {
+								"s": "=name.startsWith(\"left\") ? 1 : -1",
+								"row": "=name.endsWith(\"front\") ? 1 : name.endsWith(\"middle\") ? 0 : -1"
+							}
+						},
+						{
+							"set": {
+								"spots[name]": ["=s * 0.46", 0.27, "=row * ROW"],
+								"six[name]": {
+									"$": [
+										"standing",
+										"=june2014[name]",
+										"=s",
+										"=spots[name]",
+										{
+											"pixels": 2048
+										}
+									]
+								}
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"ONE": [9, 0.27, 0],
+						"ones": {
+							"$": [
+								"Object.fromEntries",
+								{
+									"$then": [
+										[
+											["first", "=first"],
+											["big", "=big"],
+											["march2017", "=march2017"],
+											["lf2021", "=lf2021"],
+											[
+												"ribs",
+												{
+													"dents": 0.3,
+													"scratches": 0.3,
+													"seed": 77
+												}
+											]
+										],
+										[
+											".map",
+											{
+												"$fn": ["[name, state]"],
+												"do": [
+													{
+														"let": {
+															"it": {
+																"$": [
+																	"standing",
+																	"=state",
+																	1,
+																	"=ONE",
+																	{
+																		"pixels": 4096,
+																		"apart": "=name === \"ribs\""
+																	}
+																]
+															}
+														}
+													},
+													{
+														"set": {
+															"it.root.visible": false
+														}
+													},
+													{
+														"give": ["=name", "=it"]
+													}
+												]
+											}
+										]
+									]
+								}
+							]
+						},
+						"place": {
+							"scene": "=scene",
+							"exposure": 1.12
+						}
+					}
+				},
+				{
+					"give": {
+						"...": "=place",
+						"key": "=key",
+						"six": "=six",
+						"spots": "=spots",
+						"ones": "=ones",
+						"ONE": "=ONE",
+						"show": {
+							"$fn": ["name"],
+							"do": [
+								{
+									"note": "机の明かりを当てる所。一つだけ見せる物の名前。"
+								},
+								{
+									"for": "[own, it]",
+									"of": "=Object.entries(ones)",
+									"do": [
+										{
+											"set": {
+												"it.root.visible": "=own === name"
+											}
+										}
+									]
+								},
+								{
+									"let": {
+										"x": "=name ? ONE[0] : 0"
+									}
+								},
+								["key.position.set", "=x + 2.2", 3.4, -2.6],
+								["key.target.position.set", "=x", 0.2, 0],
+								{
+									"set": {
+										"key.intensity": 2.3,
+										"rim.position.x": "=x - 2.5"
+									}
+								},
+								["rim.target.position.set", "=x", 0.2, 0],
+								["rim.target.updateMatrixWorld"],
+								{
+									"set": {
+										"rim.intensity": 0.9
+									}
+								},
+								{
+									"for": "it",
+									"of": ["=...Object.values(six)", "=...Object.values(ones)"],
+									"do": [["it.wheel.glow", 0.12]]
+								}
+							],
+							"method": true
+						},
+						"dim": {
+							"$fn": ["much"],
+							"do": [
+								{
+									"note": "机の明かりを落とす。1で、まっ暗。"
+								},
+								{
+									"set": {
+										"key.intensity": "=2.3 * (1 - much)",
+										"rim.intensity": "=0.9 * (1 - 0.8 * much)",
+										"scene.environmentIntensity": "=0.3 * (1 - 0.9 * much)"
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "平原。ひろい景色と、写真のための、車輪が一つ。"
+		},
+		{
+			"def": "plain_",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"mars": {
+							"$": [
+								"marsOutdoors",
+								{
+									"seed": 4,
+									"free": 1.75,
+									"strewn": [
+										{
+											"kind": "fieldstone",
+											"pattern": "pebbles",
+											"at": [6, 3],
+											"across": 8
+										},
+										{
+											"kind": "sandstone",
+											"pattern": "pebbles",
+											"at": [-5, 7.5],
+											"across": 6
+										},
+										{
+											"kind": "fieldstone",
+											"pattern": "pebbles",
+											"at": [5, 7],
+											"across": 9
+										},
+										{
+											"kind": "fieldstone",
+											"pattern": "pebbles",
+											"at": [4, -6],
+											"across": 8
+										},
+										{
+											"kind": "sandstone",
+											"pattern": "pebbles",
+											"at": [-4, -9],
+											"across": 9
+										},
+										{
+											"kind": "sandstone",
+											"pattern": "heap",
+											"at": [-7, 9],
+											"across": 3
+										},
+										{
+											"kind": "sandstone",
+											"pattern": "single",
+											"at": [4.2, 2.6],
+											"across": 0.7
+										},
+										{
+											"kind": "fieldstone",
+											"pattern": "single",
+											"at": [-3.8, -2.4],
+											"across": 0.6
+										},
+										{
+											"kind": "sandstone",
+											"pattern": "single",
+											"at": [5.4, -3],
+											"across": 1.1
+										},
+										{
+											"kind": "sandstone",
+											"pattern": "heap",
+											"at": [9, 13],
+											"across": 5
+										},
+										{
+											"kind": "fieldstone",
+											"pattern": "single",
+											"at": [-6.4, 5],
+											"across": 1
+										}
+									],
+									"cut": [
+										{
+											"at": [11, -5],
+											"metres": 0.5,
+											"high": 0.2,
+											"faces": 3,
+											"lean": [0.1, -0.2],
+											"seed": 7
+										},
+										{
+											"at": [11.9, -4.2],
+											"metres": 0.38,
+											"high": 0.13,
+											"faces": 4,
+											"yaw": 1,
+											"seed": 9
+										},
+										{
+											"at": [10.2, -3.9],
+											"metres": 0.3,
+											"high": 0.11,
+											"faces": 4,
+											"yaw": 2,
+											"seed": 12
+										},
+										{
+											"at": [12.3, -6],
+											"metres": 0.44,
+											"high": 0.15,
+											"faces": 3,
+											"yaw": 0.6,
+											"seed": 15
+										},
+										{
+											"at": [9.6, -5.9],
+											"metres": 0.26,
+											"high": 0.09,
+											"faces": 4,
+											"yaw": 2.6,
+											"seed": 18
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "第3場の、あやしい石と、その仲間。"
+				},
+				["mars.mirrored", "=renderer"],
+				{
+					"give": "=mars"
+				}
+			]
+		},
+		{
+			"note": "とがった石の原。右の車輪の道に、石が三つ。はじめの石は原点の横にある。"
+		},
+		{
+			"let": {
+				"LANE": "=-WHEELS",
+				"STONE": {
+					"metres": 0.46,
+					"high": 0.16
+				}
+			}
+		},
+		{
+			"def": "field",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"mars": {
+							"$": [
+								"marsOutdoors",
+								{
+									"seed": 9,
+									"centre": ["=LANE", 0],
+									"rough": 0.75,
+									"free": 1.75,
+									"strewn": [
+										{
+											"kind": "fieldstone",
+											"pattern": "pebbles",
+											"at": [4.6, 1],
+											"across": 6
+										},
+										{
+											"kind": "sandstone",
+											"pattern": "pebbles",
+											"at": [6, 5],
+											"across": 8
+										},
+										{
+											"kind": "sandstone",
+											"pattern": "pebbles",
+											"at": [6, -5],
+											"across": 8
+										},
+										{
+											"kind": "sandstone",
+											"pattern": "single",
+											"at": [4, -2.6],
+											"across": 0.8
+										},
+										{
+											"kind": "sandstone",
+											"pattern": "heap",
+											"at": [10, 8],
+											"across": 4
+										},
+										{
+											"kind": "fieldstone",
+											"pattern": "single",
+											"at": [5, 6.4],
+											"across": 1
+										},
+										{
+											"kind": "fieldstone",
+											"pattern": "pebbles",
+											"at": [-4.4, 7],
+											"across": 5
+										}
+									],
+									"cut": [
+										{
+											"at": ["=LANE", 0],
+											"...": "=STONE",
+											"faces": 4,
+											"yaw": 0.08,
+											"seed": 7
+										},
+										{
+											"at": ["=WHEELS", 3.9],
+											"metres": 0.42,
+											"high": 0.12,
+											"faces": 4,
+											"yaw": 0.9,
+											"seed": 9
+										},
+										{
+											"at": ["=LANE - 0.05", 5.4],
+											"metres": 0.4,
+											"high": 0.11,
+											"faces": 4,
+											"yaw": 0.4,
+											"seed": 12
+										},
+										{
+											"at": ["=WHEELS", 7.4],
+											"metres": 0.46,
+											"high": 0.13,
+											"faces": 3,
+											"yaw": 2,
+											"seed": 15
+										},
+										{
+											"at": ["=LANE + 0.1", 9.2],
+											"metres": 0.38,
+											"high": 0.1,
+											"faces": 4,
+											"yaw": 1.4,
+											"seed": 21
+										},
+										{
+											"at": [2.9, 0.9],
+											"metres": 0.36,
+											"high": 0.13,
+											"faces": 3,
+											"yaw": 0.4,
+											"seed": 24
+										},
+										{
+											"at": [-2.6, 2.4],
+											"metres": 0.3,
+											"high": 0.1,
+											"faces": 4,
+											"yaw": 1.9,
+											"seed": 27
+										},
+										{
+											"at": [0.2, 3.1],
+											"metres": 0.3,
+											"high": 0.09,
+											"faces": 4,
+											"yaw": 0.2,
+											"seed": 30
+										},
+										{
+											"at": [3.4, 4.4],
+											"metres": 0.5,
+											"high": 0.18,
+											"faces": 3,
+											"yaw": 2.8,
+											"seed": 33
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["mars.mirrored", "=renderer"],
+				{
+					"give": "=mars"
+				}
+			]
+		},
+		{
+			"note": "今の町の、歩道の段。`KERB` は段の高さで、かばんの車輪の半径の、およそ八割。"
+		},
+		{
+			"let": {
+				"KERB": 0.036,
+				"CASE_WHEEL": 0.09
+			}
+		},
+		{
+			"def": "street",
+			"takes": ["env"],
+			"do": [
+				{
+					"let": {
+						"scene": "=new T.Scene()"
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=new T.Color(\"#b8bfc2\")",
+						"scene.fog": "=new T.Fog(\"#b8bfc2\", 5, 16)",
+						"scene.environment": "=env",
+						"scene.environmentIntensity": 0.35
+					}
+				},
+				{
+					"let": {
+						"key": "=lamp(scene, \"#fff0da\", 3, [-2.4, 4.2, 1.6], [0, 0.3, 0], 1.6)"
+					}
+				},
+				["scene.add", "=new T.HemisphereLight(\"#dfe7ee\", \"#8f8271\", 1.25)"],
+				{
+					"let": {
+						"speckled": {
+							"$fn": ["base", "seed", "seams"],
+							"give": {
+								"$": [
+									"painted",
+									1024,
+									1024,
+									{
+										"$fn": ["c", "w", "h"],
+										"do": [
+											{
+												"set": {
+													"c.fillStyle": "=base"
+												}
+											},
+											["c.fillRect", 0, 0, "=w", "=h"],
+											{
+												"let": {
+													"next": "=rolls(seed)"
+												}
+											},
+											{
+												"for": "i",
+												"from": 0,
+												"below": 9000,
+												"do": [
+													{
+														"set": {
+															"c.fillStyle": "=next() < 0.5 ? `rgba(255,250,240,${0.12 * next()})` : `rgba(30,26,24,${0.16 * next()})`"
+														}
+													},
+													{
+														"let": {
+															"r": "=1 + 2.4 * next()"
+														}
+													},
+													[
+														"c.fillRect",
+														"=next() * w",
+														"=next() * h",
+														"=r",
+														"=r"
+													]
+												]
+											},
+											{
+												"if": "!seams",
+												"do": [
+													{
+														"give": "=undefined"
+													}
+												]
+											},
+											{
+												"for": "i",
+												"from": 0,
+												"below": 4,
+												"do": [
+													{
+														"for": "j",
+														"from": 0,
+														"below": 4,
+														"do": [
+															{
+																"set": {
+																	"c.fillStyle": "=`rgba(${next() < 0.5 ? \"255,246,230\" : \"60,50,44\"},${0.1 * next()})`"
+																}
+															},
+															[
+																"c.fillRect",
+																"=i * w / 4",
+																"=j * h / 4",
+																"=w / 4",
+																"=h / 4"
+															]
+														]
+													}
+												]
+											},
+											{
+												"set": {
+													"c.strokeStyle": "rgba(70,62,56,.75)",
+													"c.lineWidth": 5
+												}
+											},
+											{
+												"for": "i",
+												"from": 0,
+												"to": 4,
+												"do": [
+													["c.strokeRect", "=i * w / 4", -9, 0.1, "=h + 18"],
+													["c.strokeRect", -9, "=i * h / 4", "=w + 18", 0.1]
+												]
+											}
+										]
+									}
+								]
+							}
+						},
+						"laid": {
+							"$fn": ["map", "x", "y"],
+							"do": [
+								{
+									"set": {
+										"map.wrapS": "=map.wrapT = T.RepeatWrapping"
+									}
+								},
+								["map.repeat.set", "=x", "=y"],
+								{
+									"give": {
+										"$": [
+											"new T.MeshStandardMaterial",
+											{
+												"map": "=map",
+												"roughness": 0.94
+											}
+										]
+									}
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "手前を切り落として、段の高さを横から見せる。"
+				},
+				{
+					"let": {
+						"[NEAR, WIDE]": [-0.4, 8],
+						"cutaway": "=plain(\"#4a4542\", 0.95)",
+						"sides": {
+							"$fn": ["top"],
+							"give": [
+								"=cutaway",
+								"=cutaway",
+								"=top",
+								"=cutaway",
+								"=cutaway",
+								"=cutaway"
+							]
+						},
+						"road": "=new T.Mesh(box(WIDE, 1, 8), sides(laid(speckled(\"#6e6d6c\", 3, false), 6, 6)))"
+					}
+				},
+				["road.position.set", "=NEAR + WIDE / 2", -0.5, -4],
+				{
+					"let": {
+						"walk": "=new T.Mesh(box(WIDE, 1, 5), sides(laid(speckled(\"#b4aa9b\", 5, true), 6.4, 4)))"
+					}
+				},
+				["walk.position.set", "=NEAR + WIDE / 2", "=KERB - 0.5", 2.62],
+				{
+					"for": "it",
+					"of": ["=road", "=walk"],
+					"do": [
+						{
+							"set": {
+								"it.receiveShadow": true,
+								"it.castShadow": true
+							}
+						}
+					]
+				},
+				{
+					"let": {
+						"stone": "=laid(speckled(\"#a5a29c\", 8, false), 1, 0.2)"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 8,
+					"do": [
+						{
+							"let": {
+								"it": "=mesh(box(0.992, 1.002, 0.12), stone)"
+							}
+						},
+						[
+							"it.position.set",
+							"=NEAR - 0.002 + i + 0.496",
+							"=KERB - 0.5",
+							0.06
+						],
+						["scene.add", "=it"]
+					]
+				},
+				{
+					"note": "むこうの家。ぼやけて見えるだけの、壁と窓と植木。"
+				},
+				{
+					"let": {
+						"wall": "=mesh(box(0.3, 4, 14), plain(\"#c9b59b\", 0.95))"
+					}
+				},
+				["wall.position.set", 4.4, 2, 0],
+				{
+					"let": {
+						"base": "=mesh(box(0.34, 0.5, 14), plain(\"#8d8378\", 0.95))"
+					}
+				},
+				["base.position.set", 4.38, 0.25, 0],
+				["scene.add", "=road", "=walk", "=wall", "=base"],
+				{
+					"for": "z",
+					"of": [-3.6, -1.1, 1.5, 4],
+					"do": [
+						{
+							"let": {
+								"frame": "=mesh(box(0.1, 1.5, 1.05), plain(\"#e7dfd0\", 0.8))"
+							}
+						},
+						["frame.position.set", 4.24, 1.75, "=z"],
+						{
+							"let": {
+								"pane": "=mesh(box(0.1, 1.34, 0.9), plain(\"#5f727c\", 0.25))"
+							}
+						},
+						["pane.position.set", 4.2, 1.75, "=z"],
+						["scene.add", "=frame", "=pane"]
+					]
+				},
+				{
+					"let": {
+						"paving": "=mesh(box(3.2, 0.3, 14), laid(speckled(\"#b4aa9b\", 6, true), 2.6, 11))"
+					}
+				},
+				["paving.position.set", 3.2, "=KERB - 0.152", 0],
+				["scene.add", "=paving"],
+				{
+					"for": "z",
+					"of": [-2.3, 0.3, 2.8],
+					"do": [
+						{
+							"let": {
+								"pot": {
+									"$then": [
+										{
+											"$": [
+												"built",
+												{
+													"$": ["planter", {}, 3]
+												}
+											]
+										},
+										".root"
+									]
+								}
+							}
+						},
+						["pot.position.set", 3.7, "=KERB", "=z"],
+						["scene.add", "=pot"]
+					]
+				},
+				{
+					"let": {
+						"bag": {
+							"$": [
+								"built",
+								{
+									"$": [
+										"suitcase",
+										{
+											"wheel": "=CASE_WHEEL",
+											"body": 0.52,
+											"deep": 0.23,
+											"out": 0.44
+										},
+										1
+									]
+								}
+							]
+						},
+						"wheels": "=bag.joints.get(\"wheels\")",
+						"axle": "=wheels.position.clone()"
+					}
+				},
+				{
+					"note": "車輪の軸を、いつも原点に置く入れ物。"
+				},
+				{
+					"let": {
+						"tilting": "=new T.Group()"
+					}
+				},
+				["bag.root.position.copy(axle).negate"],
+				["tilting.add", "=bag.root"],
+				["scene.add", "=tilting"],
+				{
+					"let": {
+						"grip": "=new T.Vector3(0, CASE_WHEEL * 0.62 + 0.52 + 0.44, -0.115 + 0.022).sub(axle)"
+					}
+				},
+				{
+					"give": {
+						"scene": "=scene",
+						"key": "=key",
+						"roll": {
+							"$fn": [
+								"y",
+								"z",
+								"{ way, lean = Math.PI / 4, rolled = 0, bend = 0 }"
+							],
+							"do": [
+								{
+									"note": "かばんの車輪の軸を (y, z) に。`lean` は取っ手が水平から立ち上がる角度、`way` は取っ手のある側で、\n-1 なら後ろから押し、1 なら前から引く。`rolled` は車輪が進んだ長さ。取っ手の所を返す。"
+								},
+								{
+									"set": {
+										"tilting.rotation.order": "YXZ"
+									}
+								},
+								["tilting.position.set", 0, "=y", "=z"],
+								{
+									"set": {
+										"tilting.rotation.y": "=way > 0 ? Math.PI : 0",
+										"tilting.rotation.x": "=-(Math.PI / 2 - lean) + bend",
+										"wheels.rotation.x": "=(way > 0 ? -rolled : rolled) / (CASE_WHEEL / 2)"
+									}
+								},
+								["tilting.updateMatrixWorld", true],
+								{
+									"let": {
+										"p": "=tilting.localToWorld(grip.clone())"
+									}
+								},
+								{
+									"give": ["=p.x", "=p.y", "=p.z"]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "名前の無い、研究所の人の手。"
+		},
+		{
+			"let": {
+				"someone": {
+					"$fn": ["seed", "sleeve", "skin", "gloves = \"none\""],
+					"give": {
+						"seed": "=seed",
+						"sex": 1,
+						"age": 40,
+						"costume": "today.office",
+						"body": {},
+						"look": {
+							"skin": "=skin"
+						},
+						"wear": {
+							"over": "none",
+							"topColour": "=sleeve",
+							"watch": "none",
+							"gloves": "=gloves",
+							"glovesColour": "#caa572"
+						}
+					}
+				}
+			}
+		},
+		{
+			"note": "研究所の机。長さは 1 が 10 センチ。"
+		},
+		{
+			"async": "desk",
+			"takes": ["env"],
+			"do": [
+				{
+					"let": {
+						"make": "=await hands()",
+						"tools": {
+							"quill": "=new T.Group()",
+							"pencil": "=await pencil()",
+							"sheet": "=new T.Group()"
+						},
+						"stuff": "=materials(tools)",
+						"scene": "=new T.Scene()"
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=new T.Color(\"#4a5257\")",
+						"scene.fog": "=new T.Fog(\"#4a5257\", 16, 40)",
+						"scene.environment": "=env",
+						"scene.environmentIntensity": 0.34
+					}
+				},
+				["lamp", "=scene", "#fff0dc", 2.7, [-5, 9, 4], [0, 0, 0], 11],
+				["scene.add", "=new T.HemisphereLight(\"#dfe5ea\", \"#6d5f52\", 0.95)"],
+				{
+					"let": {
+						"top": "=mesh(box(44, 0.4, 24), stuff.pale)"
+					}
+				},
+				{
+					"set": {
+						"top.position.y": -0.2
+					}
+				},
+				["scene.add", "=top"],
+				{
+					"let": {
+						"papers": []
+					}
+				},
+				{
+					"note": "机に置いた、紙や写真。"
+				},
+				{
+					"let": {
+						"paper": {
+							"$fn": ["map", "w", "h", "frame = 0.14"],
+							"do": [
+								{
+									"let": {
+										"root": "=new T.Group()",
+										"sheet": "=mesh(box(w + 2 * frame, 0.02, h + 2 * frame), plain(\"#ece7db\", 0.9))",
+										"face": {
+											"$": [
+												"mesh",
+												"=new T.PlaneGeometry(w, h).rotateX(-Math.PI / 2)",
+												{
+													"$": [
+														"new T.MeshStandardMaterial",
+														{
+															"map": "=map",
+															"roughness": 0.72
+														}
+													]
+												}
+											]
+										}
+									}
+								},
+								{
+									"set": {
+										"face.position.y": 0.013,
+										"face.castShadow": false
+									}
+								},
+								["root.add", "=sheet", "=face"],
+								{
+									"set": {
+										"root.position.y": 0.012
+									}
+								},
+								["scene.add", "=root"],
+								["papers.push", "=root"],
+								{
+									"give": "=root"
+								}
+							]
+						},
+						"pointing": {
+							"$": [
+								"make.hand",
+								"point",
+								"=someone(38, \"#5d6b73\", 0.22)",
+								{
+									"from": [0.5, 0.35, 1]
+								}
+							]
+						},
+						"taking": [
+							{
+								"$": [
+									"make.hand",
+									"open",
+									"=someone(12, \"#75695c\", 0.4)",
+									{
+										"from": [0.2, 0.3, 1]
+									}
+								]
+							},
+							{
+								"$": [
+									"make.hand",
+									"point",
+									"=someone(23, \"#53626c\", 0.16)",
+									{
+										"side": "left",
+										"from": [-0.2, 0.3, 1]
+									}
+								]
+							},
+							{
+								"$": [
+									"make.hand",
+									"flat",
+									"=someone(47, \"#7a6a66\", 0.62)",
+									{
+										"from": [0.2, 0.3, 1]
+									}
+								]
+							},
+							{
+								"$": [
+									"make.hand",
+									"point",
+									"=someone(61, \"#64705f\", 0.28)",
+									{
+										"from": [0.2, 0.3, 1]
+									}
+								]
+							}
+						],
+						"typing": [
+							{
+								"$": [
+									"make.hand",
+									"rest",
+									"=someone(41, \"#4f5a66\", 0.24)",
+									{
+										"side": "left",
+										"from": [-0.25, 0.2, 1]
+									}
+								]
+							},
+							{
+								"$": [
+									"make.hand",
+									"rest",
+									"=someone(41, \"#4f5a66\", 0.24)",
+									{
+										"from": [0.25, 0.2, 1]
+									}
+								]
+							}
+						],
+						"drawing": {
+							"$": [
+								"make.writer",
+								"=someone(52, \"#6f665c\", 0.28)",
+								{
+									"kind": "pencil",
+									"stuff": "=stuff"
+								}
+							]
+						},
+						"all": ["=pointing", "=...taking", "=...typing", "=drawing"]
+					}
+				},
+				{
+					"for": "it",
+					"of": "=all",
+					"do": [["scene.add", "=it.root"]]
+				},
+				{
+					"let": {
+						"screen": {
+							"$then": [
+								{
+									"$": [
+										"built",
+										{
+											"$": ["monitor", {}, 1]
+										}
+									]
+								},
+								".root"
+							]
+						}
+					}
+				},
+				["screen.scale.setScalar", 10],
+				{
+					"let": {
+						"keys": {
+							"$then": [
+								{
+									"$": [
+										"built",
+										{
+											"$": ["keyboard", {}, 1]
+										}
+									]
+								},
+								".root"
+							]
+						}
+					}
+				},
+				["keys.scale.setScalar", 10],
+				["scene.add", "=screen", "=keys"],
+				{
+					"give": {
+						"scene": "=scene",
+						"paper": "=paper",
+						"pointing": "=pointing",
+						"taking": "=taking",
+						"typing": "=typing",
+						"drawing": "=drawing",
+						"screen": "=screen",
+						"keys": "=keys",
+						"make": "=make",
+						"clear": {
+							"$fn": ["...shown"],
+							"do": [
+								{
+									"note": "使う物だけを出す。"
+								},
+								{
+									"for": "it",
+									"of": [
+										"=...all.map(({ root }) => root)",
+										"=screen",
+										"=keys",
+										"=...papers"
+									],
+									"do": [
+										{
+											"set": {
+												"it.visible": "=shown.includes(it)"
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						},
+						"at": "=(hand, to) => reach(hand, to)"
+					}
+				}
+			]
+		},
+		{
+			"note": "指やペンの先を、ここへ。向きは先に `root.rotation` で決めておく。"
+		},
+		{
+			"note": "地球の試験場。回る台、三つの車輪の試験台、とげ、こわれた車輪の棚。"
+		},
+		{
+			"let": {
+				"BED": 5,
+				"bumps": [-2.5, -0.9, 0.7, 2.3],
+				"SPIKE": 0.052
+			}
+		},
+		{
+			"def": "hall",
+			"takes": ["env"],
+			"do": [
+				{
+					"let": {
+						"scene": "=new T.Scene()"
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=new T.Color(\"#5c6266\")",
+						"scene.fog": "=new T.Fog(\"#5c6266\", 9, 26)",
+						"scene.environment": "=env",
+						"scene.environmentIntensity": 0.4
+					}
+				},
+				{
+					"let": {
+						"key": "=lamp(scene, \"#fff3e2\", 2.6, [-3, 6, -2], [0, 0, 0], 3.2)",
+						"fill": "=new T.HemisphereLight(\"#dce3e8\", \"#6f6860\", 1.05)"
+					}
+				},
+				["scene.add", "=fill"],
+				{
+					"let": {
+						"stained": {
+							"$": [
+								"painted",
+								1024,
+								1024,
+								{
+									"$fn": ["c", "w", "h"],
+									"do": [
+										{
+											"set": {
+												"c.fillStyle": "#8d8b87"
+											}
+										},
+										["c.fillRect", 0, 0, "=w", "=h"],
+										{
+											"let": {
+												"next": "=rolls(8)"
+											}
+										},
+										{
+											"for": "i",
+											"from": 0,
+											"below": 260,
+											"do": [
+												{
+													"let": {
+														"[x, y, r]": [
+															"=next() * w",
+															"=next() * h",
+															"=20 + 130 * next()"
+														],
+														"g": "=c.createRadialGradient(x, y, 0, x, y, r)"
+													}
+												},
+												[
+													"g.addColorStop",
+													0,
+													"=next() < 0.5 ? \"rgba(60,56,52,.1)\" : \"rgba(220,214,204,.1)\""
+												],
+												["g.addColorStop", 1, "rgba(120,116,110,0)"],
+												{
+													"set": {
+														"c.fillStyle": "=g"
+													}
+												},
+												["c.fillRect", "=x - r", "=y - r", "=2 * r", "=2 * r"]
+											]
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"stained.wrapS": "=stained.wrapT = T.RepeatWrapping"
+					}
+				},
+				["stained.repeat.set", 6, 6],
+				{
+					"let": {
+						"floor": {
+							"$": [
+								"mesh",
+								"=new T.PlaneGeometry(40, 40).rotateX(-Math.PI / 2)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"map": "=stained",
+											"roughness": 0.86
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["scene.add", "=floor"],
+				{
+					"let": {
+						"wall": "=mesh(box(0.3, 7, 40), plain(\"#a4a7a4\", 0.95))"
+					}
+				},
+				["wall.position.set", 10.5, 3.5, 0],
+				{
+					"let": {
+						"low": "=mesh(box(0.34, 1.2, 40), plain(\"#74827f\", 0.9))"
+					}
+				},
+				["low.position.set", 10.46, 0.6, 0],
+				["scene.add", "=wall", "=low"],
+				{
+					"let": {
+						"steel": {
+							"$": [
+								"plain",
+								"#7d8388",
+								0.42,
+								{
+									"metalness": 0.45
+								}
+							]
+						},
+						"paint": "=plain(\"#6d8390\", 0.6)",
+						"orange": "=plain(\"#b37a4e\", 0.6)"
+					}
+				},
+				{
+					"note": "回る台。なめらかな輪の道を、車輪が一つだけ回る。"
+				},
+				{
+					"let": {
+						"ringed": {
+							"$": [
+								"mesh",
+								"=new T.LatheGeometry([[1.12, 0], [1.12, 0.05], [1.88, 0.05], [1.88, 0]].map(([x, y]) => new T.Vector2(x, y)), 96)",
+								{
+									"$": [
+										"plain",
+										"#9da0a0",
+										0.5,
+										{
+											"side": "=T.DoubleSide"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["scene.add", "=ringed"],
+				["scene.add", "=rod([0, 0, 0], [0, 0.62, 0], 0.13, paint)"],
+				{
+					"let": {
+						"arm": "=new T.Group()",
+						"only": {
+							"$": [
+								"roverWheel",
+								{
+									"dents": 0.15,
+									"scratches": 0.3,
+									"seed": 90
+								},
+								{
+									"pixels": 1024
+								}
+							]
+						}
+					}
+				},
+				["only.object.position.set", 1.5, 0.3, 0],
+				[
+					"arm.add",
+					"=only.object",
+					"=rod([0, 0.56, 0], [1.22, 0.56, 0], 0.045, orange)",
+					"=rod([1.22, 0.58, 0], [1.22, 0.28, 0], 0.04, orange)",
+					"=rod([1.2, 0.3, 0], [1.4, 0.3, 0], 0.035, steel)"
+				],
+				["scene.add", "=arm"],
+				{
+					"note": "三つの車輪の試験台。探査車の足回りを、左側だけ使う。"
+				},
+				{
+					"let": {
+						"rigGround": {
+							"$fn": ["_", "z"],
+							"do": [
+								{
+									"let": {
+										"high": 0.05
+									}
+								},
+								{
+									"for": "at",
+									"of": "=bumps",
+									"do": [
+										{
+											"let": {
+												"d": "=Math.abs(z - at)"
+											}
+										},
+										{
+											"set": {
+												"high": "=Math.max(high, 0.05 + 0.1 * (1 - d / 0.17))"
+											}
+										}
+									]
+								},
+								{
+									"give": "=high"
+								}
+							]
+						},
+						"bed": "=mesh(box(0.95, 0.05, 8.4), plain(\"#85888a\", 0.6))"
+					}
+				},
+				["bed.position.set", "=BED", 0.025, 0],
+				["scene.add", "=bed"],
+				{
+					"let": {
+						"rough": "=plain(\"#8f8478\", 0.95)"
+					}
+				},
+				{
+					"for": "[i, z]",
+					"of": "=bumps.entries()",
+					"do": [
+						{
+							"let": {
+								"stone": "=mesh(new T.CylinderGeometry(0, 0.24, 0.1, 4).rotateY(Math.PI / 4 + 0.1 * i), rough)"
+							}
+						},
+						{
+							"set": {
+								"stone.scale.x": 1.35
+							}
+						},
+						["stone.position.set", "=BED", 0.1, "=z"],
+						{
+							"let": {
+								"flat": "=mesh(box(0.62, 0.012, 0.42), steel)"
+							}
+						},
+						["flat.position.set", "=BED", 0.056, "=z"],
+						["scene.add", "=stone", "=flat"]
+					]
+				},
+				{
+					"let": {
+						"three": {
+							"$": [
+								"curiosityRover",
+								{
+									"pixels": 1024,
+									"wheels": {
+										"left-front": "=june2014[\"left-front\"]",
+										"left-middle": "=june2014[\"left-middle\"]",
+										"left-rear": "=june2014[\"left-rear\"]"
+									}
+								}
+							]
+						}
+					}
+				},
+				[
+					"three.show",
+					{
+						"body": false,
+						"mast": false,
+						"arm": false,
+						"right": false
+					}
+				],
+				["scene.add", "=three.object"],
+				{
+					"for": "name",
+					"of": "=three.object.getObjectsByProperty(\"name\", \"curiosity\")",
+					"do": [
+						{
+							"for": "it",
+							"of": "=name.children",
+							"do": [
+								{
+									"if": "it.name && !/rocker-left/.test(it.name)",
+									"do": [
+										{
+											"set": {
+												"it.visible": false
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"mast": "=new T.Group()"
+					}
+				},
+				[
+					"mast.add",
+					"=rod([BED - WHEELS + 0.3, 1.25, 0], [BED - WHEELS + 0.86, 0.81, 0], 0.05, orange)",
+					"=rod([BED - WHEELS + 0.3, 1.25, -0.6], [BED - WHEELS + 0.3, 1.25, 0.6], 0.06, orange)",
+					"=rod([BED - WHEELS + 0.3, 0.12, -0.6], [BED - WHEELS + 0.3, 1.25, -0.6], 0.05, orange)",
+					"=rod([BED - WHEELS + 0.3, 0.12, 0.6], [BED - WHEELS + 0.3, 1.25, 0.6], 0.05, orange)"
+				],
+				{
+					"for": "z",
+					"of": [-0.6, 0.6],
+					"do": [
+						{
+							"let": {
+								"roller": "=mesh(new T.CylinderGeometry(0.12, 0.12, 0.08, 24).rotateZ(Math.PI / 2), steel)"
+							}
+						},
+						["roller.position.set", "=BED - WHEELS + 0.3", 0.12, "=z"],
+						["mast.add", "=roller"]
+					]
+				},
+				["scene.add", "=mast"],
+				{
+					"note": "金属のとげ。"
+				},
+				{
+					"let": {
+						"SPOT": [-6, 0, 0],
+						"plateOn": "=mesh(box(0.7, 0.012, 2.6), steel)"
+					}
+				},
+				["plateOn.position.set", "=SPOT[0]", 0.006, 0],
+				{
+					"let": {
+						"spike": {
+							"$": [
+								"mesh",
+								"=new T.ConeGeometry(0.017, SPIKE, 20)",
+								{
+									"$": [
+										"plain",
+										"#6e3f33",
+										0.5,
+										{
+											"metalness": 0.2
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["spike.position.set", "=SPOT[0]", "=0.012 + SPIKE / 2", 0],
+				["scene.add", "=plateOn", "=spike"],
+				{
+					"let": {
+						"at": "=ribAngle(0.5)",
+						"wheelsHere": {
+							"fresh": {
+								"dents": 0.12,
+								"scratches": 0.25,
+								"seed": 95
+							},
+							"pierced": {
+								"dents": 0.12,
+								"scratches": 0.25,
+								"seed": 95,
+								"tears": [
+									{
+										"x": 0,
+										"angle": "=at",
+										"long": 0.05,
+										"wide": 0.036,
+										"turn": 0.3,
+										"curl": 4,
+										"seed": 7
+									}
+								]
+							},
+							"dented": {
+								"dents": 0.12,
+								"scratches": 0.25,
+								"seed": 95,
+								"pressed": [
+									{
+										"x": 0,
+										"angle": "=at",
+										"wide": 0.05,
+										"deep": 0.011
+									}
+								]
+							}
+						},
+						"holder": "=new T.Group()",
+						"trial": {
+							"$": [
+								"Object.fromEntries",
+								{
+									"$": [
+										"Object.entries(wheelsHere).map",
+										{
+											"$fn": ["[name, state]"],
+											"do": [
+												{
+													"let": {
+														"it": {
+															"$": [
+																"roverWheel",
+																"=state",
+																{
+																	"pixels": 4096
+																}
+															]
+														}
+													}
+												},
+												{
+													"set": {
+														"it.object.rotation.order": "YXZ",
+														"it.object.rotation.y": "=Math.PI"
+													}
+												},
+												["holder.add", "=it.object"],
+												{
+													"give": ["=name", "=it"]
+												}
+											]
+										}
+									]
+								}
+							]
+						},
+						"fork": "=new T.Group()"
+					}
+				},
+				[
+					"fork.add",
+					"=rod([0.05, 0, 0], [0.32, 0, 0], 0.036, steel)",
+					"=rod([0.32, -0.02, 0], [0.32, 0.36, -0.42], 0.045, paint)",
+					"=rod([0.32, 0.36, -0.42], [0.32, 0.36, -1.5], 0.045, paint)"
+				],
+				["holder.add", "=fork"],
+				["holder.position.set", "=SPOT[0]", 0.262, 0],
+				{
+					"set": {
+						"trial.dented.object.visible": false,
+						"trial.pierced.object.visible": false
+					}
+				},
+				["scene.add", "=holder"],
+				{
+					"note": "こわれた車輪の棚。"
+				},
+				{
+					"let": {
+						"shelf": "=new T.Group()"
+					}
+				},
+				["shelf.position.set", 9.6, 0, -4.6],
+				{
+					"for": "y",
+					"of": [0.35, 1.15, 1.95],
+					"do": [
+						{
+							"let": {
+								"board": "=mesh(box(0.7, 0.05, 3.9), paint)"
+							}
+						},
+						{
+							"set": {
+								"board.position.y": "=y"
+							}
+						},
+						["shelf.add", "=board"]
+					]
+				},
+				{
+					"for": "[x, z]",
+					"of": [
+						[-0.33, -1.93],
+						[-0.33, 1.93],
+						[0.33, -1.93],
+						[0.33, 1.93]
+					],
+					"do": [["shelf.add", "=rod([x, 0, z], [x, 2.75, z], 0.03, steel)"]]
+				},
+				{
+					"let": {
+						"wrecks": {
+							"$": [
+								"[june2014[\"left-front\"], lf2021, june2014[\"left-middle\"], march2017].map",
+								{
+									"$fn": ["state", "i"],
+									"give": {
+										"$": [
+											"roverWheel",
+											{
+												"...": "=state",
+												"seed": "=100 + i"
+											},
+											{
+												"pixels": 1024
+											}
+										]
+									}
+								}
+							]
+						},
+						"stored": []
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 12,
+					"do": [
+						{
+							"let": {
+								"own": "=wrecks[(i * 7 + (i >> 2)) % 4].object.clone()"
+							}
+						},
+						{
+							"set": {
+								"own.rotation.order": "YXZ"
+							}
+						},
+						{
+							"note": "手に取る中段は、丸い縁を手前（-x）に向ける。"
+						},
+						{
+							"let": {
+								"yaw": "=i % 3 === 1 ? Math.PI : Math.PI / 2 + 0.16 * Math.sin(i * 2.3)"
+							}
+						},
+						["own.rotation.set", "=0.7 * i", "=yaw", 0],
+						[
+							"own.position.set",
+							-0.05,
+							"=[0.35, 1.15, 1.95][i % 3] + 0.025 + wheelForm.round",
+							"=-1.4 + 0.93 * Math.floor(i / 3)"
+						],
+						["shelf.add", "=own"],
+						["stored.push", "=own"]
+					]
+				},
+				["scene.add", "=shelf"],
+				{
+					"give": {
+						"scene": "=scene",
+						"key": "=key",
+						"fill": "=fill",
+						"arm": "=arm",
+						"only": "=only",
+						"turn": {
+							"$fn": ["angle"],
+							"do": [
+								{
+									"note": "回る台の腕の向き。"
+								},
+								{
+									"set": {
+										"arm.rotation.y": "=angle",
+										"only.object.rotation.x": "=-angle * 1.5 / 0.25"
+									}
+								}
+							],
+							"method": true
+						},
+						"ride": {
+							"$fn": ["z"],
+							"do": [
+								{
+									"note": "三つの車輪の試験台を、進んだ所へ。"
+								},
+								{
+									"let": {
+										"{ left }": {
+											"$": [
+												"three.stand",
+												{
+													"at": ["=BED - 1.15", "=z"],
+													"ground": "=rigGround",
+													"rolled": "=z"
+												}
+											]
+										}
+									}
+								},
+								["mast.position.set", 0, "=left.pivot - 0.81", "=z"],
+								{
+									"give": "=left"
+								}
+							],
+							"method": true
+						},
+						"holder": "=holder",
+						"fork": "=fork",
+						"trial": "=trial",
+						"SPOT": "=SPOT",
+						"shelf": "=shelf",
+						"stored": "=stored",
+						"light": {
+							"$fn": ["at", "half"],
+							"do": [
+								["key.position.set", "=at[0] - 3", 6, "=at[2] - 2"],
+								["key.target.position.set", "=...at"],
+								[
+									"Object.assign",
+									"=key.shadow.camera",
+									{
+										"left": "=-half",
+										"right": "=half",
+										"top": "=half",
+										"bottom": "=-half"
+									}
+								],
+								["key.shadow.camera.updateProjectionMatrix"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "発射台から着地まで。寸法は m。筒は上の半径、下端、上端、色、下の半径の順。"
+		},
+		{
+			"def": "stack",
+			"takes": ["parent", "sections", "hollow = false"],
+			"do": [
+				{
+					"for": "[top, low, high, paint, base = top]",
+					"of": "=sections",
+					"do": [
+						{
+							"let": {
+								"it": {
+									"$": [
+										"mesh",
+										"=new T.CylinderGeometry(Number(top), Number(base), Number(high) - Number(low), 48, 1, hollow)",
+										{
+											"$": [
+												"plain",
+												"=String(paint)",
+												0.56,
+												{
+													"$if": "hollow",
+													"then": {
+														"side": "=T.DoubleSide"
+													},
+													"else": {}
+												}
+											]
+										}
+									]
+								}
+							}
+						},
+						{
+							"set": {
+								"it.position.y": "=(Number(low) + Number(high)) / 2"
+							}
+						},
+						["parent.add", "=it"]
+					]
+				}
+			]
+		},
+		{
+			"def": "jet",
+			"takes": ["size"],
+			"do": [
+				{
+					"let": {
+						"flame": "=new T.Group()"
+					}
+				},
+				{
+					"for": "[radius, length, color, opacity]",
+					"of": [
+						[1.15, 14, "=0xf89642", 0.24],
+						[0.94, 10, "=0xffca74", 0.6],
+						[0.7, 7, "=0xfff6d8", 1]
+					],
+					"do": [
+						{
+							"let": {
+								"it": {
+									"$": [
+										"new T.Mesh",
+										"=new T.CylinderGeometry(radius * size, 0.01 * size, length * size, 24)",
+										{
+											"$": [
+												"new T.MeshBasicMaterial",
+												{
+													"color": "=color",
+													"transparent": true,
+													"depthWrite": false,
+													"opacity": "=opacity",
+													"blending": "=T.AdditiveBlending",
+													"toneMapped": false
+												}
+											]
+										}
+									]
+								}
+							}
+						},
+						{
+							"set": {
+								"it.position.y": "=-length * size * 0.5"
+							}
+						},
+						["flame.add", "=it"]
+					]
+				},
+				{
+					"give": "=flame"
+				}
+			]
+		},
+		{
+			"def": "cape",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"scene": "=new T.Scene()",
+						"skyMap": {
+							"$": [
+								"painted",
+								16,
+								512,
+								{
+									"$fn": ["c", "w", "h"],
+									"do": [
+										{
+											"let": {
+												"sky": "=c.createLinearGradient(0, 0, 0, h)"
+											}
+										},
+										["sky.addColorStop", 0, "#396692"],
+										["sky.addColorStop", 0.75, "#97bfd7"],
+										["sky.addColorStop", 1, "#d3d8d9"],
+										{
+											"set": {
+												"c.fillStyle": "=sky"
+											}
+										},
+										["c.fillRect", 0, 0, "=w", "=h"]
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=skyMap"
+					}
+				},
+				{
+					"let": {
+						"sun": "=new T.DirectionalLight(\"#fff0dd\", 3.3)"
+					}
+				},
+				["sun.position.set", -6, 6, 4],
+				[
+					"scene.add",
+					"=sun",
+					"=new T.HemisphereLight(\"#cee5ff\", \"#9a836d\", 1.55)"
+				],
+				{
+					"let": {
+						"atlas": "=new T.Group()"
+					}
+				},
+				["stack", "=atlas", "=flight.atlas.core"],
+				{
+					"let": {
+						"fire": "=new T.Group()"
+					}
+				},
+				["fire.add", "=jet(1.75)"],
+				["atlas.add", "=fire"],
+				{
+					"let": {
+						"steel": "=plain(\"#656364\", 0.5)",
+						"white": "=plain(\"#dad9cc\")"
+					}
+				},
+				{
+					"for": "side",
+					"of": [-1, 1],
+					"do": [
+						{
+							"for": "x",
+							"of": [-1.08, 1.08],
+							"do": [
+								{
+									"let": {
+										"booster": "=new T.Group()"
+									}
+								},
+								["stack", "=booster", "=flight.atlas.booster"],
+								["booster.position.set", "=x", 0, "=2.56 * side"],
+								["atlas.add", "=booster"],
+								{
+									"let": {
+										"plume": "=jet(0.75)"
+									}
+								},
+								["plume.position.copy", "=booster.position"],
+								["fire.add", "=plume"]
+							]
+						},
+						[
+							"atlas.add",
+							"=rod([1.92 * side, 3, 0], [1.92 * side, 32, 0], 0.105, white)"
+						]
+					]
+				},
+				{
+					"for": "h",
+					"of": [5, 9, 13, 17, 21, 25, 29, 37, 44, 51],
+					"do": [
+						{
+							"let": {
+								"band": "=mesh(new T.TorusGeometry(h < 34 ? 1.918 : 2.704, 0.045, 6, 40), h < 34 ? steel : white)"
+							}
+						},
+						{
+							"set": {
+								"band.rotation.x": "=Math.PI / 2",
+								"band.position.y": "=h"
+							}
+						},
+						["atlas.add", "=band"]
+					]
+				},
+				{
+					"note": "褐色の芯と白い覆い。実機と同じく、上の段は覆いの中に収まる。"
+				},
+				{
+					"let": {
+						"badge": {
+							"$": [
+								"mesh",
+								"=new T.PlaneGeometry(3.5, 4.4)",
+								{
+									"$": [
+										"new T.MeshStandardMaterial",
+										{
+											"map": {
+												"$": [
+													"painted",
+													280,
+													352,
+													{
+														"$fn": ["c", "w", "h"],
+														"do": [
+															{
+																"set": {
+																	"c.fillStyle": "#f7f4eb"
+																}
+															},
+															["c.fillRect", 0, 0, "=w", "=h"],
+															{
+																"set": {
+																	"c.fillStyle": "#38578a"
+																}
+															},
+															["c.beginPath"],
+															["c.arc", 140, 128, 105, 0, "=Math.PI * 2"],
+															["c.fill"],
+															{
+																"set": {
+																	"c.fillStyle": "#f2f1eb",
+																	"c.font": "bold 62px serif",
+																	"c.textAlign": "center"
+																}
+															},
+															["c.fillText", "NASA", 140, 149],
+															{
+																"set": {
+																	"c.fillStyle": "#253955",
+																	"c.font": "bold 55px sans-serif"
+																}
+															},
+															["c.fillText", "MSL", 140, 310]
+														]
+													}
+												]
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["badge.position.set", 0, 46.5, 2.72],
+				["atlas.add", "=badge"],
+				["scene.add", "=atlas"],
+				{
+					"for": "x",
+					"of": [-10, 10],
+					"do": [
+						{
+							"let": {
+								"base": "=mesh(box(11, 7, 29), steel)"
+							}
+						},
+						["base.position.set", "=x", -3.5, 0],
+						["scene.add", "=base"],
+						{
+							"for": "y",
+							"of": [-5.5, -3, -0.5],
+							"do": [
+								{
+									"let": {
+										"lip": "=mesh(box(11.8, 0.26, 29.5), white)"
+									}
+								},
+								["lip.position.set", "=x", "=y", 0],
+								["scene.add", "=lip"]
+							]
+						},
+						{
+							"for": "i",
+							"from": -2,
+							"to": 2,
+							"do": [
+								[
+									"scene.add",
+									"=rod([x + i * 2, -7, 14.5], [x + i * 2, 0, 14.5], 0.23, steel)"
+								]
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"light": "=new T.PointLight(\"#ffab58\", 0, 38)"
+					}
+				},
+				["scene.add", "=light"],
+				{
+					"let": {
+						"floor": "=mesh(box(900, 1, 900), plain(\"#74766d\"))"
+					}
+				},
+				{
+					"set": {
+						"floor.position.y": -7.5
+					}
+				},
+				["scene.add", "=floor"],
+				{
+					"for": "[x, z, high]",
+					"of": [
+						[-9, 0, 48],
+						[-33, -30, 84],
+						[33, -30, 84],
+						[38, 33, 84],
+						[-38, 33, 84]
+					],
+					"do": [
+						{
+							"let": {
+								"w": "=high === 48 ? 2.6 : 1.23"
+							}
+						},
+						{
+							"for": "s",
+							"of": [-1, 1],
+							"do": [
+								{
+									"for": "k",
+									"of": [-1, 1],
+									"do": [
+										[
+											"scene.add",
+											"=rod([x + w * s, -7, z + w * k], [x + w * s, high, z + w * k], 0.17, steel)"
+										]
+									]
+								},
+								{
+									"loop": "let y = -6",
+									"while": "y < high - 5",
+									"then": "y += 5",
+									"do": [
+										[
+											"scene.add",
+											"=rod([x - w, y, z + w * s], [x + w, y + 5, z + w * s], 0.11, steel)",
+											"=rod([x + w * s, y, z - w], [x + w * s, y + 5, z + w], 0.11, steel)"
+										],
+										{
+											"if": "s < 0",
+											"do": ["continue"]
+										},
+										{
+											"let": {
+												"ledge": "=mesh(box(2 * w + 0.5, 0.24, 2 * w + 0.5), steel)"
+											}
+										},
+										["ledge.position.set", "=x", "=y", "=z"],
+										["scene.add", "=ledge"]
+									]
+								}
+							]
+						},
+						{
+							"if": "high === 48",
+							"do": [
+								{
+									"for": "y",
+									"of": [7, 19, 32, 39, 46],
+									"do": [
+										["scene.add", "=rod([x, y, z], [-3.2, y, z], 0.5, white)"]
+									]
+								}
+							],
+							"else": [
+								[
+									"scene.add",
+									"=rod([x, high, z], [x, high + 17, z], 0.27, white)"
+								]
+							]
+						}
+					]
+				},
+				{
+					"note": "各粒の位置は発射からの秒だけで決める。噴煙は地面で左右へ広がる。"
+				},
+				{
+					"let": {
+						"cloud": {
+							"$": [
+								"painted",
+								128,
+								128,
+								{
+									"$fn": ["c", "w", "h"],
+									"do": [
+										{
+											"let": {
+												"a": "=c.createRadialGradient(64, 64, 10, 64, 64, 64)"
+											}
+										},
+										["a.addColorStop", 0, "#ffffff"],
+										["a.addColorStop", 0.56, "#ffffffb0"],
+										["a.addColorStop", 1, "#ffffff00"],
+										{
+											"set": {
+												"c.fillStyle": "=a"
+											}
+										},
+										["c.fillRect", 0, 0, "=w", "=h"]
+									]
+								}
+							]
+						},
+						"next": "=rolls(541)",
+						"smoke": {
+							"$": [
+								"Array.from",
+								{
+									"length": 180
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"radius": "=next() * 6 + 6",
+												"speed": "=next() * 14 + 8",
+												"s": "=i % 2 ? 1 : -1",
+												"p": {
+													"$": [
+														"new T.Sprite",
+														{
+															"$": [
+																"new T.SpriteMaterial",
+																{
+																	"map": "=cloud",
+																	"color": "=new T.Color().setScalar(0.43 + next() * 0.7)",
+																	"depthWrite": false,
+																	"transparent": true
+																}
+															]
+														}
+													]
+												},
+												"drift": "=next() * 8 - 4"
+											}
+										},
+										{
+											"set": {
+												"p.material.rotation": "=next() * 6"
+											}
+										},
+										["scene.add", "=p"],
+										{
+											"give": {
+												"$fn": ["t", "y"],
+												"do": [
+													{
+														"let": {
+															"age": "=t - i * 0.026"
+														}
+													},
+													{
+														"set": {
+															"p.visible": "=age >= 0"
+														}
+													},
+													{
+														"if": "!p.visible",
+														"do": [
+															{
+																"give": "=undefined"
+															}
+														]
+													},
+													{
+														"let": {
+															"h": "=Math.max(-4, y - age * 74 - 4)",
+															"spread": "=h <= -4 ? age : age * 0.12"
+														}
+													},
+													[
+														"p.position.set",
+														"=s * speed * spread",
+														"=h + spread * 3 + drift",
+														"=drift * (1 + spread)"
+													],
+													[
+														"p.scale.setScalar",
+														"=radius * Math.min(2.7, 0.28 + age * 1.8)"
+													],
+													{
+														"set": {
+															"p.material.opacity": "=Math.min(0.82, age * 4)"
+														}
+													}
+												]
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"scene": "=scene",
+						"cloud": "=cloud",
+						"skyMap": "=skyMap",
+						"badge": "=badge",
+						"rise": {
+							"$fn": ["t"],
+							"do": [
+								{
+									"let": {
+										"lift": "=Math.max(0, t - 0.65)",
+										"y": "=3.7 * lift * lift"
+									}
+								},
+								{
+									"set": {
+										"atlas.position.y": "=y"
+									}
+								},
+								["light.position.set", 0, "=y - 1", 3],
+								{
+									"set": {
+										"light.intensity": "=680 * Math.min(1, t * 3)",
+										"fire.scale.y": "=Math.min(1, t * 3) * (0.94 + 0.06 * Math.sin(t * 73))"
+									}
+								},
+								{
+									"for": "place",
+									"of": "=smoke",
+									"do": [["place", "=t", "=y"]]
+								},
+								{
+									"give": "=y"
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "巡航段は環状の太陽電池板を手前にして自転。火星の大気に入る前に外す。"
+		},
+		{
+			"def": "spacecraft",
+			"takes": ["scene"],
+			"do": [
+				{
+					"let": {
+						"craft": "=new T.Group()",
+						"cruise": "=new T.Group()",
+						"shield": "=new T.Group()"
+					}
+				},
+				["stack", "=craft", "=flight.shell"],
+				["stack", "=shield", "=flight.shield"],
+				[
+					"stack",
+					"=cruise",
+					[
+						[2.08, 1.92, 2.14, "#b89864"],
+						[0.62, 2.14, 2.28, "#e4decc"]
+					]
+				],
+				{
+					"let": {
+						"gold": "=plain(\"#c4974e\", 0.43)",
+						"white": "=plain(\"#dbdad4\")",
+						"cell": "=plain(\"#263d5c\", 0.36)"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 36,
+					"do": [
+						{
+							"let": {
+								"a": "=i * Math.PI / 18",
+								"arc": "=mesh(new T.RingGeometry(0.66, 2.06, 8, 1, a, Math.PI / 18 - (i % 6 === 5 ? 0.025 : 0.006)), cell)"
+							}
+						},
+						{
+							"set": {
+								"arc.rotation.x": "=-Math.PI / 2",
+								"arc.position.y": 2.149
+							}
+						},
+						["cruise.add", "=arc"],
+						{
+							"let": {
+								"point": "=(r, y) => [r * Math.sin(a), y, r * Math.cos(a)]"
+							}
+						},
+						{
+							"if": "i % 3 === 0",
+							"do": [
+								[
+									"cruise.add",
+									"=rod(point(1, 1.25), point(1.9, 1.92), 0.055, gold)"
+								],
+								[
+									"craft.add",
+									"=rod(point(2.25, 0.24), point(1.23, 1.41), 0.018, white)"
+								],
+								{
+									"let": {
+										"port": "=mesh(box(0.17, 0.2, 0.09), i % 6 ? gold : cell)"
+									}
+								},
+								["port.position.set", "=...point(2.25, 0.135)"],
+								{
+									"set": {
+										"port.rotation.y": "=a"
+									}
+								},
+								["craft.add", "=port"]
+							]
+						}
+					]
+				},
+				{
+					"for": "r",
+					"of": [0.96, 1.3, 1.65, 1.98],
+					"do": [
+						{
+							"let": {
+								"ring": "=mesh(new T.TorusGeometry(r, 0.006, 4, 96), white)"
+							}
+						},
+						{
+							"set": {
+								"ring.rotation.x": "=Math.PI / 2",
+								"ring.position.y": 2.16
+							}
+						},
+						["cruise.add", "=ring"]
+					]
+				},
+				{
+					"let": {
+						"sun": "=new T.DirectionalLight(\"#fff1d8\", 3.7)"
+					}
+				},
+				["sun.position.set", -8, 6, 4],
+				["craft.add", "=cruise", "=shield"],
+				[
+					"scene.add",
+					"=craft",
+					"=sun",
+					"=new T.HemisphereLight(\"#c4d7f3\", \"#c88153\", 1.15)"
+				],
+				{
+					"give": {
+						"craft": "=craft",
+						"cruise": "=cruise",
+						"shield": "=shield"
+					}
+				}
+			]
+		},
+		{
+			"note": "背面の殻とパラシュート。傘のすき間と帯を残し、開いた直径を約16mにする。"
+		},
+		{
+			"def": "parachute",
+			"takes": ["scene"],
+			"do": [
+				{
+					"let": {
+						"fall": "=new T.Group()",
+						"silk": "=new T.Group()",
+						"shield": "=new T.Group()"
+					}
+				},
+				["stack", "=fall", "=flight.shell", true],
+				["stack", "=shield", "=flight.shield"],
+				["fall.add", "=silk", "=shield"],
+				["scene.add", "=fall"],
+				{
+					"let": {
+						"panels": {
+							"$": [
+								"[\"#ece4cf\", \"#c7623b\"].map",
+								{
+									"$fn": ["color"],
+									"give": {
+										"$": [
+											"plain",
+											"=color",
+											0.9,
+											{
+												"side": "=T.DoubleSide"
+											}
+										]
+									}
+								}
+							]
+						},
+						"thread": "=plain(\"#76533b\")",
+						"rig": "=new T.Group()"
+					}
+				},
+				["fall.add", "=rig"],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 20,
+					"do": [
+						{
+							"let": {
+								"a": "=i * Math.PI / 10",
+								"panel": "=panels[i % 5 < 2 ? 1 : 0]"
+							}
+						},
+						[
+							"silk.add",
+							"=mesh(new T.SphereGeometry(8, 6, 10, a, Math.PI / 10, 0.08, 1.06), panel)",
+							"=mesh(new T.CylinderGeometry(7.66, 8, 1.7, 6, 1, true, a, Math.PI / 10), panel)"
+						],
+						{
+							"note": "画の大きさで見分けられる束にまとめる。"
+						},
+						[
+							"silk.add",
+							"=rod([7.23 * Math.sin(a), 3.35, 7.23 * Math.cos(a)], [7.66 * Math.sin(a), 0.84, 7.66 * Math.cos(a)], 0.04, thread)"
+						],
+						[
+							"rig.add",
+							"=rod([0, 0, 0], [8 * Math.sin(a), 40, 8 * Math.cos(a)], 0.046, thread)"
+						]
+					]
+				},
+				{
+					"set": {
+						"rig.position.y": 1.94,
+						"silk.scale.y": 0.74
+					}
+				},
+				{
+					"give": {
+						"fall": "=fall",
+						"shield": "=shield",
+						"silk": "=silk",
+						"rig": "=rig"
+					}
+				}
+			]
+		},
+		{
+			"note": "着陸用の無傷の車体。首は車体と一体に作られているので、この一台だけ台座から後ろへ倒す。"
+		},
+		{
+			"def": "stowed",
+			"takes": ["ground"],
+			"do": [
+				{
+					"let": {
+						"rover": {
+							"$": ["curiosityRover", {}]
+						}
+					}
+				},
+				[
+					"rover.stand",
+					{
+						"ground": "=ground"
+					}
+				],
+				{
+					"let": {
+						"head": "=rover.node(\"head\")",
+						"pivot": 1.33
+					}
+				},
+				["head.position.set", -0.449, "=pivot", "=0.66 - (1.86 - pivot)"],
+				{
+					"set": {
+						"head.rotation.x": "=-Math.PI / 2"
+					}
+				},
+				{
+					"for": "it",
+					"of": "=head.parent.children",
+					"do": [
+						{
+							"if": "!(it instanceof T.Mesh)",
+							"do": ["continue"]
+						},
+						{
+							"let": {
+								"v": "=it.geometry.getAttribute(\"position\")",
+								"bent": false
+							}
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=v.count",
+							"do": [
+								{
+									"let": {
+										"x": "=v.getX(i)",
+										"y": "=v.getY(i)",
+										"z": "=v.getZ(i)"
+									}
+								},
+								{
+									"if": "x < -0.18 && y > 1.29 && z > 0.46",
+									"do": [
+										[
+											"v.setXYZ",
+											"=i",
+											"=x",
+											"=pivot + z - 0.66",
+											"=0.66 - (y - pivot)"
+										],
+										{
+											"set": {
+												"bent": true
+											}
+										}
+									]
+								}
+							]
+						},
+						{
+							"if": "bent",
+							"do": [["it.geometry.computeVertexNormals"]]
+						}
+					]
+				},
+				{
+					"give": "=rover"
+				}
+			]
+		},
+		{
+			"def": "touchdown",
+			"takes": ["land", "cloud"],
+			"do": [
+				{
+					"let": {
+						"rover": "=stowed(land.groundAt)",
+						"stage": "=new T.Group()",
+						"root": "=new T.Group()",
+						"jets": [],
+						"alloy": "=plain(\"#aaa395\", 0.46)",
+						"gold": "=plain(\"#c28d43\", 0.45)",
+						"white": "=plain(\"#eee7d8\")",
+						"black": "=plain(\"#4f4640\")"
+					}
+				},
+				["stage.add", "=mesh(box(2, 0.43, 1.8), gold)"],
+				{
+					"for": "s",
+					"of": [-1, 1],
+					"do": [
+						{
+							"let": {
+								"tank": "=mesh(new T.SphereGeometry(0.5, 24, 14), alloy)"
+							}
+						},
+						["tank.position.set", 0, 0.17, "=s * 0.66"],
+						{
+							"set": {
+								"tank.scale.z": 0.88
+							}
+						},
+						["stage.add", "=tank"],
+						{
+							"for": "k",
+							"of": [-1, 1],
+							"do": [
+								{
+									"let": {
+										"pod": "=mesh(box(0.53, 0.56, 0.95), white)"
+									}
+								},
+								["pod.position.set", "=s * 1.55", 0, "=k * 0.72"],
+								[
+									"stage.add",
+									"=pod",
+									"=rod([s * 0.8, 0.21, k * 0.36], [s * 1.65, 0.21, k * 0.89], 0.105, alloy)",
+									"=rod([s * 0.8, -0.15, k * 0.76], [s * 1.65, -0.15, k * 0.57], 0.085, black)"
+								],
+								{
+									"for": "delta",
+									"of": [-0.21, 0.21],
+									"do": [
+										{
+											"let": {
+												"engine": "=new T.Group()"
+											}
+										},
+										[
+											"engine.position.set",
+											"=1.57 * s",
+											-0.23,
+											"=k * (0.72 + delta)"
+										],
+										{
+											"set": {
+												"engine.rotation.z": "=s * 0.45"
+											}
+										},
+										["stack", "=engine", [[0.095, -0.31, 0, "#534c4d", 0.19]]],
+										{
+											"let": {
+												"fire": "=jet(0.16)"
+											}
+										},
+										{
+											"set": {
+												"fire.position.y": -0.3
+											}
+										},
+										["engine.add", "=fire"],
+										[
+											"jets.push",
+											{
+												"fire": "=fire",
+												"outer": "=delta > 0"
+											}
+										],
+										["stage.add", "=engine"]
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"let": {
+						"cables": {
+							"$": [
+								"flight.lines.map",
+								{
+									"$fn": ["[x, y, z]"],
+									"do": [
+										{
+											"let": {
+												"line": "=mesh(new T.CylinderGeometry(0.017, 0.017, 1, 10), black)"
+											}
+										},
+										["root.add", "=line"],
+										{
+											"give": {
+												"line": "=line",
+												"deck": "=new T.Vector3(x, y, z)"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"note": "噴射で巻き上がった砂は、着地点の外を横に流れる。"
+				},
+				{
+					"let": {
+						"next": "=rolls(512)",
+						"dust": {
+							"$": [
+								"Array.from",
+								{
+									"length": 56
+								},
+								{
+									"$fn": ["_", "i"],
+									"do": [
+										{
+											"let": {
+												"p": {
+													"$": [
+														"new T.Sprite",
+														{
+															"$": [
+																"new T.SpriteMaterial",
+																{
+																	"map": "=cloud",
+																	"color": "#d7aa7e",
+																	"transparent": true,
+																	"depthWrite": false
+																}
+															]
+														}
+													]
+												}
+											}
+										},
+										["root.add", "=p"],
+										{
+											"let": {
+												"angle": "=i * 2.4",
+												"phase": "=next()",
+												"width": "=2 + next() * 3"
+											}
+										},
+										{
+											"give": {
+												"p": "=p",
+												"place": {
+													"$fn": ["t", "power"],
+													"do": [
+														{
+															"let": {
+																"u": "=(t * 0.72 + phase) % 1",
+																"r": "=3 + 6 * u"
+															}
+														},
+														[
+															"p.position.set",
+															"=Math.cos(angle) * r",
+															"=0.18 + u * 0.5",
+															"=Math.sin(angle) * r"
+														],
+														["p.scale.set", "=width", "=0.6 + u * 1.5", 1],
+														{
+															"set": {
+																"p.material.opacity": "=power * Math.sin(Math.PI * u) * 0.24"
+															}
+														}
+													],
+													"method": true
+												}
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				["root.add", "=rover.object", "=stage"],
+				["land.scene.add", "=root"],
+				{
+					"give": {
+						"root": "=root",
+						"rover": "=rover",
+						"stage": "=stage",
+						"jets": "=jets",
+						"cables": "=cables",
+						"dust": "=dust"
+					}
+				}
+			]
+		},
+		{
+			"note": "太陽系の共通の模型。火星と地球。"
+		},
+		{
+			"async": "space",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"[mars, earth]": "=await Promise.all([loadMars(), loadEarth()])",
+						"scene": "=new T.Scene()"
+					}
+				},
+				{
+					"set": {
+						"scene.background": "=new T.Color(\"#0a0c12\")"
+					}
+				},
+				{
+					"let": {
+						"next": "=rolls(77)",
+						"spots": []
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 1400,
+					"do": [
+						{
+							"let": {
+								"[a, y]": ["=2 * Math.PI * next()", "=2 * next() - 1"],
+								"r": "=Math.sqrt(1 - y * y)"
+							}
+						},
+						[
+							"spots.push",
+							"=900 * r * Math.cos(a)",
+							"=900 * y",
+							"=900 * r * Math.sin(a)"
+						]
+					]
+				},
+				{
+					"let": {
+						"field": "=new T.BufferGeometry()"
+					}
+				},
+				[
+					"field.setAttribute",
+					"position",
+					"=new T.Float32BufferAttribute(spots, 3)"
+				],
+				[
+					"scene.add",
+					{
+						"$": [
+							"new T.Points",
+							"=field",
+							{
+								"$": [
+									"new T.PointsMaterial",
+									{
+										"color": "#8d93a0",
+										"size": 2.2,
+										"sizeAttenuation": false
+									}
+								]
+							}
+						]
+					},
+					"=mars.object",
+					"=earth.object"
+				],
+				{
+					"give": {
+						"scene": "=scene",
+						"mars": "=mars",
+						"earth": "=earth",
+						"...": "=spacecraft(scene)"
+					}
+				}
+			]
+		},
+		{
+			"note": "夕方の荒れ野に立つ、大きなアンテナ。火星は、空の赤い点。"
+		},
+		{
+			"def": "station",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"land": {
+							"$": [
+								"marsOutdoors",
+								{
+									"seed": 31,
+									"air": "=earthDusk",
+									"lane": 40,
+									"rough": 0.5
+								}
+							]
+						}
+					}
+				},
+				["land.mirrored", "=renderer"],
+				{
+					"let": {
+						"dish": "=dishAntenna()"
+					}
+				},
+				["dish.object.position.set", 0, 0, 60],
+				["land.scene.add", "=dish.object"],
+				{
+					"give": {
+						"...": "=land",
+						"dish": "=dish"
+					}
+				}
+			]
+		},
+		{
+			"let": {
+				"earthDusk": {
+					"low": "#a58a83",
+					"high": "#2d3448",
+					"glow": "#d9b79c",
+					"from": [-0.9, 0.16, 0.3],
+					"sun": "#f3c9a4",
+					"power": 1.7,
+					"above": "#7d8aa3",
+					"below": "#5f5650",
+					"soft": 1.5,
+					"haze": 0.0006
+				}
+			}
+		},
+		{
+			"note": "地球の試験場の昼。空は青い。"
+		},
+		{
+			"let": {
+				"earthDay": {
+					"low": "#c3ccd0",
+					"high": "#7f98ad",
+					"glow": "#f2ecdc",
+					"from": [-0.55, 0.66, 0.4],
+					"sun": "#fff3e0",
+					"power": 3.1,
+					"above": "#cdd9e4",
+					"below": "#8f7f6e",
+					"soft": 1.6,
+					"haze": 0.0009
+				}
+			}
+		},
+		{
+			"async": "placesOf",
+			"takes": ["lens"],
+			"do": [
+				{
+					"let": {
+						"{ renderer }": "=lens",
+						"env": "=mirrored(renderer).texture",
+						"flat": "=plain_(renderer)",
+						"stones": "=field(renderer)",
+						"rover": {
+							"$": [
+								"curiosityRover",
+								{
+									"wheels": "=june2014",
+									"pixels": 1024
+								}
+							]
+						},
+						"outdoors": {
+							"$fn": ["it"],
+							"give": {
+								"...": "=it",
+								"exposure": 1.04,
+								"before": "=(camera) => it.dome.position.copy(camera.position)",
+								"stand": {
+									"$fn": ["how"],
+									"do": [
+										{
+											"note": "探査車を、ここへ置く。"
+										},
+										{
+											"if": "rover.object.parent !== it.scene",
+											"do": [["it.scene.add", "=rover.object"]]
+										},
+										{
+											"set": {
+												"rover.object.visible": true
+											}
+										},
+										{
+											"give": {
+												"$": [
+													"rover.stand",
+													{
+														"ground": "=it.groundAt",
+														"...": "=how"
+													}
+												]
+											}
+										}
+									],
+									"method": true
+								}
+							}
+						},
+						"[plains, spiky]": ["=outdoors(flat)", "=outdoors(stones)"]
+					}
+				},
+				{
+					"note": "写真のための、一つだけの車輪。探査車の左の前と同じ向き。"
+				},
+				{
+					"let": {
+						"lone": {
+							"$": [
+								"Object.fromEntries",
+								{
+									"$then": [
+										{
+											"$": [
+												"Object.entries",
+												{
+													"first": "=first",
+													"big": "=big",
+													"march2017": "=march2017",
+													"lf2021": "=lf2021",
+													"whole": {
+														"dents": 0.3,
+														"scratches": 0.45,
+														"seed": 88
+													}
+												}
+											]
+										},
+										[
+											".map",
+											{
+												"$fn": ["[name, state]"],
+												"do": [
+													{
+														"let": {
+															"it": {
+																"$": [
+																	"roverWheel",
+																	"=state",
+																	{
+																		"pixels": 4096
+																	}
+																]
+															}
+														}
+													},
+													{
+														"set": {
+															"it.object.visible": false,
+															"it.object.rotation.order": "YXZ"
+														}
+													},
+													["flat.scene.add", "=it.object"],
+													{
+														"give": ["=name", "=it"]
+													}
+												]
+											}
+										]
+									]
+								}
+							]
+						},
+						"tracks": {
+							"$": [
+								"[WHEELS, -WHEELS].map",
+								{
+									"$fn": ["x"],
+									"give": {
+										"$": [
+											"track",
+											"=flat.sandAt",
+											{
+												"x": "=x",
+												"from": -34,
+												"to": 34
+											}
+										]
+									}
+								}
+							]
+						},
+						"spikyTracks": {
+							"$": [
+								"[WHEELS, -WHEELS].map",
+								{
+									"$fn": ["x"],
+									"give": {
+										"$": [
+											"track",
+											"=stones.groundAt",
+											{
+												"x": "=x",
+												"from": -9,
+												"to": 16
+											}
+										]
+									}
+								}
+							]
+						}
+					}
+				},
+				["flat.scene.add", "=...tracks.map(({ mesh }) => mesh)"],
+				["stones.scene.add", "=...spikyTracks.map(({ mesh }) => mesh)"],
+				{
+					"note": "石の原にころがる、動く石が一つ。"
+				},
+				{
+					"let": {
+						"pebble": "=new T.Group()"
+					}
+				},
+				[
+					"pebble.add",
+					{
+						"$then": [
+							{
+								"$": [
+									"standardRocks",
+									{
+										"$": [
+											"scatter",
+											{
+												"kind": "fieldstone",
+												"pattern": "single",
+												"at": [0, 0],
+												"across": 0.2,
+												"random": "=rolls(5)",
+												"ground": "=() => 0"
+											}
+										]
+									},
+									"=rockPaints.mars"
+								]
+							},
+							".object"
+						]
+					}
+				],
+				{
+					"set": {
+						"pebble.visible": false
+					}
+				},
+				["stones.scene.add", "=pebble"],
+				{
+					"let": {
+						"bench": "=await desk(env)",
+						"kerbside": "=street(env)",
+						"trials": "=hall(env)"
+					}
+				},
+				{
+					"note": "実物大の手。机の手は 1 が 10 センチなので、縮める。"
+				},
+				{
+					"let": {
+						"lifesize": {
+							"$fn": ["hand", "scene"],
+							"do": [
+								["hand.root.scale.setScalar", 0.1],
+								{
+									"set": {
+										"hand.root.visible": false
+									}
+								},
+								["scene.add", "=hand.root"],
+								{
+									"give": "=hand"
+								}
+							]
+						},
+						"puller": {
+							"$": [
+								"lifesize",
+								{
+									"$": [
+										"bench.make.hand",
+										"fist",
+										"=someone(33, \"#66707c\", 0.24)",
+										{
+											"from": [0, 1, 0.05]
+										}
+									]
+								},
+								"=kerbside.scene"
+							]
+						}
+					}
+				},
+				{
+					"note": "手前の縁の、時計でいう4時と8時。親指は内側、ほかの指は外側。"
+				},
+				{
+					"let": {
+						"gloved": {
+							"$": [
+								"[\"left\", \"right\"].map",
+								{
+									"$fn": ["side"],
+									"do": [
+										{
+											"let": {
+												"s": "=side === \"right\" ? 1 : -1",
+												"hand": {
+													"$": [
+														"lifesize",
+														{
+															"$": [
+																"bench.make.hand",
+																"flat",
+																"=someone(44, \"#5c6a70\", 0.3, \"gloves\")",
+																{
+																	"side": "=side",
+																	"from": [-0.82, -1, "=s * 0.24"]
+																}
+															]
+														},
+														"=trials.scene"
+													]
+												},
+												"{ root, limb }": "=hand",
+												"back": "=new T.Vector3(0, -0.5, s * Math.cos(Math.PI / 6))",
+												"fingers": "=new T.Vector3(1, 0, 0)"
+											}
+										},
+										[
+											"root.quaternion.setFromRotationMatrix",
+											"=new T.Matrix4().makeBasis(fingers.clone().cross(back), fingers, back)"
+										],
+										["hand.settle"],
+										{
+											"note": "手のひらの中心を縁に当て、そこから手首の位置を求める。"
+										},
+										{
+											"let": {
+												"wrist": "=back.clone().multiplyScalar(wheelForm.round)"
+											}
+										},
+										{
+											"set": {
+												"wrist.x": "=-wheelForm.wide / 2"
+											}
+										},
+										[
+											"wrist.sub",
+											"=limb.own(limb.hand.palm).applyQuaternion(root.quaternion)"
+										],
+										{
+											"give": {
+												"root": "=root",
+												"wrist": "=wrist",
+												"s": "=s"
+											}
+										}
+									]
+								}
+							]
+						},
+						"launchPad": "=cape()",
+						"at": {
+							"cape": "=launchPad",
+							"chute": "=parachute(flat.scene)",
+							"landing": "=touchdown(flat, launchPad.cloud)",
+							"pebble": "=pebble",
+							"shade": {
+								"$then": [
+									{
+										"$": [
+											"Object.assign",
+											"=document.createElement(\"canvas\")",
+											{
+												"width": 480,
+												"height": 270
+											}
+										]
+									},
+									[".getContext", "2d"]
+								]
+							},
+							"table": "=table(env)",
+							"plains": "=plains",
+							"spiky": "=spiky",
+							"rover": "=rover",
+							"lone": "=lone",
+							"tracks": "=tracks",
+							"spikyTracks": "=spikyTracks",
+							"street": {
+								"...": "=kerbside",
+								"hold": {
+									"$fn": ["[x, y, z]", "way", "shown = true"],
+									"do": [
+										{
+											"note": "取っ手をにぎる手。`way` は、取っ手のある側。"
+										},
+										{
+											"set": {
+												"puller.root.visible": "=shown"
+											}
+										},
+										["puller.root.rotation.set", "=Math.PI - 0.5 * way", 0, 0],
+										["puller.settle"],
+										[
+											"puller.root.position.set",
+											"=x",
+											"=y + 0.09",
+											"=z + 0.02 * way"
+										]
+									],
+									"method": true
+								}
+							},
+							"desk": "=bench",
+							"hall": {
+								"...": "=trials",
+								"gloves": {
+									"$fn": ["centre", "holds = 0"],
+									"do": [
+										{
+											"note": "縁から指が抜けてから、両手を下ろす。"
+										},
+										{
+											"let": {
+												"away": "=1 - holds",
+												"lower": "=T.MathUtils.smoothstep(away, 0.3, 1)"
+											}
+										},
+										{
+											"for": "{ root, wrist, s }",
+											"of": "=gloved",
+											"do": [
+												{
+													"set": {
+														"root.visible": "=! !centre"
+													}
+												},
+												{
+													"if": "!centre",
+													"do": ["continue"]
+												},
+												["root.position.copy(centre).add", "=wrist"],
+												{
+													"set": {
+														"root.position.x -": "=0.48 * away",
+														"root.position.y -": "=0.5 * lower",
+														"root.position.z +": "=s * 0.09 * lower"
+													}
+												}
+											]
+										}
+									],
+									"method": true
+								}
+							},
+							"space": "=await space()",
+							"station": "=station(renderer)"
+						}
+					}
+				},
+				{
+					"note": "前のカットの置き方を、残さない。"
+				},
+				{
+					"def": "clear",
+					"takes": [],
+					"do": [
+						{
+							"set": {
+								"at.chute.fall.visible": "=at.landing.root.visible = at.space.craft.visible = false"
+							}
+						},
+						{
+							"for": "it",
+							"of": "=Object.values(lone)",
+							"do": [
+								{
+									"set": {
+										"it.object.visible": false
+									}
+								},
+								["it.glow", 0]
+							]
+						},
+						["at.hall.turn", -0.9],
+						["at.hall.ride", -1.6],
+						["at.hall.holder.position.set", "=at.hall.SPOT[0]", 0.262, 0],
+						{
+							"for": "[name, { object }]",
+							"of": "=Object.entries(at.hall.trial)",
+							"do": [
+								{
+									"set": {
+										"object.visible": "=name === \"fresh\"",
+										"object.rotation.x": 0
+									}
+								}
+							]
+						},
+						{
+							"for": "it",
+							"of": ["=...tracks", "=...spikyTracks"],
+							"do": [
+								{
+									"set": {
+										"it.mesh.visible": false
+									}
+								}
+							]
+						},
+						{
+							"for": "name",
+							"of": "=wheelNames",
+							"do": [
+								["rover.wheels[name].shine", "#000000", 0],
+								["rover.wheels[name].tint"]
+							]
+						},
+						["rover.show", {}],
+						{
+							"set": {
+								"rover.object.visible": false,
+								"pebble.visible": false
+							}
+						},
+						["plains.light", "=marsAirs.day"],
+						["spiky.light", "=marsAirs.day"],
+						["at.table.show"],
+						["at.table.dim", 0]
+					]
+				},
+				{
+					"give": {
+						"...": "=at",
+						"clear": "=clear",
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["rover.dispose"],
+								["at.landing.rover.dispose"],
+								{
+									"for": "{ p }",
+									"of": "=at.landing.dust",
+									"do": [["p.material.dispose"]]
+								},
+								["at.cape.cloud.dispose"],
+								["at.cape.skyMap.dispose"],
+								{
+									"if": "at.cape.badge.material instanceof T.MeshStandardMaterial",
+									"do": [["at.cape.badge.material.map?.dispose"]]
+								},
+								{
+									"for": "it",
+									"of": "=Object.values(lone)",
+									"do": [["it.dispose"]]
+								},
+								{
+									"for": "it",
+									"of": ["=plains", "=spiky", "=at.station"],
+									"do": [["it.dispose"]]
+								},
+								["at.station.dish.dispose"],
+								["at.desk.make.dispose"],
+								{
+									"for": "{ scene }",
+									"of": [
+										"=at.table",
+										"=at.street",
+										"=at.hall",
+										"=at.space",
+										"=at.cape"
+									],
+									"do": [
+										[
+											"scene.traverse",
+											{
+												"$fn": ["it"],
+												"do": [
+													{
+														"if": "it instanceof T.Sprite",
+														"do": [["it.material.dispose"]]
+													},
+													{
+														"if": "!(it instanceof T.Mesh)",
+														"do": [
+															{
+																"give": "=undefined"
+															}
+														]
+													},
+													["it.geometry.dispose"],
+													{
+														"for": "own",
+														"of": "=[it.material].flat()",
+														"do": [["own.dispose"]]
+													}
+												]
+											}
+										]
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

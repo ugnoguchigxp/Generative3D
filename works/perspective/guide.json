@@ -1,0 +1,670 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/cast": ["cast"],
+		"../../film/reach": ["reach"],
+		"../../src/play/speech": ["speechAt"],
+		"./cast.json": ["default as roles"],
+		"../../film/workshop": ["group", "lens", "mix", "vec"],
+		"./timing": ["ease", "lineAt"]
+	},
+	"gives": ["presenter"],
+	"do": [
+		{
+			"async": "presenter",
+			"takes": ["k", "scene", "camera", "painting", "portrait", "mirrorFace"],
+			"do": [
+				{
+					"let": {
+						"hire": "=await cast()",
+						"guide": "=hire(roles.guide)",
+						"body": "=guide.actor.object"
+					}
+				},
+				["scene.add", "=body"],
+				[
+					"body.traverse",
+					{
+						"$fn": ["o"],
+						"do": [
+							{
+								"if": "o instanceof T.Mesh",
+								"do": [
+									{
+										"set": {
+											"o.frustumCulled": false,
+											"o.castShadow": true
+										}
+									}
+								]
+							}
+						]
+					}
+				],
+				{
+					"let": {
+						"gallery": "=group(scene, -0.43, 1.46, -0.67)"
+					}
+				},
+				["k.frame", "=gallery", "=painting", 1.05, 1.185],
+				{
+					"let": {
+						"history": "=group(scene, -0.43, 1.48, -0.68)"
+					}
+				},
+				["k.frame", "=history", "=portrait", 0.95, 1.19],
+				{
+					"let": {
+						"board": "=group(scene)",
+						"plank": "=new T.Shape()"
+					}
+				},
+				["plank.moveTo", -0.14, -0.054],
+				["plank.lineTo", 0.14, -0.054],
+				["plank.lineTo", 0.14, 0.226],
+				["plank.lineTo", -0.14, 0.226],
+				["plank.closePath"],
+				{
+					"let": {
+						"hole": "=new T.Path()"
+					}
+				},
+				["hole.absarc", 0, 0, 0.009, 0, "=Math.PI * 2"],
+				["plank.holes.push", "=hole"],
+				[
+					"k.mesh",
+					"=board",
+					{
+						"$": [
+							"new T.ExtrudeGeometry",
+							"=plank",
+							{
+								"depth": 0.013,
+								"bevelEnabled": false
+							}
+						]
+					},
+					"=k.oak",
+					0,
+					0,
+					0
+				],
+				{
+					"let": {
+						"image": "=new T.ShapeGeometry(plank)",
+						"uv": "=image.attributes.uv",
+						"position": "=image.attributes.position"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=uv.count",
+					"do": [
+						[
+							"uv.setXY",
+							"=i",
+							"=0.5 - position.getX(i) * 2",
+							"=0.204 + position.getY(i) * 3.48"
+						]
+					]
+				},
+				["k.mesh", "=board", "=image", "=mirrorFace", 0, 0, 0.0134],
+				["k.hoop", "=board", "=k.brass", 0, 0, 0.014, 0.012, 0.002],
+				{
+					"let": {
+						"mirror": "=group(scene)"
+					}
+				},
+				["k.box", "=mirror", "=k.dark", 0, 0.126, 0, 0.155, 0.195, 0.016],
+				["k.box", "=mirror", "=k.brass", 0, 0.126, 0.009, 0.149, 0.189, 0.005],
+				[
+					"k.mesh",
+					"=mirror",
+					"=new T.PlaneGeometry(0.139, 0.179)",
+					"=mirrorFace",
+					0,
+					0.126,
+					0.013
+				],
+				["k.disc", "=mirror", "=k.oak", 0, -0.028, 0, 0.014, 0.148],
+				["k.orb", "=mirror", "=k.brass", 0, -0.099, 0, 0.017],
+				{
+					"let": {
+						"sight": "=group(scene, -0.18, 0, 0.4)"
+					}
+				},
+				["k.disc", "=sight", "=k.dark", 0, 0.866, 0, 0.115, 0.044],
+				["k.disc", "=sight", "=k.brass", 0, 1.14, 0, 0.009, 0.525],
+				{
+					"let": {
+						"moving": "=group(sight)"
+					}
+				},
+				["k.hoop", "=moving", "=k.brass", 0, 0, 0, 0.066, 0.009],
+				["k.disc", "=moving", "=k.brass", 0, -0.06, 0, 0.02, 0.045],
+				{
+					"let": {
+						"window": "=group(scene, -0.76, 0.85, 0.15)"
+					}
+				},
+				{
+					"for": "y",
+					"of": [0.46, 0.67],
+					"do": [
+						["k.box", "=window", "=k.honey", 0, "=y", 0, 0.82, 0.022, 0.028]
+					]
+				},
+				{
+					"for": "j",
+					"from": 0,
+					"below": 5,
+					"do": [
+						[
+							"k.box",
+							"=window",
+							"=k.oak",
+							"=-0.4 + j * 0.2",
+							0.34,
+							0,
+							0.018,
+							0.68,
+							0.022
+						]
+					]
+				},
+				["k.box", "=window", "=k.dark", 0, 0.02, 0, 0.9, 0.04, 0.17],
+				{
+					"let": {
+						"pin": "=group(scene, -0.12, 0.851, 0.32)"
+					}
+				},
+				["k.box", "=pin", "=0xf6e5c8", 0, 0.002, 0, 0.65, 0.004, 0.36],
+				["k.disc", "=pin", "=k.brass", -0.15, 0.031, 0, 0.003, 0.06],
+				["k.orb", "=pin", "=0x9e3f32", -0.15, 0.065, 0, 0.012],
+				{
+					"let": {
+						"silk": {
+							"$": [
+								"new T.MeshBasicMaterial",
+								{
+									"color": "=0xf17855"
+								}
+							]
+						},
+						"thread": "=k.rod(pin, silk, [-0.15, 0.055, 0], [0.2, 0.04, 0.1], 0.002)",
+						"eyeHeight": "=() => body.getObjectByName(\"right_eye\").getWorldPosition(new T.Vector3())",
+						"mouth": {
+							"$fn": ["time"],
+							"do": [
+								{
+									"let": {
+										"l": "=lineAt(time)"
+									}
+								},
+								{
+									"give": "=l ? speechAt(time - l.from, l.seconds, l.levels, l.shapes) : undefined"
+								}
+							]
+						}
+					}
+				},
+				{
+					"def": "act",
+					"takes": ["n", "u", "time"],
+					"do": [
+						{
+							"if": "body.parent !== scene",
+							"do": [["scene.add", "=body"]]
+						},
+						{
+							"set": {
+								"body.visible": true
+							}
+						},
+						{
+							"let": {
+								"tool": "=n >= 8 && n <= 22",
+								"art": "=n <= 7 || n === 23 || n === 24 || n === 54 || n === 57 || n >= 61"
+							}
+						},
+						{
+							"set": {
+								"gallery.visible": "=art",
+								"history.visible": "=n === 10",
+								"board.visible": "=tool && n !== 10 && n !== 19",
+								"mirror.visible": "=tool && n !== 10 && n !== 19",
+								"window.visible": "=n >= 25 && n <= 41",
+								"sight.visible": "=window.visible",
+								"pin.visible": "=n === 48 || n === 56"
+							}
+						},
+						{
+							"let": {
+								"reacts": "=[6, 19, 35].includes(n)",
+								"gesture": "=n === 7 || n === 23 || n === 54 ? \"think\" : n === 6 ? \"shake-head\" : n === 3 || n === 10 || n === 24 || n === 25 || n === 41 || n === 57 || n === 61 ? \"point\" : undefined",
+								"before": "=n === 7 || n === 54 ? \"troubled\" : \"calm\"",
+								"mood": "=reacts ? \"surprised\" : n === 57 || n === 36 ? \"glad\" : n === 7 ? \"troubled\" : \"calm\"",
+								"x": "=art || n === 10 ? 0.46 : 0.16",
+								"toward": "=art || n === 10 ? [-0.22, n === 24 ? mix(1.74, 1.17, u) : n === 57 ? 1.72 : n === 54 ? 1.47 : 1.45, -0.43] : tool ? [0.12, 1.51, 1.92] : [-0.28, pin.visible ? 0.92 : 1.44, 0.39]",
+								"audience": ["=x - 0.37", 1.54, 1.2],
+								"check": "=art || n === 10",
+								"turns": "=n === 7 || n === 23 || n === 36 || n === 19",
+								"at": "=turns ? audience : toward",
+								"since": "=u * 4 - 0.1",
+								"now": {
+									"at": ["=x", -0.04],
+									"yaw": "=check ? -0.81 : tool ? 0 : -0.27",
+									"looks": {
+										"at": "end",
+										"before": "start",
+										"how": "=ease(u, 0.14, 0.5)"
+									},
+									"feels": {
+										"mood": "=mood",
+										"before": "=before",
+										"how": "=ease(u, 0.15, 0.36)",
+										"since": "=Math.max(0, (u - 0.18) * 5)",
+										"was": 3
+									},
+									"...": {
+										"$&&": [
+											"=gesture && since >= 0 && since < 3.7",
+											{
+												"gesture": {
+													"how": "=gesture",
+													"since": "=since",
+													"long": 3.7,
+													"...": {
+														"$&&": [
+															"=gesture === \"point\"",
+															{
+																"to": "target"
+															}
+														]
+													}
+												}
+											}
+										]
+									}
+								},
+								"says": "=mouth(time)"
+							}
+						},
+						{
+							"if": "says",
+							"do": [
+								{
+									"set": {
+										"now.says": "=says"
+									}
+								}
+							]
+						},
+						["body.position.set", 0, 0, 0],
+						["body.rotation.set", 0, 0, 0],
+						[
+							"guide.pose",
+							"=now",
+							"=time",
+							{
+								"start": "=vec(...turns ? toward : audience)",
+								"end": "=vec(...at)",
+								"target": "=vec(...toward)"
+							}
+						],
+						["body.updateMatrixWorld", true],
+						{
+							"let": {
+								"eye": "=eyeHeight()",
+								"y": "=eye.y",
+								"right": {
+									"$fn": ["to", "power = 1"],
+									"give": {
+										"$": [
+											"reach",
+											"=body",
+											{
+												"side": "right",
+												"to": "=vec(...to)",
+												"palm": "=vec(1, 0, 0)",
+												"fingers": "=vec(0, 0.35, 1)",
+												"curl": 0.55,
+												"power": "=power"
+											}
+										]
+									}
+								}
+							}
+						},
+						{
+							"if": "tool && n !== 10 && n !== 19",
+							"do": [
+								{
+									"let": {
+										"lift": "=n === 8 ? ease(u, 0.08, 0.8) : 1",
+										"height": "=mix(1.16, y, lift)"
+									}
+								},
+								[
+									"board.position.set",
+									"=eye.x - 0.012",
+									"=height",
+									"=eye.z + 0.105"
+								],
+								{
+									"let": {
+										"drop": "=n === 14 ? ease(u, 0.18, 0.68) * 0.15 : n === 15 || n === 16 || n === 22 ? 0.15 : 0"
+									}
+								},
+								[
+									"mirror.position.set",
+									"=eye.x - 0.014",
+									"=height - 0.107 - drop",
+									"=eye.z + 0.405"
+								],
+								{
+									"set": {
+										"mirror.rotation.y": "=Math.PI"
+									}
+								},
+								[
+									"reach",
+									"=body",
+									{
+										"side": "left",
+										"to": "=board.position.clone().add(vec(0.137, 0.026, 0.01))",
+										"palm": "=vec(-1, 0, 0)",
+										"fingers": "=vec(0, 1, 0.22)",
+										"curl": 0.42
+									}
+								],
+								[
+									"right",
+									[
+										"=mirror.position.x - 0.018",
+										"=mirror.position.y - 0.037",
+										"=mirror.position.z"
+									]
+								]
+							]
+						},
+						{
+							"set": {
+								"moving.position.y": 1.49
+							}
+						},
+						{
+							"if": "[30, 35, 40].includes(n)",
+							"do": [
+								[
+									"reach",
+									"=body",
+									{
+										"side": "right",
+										"to": "=vec(-0.124, moving.position.y - 0.047, 0.389)",
+										"palm": "=vec(-1, -0.12, 0)",
+										"fingers": "=vec(-0.1, 0.35, 1)",
+										"curl": 0.94
+									}
+								]
+							]
+						},
+						{
+							"if": "pin.visible",
+							"do": [
+								[
+									"reach",
+									"=body",
+									{
+										"side": "right",
+										"to": "=vec(0.015, 0.959, mix(0.195, 0.353, ease(u)))",
+										"palm": "=vec(-0.4, -1, 0)",
+										"fingers": "=vec(-0.73, -0.4, 1)",
+										"curl": 0.82
+									}
+								],
+								{
+									"let": {
+										"tip": "=pin.worldToLocal(body.getObjectByName(\"right_hand_index_3\").getWorldPosition(new T.Vector3()))"
+									}
+								},
+								["thread.move", [-0.15, 0.055, 0], "=tip.toArray()"]
+							]
+						},
+						{
+							"if": "n === 19",
+							"do": [
+								[
+									"reach",
+									"=body",
+									{
+										"side": "right",
+										"to": "=vec(-0.14, 1.41, 0.42)",
+										"palm": "=vec(0.07, -0.32, 0.93)",
+										"fingers": "=vec(0.09, 1, 0.15)",
+										"curl": 0.12,
+										"power": "=0.78 * (1 - ease(u, 0.76, 0.995))"
+									}
+								]
+							]
+						},
+						{
+							"let": {
+								"close": {
+									"$then": [
+										[6, 7, 19, 23, 35, 36, 54, 57],
+										[".includes", "=n"]
+									]
+								}
+							}
+						},
+						{
+							"if": "close",
+							"do": [
+								[
+									"lens",
+									"=camera",
+									[
+										"=x - 0.56 + 0.24 * u",
+										"=y + 0.018",
+										"=n === 19 ? 1.33 : 1.01"
+									],
+									["=x - 0.07", "=y - 0.065", 0.02],
+									"=28 + 3 * u"
+								]
+							],
+							"else": [
+								{
+									"if": "n === 14 || n === 15 || n === 16 || n === 22 || n === 9 || n === 8",
+									"do": [
+										{
+											"let": {
+												"reverse": "=n === 15"
+											}
+										},
+										[
+											"lens",
+											"=camera",
+											[
+												"=reverse ? 0.94 : -1.04",
+												"=y + 0.08",
+												"=reverse ? 0.68 : n === 8 ? 0.87 : 0.23 + 0.16 * u"
+											],
+											["=eye.x - 0.02", "=y - 0.05", 0.27],
+											"=n === 8 ? 40 : 32"
+										]
+									],
+									"else": [
+										{
+											"if": "pin.visible",
+											"do": [
+												[
+													"lens",
+													"=camera",
+													[-0.42, 1.28, 1.04],
+													[-0.09, 0.951, 0.29],
+													"=30 - 4 * u"
+												]
+											],
+											"else": [
+												{
+													"if": "check",
+													"do": [
+														[
+															"lens",
+															"=camera",
+															[
+																"=-0.36 + 0.25 * u",
+																1.53,
+																"=2.08 - mix(0, 0.2, u)"
+															],
+															[-0.05, 1.41, -0.3],
+															38
+														]
+													],
+													"else": [
+														[
+															"lens",
+															"=camera",
+															["=-0.12 + 0.33 * u", 1.5, 1.83],
+															[0, 1.24, 0.16],
+															38
+														]
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"note": "模型台の脇から輪の足元を押さえる。紙の寄りでは折り返す端に指を添える。"
+				},
+				{
+					"let": {
+						"scaleModel": "=new T.Group()"
+					}
+				},
+				{
+					"def": "measure",
+					"takes": ["stage", "n", "u", "time", "leaf"],
+					"do": [
+						{
+							"let": {
+								"ruler": "=n === 31"
+							}
+						},
+						["stage.add", "=scaleModel"],
+						["scaleModel.add", "=body"],
+						{
+							"set": {
+								"body.visible": true
+							}
+						},
+						["body.position.set", 0, 0, 0],
+						["body.rotation.set", 0, 0, 0],
+						["scaleModel.scale.setScalar", 1],
+						["scaleModel.position.set", 0, 0, 0],
+						{
+							"let": {
+								"pose": {
+									"$if": "ruler",
+									"then": {
+										"at": [-0.51, 0.11],
+										"yaw": 1.89
+									},
+									"else": {
+										"at": ["=-1.025 + 0.113 * ease(u, 0.39, 0.58)", -1.058],
+										"yaw": 1.29
+									}
+								}
+							}
+						},
+						{
+							"set": {
+								"pose.looks": {
+									"at": "paper",
+									"before": "paper",
+									"how": 1
+								}
+							}
+						},
+						[
+							"guide.pose",
+							"=pose",
+							"=time",
+							{
+								"paper": "=ruler ? vec(-0.08, 0.86, 0) : vec(-0.5, 0.97, -1.24)"
+							}
+						],
+						["body.updateMatrixWorld", true],
+						{
+							"let": {
+								"contact": "=leaf.localToWorld(vec(-0.004, 0.097, 0.001))"
+							}
+						},
+						{
+							"if": "ruler",
+							"do": [
+								[
+									"reach",
+									"=body",
+									{
+										"side": "left",
+										"to": "=vec(-0.114, 0.907, 0.012)",
+										"palm": "=vec(0.15, -1, 0.1)",
+										"fingers": "=vec(1, -0.45, 0)",
+										"curl": 0.28,
+										"power": "=1 - ease(u, 0.54, 0.97)"
+									}
+								],
+								["scaleModel.scale.setScalar", 4.5],
+								{
+									"set": {
+										"scaleModel.position.y": "=-0.845 * 4.5"
+									}
+								}
+							],
+							"else": [
+								{
+									"let": {
+										"power": "=ease(u, 0.045, 0.19) * (1 - ease(u, 0.59, 0.72))"
+									}
+								},
+								[
+									"reach",
+									"=body",
+									{
+										"side": "left",
+										"to": "=contact.add(vec(-0.088, 0.029, 0.045))",
+										"fingers": "=vec(1, -0.28, -0.12)",
+										"palm": "=vec(0, 0.09, -1)",
+										"curl": 0.19,
+										"power": "=power"
+									}
+								]
+							]
+						},
+						{
+							"give": "=scaleModel"
+						}
+					]
+				},
+				{
+					"give": {
+						"act": "=act",
+						"guide": "=guide",
+						"measure": "=measure",
+						"mouth": "=mouth",
+						"dispose": "=() => guide.actor.dispose()"
+					}
+				}
+			]
+		}
+	]
+}

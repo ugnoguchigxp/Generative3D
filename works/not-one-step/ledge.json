@@ -1,0 +1,462 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/song/desk": ["book", "openBook"],
+		"../../film/strata/kit": ["edge", "mesh", "plain", "rolls"],
+		"./crag": ["crag", "floorAt", "HERO", "SLAB", "skies"],
+		"./fieldkit": [
+			"chip",
+			"magpie",
+			"meter",
+			"notebook",
+			"pen",
+			"sack",
+			"scarf"
+		]
+	},
+	"gives": ["ledge", "onLedge", "shoot", "groundAt", "DESK"],
+	"do": [
+		{
+			"note": "崖の上の、人、持ち物、生き物。どのカットも、ここを通して崖を撮る。"
+		},
+		{
+			"note": "岩や貝に当たった、雨つぶ。"
+		},
+		{
+			"def": "splashes",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"stuff": {
+							"$": [
+								"plain",
+								"#dbe5ea",
+								0.1,
+								{
+									"transparent": true,
+									"opacity": 0.85
+								}
+							]
+						},
+						"drops": {
+							"$": [
+								"Array.from",
+								{
+									"length": "=3 * 8"
+								},
+								{
+									"$fn": [],
+									"do": [
+										{
+											"let": {
+												"it": "=mesh(new T.SphereGeometry(1, 12, 8), stuff)"
+											}
+										},
+										{
+											"set": {
+												"it.castShadow": false
+											}
+										},
+										["root.add", "=it"],
+										{
+											"give": "=it"
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"splash": {
+							"$fn": ["spots", "times", "now"],
+							"do": [
+								{
+									"set": {
+										"root.visible": true
+									}
+								},
+								{
+									"for": "[i, it]",
+									"of": "=drops.entries()",
+									"do": [
+										{
+											"let": {
+												"[n, k]": ["=Math.floor(i / 8)", "=i % 8"],
+												"[x, y, z]": "=spots[n]",
+												"s": "=now - times[n]"
+											}
+										},
+										{
+											"if": "!k",
+											"do": [
+												{
+													"note": "落ちてくる、一粒。"
+												},
+												{
+													"set": {
+														"it.visible": "=s > -0.12 && s < 0"
+													}
+												},
+												["it.position.set", "=x", "=y - s * 3.4", "=z"],
+												["it.scale.set", 0.0035, 0.011, 0.0035],
+												"continue"
+											]
+										},
+										{
+											"let": {
+												"a": "=k * 0.9 + n"
+											}
+										},
+										{
+											"set": {
+												"it.visible": "=s >= 0 && s < 0.34"
+											}
+										},
+										[
+											"it.position.set",
+											"=x + 0.02 * s + 0.16 * s * Math.cos(a)",
+											"=y + (0.5 + 0.12 * (k % 3)) * s - 4.9 * s * s",
+											"=z + 0.16 * s * Math.sin(a)"
+										],
+										["it.scale.setScalar", "=0.0034 * (1 - s * 1.6)"]
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "本の字に引いた、うすい色。紙のすぐ上にあるので、手がその上にのる。"
+		},
+		{
+			"def": "marker",
+			"takes": ["many"],
+			"do": [
+				{
+					"let": {
+						"[half, tall]": [0.0098, 0.0094],
+						"root": {
+							"$": [
+								"new T.InstancedMesh",
+								"=new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, 0, 0)",
+								{
+									"$": [
+										"plain",
+										"#c98d3a",
+										1,
+										{
+											"transparent": true,
+											"opacity": 0.4,
+											"depthWrite": false,
+											"polygonOffset": true,
+											"polygonOffsetFactor": -4,
+											"polygonOffsetUnits": -4
+										}
+									]
+								},
+								"=many"
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"root.frustumCulled": false,
+						"root.castShadow": false,
+						"root.receiveShadow": true
+					}
+				},
+				{
+					"let": {
+						"m": "=new T.Matrix4()"
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"show": {
+							"$fn": ["long", "spot"],
+							"do": [
+								{
+									"for": "i",
+									"from": 0,
+									"below": "=many",
+									"do": [
+										{
+											"let": {
+												"[x, y, z]": "=spot(i)"
+											}
+										},
+										[
+											"m.makeScale(2 * tall * long(i), 1, 2 * half).setPosition",
+											"=x - tall",
+											"=y + 0.0007",
+											"=z"
+										],
+										["root.setMatrixAt", "=i", "=m"]
+									]
+								},
+								{
+									"set": {
+										"root.instanceMatrix.needsUpdate": true
+									}
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"def": "grit",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"rnd": "=rolls(12)",
+						"all": {
+							"$": [
+								"Array.from",
+								{
+									"length": 34
+								},
+								{
+									"$fn": [],
+									"do": [
+										{
+											"let": {
+												"it": "=mesh(new T.IcosahedronGeometry(1, 0), plain(\"#c9c6bb\", 0.9))"
+											}
+										},
+										["it.scale.setScalar", "=0.0012 + 0.0016 * rnd()"],
+										["root.add", "=it"],
+										{
+											"give": {
+												"it": "=it",
+												"late": "=rnd()",
+												"x": "=rnd() - 0.5",
+												"z": "=rnd() - 0.5"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"fall": {
+							"$fn": ["from", "to", "s"],
+							"do": [
+								{
+									"note": "`from` から `to` へ、`s` 秒目に落ちている粒。"
+								},
+								{
+									"for": "{ it, late, x, z }",
+									"of": "=all",
+									"do": [
+										{
+											"let": {
+												"u": "=(s - late * 0.9) / 0.3"
+											}
+										},
+										{
+											"set": {
+												"it.visible": "=u > 0 && u < 1"
+											}
+										},
+										[
+											"it.position.set",
+											"=from[0] + (to[0] - from[0]) * u + 0.016 * x",
+											"=from[1] + (to[1] - from[1]) * u * u",
+											"=from[2] + (to[2] - from[2]) * u + 0.016 * z"
+										]
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"def": "ledge",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"place": "=crag()",
+						"things": {
+							"note": "=notebook()",
+							"book": "=openBook()",
+							"sack": "=sack([])",
+							"full": "=sack([\"この灰が降ったのは\", \"約3億年前\"])",
+							"meter": "=meter()",
+							"scarf": "=scarf()",
+							"bird": "=magpie()",
+							"chip": "=chip()",
+							"closed": "=book(\"夢渓筆談\")",
+							"grit": "=grit()",
+							"leaf": "=notebook(true)"
+						}
+					}
+				},
+				{
+					"note": "小さな袋へ落ちる、灰の粒。"
+				},
+				{
+					"note": "手帳から切り取った、続きの絵。"
+				},
+				{
+					"let": {
+						"pencil": "=pen()",
+						"rain": "=splashes()",
+						"marks": "=marker(91)",
+						"rack": "=new T.Group()"
+					}
+				},
+				{
+					"for": "it",
+					"of": "=Object.values(things)",
+					"do": [["rack.add", "=it instanceof T.Object3D ? it : it.root"]]
+				},
+				["rack.add", "=pencil.object", "=rain.root", "=marks.root"],
+				["things.scarf.root.scale.setScalar", 0.62],
+				["place.scene.add", "=rack"],
+				{
+					"give": {
+						"...": "=place",
+						"things": "=things",
+						"pencil": "=pencil",
+						"marks": "=marks",
+						"splash": "=rain.splash",
+						"rack": "=rack"
+					}
+				}
+			]
+		},
+		{
+			"note": "持ち物をしまい、人と馬とヤギを、この崖へ呼ぶ。描く前に、いつも呼ぶ。"
+		},
+		{
+			"def": "onLedge",
+			"takes": ["kit"],
+			"do": [
+				{
+					"let": {
+						"it": "=kit.at.ledge"
+					}
+				},
+				{
+					"for": "own",
+					"of": "=it.rack.children",
+					"do": [
+						{
+							"set": {
+								"own.visible": false
+							}
+						}
+					]
+				},
+				["it.course.run", 0, 0],
+				{
+					"let": {
+						"{ drop, lap, grey, sea }": "=it.mouth.uniforms"
+					}
+				},
+				{
+					"set": {
+						"drop.value.x": -1,
+						"lap.value": "=grey.value = sea.value = 0"
+					}
+				},
+				{
+					"for": "own",
+					"of": [
+						"=kit.people.holder",
+						"=kit.at.mount.root",
+						"=kit.at.goat.root"
+					],
+					"do": [
+						{
+							"if": "own.parent !== it.scene",
+							"do": [["it.scene.add", "=own"]]
+						}
+					]
+				},
+				{
+					"set": {
+						"kit.at.goat.root.visible": false,
+						"kit.at.mount.root.visible": false
+					}
+				},
+				{
+					"give": "=it"
+				}
+			]
+		},
+		{
+			"def": "shoot",
+			"takes": [
+				"kit",
+				"t",
+				"view",
+				"{ sky = skies.clear, focus = HERO, half = 1.6, near = 0.03, dark = 0.3, ...weather } = {  }",
+				"c = kit.c"
+			],
+			"do": [
+				{
+					"let": {
+						"it": "=kit.at.ledge"
+					}
+				},
+				["it.air", "=sky", "=t"],
+				["it.focus", "=focus", "=half"],
+				{
+					"note": "寄りでは、影が物の足もとから離れないように。"
+				},
+				{
+					"set": {
+						"it.key.shadow.normalBias": "=Math.min(0.03, 0.012 * half)"
+					}
+				},
+				["it.weather", "=t", "=view.eye", "=weather"],
+				["kit.lens.shoot", "=c", "=it", "=view", "=near"],
+				{
+					"if": "dark",
+					"do": [["edge", "=c", "=dark"]]
+				}
+			]
+		},
+		{
+			"note": "段の上の高さ。"
+		},
+		{
+			"let": {
+				"groundAt": "=([x, z]) => floorAt(x, z)"
+			}
+		},
+		{
+			"note": "机の石の、上の面。"
+		},
+		{
+			"let": {
+				"DESK": ["=SLAB.at[0]", "=SLAB.high", "=SLAB.at[1]"]
+			}
+		}
+	]
+}

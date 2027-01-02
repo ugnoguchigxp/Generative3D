@@ -1,0 +1,132 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/poster": ["poster"],
+		"./acting": ["acting"],
+		"./cast.json": ["default as roles"],
+		"./plates": ["plates"],
+		"./script": ["announced"],
+		"./timing": ["at", "duration", "fps"],
+		"./track": ["track"]
+	},
+	"do": [],
+	"film": {
+		"fps": "=fps",
+		"size": [1920, 1080],
+		"seed": 1648,
+		"duration": "=duration",
+		"create": {
+			"$async": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=width",
+						"canvas.height": "=height"
+					}
+				},
+				{
+					"let": {
+						"c": {
+							"$": [
+								"canvas.getContext",
+								"2d",
+								{
+									"alpha": false
+								}
+							]
+						}
+					}
+				},
+				["c.scale", "=width / 1920", "=height / 1080"],
+				{
+					"set": {
+						"c.lineCap": "round"
+					}
+				},
+				{
+					"let": {
+						"stage": "=await acting(renderer, width / height)",
+						"painted": "=plates(c)",
+						"front": {
+							"$await": {
+								"$": [
+									"poster",
+									"=renderer",
+									{
+										"...": "=announced",
+										"who": "=roles.pascal"
+									}
+								]
+							}
+						},
+						"frame": "=at(0)",
+						"onStage": false
+					}
+				},
+				{
+					"give": {
+						"canvas": "=canvas",
+						"audio": "=track()",
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								{
+									"set": {
+										"frame": "=at(time)",
+										"onStage": false
+									}
+								},
+								[
+									"painted.draw",
+									"=frame",
+									{
+										"$fn": [],
+										"do": [
+											["stage.draw", "=frame"],
+											["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080],
+											{
+												"set": {
+													"onStage": true
+												}
+											}
+										]
+									}
+								],
+								{
+									"if": "frame.view === \"title\"",
+									"do": [
+										["front.over", "=c", "=frame.local", "=frame.local / 5"]
+									]
+								}
+							],
+							"method": true
+						},
+						"inspect": {
+							"$fn": [],
+							"do": [
+								{
+									"give": {
+										"...": "=frame",
+										"...1": "=onStage && stage.inspect()"
+									}
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["stage.dispose"], ["front.dispose"]],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

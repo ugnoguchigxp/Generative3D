@@ -1,0 +1,305 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./timing": ["clamp"]
+	},
+	"gives": ["crab"],
+	"do": [
+		{
+			"note": "かに星雲。写真、色つき、計算の図、はじけた直後、中を通り抜ける画を、同じ一つの形で描く。すじは中心からの割合で\n決まるので、`radius` を変えると、どのすじも、まんなかから同じ割合で動く。絵の上が北、左が東。"
+		},
+		{
+			"note": "Look\ncolour: 0 が写真の白黒、1 が色つき。\nline: 1 で、計算の図の細い線。\nheat: はじけた直後の、白い熱さ。\nwind: まんなかから出る風。0 から 1。`second` で動く。\nglow: まんなかの、ぼんやりした光。\ntilt: 長い方の、横からの傾き。空では、右上から左下へ。"
+		},
+		{
+			"let": {
+				"shader": "=`\nprecision highp float;\nuniform vec3 eye;uniform mat3 face;uniform vec2 lens,shift;uniform float fine,tilt,flat_,colour,line,heat,wind,second,power,glow,size;\nvarying vec2 at;\nvec3 h(vec3 p){p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6)));return fract(sin(p)*43758.5453)*2.-1.;}\nfloat g(vec3 p){vec3 i=floor(p),f=fract(p);vec3 u=f*f*f*(f*(f*6.-15.)+10.);\nreturn mix(mix(mix(dot(h(i),f),dot(h(i+vec3(1,0,0)),f-vec3(1,0,0)),u.x),mix(dot(h(i+vec3(0,1,0)),f-vec3(0,1,0)),dot(h(i+vec3(1,1,0)),f-vec3(1,1,0)),u.x),u.y),\nmix(mix(dot(h(i+vec3(0,0,1)),f-vec3(0,0,1)),dot(h(i+vec3(1,0,1)),f-vec3(1,0,1)),u.x),mix(dot(h(i+vec3(0,1,1)),f-vec3(0,1,1)),dot(h(i+vec3(1,1,1)),f-vec3(1,1,1)),u.x),u.y),u.z);}\nfloat thread(float n,float thin){return exp(-n*n*thin);}\nfloat web(vec3 q){\n vec3 w=vec3(g(q*1.7+3.),g(q*1.7+17.),g(q*1.7+31.));\n vec3 p=q*2.2+w*1.25;\n float sharp=mix(1.,1.9,line)*(1.+2.6*fine);\n float m=smoothstep(-.16,.3,g(q*1.6+41.));\n float a=thread(g(p),420.*sharp)*(.35+.85*m);\n float b=thread(g(p*2.3+w*1.3+7.),300.*sharp)*m*(1.-.25*line);\n float d=thread(g(p*5.2+w*2.+13.),170.*sharp)*m*m*(1.-.75*line);\n float e=fine>0.?thread(g(p*11.+w*4.+5.),130.)*m*fine:0.;\n return a+.66*b+(.4+.5*fine)*d+.55*e;\n}\nconst vec3 AXES=vec3(1.,.66,.74);\nvoid main(){\n vec3 o,d;\n if(flat_>.5){o=vec3(at*lens+shift,9.);d=vec3(0,0,-1);}else{o=eye;d=normalize(face*vec3(at*lens,-1.));}\n float c=cos(tilt),s=sin(tilt);mat2 turn=mat2(c,-s,s,c);\n o.xy=turn*o.xy;d.xy=turn*d.xy;o/=AXES*size;d/=AXES*size;\n float dd=dot(d,d),od=dot(o,d),oo=dot(o,o);\n float near2=oo-od*od/dd;\n vec3 q0=o-d*od/dd;\n float threads=0.,deep=0.;\n for(int k=0;k<14;k++){\n  float z=.92-.1415*float(k);\n  float t=(z-o.z)/d.z;\n  if(t<0.)continue;\n  vec3 q=o+d*t;\n  float r=length(q);\n  if(r>1.08)continue;\n  float rim=.9+.26*g(q*2.6+23.)+.1*g(q*7.+2.);\n  float shell=smoothstep(.3,.74,r)*smoothstep(rim+.015-.013*fine,rim-.05+.043*fine,r);\n  if(shell<=.002)continue;\n  float f=web(q)*shell*smoothstep(0.,.14,t*sqrt(dd))*(.6+.75*smoothstep(.55,.95,r));\n  threads+=f;deep+=f*smoothstep(.5,.92,r);\n }\n float b2=clamp(1.-near2/.86,0.,1.);\n if(oo<1.&&od>0.)b2*=.6;\n float cloud=pow(b2,.95)*(.62+.75*g(q0*2.2+3.)+.4*g(q0*5.+9.))*glow;\n if(wind>0.){float r=length(q0.xy*vec2(1.,1.35));float ring=pow(.5+.5*sin(r*34.-second*5.2),5.)*smoothstep(.03,.1,r)*smoothstep(.98,.5,r);\n  float ray=.65+.35*g(vec3(normalize(q0.xy+1e-4)*3.,second*.25));cloud=cloud*(1.+.25*wind)+wind*ring*.85*ray;}\n float shine=threads*.44;\n vec3 photo=vec3(.96,.95,.93)*(shine*.9+cloud*.5);\n float warm=clamp(deep/max(threads,1e-3),0.,1.);\n vec3 red=mix(vec3(.62,.66,.56),vec3(.84,.43,.27),smoothstep(.12,.7,warm));\n vec3 tone=red*shine*1.2+vec3(.30,.46,.60)*cloud*.8;\n vec3 plan=vec3(.72,.80,.86)*clamp(shine*1.15,0.,1.);\n vec3 lit=mix(photo,tone,colour);lit=mix(lit,plan,line);\n lit+=heat*(vec3(1.,.93,.8)*(shine*1.6+pow(b2,.6)*1.7));\n lit*=power;lit=lit/(1.+.32*lit);\n gl_FragColor=vec4(pow(clamp(lit,0.,1.),vec3(1./1.12)),1.);\n}`"
+			}
+		},
+		{
+			"note": "glsl"
+		},
+		{
+			"def": "crab",
+			"takes": ["renderer"],
+			"do": [
+				{
+					"let": {
+						"uniforms": {
+							"eye": {
+								"value": "=new T.Vector3()"
+							},
+							"face": {
+								"value": "=new T.Matrix3()"
+							},
+							"lens": {
+								"value": "=new T.Vector2()"
+							},
+							"shift": {
+								"value": "=new T.Vector2()"
+							},
+							"flat_": {
+								"value": 1
+							},
+							"tilt": {
+								"value": 0.63
+							},
+							"fine": {
+								"value": 0
+							},
+							"size": {
+								"value": 1
+							},
+							"colour": {
+								"value": 0
+							},
+							"line": {
+								"value": 0
+							},
+							"heat": {
+								"value": 0
+							},
+							"wind": {
+								"value": 0
+							},
+							"second": {
+								"value": 0
+							},
+							"power": {
+								"value": 1
+							},
+							"glow": {
+								"value": 1
+							}
+						}
+					}
+				},
+				{
+					"note": "描く四角のまんなかの、星雲のまんなかからのずれ。"
+				},
+				{
+					"let": {
+						"material": {
+							"$": [
+								"new T.ShaderMaterial",
+								{
+									"uniforms": "=uniforms",
+									"vertexShader": "varying vec2 at;void main(){at=position.xy;gl_Position=vec4(position.xy,0.,1.);}",
+									"fragmentShader": "=shader",
+									"depthTest": false,
+									"depthWrite": false
+								}
+							]
+						},
+						"quad": "=new T.Mesh(new T.PlaneGeometry(2, 2), material)"
+					}
+				},
+				{
+					"set": {
+						"quad.frustumCulled": false
+					}
+				},
+				{
+					"let": {
+						"scene": "=new T.Scene()"
+					}
+				},
+				["scene.add", "=quad"],
+				{
+					"let": {
+						"flat": "=new T.Camera()",
+						"pilot": "=new T.PerspectiveCamera()",
+						"look": {
+							"$fn": [
+								"{ colour = 0, line = 0, heat = 0, wind = 0, second = 0, power = 1, glow = 1, tilt = 0.63 }"
+							],
+							"do": [
+								{
+									"for": "[name, v]",
+									"of": {
+										"$": [
+											"Object.entries",
+											{
+												"colour": "=colour",
+												"line": "=line",
+												"heat": "=heat",
+												"wind": "=wind",
+												"second": "=second",
+												"power": "=power",
+												"glow": "=glow",
+												"tilt": "=tilt"
+											}
+										]
+									},
+									"do": [
+										{
+											"set": {
+												"uniforms[name].value": "=v"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"paint": {
+							"$fn": ["c", "{ at: [x, y], radius, alpha = 1, ...how }"],
+							"do": [
+								{
+									"note": "平らな絵として、まんなかと半径（長い方、画素）を決めて重ねる。暗い所はすける。"
+								},
+								{
+									"if": "alpha <= 0.002 || radius < 0.4",
+									"do": [
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"let": {
+										"half": "=radius * 1.1",
+										"[l, t]": [
+											"=Math.max(0, Math.floor(x - half))",
+											"=Math.max(0, Math.floor(y - half))"
+										],
+										"[r, b]": [
+											"=Math.min(1920, Math.ceil(x + half))",
+											"=Math.min(1080, Math.ceil(y + half))"
+										]
+									}
+								},
+								{
+									"if": "r <= l || b <= t",
+									"do": [
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								["look", "=how"],
+								{
+									"set": {
+										"uniforms.flat_.value": 1,
+										"uniforms.fine.value": "=clamp((radius - 700) / 1500)",
+										"uniforms.size.value": 1
+									}
+								},
+								{
+									"note": "描くのは、かかる所だけ。画布の左上に寄せて描く。"
+								},
+								{
+									"let": {
+										"[w, h]": ["=r - l", "=b - t"],
+										"[W, H]": [
+											"=renderer.domElement.width",
+											"=renderer.domElement.height"
+										],
+										"k": "=W / 1920",
+										"box": [0, 0, "=w * k", "=h * k"],
+										"old": {
+											"v": "=renderer.getViewport(new T.Vector4())",
+											"s": "=renderer.getPixelRatio()"
+										}
+									}
+								},
+								["renderer.setRenderTarget", null],
+								["renderer.setViewport", "=...box.map((v) => v / old.s)"],
+								[
+									"uniforms.lens.value.set",
+									"=w / 2 / radius",
+									"=h / 2 / radius"
+								],
+								[
+									"uniforms.shift.value.set",
+									"=((l + r) / 2 - x) / radius",
+									"=(y - (t + b) / 2) / radius"
+								],
+								["renderer.render", "=scene", "=flat"],
+								["renderer.setViewport", "=old.v"],
+								["c.save"],
+								{
+									"set": {
+										"c.globalAlpha *": "=Math.min(1, alpha)",
+										"c.globalCompositeOperation": "lighter"
+									}
+								},
+								[
+									"c.drawImage",
+									"=renderer.domElement",
+									0,
+									"=H - h * k",
+									"=w * k",
+									"=h * k",
+									"=l",
+									"=t",
+									"=w",
+									"=h"
+								],
+								["c.restore"]
+							],
+							"method": true
+						},
+						"fly": {
+							"$fn": [
+								"c",
+								"{ eye, to, fov }",
+								"size",
+								"how = {  }",
+								"alpha = 1"
+							],
+							"do": [
+								{
+									"note": "中を飛ぶ目から。長い半径が `size`。"
+								},
+								["look", "=how"],
+								{
+									"set": {
+										"uniforms.flat_.value": 0,
+										"uniforms.fine.value": 0,
+										"uniforms.size.value": "=size"
+									}
+								},
+								["uniforms.shift.value.set", 0, 0],
+								["pilot.position.set", "=...eye"],
+								["pilot.lookAt", "=...to"],
+								["uniforms.eye.value.set", "=...eye"],
+								[
+									"uniforms.face.value.setFromMatrix4",
+									"=new T.Matrix4().makeRotationFromQuaternion(pilot.quaternion)"
+								],
+								{
+									"let": {
+										"k": "=Math.tan(fov * Math.PI / 360)"
+									}
+								},
+								["uniforms.lens.value.set", "=k * 16 / 9", "=k"],
+								["renderer.setRenderTarget", null],
+								["renderer.render", "=scene", "=flat"],
+								["c.save"],
+								{
+									"set": {
+										"c.globalAlpha *": "=alpha",
+										"c.globalCompositeOperation": "lighter"
+									}
+								},
+								["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080],
+								["c.restore"]
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["quad.geometry.dispose"], ["material.dispose"]],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

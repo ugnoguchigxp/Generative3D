@@ -1,0 +1,74 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/poster": ["aside", "poster"],
+		"./cast.json": ["default as roles"],
+		"./script": ["announced"],
+		"./slope-parts": ["skies"],
+		"./timing": ["POSTER"]
+	},
+	"gives": ["titleOf"],
+	"do": [
+		{ "note": "題。坂をのぼる船を右下に入れて、共通のポスターを重ねる。" },
+		{
+			"async": "titleOf",
+			"takes": ["k"],
+			"do": [
+				{
+					"let": {
+						"front": {
+							"$await": {
+								"$": [
+									"poster",
+									"=k.renderer",
+									{
+										"...": "=announced",
+										"who": "=roles.tanabe",
+										"feels": "calm"
+									}
+								]
+							}
+						}
+					}
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["s", "t"],
+							"do": [
+								{
+									"let": {
+										"part": "=s / POSTER",
+										"x": "=64 + 0.7 * s",
+										"place": "=k.at.slope"
+									}
+								},
+								[
+									"place.set",
+									"=t",
+									"=({ sky: skies.morning, carts: [x, 260], riders: [{ role: 'boatman' }], clear: 0.35, focus: { at: [x, 7.4, 0], half: 15 } })"
+								],
+								[
+									"k.lens.aim",
+									{ "eye": [56, 8.4, 17], "to": [65.5, 8.2, 1.4], "fov": 38 },
+									0.05
+								],
+								[
+									"aside",
+									"=k.lens.camera",
+									{ "eye": [54, 8.6, 16], "to": [65.5, 8.2, 1.6], "fov": 36 },
+									"=part"
+								],
+								["place.before", "=k.lens.camera"],
+								{ "set": { "k.renderer.toneMappingExposure": 1 } },
+								["k.lens.take", "=k.c", "=place"],
+								["front.over", "=k.c", "=s", "=part"]
+							]
+						},
+						"dispose": "=() => front.dispose()"
+					}
+				}
+			]
+		}
+	]
+}

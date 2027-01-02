@@ -1,0 +1,1417 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./acting": ["company"],
+		"./art": ["cream", "gold"],
+		"./script": ["title"],
+		"./paths": ["walkDeck", "approach", "returnToSea"],
+		"./rooms": ["roomFinish"],
+		"./sets": ["buildSet"],
+		"./shots": ["shotAt"],
+		"./timing": ["cue", "ease"]
+	},
+	"gives": ["cinema"],
+	"do": [
+		{
+			"async": "cinema",
+			"takes": ["renderer", "c", "a", "m"],
+			"do": [
+				{
+					"let": {
+						"stage": "=new T.Scene()",
+						"camera": "=new T.PerspectiveCamera(32, 16 / 9, 0.035, 65)",
+						"bg": "=new T.CanvasTexture(c.canvas)"
+					}
+				},
+				{
+					"set": {
+						"bg.colorSpace": "=T.SRGBColorSpace",
+						"bg.minFilter": "=T.LinearFilter",
+						"bg.generateMipmaps": false,
+						"stage.background": "=bg"
+					}
+				},
+				{
+					"let": {
+						"key": "=new T.DirectionalLight(0xffe0b6, 2.25)",
+						"rim": "=new T.DirectionalLight(0xc5eaff, 2)"
+					}
+				},
+				{
+					"note": "水面からの照り返し。船べりを見下ろしても目と頬を陰に沈めない。"
+				},
+				{
+					"let": {
+						"bounce": "=new T.DirectionalLight(0xe0efff, 1.25)"
+					}
+				},
+				["bounce.position.set", 2, -1.4, 4.2],
+				{
+					"let": {
+						"sky": "=new T.HemisphereLight(0xddefff, 0xe5bb94, 1.66)"
+					}
+				},
+				["key.position.set", -3, 4, 2.65],
+				["rim.position.set", 3, 1.3, -3.5],
+				["stage.add", "=key", "=rim", "=sky", "=bounce"],
+				{
+					"let": {
+						"finish": "=roomFinish()",
+						"sets": {
+							"deck": "=buildSet(\"deck\", m, finish.material)",
+							"ship": "=buildSet(\"ship\", m, finish.material)",
+							"shore": "=buildSet(\"shore\", m, finish.material)"
+						}
+					}
+				},
+				{
+					"for": "s",
+					"of": "=Object.values(sets)",
+					"do": [["stage.add", "=s.root"]]
+				},
+				{
+					"let": {
+						"cast": "=await company(stage)"
+					}
+				},
+				{
+					"def": "shoot",
+					"takes": ["b"],
+					"do": [
+						{
+							"let": {
+								"{ time: t, view }": "=b",
+								"{ angle, start, end }": "=shotAt(t)"
+							}
+						},
+						{
+							"if": "angle === \"insert\"",
+							"do": [
+								{
+									"give": false
+								}
+							]
+						},
+						{
+							"let": {
+								"elapsed": "=t - start",
+								"p": "=ease(elapsed / (end - start))",
+								"opening": "=angle === \"opening\"",
+								"night": {
+									"$||": [
+										"=opening || b.scene === 10 || b.scene === 11",
+										{
+											"$then": [
+												[
+													"gale",
+													"regret",
+													"absent",
+													"prayer",
+													"storm",
+													"homeward",
+													"answer"
+												],
+												[".includes", "=view"]
+											]
+										}
+									]
+								}
+							}
+						},
+						{
+							"if": "angle === \"beach\"",
+							"do": [
+								["a.sky", "=t", "=315 + 24 * p", false, "beach", "=p"],
+								["a.label", "アイルランド　｜　電線の着く浜", 390, 99],
+								{
+									"give": true
+								}
+							]
+						},
+						{
+							"if": "angle === \"bareWheel\"",
+							"do": [
+								["a.desk"],
+								["a.shadow", 960, 817, 712],
+								["m.put", "sheave", 960, 499, 428, 0.18, "=-0.49 + 0.16 * p"],
+								["a.label", "ロープを掛ける車輪", 337, 105],
+								["m.render", "=c", "=a", "=b"],
+								{
+									"give": true
+								}
+							]
+						},
+						{
+							"if": "angle === \"hook\" || angle === \"buoy\" || angle === \"westShip\"",
+							"do": [
+								{
+									"let": {
+										"bob": "=14 * Math.sin(t * 1.6)"
+									}
+								},
+								[
+									"a.sky",
+									"=t",
+									"=angle === \"westShip\" ? 543 : 470",
+									"=night"
+								],
+								{
+									"if": "angle === \"hook\"",
+									"do": [
+										{
+											"let": {
+												"y": "=626 + 96 * p",
+												"x": "=927 + 22 * Math.sin(t * 2)"
+											}
+										},
+										[
+											"m.put",
+											"grapnel",
+											"=x",
+											"=y",
+											396,
+											0,
+											"=0.22 + 0.32 * p"
+										],
+										{
+											"let": {
+												"ring": "=y - 396 * 1.27"
+											}
+										},
+										[
+											"m.cable",
+											[
+												["=x", -105, -32],
+												["=x", "=ring - 74", -45],
+												["=x", "=ring - 26", -44],
+												["=x", "=ring - 13", 0],
+												["=x", "=ring - 36", 47],
+												["=x", "=ring - 123", 0]
+											],
+											14,
+											"#c59f70"
+										],
+										{
+											"for": "k",
+											"from": 0,
+											"below": 3,
+											"do": [
+												[
+													"m.cable",
+													[
+														["=x - 16", "=ring - 86 - 11 * k", -46],
+														["=x - 18", "=ring - 86 - 11 * k", 16],
+														["=x + 17", "=ring - 86 - 11 * k", 27],
+														["=x + 15", "=ring - 86 - 11 * k", -45]
+													],
+													6,
+													"#9c6b43"
+												]
+											]
+										}
+									],
+									"else": [
+										{
+											"if": "angle === \"buoy\"",
+											"do": [
+												[
+													"m.put",
+													"buoy",
+													971,
+													"=508 + bob",
+													306,
+													0.15,
+													-0.42,
+													"=0.08 * Math.sin(t * 1.6)"
+												],
+												["a.label", "本船から浮きへ", 370, 105]
+											],
+											"else": [
+												[
+													"m.put",
+													"medway",
+													"=1080 - 191 * p",
+													"=602 + bob",
+													312,
+													0.09,
+													-0.18,
+													"=0.008 * Math.sin(t * 2)"
+												],
+												["a.label", "メドウェイ号", 296, 98]
+											]
+										}
+									]
+								},
+								["m.render", "=c", "=a", "=b"],
+								{
+									"give": true
+								}
+							]
+						},
+						["cast.reset", "=opening ? 0.78 : night ? 0.23 : 1"],
+						{
+							"if": "view !== \"call\"",
+							"do": [["sets.ship.sender.at", 0]]
+						},
+						{
+							"let": {
+								"place": "deck",
+								"label": "",
+								"frame": {
+									"$fn": ["eye", "target", "fov = 32"],
+									"do": [
+										["camera.position.set", "=...eye"],
+										{
+											"set": {
+												"camera.fov": "=fov"
+											}
+										},
+										["camera.updateProjectionMatrix"],
+										["camera.lookAt", "=...target"]
+									]
+								},
+								"water": [0.1, 0.015, 3.05],
+								"horizon": [-4.4, 1.43, 7.8],
+								"wheel": [1.87, 0.75, 0.34],
+								"h": [-0.54, 1.65, 0.04],
+								"w": [0.53, 1.81, -0.19],
+								"side": ["=h[0]", "=h[2]"],
+								"next": ["=w[0]", "=w[2]"]
+							}
+						},
+						{
+							"note": "石を見た船員から技師に切り返しても、目線と肩の動きを初めから繰り返さない。"
+						},
+						{
+							"let": {
+								"onDeck": "=angle === \"deadpan\" ? t - shotAt(start - 0.01).start : elapsed",
+								"sailor": {
+									"$fn": ["act"],
+									"give": {
+										"$": [
+											"cast.pose",
+											"hand",
+											{
+												"at": ["=...side"],
+												"yaw": 0.39,
+												"...": "=act"
+											},
+											"=t",
+											"=view === \"laying\" ? t - b.start : onDeck"
+										]
+									}
+								},
+								"engineer": {
+									"$fn": ["act"],
+									"give": {
+										"$": [
+											"cast.pose",
+											"wireman",
+											{
+												"at": ["=...next"],
+												"yaw": -0.5,
+												"...": "=act"
+											},
+											"=t",
+											"=onDeck"
+										]
+									}
+								}
+							}
+						},
+						{
+							"choose": "angle",
+							"cases": [
+								{
+									"is": "opening",
+									"do": [
+										{
+											"do": [
+												{
+													"let": {
+														"[x, y, z]": {
+															"$": [
+																"sailor",
+																{
+																	"yaw": 0.05,
+																	"look": [1.85, 1.65, 5.2],
+																	"from": [1.48, 0.65, 3],
+																	"turn": 1.31,
+																	"feel": "calm"
+																}
+															]
+														}
+													}
+												},
+												[
+													"frame",
+													["=x - 0.56", "=y + 0.015", "=z + 1.08 - 0.046 * p"],
+													["=x + 0.3", "=y - 0.073", "=z + 0.103"],
+													27
+												],
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "send",
+									"do": []
+								},
+								{
+									"is": "finger",
+									"do": [
+										{
+											"do": [
+												{
+													"set": {
+														"place": "ship"
+													}
+												},
+												[
+													"cast.pose",
+													"wireman",
+													{
+														"at": [0.23, -0.052],
+														"yaw": 0.1,
+														"look": [0.47, 1.1, 0.38],
+														"feel": "grave",
+														"key": "=sets.ship.sender.at(b.progress)"
+													},
+													"=t",
+													"=t - b.start"
+												],
+												{
+													"if": "angle === \"send\"",
+													"do": [
+														[
+															"frame",
+															[2.12, 1.58, 0.43],
+															[0.35, 1.48, 0.197],
+															36
+														]
+													],
+													"else": [
+														[
+															"frame",
+															[0.915, 1.31, 0.37],
+															[0.401, 1.056, 0.441],
+															31
+														]
+													]
+												},
+												{
+													"set": {
+														"label": "本船　｜　アイルランドへ"
+													}
+												},
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "acrossDeck",
+									"do": [
+										{
+											"do": [
+												{
+													"let": {
+														"departing": "=view === \"eastern\""
+													}
+												},
+												[
+													"sailor",
+													{
+														"...": {
+															"$&&": [
+																"=departing",
+																{
+																	"at": "=walkDeck[0].at",
+																	"yaw": "=Math.PI / 2"
+																}
+															]
+														},
+														"look": "=wheel",
+														"from": "=horizon",
+														"turn": 0.7,
+														"feel": "grave",
+														"move": "clench"
+													}
+												],
+												[
+													"engineer",
+													{
+														"look": "=departing ? [-5.45, 1.64, -0.24] : h",
+														"feel": "calm",
+														"way": "=approach"
+													}
+												],
+												{
+													"if": "departing",
+													"do": [
+														[
+															"frame",
+															["=-6.4 + 1.62 * p", 3.8, 5.62],
+															[-2.34, 1, -0.34],
+															39
+														]
+													],
+													"else": [
+														[
+															"frame",
+															["=-3.16 + 0.54 * p", 2.23, 3.82],
+															[0.04, 0.97, -0.3],
+															30
+														]
+													]
+												},
+												{
+													"if": "view === \"eastern\"",
+													"do": [
+														{
+															"set": {
+																"label": "グレート・イースタン号　｜　甲板"
+															}
+														}
+													]
+												},
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "boots",
+									"do": []
+								},
+								{
+									"is": "follow",
+									"do": [
+										{
+											"do": [
+												{
+													"let": {
+														"[x]": {
+															"$": [
+																"sailor",
+																{
+																	"look": "=wheel",
+																	"from": [-0.3, 1.49, -0.25],
+																	"turn": 1.85,
+																	"feel": "grave",
+																	"way": "=walkDeck"
+																}
+															]
+														}
+													}
+												},
+												{
+													"if": "angle === \"boots\"",
+													"do": [
+														[
+															"frame",
+															["=x + 0.34", 0.335, 0.69],
+															["=x + 0.16", -0.078, -0.22],
+															47
+														]
+													],
+													"else": [
+														[
+															"frame",
+															[
+																"=x + 0.77",
+																"=1.73 - 0.19 * p",
+																"=2.78 - 0.55 * p"
+															],
+															["=x + 0.27", "=1.16 + 0.14 * p", -0.25],
+															"=39 - 6 * p"
+														]
+													]
+												},
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "wheel",
+									"do": [
+										{
+											"do": [
+												[
+													"sailor",
+													{
+														"look": "=wheel",
+														"yaw": 1.31,
+														"feel": "grave"
+													}
+												],
+												[
+													"frame",
+													["=1.31 + 0.26 * p", 0.92, -0.69],
+													[1.79, 0.655, 0.36],
+													37
+												],
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "rail",
+									"do": [
+										{
+											"do": [
+												[
+													"sailor",
+													{
+														"look": "=water",
+														"from": "=horizon",
+														"turn": 0.11,
+														"feel": "=view === \"ahead\" ? \"calm\" : \"troubled\"",
+														"move": "look-into",
+														"delay": -0.53,
+														"length": 5
+													}
+												],
+												[
+													"frame",
+													[-1.12, 1.95, -0.88],
+													[-0.25, 1.15, 1.25],
+													34
+												],
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "lost",
+									"do": [
+										{
+											"do": [
+												{
+													"note": "水面まで来た電線が滑り落ちる。水面を見つめたまま手だけを握り込む。"
+												},
+												[
+													"sailor",
+													{
+														"look": "=water",
+														"yaw": 0.2,
+														"before": "surprised",
+														"feel": "sad",
+														"react": 0.17,
+														"move": "clench",
+														"delay": 0.24,
+														"length": 2.32
+													}
+												],
+												[
+													"frame",
+													[-1.97, 1.82, "=1.55 - 0.15 * p"],
+													[-0.46, 1.278, 0.14],
+													32
+												],
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "startled",
+									"do": []
+								},
+								{
+									"is": "lean",
+									"do": []
+								},
+								{
+									"is": "wonder",
+									"do": []
+								},
+								{
+									"is": "disbelief",
+									"do": []
+								},
+								{
+									"is": "watchHook",
+									"do": []
+								},
+								{
+									"is": "strain",
+									"do": []
+								},
+								{
+									"is": "relieved",
+									"do": [
+										{
+											"do": [
+												{
+													"let": {
+														"shock": "=angle === \"startled\"",
+														"lost": "=angle === \"disbelief\"",
+														"thinking": "=angle === \"wonder\"",
+														"recovered": "=angle === \"relieved\"",
+														"target": "=angle === \"strain\" ? wheel : thinking ? horizon : water",
+														"[x, y, z]": {
+															"$": [
+																"sailor",
+																{
+																	"look": "=recovered ? w : target",
+																	"from": "=shock ? wheel : recovered ? water : lost ? w : horizon",
+																	"turn": "=shock ? 0.03 : recovered ? 0.77 : lost ? 0.19 : 0.55",
+																	"feel": "=shock ? \"grave\" : angle === \"lean\" ? \"surprised\" : lost ? \"sad\" : angle === \"relieved\" ? \"relieved\" : thinking ? \"troubled\" : \"grave\"",
+																	"before": "=angle === \"relieved\" ? \"grave\" : lost || shock ? \"surprised\" : \"calm\"",
+																	"react": "=lost ? 0.54 : recovered ? 1.02 : 0.08",
+																	"move": "=thinking ? \"think\" : angle === \"strain\" ? \"clench\" : angle === \"relieved\" ? \"relief\" : shock ? \"clench\" : undefined",
+																	"delay": "=shock ? 0.41 : recovered ? 1.19 : 0.03",
+																	"length": 3.75
+																}
+															]
+														},
+														"far": "=angle === \"strain\" || angle === \"lean\" || angle === \"relieved\"",
+														"delta": "=shock ? 0.18 * p : 0"
+													}
+												},
+												[
+													"frame",
+													[
+														"=x + (thinking ? -0.87 : angle === \"strain\" ? -0.57 : far ? 0.82 : -0.29)",
+														"=y + (thinking ? -0.065 : lost ? 0.08 : -0.128)",
+														"=z + (far ? 1.43 : 1.06) - delta"
+													],
+													["=x + 0.082", "=y - (far ? 0.149 : 0.031)", "=z"],
+													"=far ? 33 : 29"
+												],
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "bearing",
+									"do": []
+								},
+								{
+									"is": "leaving",
+									"do": []
+								},
+								{
+									"is": "nightWatch",
+									"do": []
+								},
+								{
+									"is": "leftEnd",
+									"do": []
+								},
+								{
+									"is": "pairDown",
+									"do": []
+								},
+								{
+									"is": "together",
+									"do": [
+										{
+											"do": [
+												{
+													"let": {
+														"away": "=angle === \"leaving\"",
+														"finish": "=angle === \"together\"",
+														"look": "=angle === \"bearing\"",
+														"seen": "=angle === \"nightWatch\"",
+														"together": "=angle === \"pairDown\"",
+														"target": "=look || finish ? horizon : water",
+														"[x]": {
+															"$": [
+																"sailor",
+																{
+																	"look": "=away ? [-4, 0.96, -0.5] : target",
+																	"from": "=finish ? w : water",
+																	"turn": "=finish ? 1.14 : 0.52",
+																	"yaw": "=look ? -0.69 : together ? 0.74 : 0.21",
+																	"feel": "=away ? \"sad\" : finish ? \"glad\" : \"grave\"",
+																	"move": "=look ? \"point\" : seen ? \"clench\" : finish ? \"relief\" : together ? \"clench\" : undefined",
+																	"...": {
+																		"$&&": [
+																			"=away",
+																			{
+																				"way": "=returnToSea"
+																			}
+																		]
+																	}
+																}
+															]
+														}
+													}
+												},
+												{
+													"if": "!away && !look",
+													"do": [
+														[
+															"engineer",
+															{
+																"look": "=target",
+																"from": "=h",
+																"turn": 0.65,
+																"feel": "=finish ? \"relieved\" : view === \"witness\" ? \"troubled\" : \"grave\"",
+																"move": "=angle === \"leftEnd\" || together || seen ? \"point\" : undefined"
+															}
+														]
+													]
+												},
+												{
+													"if": "away",
+													"do": [
+														[
+															"frame",
+															["=x - 0.37", 1.56, 2.43],
+															["=x - 0.26", 1.24, -0.17],
+															35
+														]
+													],
+													"else": [
+														{
+															"if": "look",
+															"do": [
+																[
+																	"frame",
+																	[-1.99, 1.31, 1.08],
+																	[-0.78, 1.459, 0.14],
+																	30
+																]
+															],
+															"else": [
+																{
+																	"if": "angle === \"leftEnd\"",
+																	"do": [
+																		[
+																			"frame",
+																			[1.08, 2.38, -1.69],
+																			[0.02, 1.28, 0.36],
+																			35
+																		]
+																	],
+																	"else": [
+																		{
+																			"if": "together",
+																			"do": [
+																				[
+																					"frame",
+																					"=view === \"witness\" ? [-2.01, 1.95, 1.86] : [-0.47, 2.48, 2.37]",
+																					[
+																						0,
+																						"=view === \"witness\" ? 1.32 : 1.42",
+																						0.065
+																					],
+																					29
+																				]
+																			],
+																			"else": [
+																				{
+																					"if": "finish",
+																					"do": [
+																						[
+																							"frame",
+																							[0.84, 1.77, "=-2.06 - 1.22 * p"],
+																							[-0.06, 1.43, 0.03],
+																							35
+																						]
+																					],
+																					"else": [
+																						[
+																							"frame",
+																							[
+																								"=seen ? -0.88 : 0.65",
+																								"=seen ? 1.15 : 1.78",
+																								"=seen ? 2.4 - 0.38 * p : 2.42"
+																							],
+																							[0.02, 1.388, -0.02],
+																							31
+																						]
+																					]
+																				}
+																			]
+																		}
+																	]
+																}
+															]
+														}
+													]
+												},
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"is": "lookWest",
+									"do": []
+								},
+								{
+									"is": "puzzle",
+									"do": []
+								},
+								{
+									"is": "consult",
+									"do": []
+								},
+								{
+									"is": "reverse",
+									"do": []
+								},
+								{
+									"is": "stoneFace",
+									"do": []
+								},
+								{
+									"is": "deadpan",
+									"do": []
+								},
+								{
+									"is": "celebrate",
+									"do": [
+										{
+											"do": [
+												{
+													"let": {
+														"stone": "=angle === \"stoneFace\" || angle === \"deadpan\"",
+														"yes": "=angle === \"celebrate\"",
+														"west": "=angle === \"lookWest\"",
+														"toHand": "=angle === \"reverse\" || angle === \"stoneFace\" || angle === \"puzzle\"",
+														"backToWork": "=stone && onDeck >= 2.7"
+													}
+												},
+												[
+													"sailor",
+													{
+														"yaw": 1.25,
+														"look": "=backToWork ? water : w",
+														"from": "=backToWork ? w : water",
+														"turn": "=backToWork ? 2.7 : stone ? 0.39 : toHand || yes ? 0.02 : 0.51",
+														"feel": "=yes ? \"laughing\" : stone ? \"surprised\" : \"troubled\"",
+														"before": "=yes ? \"surprised\" : \"grave\"",
+														"react": "=yes ? 0.47 : 0.21",
+														"move": "=yes ? \"cheer\" : angle === \"puzzle\" ? \"think\" : undefined",
+														"delay": "=yes ? 0.71 : 0.29"
+													}
+												],
+												[
+													"engineer",
+													{
+														"yaw": -1.11,
+														"look": "=west ? horizon : backToWork ? water : h",
+														"from": "=west || backToWork ? h : water",
+														"turn": "=backToWork ? 2.89 : stone ? 1.05 : 0.2",
+														"feel": "=yes ? \"glad\" : stone ? \"smirk\" : \"grave\"",
+														"before": "=yes ? \"grave\" : \"calm\"",
+														"react": "=stone ? 1.39 : 0.04",
+														"move": "=yes ? \"fist-pump\" : stone ? \"shrug\" : west ? \"point\" : view === \"why\" ? \"clench\" : undefined",
+														"delay": "=stone ? 1.52 : yes ? 0.24 : 0.07",
+														"length": "=stone ? 1.73 : 3.1"
+													}
+												],
+												{
+													"if": "yes",
+													"do": [
+														["frame", [-0.06, 1.37, 2.62], [0.01, 1.4, 0], 32]
+													],
+													"else": [
+														{
+															"if": "west",
+															"do": [
+																[
+																	"frame",
+																	[-0.25, 1.72, 2.36],
+																	[0.08, 1.55, 0.04],
+																	28
+																]
+															],
+															"else": [
+																{
+																	"if": "toHand",
+																	"do": [
+																		[
+																			"frame",
+																			[1.12, 1.73, 0.275],
+																			[-0.345, 1.578, 0.04],
+																			26
+																		]
+																	],
+																	"else": [
+																		{
+																			"if": "stone",
+																			"do": [
+																				[
+																					"frame",
+																					[-0.92, 1.78, 0.82],
+																					[0.27, 1.6, -0.15],
+																					34
+																				]
+																			],
+																			"else": [
+																				[
+																					"frame",
+																					[-1.08, 1.74, 0.53],
+																					[0.31, 1.68, -0.15],
+																					29
+																				]
+																			]
+																		}
+																	]
+																}
+															]
+														}
+													]
+												},
+												"break"
+											]
+										}
+									]
+								},
+								{
+									"do": [
+										{
+											"do": [
+												{
+													"let": {
+														"aboard": "=angle === \"engineer\" || angle === \"cabin\" || angle === \"received\" && [\"turn\", \"answer\", \"reply\"].includes(view)"
+													}
+												},
+												{
+													"set": {
+														"place": "=aboard ? \"ship\" : \"shore\""
+													}
+												},
+												{
+													"let": {
+														"anxious": "=angle === \"watchDoubt\" || view === \"fault\"",
+														"read": "=angle === \"reading\"",
+														"reply": "=angle === \"answer\"",
+														"satisfied": "=angle === \"received\" || angle === \"smile\"",
+														"family": "=view === \"answer\"",
+														"[x, y, z]": {
+															"$": [
+																"cast.pose",
+																"=aboard ? \"wireman\" : \"watch\"",
+																{
+																	"at": [-0.035, -0.071],
+																	"yaw": 0.22,
+																	"look": "=read ? [-0.13, 1.05, 0.48] : satisfied ? [0.88, 1.61, 1.86] : [0.05, 1.21, 1.03]",
+																	"from": "=anxious ? [0.4, 1.45, 0.78] : [0.022, 1.21, 1.01]",
+																	"turn": 0.42,
+																	"feel": "=satisfied ? \"glad\" : anxious ? \"troubled\" : reply ? \"surprised\" : read ? \"relieved\" : \"grave\"",
+																	"before": "=satisfied ? \"relieved\" : \"grave\"",
+																	"react": "=reply ? 0.01 : 0.34",
+																	"move": "=anxious ? \"think\" : satisfied ? \"relief\" : angle === \"cabin\" && view === \"storm\" ? \"think\" : undefined",
+																	"delay": 0.09,
+																	"length": 4.35,
+																	"...": {
+																		"$&&": [
+																			"=view === \"words\" && satisfied",
+																			{
+																				"from": [0.022, 1.21, 1.01],
+																				"before": "surprised",
+																				"feel": "relieved",
+																				"turn": 0.02,
+																				"react": 0.2,
+																				"nod": 0.56,
+																				"move": "=undefined"
+																			}
+																		]
+																	},
+																	"...1": {
+																		"$&&": [
+																			"=family",
+																			{
+																				"before": "grave",
+																				"feel": "relieved",
+																				"turn": "=b.speech.start - start + 1.41",
+																				"react": "=b.speech.start - start + 1.48",
+																				"delay": "=b.speech.start - start + 1.62"
+																			}
+																		]
+																	},
+																	"...2": {
+																		"$&&": [
+																			"=view === \"homeward\"",
+																			{
+																				"look": [0.022, 1.21, 1.01],
+																				"from": [0.7, 1.62, 1.43],
+																				"turn": 0.07,
+																				"before": "troubled",
+																				"feel": "grave"
+																			}
+																		]
+																	}
+																},
+																"=t",
+																"=elapsed"
+															]
+														}
+													}
+												},
+												{
+													"note": "光が動いてもまだ読んでいる。文字を確かめてから視線を上げ、一度うなずく。"
+												},
+												{
+													"note": "返事の「元気」が届くまでは、目盛りから目を離さない。"
+												},
+												{
+													"if": "angle === \"watchRoom\" || angle === \"cabin\"",
+													"do": [
+														{
+															"note": "先に部屋と窓を見せ、浜から戻る時は通信士に寄る。"
+														},
+														{
+															"if": "view === \"dial\"",
+															"do": [
+																[
+																	"frame",
+																	[
+																		"=1.38 - 0.39 * p",
+																		1.54,
+																		"=2.32 - 0.25 * p"
+																	],
+																	[0, 1.38, 0.26],
+																	34
+																]
+															],
+															"else": [
+																[
+																	"frame",
+																	[
+																		"=1.49 - 0.68 * p",
+																		1.59,
+																		"=3.18 - 0.49 * p"
+																	],
+																	[0, 1.25, 0.08],
+																	"=aboard ? 39 : 41"
+																]
+															]
+														},
+														{
+															"set": {
+																"label": "=aboard ? \"本船　｜　電信室\" : view === \"station\" ? \"1858 年 8 月 5 日　ニューファンドランド島\" : \"アイルランド　｜　岸の小屋\""
+															}
+														}
+													],
+													"else": [
+														{
+															"if": "angle === \"overDesk\" || angle === \"bench\"",
+															"do": [
+																[
+																	"frame",
+																	[-0.51, 1.84, -0.61],
+																	[0.21, 1.24, 0.83],
+																	34
+																]
+															],
+															"else": [
+																{
+																	"if": "angle === \"lamp\"",
+																	"do": [
+																		[
+																			"frame",
+																			[0.99, 1.47, 1.34],
+																			[0.744, 1.25, 0.68],
+																			30
+																		]
+																	],
+																	"else": [
+																		{
+																			"if": "angle === \"eyes\"",
+																			"do": [
+																				[
+																					"frame",
+																					[
+																						"=x - 0.34",
+																						"=y + 0.025",
+																						"=z + 0.57 - 0.07 * p"
+																					],
+																					["=x + 0.046", "=y - 0.05", "=z"],
+																					24
+																				]
+																			],
+																			"else": [
+																				{
+																					"if": "family",
+																					"do": [
+																						{
+																							"note": "技師の顔を追いかけず、目を上げる余白と胸元を残す。"
+																						},
+																						[
+																							"frame",
+																							[0.58, 1.66, "=1.51 - 0.13 * p"],
+																							[-0.03, 1.596, 0.06],
+																							32
+																						]
+																					],
+																					"else": [
+																						{
+																							"let": {
+																								"close": "=reply || angle === \"engineer\" || angle === \"watchDoubt\""
+																							}
+																						},
+																						[
+																							"frame",
+																							[
+																								"=x + (aboard ? 0.84 : close ? -0.55 : satisfied ? -0.78 : -1.03)",
+																								"=y + (read ? 0.19 : -0.065)",
+																								"=z + (close ? 0.84 : 1.19)"
+																							],
+																							[
+																								"=x + (aboard ? -0.07 : 0.093)",
+																								"=y - (close ? 0.057 : 0.126)",
+																								"=z + 0.035"
+																							],
+																							"=close ? 26 : 30"
+																						],
+																						{
+																							"if": "aboard && view === \"fault\"",
+																							"do": [
+																								{
+																									"set": {
+																										"label": "船内　｜　電線を調べる技師"
+																									}
+																								}
+																							]
+																						},
+																						{
+																							"if": "angle === \"watchSide\" && view === \"call\"",
+																							"do": [
+																								{
+																									"set": {
+																										"label": "アイルランド　｜　午前 5 時 45 分"
+																									}
+																								}
+																							]
+																						}
+																					]
+																				}
+																			]
+																		}
+																	]
+																}
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"let": {
+								"room": "=place !== \"deck\""
+							}
+						},
+						{
+							"for": "s",
+							"of": "=Object.values(sets)",
+							"do": [
+								{
+									"set": {
+										"s.root.visible": "=!opening && s === sets[place]"
+									}
+								}
+							]
+						},
+						[
+							"sets[place].update",
+							"=t",
+							"=night",
+							"=view === \"snap\" || view === \"witness\" && angle === \"pairDown\"",
+							"=view === \"mend\" ? 0.14 * Math.sin(4 * Math.PI * p) : [\"words\", \"homeward\", \"answer\"].includes(view) ? 0.152 * Math.sin((t - cue(\"glint\").start) * 4) : 0"
+						],
+						{
+							"set": {
+								"key.intensity": "=night ? room ? 1.48 : 0.96 : 2.27",
+								"bounce.intensity": "=room ? 0.27 : opening ? 1.45 : night ? 0.89 : 1.28"
+							}
+						},
+						["key.color.set", "=night ? 0xffd39a : 0xffe2bc"],
+						{
+							"set": {
+								"sky.intensity": "=night ? 0.79 : 1.48"
+							}
+						},
+						["sky.color.set", "=night ? 0x8eacd3 : 0xe7f1ff"],
+						{
+							"set": {
+								"rim.intensity": "=night ? 1.57 : 1.91"
+							}
+						},
+						{
+							"if": "place !== \"shore\"",
+							"do": [
+								[
+									"camera.rotateZ",
+									"=(opening ? 0 : view === \"storm\" || view === \"homeward\" ? 0.046 : 0.009) * Math.sin(1.63 * t)"
+								]
+							]
+						},
+						{
+							"let": {
+								"dir": "=camera.getWorldDirection(new T.Vector3())",
+								"horizonY": "=540 + 540 * dir.y / Math.tan(camera.fov * Math.PI / 360)"
+							}
+						},
+						{
+							"if": "opening",
+							"do": [
+								{
+									"let": {
+										"y": "=789 + 5 * Math.sin(t * 1.4)",
+										"x": "=1331 - 65 * p"
+									}
+								},
+								["a.sky", "=t", 745, true, "title"],
+								[
+									"m.put",
+									"eastern",
+									"=x",
+									"=y",
+									228,
+									0.105,
+									-0.23,
+									"=0.008 * Math.cos(t)"
+								],
+								["m.render", "=c", "=a", "=b"],
+								["c.save"],
+								["c.translate", 1197, 862],
+								["c.scale", 1, 0.13],
+								["c.beginPath"],
+								["c.arc", 0, 0, "=42 + 192 * p", 0, "=2 * Math.PI"],
+								{
+									"set": {
+										"c.strokeStyle": "=\"rgba(237,242,220,\" + (1 - p) * 0.78 + \")\"",
+										"c.lineWidth": 5
+									}
+								},
+								["c.stroke"],
+								["c.restore"],
+								{
+									"set": {
+										"key.intensity": 1.72,
+										"rim.intensity": 2.65
+									}
+								}
+							],
+							"else": [
+								[
+									"a.sky",
+									"=t",
+									"=Math.max(80, Math.min(1078, horizonY))",
+									"=night && place !== \"shore\"",
+									"=place === \"shore\" ? \"shore\" : \"open\""
+								]
+							]
+						},
+						{
+							"set": {
+								"bg.needsUpdate": true
+							}
+						},
+						["renderer.render", "=stage", "=camera"],
+						["c.drawImage", "=renderer.domElement", 0, 0, 1920, 1080],
+						{
+							"let": {
+								"edge": "=c.createRadialGradient(960, 465, 386, 960, 490, 1120)"
+							}
+						},
+						["edge.addColorStop", 0, "rgba(8,16,36,0)"],
+						[
+							"edge.addColorStop",
+							1,
+							"=night ? \"rgba(7,12,29,.49)\" : \"rgba(7,22,35,.23)\""
+						],
+						{
+							"set": {
+								"c.fillStyle": "=edge"
+							}
+						},
+						["c.fillRect", 0, 0, 1920, 1080],
+						{
+							"if": "opening",
+							"do": [
+								{
+									"let": {
+										"i": "=title.indexOf(\"電線\")"
+									}
+								},
+								["c.save"],
+								{
+									"set": {
+										"c.shadowColor": "#0a213b",
+										"c.shadowBlur": 14,
+										"c.shadowOffsetY": 3
+									}
+								},
+								[
+									"a.word",
+									"=title.slice(0, i)",
+									1261,
+									170,
+									81,
+									"=cream",
+									"=a.book"
+								],
+								[
+									"a.word",
+									"=title.slice(i)",
+									1261,
+									308,
+									137,
+									"=gold",
+									"=a.book"
+								],
+								[
+									"a.word",
+									"グレート・イースタン号　　1865 — 1866",
+									1261,
+									949,
+									39,
+									"=cream",
+									"=a.book"
+								],
+								["c.restore"]
+							]
+						},
+						{
+							"if": "label",
+							"do": [
+								["a.label", "=label", "=view === \"station\" ? 465 : 352", 99]
+							]
+						},
+						{
+							"give": true
+						}
+					]
+				},
+				{
+					"give": {
+						"shoot": "=shoot",
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["cast.dispose"],
+								{
+									"for": "s",
+									"of": "=Object.values(sets)",
+									"do": [["s.dispose"]]
+								},
+								["finish.dispose"],
+								["bg.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

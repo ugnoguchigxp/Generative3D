@@ -1,0 +1,347 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./ink": ["gold", "ice", "white", "faint", "rng", "sat", "smooth", "blend"],
+		"./hardware": ["ariane"],
+		"../../film/rockets/gas": ["plume", "mist"],
+		"../../film/rockets/webb": ["webbPose"],
+		"./complex": ["complex"]
+	},
+	"gives": ["launchSite"],
+	"do": [
+		{
+			"def": "launchSite",
+			"takes": [
+				"h",
+				"shuttle",
+				"drive",
+				"webb",
+				"pose",
+				"hub",
+				"roll",
+				"renderer",
+				"scene"
+			],
+			"do": [
+				{
+					"let": {
+						"{g,v}": "=h",
+						"a": "=ariane(h)",
+						"gas": "=g()",
+						"fire": "=Array.from({length:5},(_,i)=>plume(gas,'jet'+i,false))",
+						"cloud": "=mist(gas,460)",
+						"hot": "=new T.PointLight(0xffbd71,0,48,1.4)",
+						"ksc": "=complex(renderer,false)",
+						"csg": "=complex(renderer,true)",
+						"tower": "=ksc.root",
+						"tower2": "=csg.root"
+					}
+				},
+				{
+					"run": "=scene.add(tower,tower2,a.root,gas,hot)"
+				},
+				{
+					"for": "body",
+					"of": "=[shuttle,a.root]",
+					"do": [
+						{
+							"run": "=body.traverse(o=>Object.assign(o,{castShadow:true,receiveShadow:true}))"
+						}
+					]
+				},
+				{
+					"def": "reset",
+					"takes": [],
+					"do": [
+						{
+							"set": {
+								"tower.visible": false,
+								"tower2.visible": false,
+								"a.root.visible": false,
+								"gas.visible": false,
+								"hot.intensity": 0
+							}
+						}
+					]
+				},
+				{
+					"def": "launch",
+					"takes": ["jw", "t", "u", "lead", "view"],
+					"do": [
+						{
+							"let": {
+								"pad": "=jw?tower2:tower",
+								"body": "=jw?a.root:shuttle",
+								"time": "=t-2.4",
+								"rise": "=Math.max(0,time)",
+								"far": "=t>=14",
+								"orbit": "=t>=19",
+								"release": "=smooth(14.8,18.5,t)",
+								"nose": "=smooth(19.3,21.7,t)",
+								"hgt": "=far?0:0.95*rise*rise",
+								"main": "=smooth(-1.25,-0.16,t)",
+								"burn": "=smooth(1.4,2.35,t)",
+								"y": "=hgt",
+								"rot": "=far&&!orbit?0.32+0.12*(t-14):0"
+							}
+						},
+						{
+							"set": {
+								"body.visible": true,
+								"pad.visible": "=!far",
+								"gas.visible": "=!orbit",
+								"body.rotation.z": "=-rot"
+							}
+						},
+						{
+							"run": "=body.position.set(0,y,0)"
+						},
+						{
+							"if": "jw",
+							"do": [
+								{
+									"run": "=a.open(release,nose,smooth(21.7,22.6,t))"
+								}
+							],
+							"else": [
+								{
+									"run": "=drive.pose({'left':{offset:[-18*release,-33*release**2,0]},'right':{offset:[18*release,-33*release**2,0]},'orbiter-door-left':smooth(22,26,t),'orbiter-door-right':smooth(22.55,26.55,t)})"
+								},
+								{
+									"for": "id",
+									"of": ["tank", "left", "right", "orbiter-supports"],
+									"do": [
+										{
+											"set": {
+												"shuttle.getObjectByName(id).visible": "=!orbit"
+											}
+										}
+									]
+								}
+							]
+						},
+						{
+							"if": "orbit",
+							"do": [
+								{
+									"if": "jw",
+									"do": [
+										{
+											"let": {
+												"away": "=Math.max(0,t-22)",
+												"deploy": "=2.8*smooth(23,27.35,t)"
+											}
+										},
+										{
+											"run": "=pose.pose(webbPose(deploy))"
+										},
+										{
+											"set": {
+												"webb.visible": true
+											}
+										},
+										{
+											"run": "=webb.position.set(0,36.55+away*1.58,0)"
+										},
+										{
+											"run": "=view(t<22?[9,42,24]:[22,40+away*0.93,-10-away*0.86],[0,41.9+away*1.51,t<22?0:-3.6],0,1,0.08)"
+										}
+									],
+									"else": [
+										{
+											"run": "=roll(0,0,0,7.2,true)"
+										},
+										{
+											"set": {
+												"hub.visible": "=t>=21.7"
+											}
+										},
+										{
+											"run": "=hub.position.set(0,14.55,7.6)"
+										},
+										{
+											"run": "=view(t<21.7?[21,40,65]:[12-1.86*(t-21.7),32,44-0.88*(t-21.7)],[0,21,7.7],0,1,0.35)"
+										}
+									]
+								},
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"run": "=cloud.clear()"
+						},
+						{
+							"run": "=gas.position.set(0,y,0)"
+						},
+						{
+							"set": {
+								"gas.rotation.z": "=-rot",
+								"hot.intensity": "=(main*170+burn*980)*(1+0.065*Math.sin(u*47))"
+							}
+						},
+						{
+							"run": "=hot.position.set(0,y-2,4)"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 5,
+							"do": [
+								{
+									"let": {
+										"side": "=i>2",
+										"d": "=i===3?-1:1",
+										"x": "=side?d*((jw?4.45:6.32)+(jw?14:18)*release):jw?0:(i-1)*1.65",
+										"Y": "=side?-(jw?27:33)*release**2:jw?0:3",
+										"z": "=side||jw?0:i===1?8.7:6.83",
+										"amount": "=side?burn*(1-release):jw&&i!==0?0:main*smooth(-1.2+i*0.2,-0.45+i*0.2,t)"
+									}
+								},
+								{
+									"run": "=fire[i].show(u,v(x,Y,z),v(side?d*0.02:0,-1,0).normalize(),amount,side?2.7:jw?1.6:1.26,(side?42:26)*(1+0.045*Math.sin(37*u+i)),far?0.55:0,-y-4)"
+								}
+							]
+						},
+						{
+							"if": "!far",
+							"do": [
+								{
+									"for": "i",
+									"from": 0,
+									"below": 230,
+									"do": [
+										{
+											"let": {
+												"age": "=(u*0.22+rng(i+11))%1",
+												"d": "=i%2?1:-1",
+												"r": "=(1.2+age*(i<54?8:17.5))*(0.55+rng(i+137))",
+												"z": "=i<54?rng(i+86)*13-7:rng(i+86)*29-10",
+												"life": "=t-1.35-age*4",
+												"steam": "=i<54",
+												"live": "=steam?smooth(-8,-2,t)*smooth(6,1,t):smooth(-0.9,0.66,life)"
+											}
+										},
+										{
+											"run": "=cloud.puff(v(d*(3+age*(steam?19:47)),-y+age*age*(steam?8:39)*rng(i+62),z),r,steam?0xd1dbdc:i%3?0xc4b7ad:0xe6dbce,live*(1-age**3)*(steam?0.19:0.86),i+u*0.11,r*0.78)"
+										}
+									]
+								}
+							]
+						},
+						{
+							"note": "空に残る二筋の排気。位置は現在の機体からの距離と射点からの高さで決める。"
+						},
+						{
+							"if": "!far&&time>1.7",
+							"do": [
+								{
+									"for": "d",
+									"of": [-1, 1],
+									"do": [
+										{
+											"for": "j",
+											"from": 0,
+											"below": 71,
+											"do": [
+												{
+													"let": {
+														"u": "=(j/71+t*0.35)%1",
+														"dist": "=19+150*u",
+														"radius": "=2.9+u*10+rng(j+79)*3",
+														"life": "=smooth(0,23,y-dist)*smooth(0,0.14,u)"
+													}
+												},
+												{
+													"run": "=cloud.puff(v((jw?4.45:6.32)*d+u*12*(rng(j+125*d)-0.5),-dist,2+u*9*(rng(j+46*d)-0.5)),radius, j%3?0xe4dcd1:0xcfc4ad,life*0.78,0.27*t+j*0.832,1.98*radius)"
+												}
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"run": "=cloud.commit()"
+						},
+						{
+							"if": "t< -2.8",
+							"do": [
+								{
+									"let": {
+										"k": "=smooth(0,1,lead)"
+									}
+								},
+								{
+									"run": "=view([11+21*k,jw?49-13*k:41-6*k,34+60*k],[0,jw?46-20*k:36-10*k,jw?0:7],jw?2:1)"
+								},
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"if": "t<2.6",
+							"do": [
+								{
+									"run": "=view([18-0.7*t,3.4,28],[0,7,jw?0:3],jw?2:1)"
+								},
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"if": "t<8",
+							"do": [
+								{
+									"run": "=view([41,13-1.7*rise,112],[0,26+y*0.79,1],jw?2:1)"
+								},
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"if": "!far",
+							"do": [
+								{
+									"run": "=view([-66,16,218],[0,9+y*0.76,0],jw?2:1)"
+								},
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"run": "=view([63-7*(t-14),68-10*(t-14),112],[10,15,0],0,1,0.05)"
+						}
+					]
+				},
+				{
+					"def": "dispose",
+					"takes": [],
+					"do": [
+						{
+							"run": "=ksc.dispose()"
+						},
+						{
+							"run": "=csg.dispose()"
+						},
+						{
+							"run": "=cloud.dispose()"
+						},
+						{
+							"run": "=fire.forEach(j=>j.dispose())"
+						}
+					]
+				},
+				{
+					"give": "={reset,launch,dispose,ksc,csg}"
+				}
+			]
+		}
+	]
+}

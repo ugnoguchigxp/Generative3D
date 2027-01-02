@@ -1,0 +1,298 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/counting/kit": ["built"],
+		"../../film/crowd": ["crowd"],
+		"../../src/things/basket": ["basket"],
+		"../../src/things/plate": ["plate"],
+		"../../src/things/table": ["table"],
+		"./athens": ["quarter"],
+		"./food": ["fig", "figs", "itrion"]
+	},
+	"gives": ["COUNTER", "AT", "TOP", "market"],
+	"do": [
+		{
+			"note": "アテナイの市場。共通の古代ギリシャの町の、店のならぶ通りに、いちじくと焼き菓子を売る台を出す。"
+		},
+		{
+			"note": "台の高さと、まん中。買う人は手前（+z）、売る人は奥（-z）。"
+		},
+		{
+			"let": {
+				"COUNTER": 0.86,
+				"AT": [0, "=COUNTER", -1.55]
+			}
+		},
+		{
+			"note": "皿の、いちばん上の一枚の所。"
+		},
+		{
+			"let": {
+				"TOP": [0.42, "=COUNTER + 0.058", "=AT[2] + 0.1"]
+			}
+		},
+		{
+			"note": "手に持つ、いちじくと焼き菓子。"
+		},
+		{
+			"async": "market",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"place": "=await quarter(6, \"market\")",
+						"{ scene, floor }": "=place",
+						"foot": "=floor(0, AT[2])",
+						"put": {
+							"$fn": ["it", "[x, y, z]", "turn = 0"],
+							"do": [
+								[
+									"it.traverse",
+									{
+										"$fn": ["o"],
+										"do": [
+											{
+												"set": {
+													"o.receiveShadow": true,
+													"o.castShadow": true
+												}
+											}
+										]
+									}
+								],
+								["it.position.set", "=x", "=y", "=z"],
+								{
+									"set": {
+										"it.rotation.y": "=turn"
+									}
+								},
+								["scene.add", "=it"],
+								{
+									"give": "=it"
+								}
+							]
+						}
+					}
+				},
+				[
+					"put",
+					{
+						"$": [
+							"built",
+							{
+								"$": [
+									"table",
+									{
+										"wide": 1.9,
+										"deep": 0.72,
+										"high": "=COUNTER - foot",
+										"top": "square",
+										"stands": "crossed",
+										"stuff": "planks",
+										"wood": "oak",
+										"cloth": "runner",
+										"fabric": "linen"
+									}
+								]
+							}
+						]
+					},
+					[0, "=foot", "=AT[2]"]
+				],
+				{
+					"let": {
+						"heap": {
+							"$": [
+								"built",
+								{
+									"$": [
+										"basket",
+										{
+											"wide": 0.44,
+											"side": 0.14,
+											"handle": "none"
+										}
+									]
+								}
+							]
+						},
+						"fruit": "=figs(26, 0.15)"
+					}
+				},
+				{
+					"set": {
+						"fruit.position.y": 0.055
+					}
+				},
+				["heap.add", "=fruit"],
+				["put", "=heap", [-0.45, "=COUNTER", "=AT[2] + 0.04"], 0.4],
+				[
+					"put",
+					{
+						"$": [
+							"built",
+							{
+								"$": [
+									"basket",
+									{
+										"wide": 0.36,
+										"side": 0.12,
+										"handle": "none",
+										"holds": "fruit"
+									}
+								]
+							}
+						]
+					},
+					[-0.02, "=COUNTER", "=AT[2] - 0.16"]
+				],
+				[
+					"put",
+					{
+						"$": [
+							"built",
+							{
+								"$": [
+									"plate",
+									{
+										"wide": 0.3,
+										"stuff": "stoneware"
+									}
+								]
+							}
+						]
+					},
+					["=TOP[0]", "=COUNTER", "=TOP[2]"]
+				],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 11,
+					"do": [
+						{
+							"let": {
+								"it": "=itrion().object",
+								"level": "=Math.floor(i / 4)",
+								"a": "=i * 1.57 + level * 0.5"
+							}
+						},
+						[
+							"put",
+							"=it",
+							[
+								"=TOP[0] + 0.062 * Math.cos(a)",
+								"=COUNTER + 0.024 + 0.0095 * level",
+								"=TOP[2] + 0.062 * Math.sin(a)"
+							],
+							"=a + 0.3"
+						]
+					]
+				},
+				{
+					"note": "通りの人たち。"
+				},
+				{
+					"let": {
+						"posts": [
+							[-7.5, 1.4, 1.5, 1, "middle"],
+							[-6.7, 1.6, -1.6, 1, "elder"],
+							[-9.5, -1.1, 2.9, -1, "young"],
+							[6.4, -1, 3.1, 1, "young"],
+							[8.8, 1.5, -1.4, -1, "middle"],
+							[9.6, 1.2, -1.7, 1, "middle"],
+							[12.5, -0.9, 3, 1, "elder"]
+						],
+						"them": {
+							"$await": {
+								"$": [
+									"crowd",
+									{
+										"$": [
+											"posts.map",
+											{
+												"$fn": ["[, , , sex, age]", "i"],
+												"give": {
+													"seed": "=7300 + i * 41",
+													"sex": "=sex",
+													"age": "=age",
+													"outfit": "tunic",
+													"skin": "=0.42 + 0.05 * (i % 4)",
+													"coat": "=[\"#c2b396\", \"#855e52\", \"#78888c\", \"#ab8c60\"][i % 4]"
+												}
+											}
+										]
+									}
+								]
+							}
+						}
+					}
+				},
+				["scene.add", "=them.object"],
+				{
+					"let": {
+						"idle": {
+							"$": [
+								"them.cycle",
+								8,
+								16,
+								{
+									"$fn": [],
+									"give": {
+										"at": [0, 0],
+										"yaw": 0
+									}
+								}
+							]
+						},
+						"[bite, cake]": ["=fig(1.15)", "=itrion()"]
+					}
+				},
+				["scene.add", "=bite", "=cake.object"],
+				{
+					"set": {
+						"cake.object.visible": false,
+						"bite.visible": false
+					}
+				},
+				{
+					"for": "it",
+					"of": ["=bite", "=cake.object"],
+					"do": [
+						[
+							"it.traverse",
+							{
+								"$fn": ["o"],
+								"do": [
+									{
+										"set": {
+											"o.receiveShadow": true,
+											"o.castShadow": true
+										}
+									}
+								]
+							}
+						]
+					]
+				},
+				{
+					"give": {
+						"...": "=place",
+						"live": {
+							"$fn": ["t"],
+							"do": [
+								[
+									"posts.forEach",
+									"=([x, z, turn], i) => idle(i, [x, floor(x, z), z], turn, t + i * 1.7)"
+								]
+							],
+							"method": true
+						},
+						"bite": "=bite",
+						"cake": "=cake"
+					}
+				}
+			]
+		}
+	]
+}

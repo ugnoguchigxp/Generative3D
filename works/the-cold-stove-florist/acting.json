@@ -1,0 +1,506 @@
+{
+	"format": "film",
+	"needs": {
+		"./desk-work": ["business"],
+		"./reach": ["reach"],
+		"../../src/acting": ["builtFor"],
+		"../../film/people": ["people"],
+		"./performance": ["performance", "joints"],
+		"./camera": ["screenInsert"],
+		"../../film/cast": ["cast"],
+		"./shop": ["desk", "junior", "senior"],
+		"./script": ["J", "S"],
+		"./timing": ["beats", "fps"],
+		"./shapes": ["ease", "v"],
+		"./cast.json": ["default as roles"]
+	},
+	"gives": ["company"],
+	"do": [
+		{
+			"let": {
+				"screen": "screen",
+				"other": "other",
+				"sheet": "sheet"
+			}
+		},
+		{
+			"note": "Faces and eye lines for both the listener and speaker."
+		},
+		{
+			"let": {
+				"direction": {
+					"title": ["calm", "calm"],
+					"done": ["glad", "calm", "=screen", "=other"],
+					"record": ["glad", "calm", "=sheet", "=sheet"],
+					"ten": ["glad", "glad", "=other", "=sheet"],
+					"more": ["calm", "calm", "=other", "=other"],
+					"limit": ["calm", "grave", "=sheet", "=sheet"],
+					"forty": ["troubled", "grave", "=sheet", "=other"],
+					"microphone": ["troubled", "calm", "mic", "mic"],
+					"refuse": ["grave", "calm", "=other", "=other"],
+					"order": ["calm", "calm", "mic", "=screen"],
+					"sugar": ["surprised", "smirk", "=screen", "=screen"],
+					"best": ["smirk", "calm", "=other", "=other"],
+					"howMany": ["calm", "calm"],
+					"once": ["troubled", "smirk", "=sheet", "=other"],
+					"practice": ["surprised", "calm", "=other", "=other"],
+					"every": ["calm", "calm", "=other", "=sheet"],
+					"empty": ["troubled", "calm", "=sheet", "=other"],
+					"reminds": ["calm", "glad"],
+					"cat": ["calm", "calm"],
+					"heat": ["surprised", "calm"],
+					"flight": ["surprised", "calm"],
+					"learn": ["glad", "glad", "=other", "=other"],
+					"wait": ["calm", "smirk"],
+					"cold": ["troubled", "grave", "mic", "mic"],
+					"me": ["calm", "calm", "mic", "mic"],
+					"today": ["grave", "troubled", "=other", "=other"],
+					"test": ["calm", "calm", "=sheet", "=sheet"],
+					"timer": ["calm", "calm", "=sheet", "=sheet"],
+					"manual": ["grave", "calm", "=screen", "=screen"],
+					"read": ["calm", "calm", "mic", "=screen"],
+					"fast": ["glad", "calm", "=other", "=screen"],
+					"counts": ["calm", "grave", "=screen", "=screen"],
+					"mismatch": ["surprised", "grave", "=screen", "=screen"],
+					"second": ["calm", "calm", "=sheet", "=sheet"],
+					"again": ["calm", "smirk"],
+					"different": ["surprised", "calm", "=other", "=other"],
+					"plan": ["calm", "glad", "mic", "=screen"],
+					"seven": ["glad", "calm", "=sheet", "=sheet"],
+					"stores": ["glad", "glad", "=other", "=sheet"],
+					"next": ["grave", "calm", "=screen", "=screen"],
+					"last": ["grave", "calm", "=screen", "=screen"],
+					"send": ["relieved", "glad", "=other", "=other"],
+					"smile": ["laughing", "smirk"],
+					"save": ["glad", "calm", "=other", "=other"],
+					"ask": ["smirk", "smirk", "=other", "=other"],
+					"answer": ["calm", "smirk"],
+					"now": ["glad", "glad"]
+				}
+			}
+		},
+		{
+			"async": "company",
+			"takes": ["shop"],
+			"do": [
+				{
+					"let": {
+						"player": "=await cast()",
+						"team": ["=player(roles.junior)", "=player(roles.senior)"],
+						"seats": ["=junior", "=senior"],
+						"build": "=builtFor(await people())",
+						"hands": "=team.map((a, i) => reach(a.actor.object, build(i ? roles.senior : roles.junior), i ? \"right\" : \"left\"))",
+						"contact": "=undefined",
+						"accents": {
+							"$": [
+								"team.map",
+								{
+									"$fn": ["a", "i"],
+									"do": [
+										[
+											"a.pose",
+											{
+												"at": [0, 0],
+												"yaw": 0,
+												"gesture": {
+													"how": "count",
+													"since": 3.92,
+													"long": 6
+												}
+											},
+											0,
+											{}
+										],
+										{
+											"give": "=joints(a.actor.object, i ? \"left\" : \"right\")"
+										}
+									]
+								}
+							]
+						},
+						"eyes": ["=v(-0.34, 1.377, -0.17)", "=v(0.453, 1.246, -0.142)"],
+						"targets": {
+							"screen": "=shop.screen.mesh.getWorldPosition(v())",
+							"sheet": "=shop.sheet.mesh.getWorldPosition(v())",
+							"mic": "=v()",
+							"keys": "=v(-0.26, desk + 0.04, 0.19)"
+						}
+					}
+				},
+				{
+					"for": "a",
+					"of": "=team",
+					"do": [["shop.scene.add", "=a.actor.object"]]
+				},
+				{
+					"def": "pose",
+					"takes": ["b"],
+					"do": [
+						{
+							"let": {
+								"task": "=business(b, shop)"
+							}
+						},
+						{
+							"set": {
+								"contact": "=undefined",
+								"targets.mic.copy(shop.mike.position).y +": 0.159
+							}
+						},
+						{
+							"let": {
+								"prev": "=direction[beats[b.index - 1]?.view ?? b.view]",
+								"now": "=direction[b.view]",
+								"doing": "=b.lens === \"keys\"",
+								"cycle": "=b.t * 7.3 % 1",
+								"index": "=16 + Math.round(3 * Math.sin(b.t * 5) + 6) + 14 * Math.floor(1.45 + 0.91 * Math.sin(b.t * 3.55))",
+								"key": "=shop.keys[index]"
+							}
+						},
+						{
+							"for": "k",
+							"of": "=shop.keys",
+							"do": [
+								{
+									"set": {
+										"k.position.y": 0.012
+									}
+								}
+							]
+						},
+						{
+							"set": {
+								"key.position.y -": "=doing ? 0.003 * Math.sin(Math.PI * cycle) : 0"
+							}
+						},
+						{
+							"let": {
+								"fingers": "=key.getWorldPosition(v())"
+							}
+						},
+						{
+							"set": {
+								"fingers.y +": "=0.009 + 0.016 * Math.pow(Math.cos(cycle * Math.PI), 2)"
+							}
+						},
+						{
+							"for": "[i, a]",
+							"of": "=team.entries()",
+							"do": [
+								{
+									"note": "A reverse shot of the display uses an unobstructed view of the laptop."
+								},
+								{
+									"set": {
+										"a.actor.object.visible": "=!screenInsert(b.lens)"
+									}
+								},
+								{
+									"let": {
+										"[x, z, yaw]": "=seats[i]",
+										"speaks": "=b.voice === (i ? S : J)",
+										"wait": "=speaks ? 0.045 : b.view === \"smile\" ? 0.53 : b.view === \"counts\" ? 0.95 : b.view === \"test\" ? 0.62 : 0.19 + 0.12 * (1 + Math.sin(2.18 * b.index))",
+										"focus": "=now[i ? 3 : 2] ?? other",
+										"before": "=prev[i ? 3 : 2] ?? other",
+										"part": {
+											"at": [
+												"=x + 0.36 * Math.sin(yaw)",
+												"=z + 0.36 * Math.cos(yaw)"
+											],
+											"yaw": "=yaw",
+											"sits": {
+												"kind": "chair",
+												"on": "chair",
+												"high": 0.465,
+												"back": 0.36,
+												"how": 1,
+												"draws": 0,
+												"drawn": 0
+											},
+											"looks": {
+												"at": "=focus",
+												"before": "=before",
+												"how": "=ease(wait, wait + 0.44, b.local)"
+											},
+											"feels": {
+												"before": "=prev[i ? 1 : 0]",
+												"mood": "=now[i ? 1 : 0]",
+												"how": "=ease(wait, wait + 0.44, b.local)",
+												"since": "=Math.max(0, b.local - wait)"
+											}
+										}
+									}
+								},
+								{
+									"if": "doing && !i",
+									"do": [
+										{
+											"let": {
+												"since": "=b.t - b.from / fps + 0.8"
+											}
+										},
+										{
+											"set": {
+												"part.gesture": {
+													"how": "handle",
+													"to": "keys",
+													"since": "=since",
+													"long": "=since + b.to / fps - b.t + 0.8"
+												}
+											}
+										}
+									]
+								},
+								{
+									"if": "!i && b.view === \"plan\" && b.lens === \"keys\"",
+									"do": [
+										{
+											"set": {
+												"part.looks": {
+													"at": "=screen",
+													"before": "mic",
+													"how": 1
+												}
+											}
+										}
+									]
+								},
+								{
+									"if": "!i && b.view === \"done\" && b.local > 1.88",
+									"do": [
+										{
+											"set": {
+												"part.looks": {
+													"at": "=other",
+													"before": "=screen",
+													"how": "=ease(1.88, 2.42, b.local)"
+												}
+											}
+										}
+									]
+								},
+								{
+									"if": "!i && b.view === \"howMany\" && b.local > 3.61",
+									"do": [
+										{
+											"set": {
+												"part.looks": {
+													"at": "=sheet",
+													"before": "=other",
+													"how": "=ease(3.61, 4.33, b.local)"
+												}
+											}
+										}
+									]
+								},
+								{
+									"if": "!i && b.view === \"once\"",
+									"do": [
+										{
+											"set": {
+												"part.looks": {
+													"at": "=other",
+													"before": "=sheet",
+													"how": "=ease(0.61, 1.22, b.local)"
+												}
+											}
+										}
+									]
+								},
+								{
+									"if": "!i && b.view === \"practice\"",
+									"do": [
+										{
+											"set": {
+												"part.looks": {
+													"at": "=other",
+													"before": "=other",
+													"how": 1
+												}
+											}
+										}
+									]
+								},
+								{
+									"if": "!i && b.view === \"refuse\"",
+									"do": [
+										{
+											"set": {
+												"part.looks": {
+													"at": "=other",
+													"before": "mic",
+													"how": "=ease(1.36, 2.18, b.local)"
+												}
+											}
+										}
+									]
+								},
+								{
+									"if": "i && b.view === \"test\" && b.local > 3.1",
+									"do": [
+										{
+											"set": {
+												"part.looks": {
+													"at": "=other",
+													"before": "=sheet",
+													"how": "=ease(3.1, 3.81, b.local)"
+												}
+											}
+										}
+									]
+								},
+								{
+									"if": "i && b.view === \"again\"",
+									"do": [
+										{
+											"set": {
+												"part.looks": {
+													"at": "=other",
+													"before": "=sheet",
+													"how": "=ease(0.58, 1.2, b.local)"
+												}
+											}
+										}
+									]
+								},
+								{
+									"if": "!i && b.view === \"stores\"",
+									"do": [
+										{
+											"set": {
+												"part.looks": {
+													"at": "=other",
+													"before": "=sheet",
+													"how": "=ease(1.54, 2.16, b.local)"
+												}
+											}
+										}
+									]
+								},
+								{
+									"if": "b.view === \"me\"",
+									"do": [
+										{
+											"set": {
+												"part.looks": {
+													"at": "=other",
+													"before": "mic",
+													"how": "=i ? ease(1.89, 2.45, b.local) : ease(2.38, 3.03, b.local)"
+												}
+											}
+										}
+									]
+								},
+								{
+									"let": {
+										"body": "=performance(b, i ? S : J, part)"
+									}
+								},
+								{
+									"if": "speaks && b.speech",
+									"do": [
+										{
+											"let": {
+												"{ take, start }": "=b.speech",
+												"dt": "=b.t - start",
+												"last": 0,
+												"next": "=take.seconds"
+											}
+										},
+										{
+											"for": "[l, r]",
+											"of": "=take.rests",
+											"do": [
+												{
+													"if": "dt < r",
+													"do": [
+														{
+															"set": {
+																"next": "=l"
+															}
+														},
+														"break"
+													]
+												},
+												{
+													"set": {
+														"last": "=r"
+													}
+												}
+											]
+										},
+										{
+											"if": "dt >= last && dt < next",
+											"do": [
+												{
+													"set": {
+														"part.says": {
+															"since": "=dt - last",
+															"long": "=next - last"
+														}
+													}
+												}
+											]
+										}
+									]
+								},
+								[
+									"a.pose",
+									"=part",
+									"=b.t",
+									{
+										"...": "=targets",
+										"other": "=eyes[1 - i]"
+									},
+									{
+										"handled": {
+											"$fn": [],
+											"give": {
+												"at": "=fingers.clone()",
+												"grips": 0,
+												"much": 1
+											}
+										}
+									}
+								],
+								["accents[i]", "=body"],
+								["a.actor.object.updateMatrixWorld", true],
+								{
+									"if": "task && i === (task.job === \"mike\" ? 0 : 1)",
+									"do": [
+										{
+											"set": {
+												"contact": "=hands[i](task, shop.pen)"
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": {
+						"pose": "=pose",
+						"contact": "=() => contact",
+						"faces": "=() => team.map((a) => a.face(shop.camera))",
+						"dispose": {
+							"$fn": [],
+							"do": [
+								{
+									"for": "a",
+									"of": "=team",
+									"do": [
+										["a.actor.object.removeFromParent"],
+										["a.actor.dispose"]
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

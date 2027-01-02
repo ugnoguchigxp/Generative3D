@@ -1,0 +1,290 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/poster": ["poster"],
+		"../../film/caption": ["drawCaption", "drawDialogue"],
+		"./cast.json": ["default as roles"],
+		"./stage": ["stage"],
+		"./at-sea": ["opening", "firstVoyage", "departure"],
+		"./ashore": ["lake", "hearth", "fruit"],
+		"./lab": ["laboratory"],
+		"./places": ["placeNames"],
+		"./return": ["home"],
+		"./timing": ["caption", "duration", "lead", "moment"],
+		"./script": ["fps", "credit"],
+		"./crew": ["complement"],
+		"./stranded": ["stranded"],
+		"./rigging": ["wetRope"]
+	},
+	"do": [
+		{
+			"def": "shoot",
+			"takes": ["f", "title", "lab"],
+			"do": [
+				{
+					"if": "title",
+					"do": [["opening", "=f", true]],
+					"else": [
+						{
+							"if": "f.i <= 41",
+							"do": [["firstVoyage", "=f"]],
+							"else": [
+								{
+									"if": "f.i <= 69",
+									"do": [["departure", "=f"]],
+									"else": [
+										{
+											"if": "f.i <= 84",
+											"do": [["lake", "=f"]],
+											"else": [
+												{
+													"if": "f.i <= 97",
+													"do": [["hearth", "=f"]],
+													"else": [
+														{
+															"if": "f.i < 115",
+															"do": [["fruit", "=f"]],
+															"else": [
+																{
+																	"if": "f.i <= 136",
+																	"do": [["lab.shoot", "=f"]],
+																	"else": [["home", "=f"]]
+																}
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				}
+			]
+		}
+	],
+	"film": {
+		"size": [1920, 1080],
+		"fps": "=fps",
+		"duration": "=duration",
+		"seed": 1021,
+		"create": {
+			"$async": ["{ renderer, width, height }"],
+			"do": [
+				{
+					"let": {
+						"canvas": "=document.createElement(\"canvas\")"
+					}
+				},
+				{
+					"set": {
+						"canvas.width": "=width",
+						"canvas.height": "=height"
+					}
+				},
+				{
+					"let": {
+						"ctx": {
+							"$": [
+								"canvas.getContext",
+								"2d",
+								{
+									"alpha": false
+								}
+							]
+						}
+					}
+				},
+				["ctx.scale", "=width / 1920", "=height / 1080"],
+				{
+					"let": {
+						"front": {
+							"$await": {
+								"$": [
+									"poster",
+									"=renderer",
+									{
+										"lead": "レイフは、",
+										"main": "何を見た？",
+										"under": "レイフ・エリクソン　　北大西洋　千年ほど前",
+										"who": "=roles.leif",
+										"feels": "grave"
+									}
+								]
+							}
+						},
+						"st": "=await stage(renderer)",
+						"rope": "=wetRope(renderer, st.scene, st.camera)",
+						"crew": "=await complement(st.big, st.s)",
+						"waiting": "=await stranded(st.land.reef, st.s)",
+						"extras": 0,
+						"lab": "=await laboratory(st.sets, st.s, renderer, st.actors.known)",
+						"vignette": "=ctx.createRadialGradient(960, 491, 360, 960, 510, 1140)"
+					}
+				},
+				["vignette.addColorStop", 0, "rgba(19,28,40,0)"],
+				["vignette.addColorStop", 1, "rgba(10,22,31,.34)"],
+				{
+					"let": {
+						"b": "=moment(0)"
+					}
+				},
+				{
+					"give": {
+						"canvas": "=canvas",
+						"draw": {
+							"$fn": ["{ time }"],
+							"do": [
+								{
+									"set": {
+										"b": "=moment(time)"
+									}
+								},
+								{
+									"let": {
+										"f": {
+											"$": [
+												"st.frame",
+												{
+													"$if": "b.i >= 140 && b.i <= 143",
+													"then": {
+														"...": "=b",
+														"t": "=b.t - 692",
+														"line": {
+															"$&&": [
+																"=b.line",
+																{
+																	"...": "=b.line",
+																	"at": "=b.line.at - 692"
+																}
+															]
+														}
+													},
+													"else": "=b"
+												}
+											]
+										}
+									}
+								},
+								["shoot", "=f", "=time < lead", "=lab"],
+								{
+									"set": {
+										"extras": "=crew.show(f) + waiting.show(f)"
+									}
+								},
+								{
+									"let": {
+										"{ land }": "=f"
+									}
+								},
+								["land.drift", "=f.t"],
+								[
+									"f.sea.coast.hulls",
+									["=f.big.root", "=f.red.root", "=f.white.root"],
+									"=f.boat.root"
+								],
+								[
+									"f.sea.coast.follow",
+									[
+										"=land.reef",
+										"=land.isle",
+										"=land.flat",
+										"=f.things.path",
+										"=land.beach",
+										"=land.hills",
+										"=land.pine",
+										"=land.strand",
+										"=land.farm",
+										"=land.ice",
+										"=land.iceland",
+										"=land.greenland",
+										"=land.cape"
+									]
+								],
+								["st.camera.updateProjectionMatrix"],
+								["f.sea.move"],
+								{
+									"if": "b.i === 15",
+									"do": [["rope.draw", "=b.u", "=f.sea"]],
+									"else": [
+										{
+											"if": "b.i >= 119 && b.i <= 135 && b.i !== 122",
+											"do": [["lab.render", "=f"]],
+											"else": [["renderer.render", "=st.scene", "=st.camera"]]
+										}
+									]
+								},
+								["ctx.drawImage", "=renderer.domElement", 0, 0, 1920, 1080],
+								{
+									"set": {
+										"ctx.fillStyle": "=vignette"
+									}
+								},
+								["ctx.fillRect", 0, 0, 1920, 1080],
+								{
+									"if": "time < lead",
+									"do": [["front.over", "=ctx", "=time", "=time / lead"]],
+									"else": [
+										{
+											"if": "b.i === 172",
+											"do": [
+												[
+													"drawCaption",
+													"=ctx",
+													"=credit",
+													{
+														"centerY": 540
+													}
+												]
+											],
+											"else": [
+												["placeNames", "=ctx", "=b"],
+												{
+													"if": "b.line",
+													"do": [
+														[
+															"drawDialogue",
+															"=ctx",
+															"=caption(b)",
+															{
+																"speaker": "=b.line.who === \"語り\" ? undefined : b.line.who"
+															}
+														]
+													]
+												}
+											]
+										}
+									]
+								}
+							],
+							"method": true
+						},
+						"inspect": {
+							"$fn": [],
+							"give": {
+								"cut": "=b.i",
+								"extras": "=extras",
+								"people": "=st.actors.inspect()"
+							}
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["front.dispose"],
+								["crew.dispose"],
+								["waiting.dispose"],
+								["lab.dispose"],
+								["rope.dispose"],
+								["st.dispose"]
+							],
+							"method": true
+						}
+					}
+				}
+			],
+			"method": true
+		}
+	}
+}

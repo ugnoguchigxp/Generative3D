@@ -1,0 +1,187 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/strata/kit": ["mesh", "plain", "ball"],
+		"../../film/ease": ["clamp", "mix"]
+	},
+	"gives": ["pathOf", "current", "gauge"],
+	"do": [
+		{
+			"note": "曲線の弧長に沿って水の前端と後端を動かす。時刻から直接水面を求め、巻き戻しても泡の位置が変わらない。"
+		},
+		{
+			"def": "pathOf",
+			"takes": ["points", "curve=.28"],
+			"do": [
+				{
+					"give": "=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)),false,'catmullrom',curve)"
+				}
+			]
+		},
+		{
+			"def": "current",
+			"takes": ["parent", "path", "radius", "clear=true"],
+			"do": [
+				{
+					"let": {
+						"shell": "=new T.Group()",
+						"barrel": "=new T.TubeGeometry(path,380,radius,18,false)",
+						"outside": "=plain('#c0f8ff',.21,{opacity:.19,transparent:true,depthWrite:false,side:T.DoubleSide})",
+						"sea": "=plain('#119cbe',.19,{emissive:'#05456b'})",
+						"contents": "=mesh(barrel,sea)",
+						"rim": "=plain('#c9f6f6',.2)",
+						"air": "=mesh(new T.TubeGeometry(path,180,radius*1.16,20,false),outside)"
+					}
+				},
+				{
+					"set": {
+						"air.castShadow": "=false",
+						"air.receiveShadow": "=false",
+						"contents.castShadow": "=false",
+						"air.visible": "=clear",
+						"air.renderOrder": "=2"
+					}
+				},
+				{ "run": "=parent.add(shell)" },
+				{ "run": "=shell.add(air,contents)" },
+				{
+					"if": "clear",
+					"do": [
+						{
+							"for": "n",
+							"of": "=[0,1]",
+							"do": [
+								{
+									"let": {
+										"ring": "=mesh(new T.TorusGeometry(radius*1.11,radius*.068,8,36),rim)"
+									}
+								},
+								{ "run": "=ring.position.copy(path.getPointAt(n))" },
+								{
+									"run": "=ring.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),path.getTangentAt(n))"
+								},
+								{ "run": "=shell.add(ring)" }
+							]
+						},
+						{
+							"let": {
+								"shine": "=mesh(new T.TubeGeometry(path,156,radius*.037,7,false),plain('#e7ffff',.34,{opacity:.87,transparent:true,depthWrite:false}))"
+							}
+						},
+						{ "run": "=shine.position.set(0,radius*.42,radius*1.07)" },
+						{
+							"set": { "shine.castShadow": "=false", "shine.renderOrder": "=3" }
+						},
+						{ "run": "=shell.add(shine)" }
+					]
+				},
+				{ "let": { "small": "=[]", "bubble": "=ball(1,8)" } },
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=33",
+					"do": [
+						{ "let": { "m": "=mesh(bubble,rim)" } },
+						{ "set": { "m.castShadow": "=false" } },
+						{ "run": "=small.push(m)" },
+						{ "run": "=shell.add(m)" }
+					]
+				},
+				{ "let": { "caps": "=[]" } },
+				{
+					"for": "i",
+					"from": 0,
+					"below": "=2",
+					"do": [
+						{
+							"let": {
+								"m": "=mesh(new T.CircleGeometry(radius,32),plain('#89f2ff',.18,{side:T.DoubleSide,emissive:'#116075'}))"
+							}
+						},
+						{ "run": "=caps.push(m)" },
+						{ "run": "=shell.add(m)" }
+					]
+				},
+				{
+					"def": "pump",
+					"takes": ["low", "high", "time", "speed=.049"],
+					"do": [
+						{
+							"let": {
+								"a": "=clamp(low)",
+								"b": "=clamp(high)",
+								"count": "=18*6"
+							}
+						},
+						{ "set": { "contents.visible": "=b>a" } },
+						{
+							"run": "=barrel.setDrawRange(Math.floor(a*380)*count,Math.max(0,Math.ceil(380*b)-Math.floor(380*a))*count)"
+						},
+						{
+							"for": "[i,m]",
+							"of": "=small.entries()",
+							"do": [
+								{ "let": { "h": "=(.1+i/33+time*speed)%1" } },
+								{ "set": { "m.visible": "=h>a+.002&&h<b-.002" } },
+								{
+									"if": "m.visible",
+									"do": [
+										{ "run": "=m.position.copy(path.getPointAt(h))" },
+										{ "set": { "m.position.z": "=m.position.z+radius*.99" } },
+										{ "run": "=m.scale.setScalar(radius*(i%3===0?.143:.076))" }
+									]
+								}
+							]
+						},
+						{
+							"for": "[i,m]",
+							"of": "=caps.entries()",
+							"do": [
+								{ "let": { "h": "=i?b:a" } },
+								{ "set": { "m.visible": "=b>a" } },
+								{ "run": "=m.position.copy(path.getPointAt(h))" },
+								{
+									"run": "=m.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),path.getTangentAt(h))"
+								}
+							]
+						}
+					]
+				},
+				{ "give": "={shell,pump,sea}" }
+			]
+		},
+		{
+			"def": "gauge",
+			"takes": ["state", "from", "to", "label=''", "pos=.5", "dashed=true"],
+			"do": [
+				{
+					"let": {
+						"{cam,c,line,rect,words,paper,dark,gold}": "=state",
+						"[a,b]": "=cam.spot(from)",
+						"[x,y]": "=cam.spot(to)"
+					}
+				},
+				{ "run": "=c.save()" },
+				{ "if": "dashed", "do": [{ "run": "=c.setLineDash([15,13])" }] },
+				{ "run": "=line('M'+a+' '+b+' L'+x+' '+y,dark,9)" },
+				{ "run": "=line('M'+a+' '+b+' L'+x+' '+y,gold,5)" },
+				{ "run": "=c.restore()" },
+				{
+					"if": "label",
+					"do": [
+						{
+							"let": {
+								"w": "=label.length*39+50",
+								"u": "=mix(a,x,pos)",
+								"v": "=mix(b,y,pos)"
+							}
+						},
+						{ "run": "=rect(u-w/2,v-34,w,68,'#133c40')" },
+						{ "run": "=words(label,u,v,38,paper,'center')" }
+					]
+				}
+			]
+		}
+	]
+}

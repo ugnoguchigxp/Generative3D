@@ -1,0 +1,283 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/staged": ["staged"],
+		"../../film/strata/kit": ["box", "joined", "mesh", "plain"],
+		"../../src/stages/rooms": ["createRoom"],
+		"../../src/things/bed": ["bed"],
+		"../../src/things/briefcase": ["briefcase"],
+		"../../src/things/oillamp": ["oillamp"],
+		"../../src/things/plate": ["plate"],
+		"../../src/things/table": ["table"],
+		"./crew": ["company", "play"],
+		"./furnish": ["DAY", "DUSK", "NIGHT", "chairAt", "put"],
+		"./sheets": ["sheets"],
+		"./study": ["flat", "paper", "pen"],
+		"./winch": ["namePlate"],
+		"../../film/tabletop": ["fork", "knife", "release"],
+		"three/examples/jsm/loaders/GLTFLoader.js": ["GLTFLoader"],
+		"three/examples/jsm/libs/meshopt_decoder.module.js": ["MeshoptDecoder"]
+	},
+	"gives": ["council", "inn", "firm"],
+	"do": [
+		{ "note": "京都の会議。畳に、すわって話す。" },
+		{
+			"async": "council",
+			"takes": ["renderer"],
+			"do": [
+				{ "let": { "crew": { "$await": "=company()" } } },
+				{
+					"let": {
+						"place": {
+							"$await": "=staged(renderer, createRoom, crew, { name: 'uphill-council', values: { style: 'japanese', wide: 7.2, deep: 5.4, table: 'none', switch: 'none' }, hours: [DUSK] })"
+						}
+					}
+				},
+				{
+					"for": "[x, z, a]",
+					"of": [
+						[-1.5, 0.1, 1.2],
+						[-0.62, -0.95, 0.35],
+						[0.62, -0.95, -0.35],
+						[1.5, 0.1, -1.2]
+					],
+					"do": [
+						{
+							"let": { "it": "=mesh(turnedSquare(), plain('#59576a', 0.95))" }
+						},
+						["it.position.set", "=x", 0, "=z"],
+						{ "set": { "it.rotation.y": "=a" } },
+						["place.add", "=it"]
+					]
+				},
+				{
+					"let": {
+						"ready3": {
+							"$await": "=Promise.all([put(place, oillamp, {}, [0, 0.35, 0, 0.3])])"
+						}
+					}
+				},
+				[
+					"place.add",
+					"=mesh(joined([box(0.62, 0.045, 0.42).translate(0, 0.278, 0.35), ...[-0.26, 0.26].flatMap((x) => [-0.16, 0.16].map((z) => box(0.05, 0.26, 0.05).translate(x, 0.13, 0.35 + z)))]), plain('#4d3527', 0.6))"
+				],
+				{
+					"give": {
+						"crew": "=crew",
+						"place": "=place",
+						"draw": {
+							"$fn": ["c", "lens", "view", "t", "{ people, s = t, lamps = 1 }"],
+							"do": [
+								[
+									"place.sky",
+									"=DUSK",
+									"=lamps",
+									"=[{ at: [0, 0.75, 0.35], colour: [0.46, 0.33, 0.2], dark: 0 }]"
+								],
+								["play", "=crew", "=people", "=s", "=t"],
+								["place.stand", "=Object.keys(people ?? {})"],
+								["place.picture", "=c", "=lens", "=view", "=t"]
+							]
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["place.dispose"], ["crew.dispose"]]
+						}
+					}
+				}
+			]
+		},
+		{
+			"def": "turnedSquare",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"it": "=box(0.6, 0.07, 0.6, 6, 1, 6)",
+						"p": "=it.attributes.position"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"to": "=p.count - 1",
+					"do": [
+						[
+							"p.setY",
+							"=i",
+							"=p.getY(i) > 0 ? 0.075 - 0.05 * Math.max(Math.abs(p.getX(i)), Math.abs(p.getZ(i))) / 0.3 : 0"
+						]
+					]
+				},
+				["it.computeVertexNormals"],
+				{ "give": "=it" }
+			]
+		},
+		{ "note": "夜の宿。" },
+		{
+			"async": "inn",
+			"takes": ["renderer"],
+			"do": [
+				{ "let": { "crew": { "$await": "=company()" } } },
+				{
+					"let": {
+						"place": {
+							"$await": "=staged(renderer, createRoom, crew, { name: 'uphill-inn', values: { style: 'western', wide: 5.6, deep: 4.6, windows: 1, doors: 0, lamps: 0, table: 'none', switch: 'none', wall: 'sage-wall', floor: 'oak-floor' }, hours: [NIGHT] })"
+						}
+					}
+				},
+				{
+					"let": {
+						"ready4": {
+							"$await": "=Promise.all([put(place, bed, { fabric: 'nap-blue', wood: 'walnut' }, [1.75, -0.95, Math.PI], [1, 2]), put(place, table, { wide: 0.8, deep: 0.6, high: 0.7, wood: 'walnut' }, [-1.55, 0.35], [0.8, 0.6]), put(place, plate, { wide: 0.25 }, [-1.62, 0.38, 0, 0.7]), put(place, oillamp, {}, [-1.28, 0.18, 0, 0.7]), put(place, briefcase, {}, [0.75, 0.5, 0.4])])"
+						}
+					}
+				},
+				{
+					"let": {
+						"loader": "=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)",
+						"steakAsset": {
+							"$asset": "../bread/steak.glb"
+						},
+						"potatoAsset": {
+							"$asset": "../bread/baked-potato.glb"
+						}
+					}
+				},
+				{
+					"let": {
+						"[{ scene: steak }, { scene: potato }, tableFork, tableKnife]": {
+							"$await": "=Promise.all([loader.loadAsync(steakAsset.href), loader.loadAsync(potatoAsset.href), fork(), knife()])"
+						}
+					}
+				},
+				{
+					"for": "[dish, x, y, z, scale, turn]",
+					"of": "=[[steak, -1.645, 0.705, 0.366, 0.27, -0.24], [potato, -1.56, 0.706, 0.405, 0.21, 0.2], [tableFork, -1.77, 0.706, 0.38, 1, Math.PI / 2], [tableKnife, -1.465, 0.706, 0.38, 1, Math.PI / 2]]",
+					"do": [
+						["dish.position.set", "=x", "=y", "=z"],
+						["dish.scale.setScalar", "=scale"],
+						{
+							"set": {
+								"dish.rotation.y": "=turn"
+							}
+						},
+						[
+							"dish.traverse",
+							"=(it) => it.isMesh && Object.assign(it, { castShadow: true, receiveShadow: true })"
+						],
+						["place.add", "=dish"]
+					]
+				},
+				{
+					"give": {
+						"crew": "=crew",
+						"place": "=place",
+						"draw": {
+							"$fn": ["c", "lens", "view", "t", "{ people, s = t }"],
+							"do": [
+								[
+									"place.sky",
+									"=NIGHT",
+									1,
+									"=[{ at: [-1.0, 1.75, 0.2], colour: [1.3, 0.9, 0.54], dark: 0 }]"
+								],
+								["play", "=crew", "=people", "=s", "=t"],
+								["place.stand", "=Object.keys(people ?? {})"],
+								["place.picture", "=c", "=lens", "=view", "=t"]
+							]
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [
+								["release", "=steak"],
+								["release", "=potato"],
+								["release", "=tableFork"],
+								["release", "=tableKnife"],
+								["place.dispose"],
+								["crew.dispose"]
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "ニューヨークの、電気の会社。左に会社の人、右に二人。うしろの壁に、会社の札。"
+		},
+		{
+			"async": "firm",
+			"takes": ["renderer"],
+			"do": [
+				{ "let": { "crew": { "$await": "=company()" } } },
+				{
+					"let": {
+						"place": {
+							"$await": "=staged(renderer, createRoom, crew, { name: 'uphill-firm', values: { style: 'period-office', wide: 7, deep: 5, windows: 0, doors: 0, lamps: 2, table: 'none', switch: 'none', filing: 'ledgers' }, hours: [DAY] })"
+						}
+					}
+				},
+				{
+					"let": {
+						"[takagiChair]": {
+							"$await": "=Promise.all([chairAt(place, [0.98, -0.42], -Math.PI / 2), chairAt(place, [0.98, 0.42], -Math.PI / 2), chairAt(place, [-0.98, 0], Math.PI / 2, 'board'), put(place, table, { wide: 1.5, deep: 1.2, high: 0.75, wood: 'walnut', stands: 'turned' }, [0, 0], [1.5, 1.2])])"
+						}
+					}
+				},
+				{
+					"let": {
+						"seatedX": "=takagiChair.position.x",
+						"plate_": "=namePlate(1.5)",
+						"chart": "=flat(0.95, west)"
+					}
+				},
+				["plate_.position.set", 0, 2.35, -2.36],
+				["chart.position.set", 0, 0.754, 0.02],
+				["place.add", "=plate_"],
+				["place.add", "=chart"],
+				{
+					"give": {
+						"crew": "=crew",
+						"place": "=place",
+						"draw": {
+							"$fn": [
+								"c",
+								"lens",
+								"view",
+								"t",
+								"{ people, s = t, map = false }"
+							],
+							"do": [
+								["place.sky", "=DAY", 1],
+								["play", "=crew", "=people", "=s", "=t"],
+								["place.stand", "=Object.keys(people ?? {})"],
+								{
+									"note": "高木が席を立つカットでは椅子を後ろへ引いておく。"
+								},
+								{
+									"set": {
+										"takagiChair.position.x": "=people?.takagi && people.takagi.sits === undefined ? 1.75 : seatedX",
+										"chart.visible": "=map"
+									}
+								},
+								["place.picture", "=c", "=lens", "=view", "=t"]
+							]
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["place.dispose"], ["crew.dispose"]]
+						}
+					}
+				}
+			]
+		},
+		{
+			"def": "west",
+			"takes": ["c", "w", "h"],
+			"do": [
+				["paper", "=c", "=w", "=h"],
+				["sheets.route", "=pen(c, w, h)", { "u": 0 }]
+			]
+		}
+	]
+}

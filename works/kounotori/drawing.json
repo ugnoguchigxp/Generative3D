@@ -1,0 +1,191 @@
+{
+	"format": "film",
+	"needs": {
+		"./metal": ["pi", "clamp"]
+	},
+	"gives": ["drawing"],
+	"do": [
+		{
+			"def": "drawing",
+			"takes": ["c"],
+			"do": [
+				{
+					"let": {
+						"white": "='#f6faf5'",
+						"gold": "='#f7c76c'",
+						"blue": "='#95e8fe'",
+						"mid": "='#99baca'",
+						"dark": "='#0a2334'"
+					}
+				},
+				{
+					"def": "ink",
+					"takes": [
+						"str",
+						"x",
+						"y",
+						"size=44",
+						"tint=white",
+						"align='center'",
+						"weight=600"
+					],
+					"do": [
+						{
+							"set": {
+								"c.font": "=weight+' '+size+'px \"Hiragino Sans\", \"Yu Gothic\", sans-serif'",
+								"c.textAlign": "=align",
+								"c.textBaseline": "='middle'",
+								"c.fillStyle": "=tint"
+							}
+						},
+						{
+							"run": "=c.fillText(str,x,y)"
+						}
+					]
+				},
+				{
+					"def": "line",
+					"takes": ["points", "color=white", "width=4", "dash=[]"],
+					"do": [
+						{
+							"run": "=c.beginPath()"
+						},
+						{
+							"run": "=c.setLineDash(dash)"
+						},
+						{
+							"for": "[x,y]",
+							"of": "=points",
+							"do": [
+								{
+									"run": "=c.lineTo(x,y)"
+								}
+							]
+						},
+						{
+							"set": {
+								"c.strokeStyle": "=color",
+								"c.lineWidth": "=width"
+							}
+						},
+						{
+							"run": "=c.stroke()"
+						},
+						{
+							"run": "=c.setLineDash([])"
+						}
+					]
+				},
+				{
+					"def": "disc",
+					"takes": ["x", "y", "r", "color", "width=0"],
+					"do": [
+						{
+							"run": "=c.beginPath()"
+						},
+						{
+							"run": "=c.arc(x,y,r,0,pi*2)"
+						},
+						{
+							"if": "width===0",
+							"do": [
+								{
+									"set": {
+										"c.fillStyle": "=color"
+									}
+								},
+								{
+									"run": "=c.fill()"
+								}
+							]
+						},
+						{
+							"if": "width>0",
+							"do": [
+								{
+									"set": {
+										"c.lineWidth": "=width",
+										"c.strokeStyle": "=color"
+									}
+								},
+								{
+									"run": "=c.stroke()"
+								}
+							]
+						}
+					]
+				},
+				{
+					"def": "panel",
+					"takes": [
+						"x",
+						"y",
+						"width",
+						"height",
+						"tint='rgba(5,21,32,.87)'",
+						"r=12"
+					],
+					"do": [
+						{
+							"run": "=c.beginPath()"
+						},
+						{
+							"run": "=c.roundRect(x,y,width,height,r)"
+						},
+						{
+							"set": {
+								"c.fillStyle": "=tint"
+							}
+						},
+						{
+							"run": "=c.fill()"
+						}
+					]
+				},
+				{
+					"def": "card",
+					"takes": ["one", "two=''", "alpha=1"],
+					"do": [
+						{
+							"run": "=c.save()"
+						},
+						{
+							"set": {
+								"c.globalAlpha": "=clamp(alpha)",
+								"c.font": "='bold 44px sans-serif'"
+							}
+						},
+						{
+							"let": {
+								"w": "=Math.max(c.measureText(one).width,c.measureText(two).width*.83)+92"
+							}
+						},
+						{
+							"run": "=panel(74,74,w,two?144:90)"
+						},
+						{
+							"run": "=panel(75,80,7,two?132:78,gold,3)"
+						},
+						{
+							"run": "=ink(one,116,two?123:121,43,white,'left')"
+						},
+						{
+							"if": "two",
+							"do": [
+								{
+									"run": "=ink(two,116,178,35,blue,'left',500)"
+								}
+							]
+						},
+						{
+							"run": "=c.restore()"
+						}
+					]
+				},
+				{
+					"give": "={ink,line,panel,disc,card,white,gold,blue,mid,dark}"
+				}
+			]
+		}
+	]
+}

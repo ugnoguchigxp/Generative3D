@@ -1,0 +1,1636 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./company": ["room", "stands", "table"],
+		"./cues": ["line"],
+		"./electric": ["relay", "toggle", "tube"],
+		"./eniac": ["eniac", "heap"],
+		"../../film/workbench/hand": ["reach"],
+		"./cast.json": ["default as roles"],
+		"./ink": ["sheet", "slip", "strokes"],
+		"../../film/workbench/kit": ["add", "box", "over", "picture", "sans"],
+		"./models": ["rings", "steps"]
+	},
+	"gives": ["neverLands"],
+	"do": [
+		{
+			"note": "8 止まらない弾。"
+		},
+		{
+			"let": {
+				"six": [
+					[
+						"lichterman",
+						"wescoff",
+						"ルース・リクターマン",
+						"マーリン・ウェスコフ"
+					],
+					[
+						"mcnulty",
+						"bilas",
+						"キャスリーン・マクナルティ",
+						"フランシス・バイラス"
+					],
+					[
+						"snyder",
+						"jennings",
+						"ベティ・スナイダー",
+						"ベティ・ジーン・ジェニングス"
+					]
+				]
+			}
+		},
+		{
+			"note": "弾が地面に着くまでの、計算の回数。"
+		},
+		{
+			"let": {
+				"LAPS": 12
+			}
+		},
+		{
+			"note": "`laps` 回まで計算した道すじ。0から1が画面の左右、地面は0。\n地面の下は、行くほど縮めて描く。止まらない計算の先が、絵の中に残る。"
+		},
+		{
+			"let": {
+				"spot": {
+					"$fn": ["laps"],
+					"do": [
+						{
+							"let": {
+								"x": "=laps / LAPS",
+								"y": "=4 * x * (1 - x)"
+							}
+						},
+						{
+							"if": "x <= 1",
+							"do": [
+								{
+									"give": ["=0.08 + 0.62 * x", "=y"]
+								}
+							]
+						},
+						{
+							"give": [
+								"=0.7 + 0.27 * (1 - Math.exp((1 - x) / 0.8))",
+								"=-0.5 * (1 - Math.exp(y / 1.6))"
+							]
+						}
+					]
+				}
+			}
+		},
+		{
+			"note": "計算の結果を絵にしたもの。"
+		},
+		{
+			"def": "flight",
+			"takes": ["s", "laps", "box", "bright = 1"],
+			"do": [
+				{
+					"let": {
+						"{ c }": "=s",
+						"[x, y, w, h]": "=box"
+					}
+				},
+				["c.save"],
+				{
+					"set": {
+						"c.shadowColor": "#00000080",
+						"c.shadowBlur": 24,
+						"c.fillStyle": "#1b2126"
+					}
+				},
+				["c.beginPath"],
+				["c.roundRect", "=x", "=y", "=w", "=h", 12],
+				["c.fill"],
+				{
+					"set": {
+						"c.shadowBlur": 0
+					}
+				},
+				["c.clip"],
+				{
+					"let": {
+						"ground": "=y + h * 0.7"
+					}
+				},
+				{
+					"set": {
+						"c.fillStyle": "#3b332c"
+					}
+				},
+				["c.fillRect", "=x", "=ground", "=w", "=h"],
+				{
+					"set": {
+						"c.strokeStyle": "#8d7a60",
+						"c.lineWidth": 3
+					}
+				},
+				["c.beginPath"],
+				["c.moveTo", "=x", "=ground"],
+				["c.lineTo", "=x + w", "=ground"],
+				["c.stroke"],
+				{
+					"let": {
+						"to": {
+							"$fn": ["at"],
+							"do": [
+								{
+									"let": {
+										"[px, py]": "=spot(at)"
+									}
+								},
+								{
+									"give": ["=x + w * px", "=ground - h * 0.5 * py"]
+								}
+							]
+						}
+					}
+				},
+				{
+					"set": {
+						"c.strokeStyle": "=`rgba(240,186,110,${bright})`",
+						"c.shadowColor": "#f0ba6e",
+						"c.shadowBlur": 12,
+						"c.lineWidth": 5
+					}
+				},
+				["c.beginPath"],
+				{
+					"for": "k",
+					"from": 0,
+					"to": 80,
+					"do": [["c.lineTo", "=...to(laps * k / 80)"]]
+				},
+				["c.stroke"],
+				{
+					"set": {
+						"c.fillStyle": "#ffe2b0"
+					}
+				},
+				{
+					"for": "k",
+					"from": 0,
+					"to": "=Math.floor(laps)",
+					"do": [["c.beginPath"], ["c.arc", "=...to(k)", 6, 0, 7], ["c.fill"]]
+				},
+				["c.beginPath"],
+				["c.arc", "=...to(laps)", 12, 0, 7],
+				["c.fill"],
+				{
+					"set": {
+						"c.shadowBlur": 0,
+						"c.font": "=`500 25px ${sans}`",
+						"c.textAlign": "left",
+						"c.textBaseline": "middle",
+						"c.fillStyle": "#cfc3ad"
+					}
+				},
+				["c.fillText", "計算の結果を、絵にしたもの", "=x + 24", "=y + 34"],
+				["c.fillText", "地面", "=x + 24", "=ground + 32"],
+				["c.restore"]
+			]
+		},
+		{
+			"note": "六人がのぞきこむ、くり返しの図。"
+		},
+		{
+			"def": "bigPlan",
+			"takes": [],
+			"do": [
+				{
+					"give": {
+						"$": [
+							"new T.MeshStandardMaterial",
+							{
+								"roughness": 0.95,
+								"map": {
+									"$": [
+										"picture",
+										1.9,
+										0.9,
+										1600,
+										{
+											"$fn": ["c", "w", "h"],
+											"do": [
+												{
+													"set": {
+														"c.fillStyle": "#e4dcc9"
+													}
+												},
+												["c.fillRect", 0, 0, "=w", "=h"],
+												{
+													"set": {
+														"c.strokeStyle": "#5b5148",
+														"c.lineWidth": 5
+													}
+												},
+												{
+													"for": "i",
+													"from": 0,
+													"below": 5,
+													"do": [
+														{
+															"for": "k",
+															"from": 0,
+															"below": 3,
+															"do": [
+																{
+																	"let": {
+																		"[x, y]": [
+																			"=w * (0.07 + 0.185 * i)",
+																			"=h * (0.12 + 0.28 * k)"
+																		]
+																	}
+																},
+																[
+																	"c.strokeRect",
+																	"=x",
+																	"=y",
+																	"=w * 0.12",
+																	"=h * 0.16"
+																],
+																{
+																	"for": "r",
+																	"from": 0,
+																	"below": 3,
+																	"do": [
+																		[
+																			"c.strokeRect",
+																			"=x + 12",
+																			"=y + 18 + r * 30",
+																			"=w * 0.09 - 30 * ((i + k + r) % 3)",
+																			2
+																		]
+																	]
+																},
+																{
+																	"if": "i < 4",
+																	"do": [
+																		["c.beginPath"],
+																		[
+																			"c.moveTo",
+																			"=x + w * 0.12",
+																			"=y + h * 0.08"
+																		],
+																		[
+																			"c.lineTo",
+																			"=x + w * 0.185",
+																			"=y + h * 0.08"
+																		],
+																		["c.stroke"]
+																	]
+																}
+															]
+														}
+													]
+												},
+												{
+													"set": {
+														"c.strokeStyle": "#a5574b"
+													}
+												},
+												["c.beginPath"],
+												["c.moveTo", "=w * 0.87", "=h * 0.84"],
+												[
+													"c.bezierCurveTo",
+													"=w * 0.84",
+													"=h * 0.99",
+													"=w * 0.14",
+													"=h * 0.99",
+													"=w * 0.12",
+													"=h * 0.86"
+												],
+												["c.stroke"]
+											]
+										}
+									]
+								}
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"def": "neverLands",
+			"takes": ["s", "people"],
+			"do": [
+				{
+					"let": {
+						"near": {
+							"$": [
+								"s.desk",
+								{
+									"warm": 0.1,
+									"top": "slate",
+									"back": "=0x39444a",
+									"wall": "racks",
+									"reach": 4
+								}
+							]
+						},
+						"slow": "=relay(s.stuff)"
+					}
+				},
+				["slow.root.scale.setScalar", 2],
+				["slow.root.position.set", 0, 0.12, 0],
+				{
+					"let": {
+						"fast": "=tube(s.stuff)"
+					}
+				},
+				["fast.root.position.set", -0.75, 0.1, 0],
+				{
+					"let": {
+						"beside": "=toggle(s.stuff)"
+					}
+				},
+				["beside.root.position.set", -0.75, 0, 0.1],
+				["near.scene.add", "=slow.root", "=fast.root", "=beside.root"],
+				{
+					"let": {
+						"model": {
+							"$": [
+								"s.desk",
+								{
+									"warm": 0.05,
+									"top": "slate",
+									"at": -1.2,
+									"back": "=0x2c363b",
+									"wall": "plain",
+									"reach": 6
+								}
+							]
+						},
+						"wheels": "=rings(s.stuff)",
+						"order": "=steps(s.stuff)"
+					}
+				},
+				["order.root.position.set", 0, 0.35, 0],
+				{
+					"let": {
+						"paper": "=slip(s.stuff)"
+					}
+				},
+				["paper.root.position.set", -1.9, -0.86, 1.3],
+				{
+					"set": {
+						"paper.root.rotation.x": 0.7
+					}
+				},
+				["model.scene.add", "=wheels.root", "=order.root", "=paper.root"],
+				{
+					"let": {
+						"hall": {
+							"$": [
+								"room",
+								{
+									"wall": "=0x86857a",
+									"low": "=0x6a665b",
+									"floor": "=0x55504a",
+									"window": [-2.35, 1.95, 0],
+									"day": "=0xe6ebe8",
+									"deep": -1.6
+								}
+							]
+						},
+						"wall": "=eniac(s.stuff, 9)"
+					}
+				},
+				["wall.root.position.set", 1.25, 0, -1.02],
+				{
+					"let": {
+						"wing": "=eniac(s.stuff, 6)"
+					}
+				},
+				["wing.root.position.set", -3.3, 0, 1.3],
+				{
+					"set": {
+						"wing.root.rotation.y": "=Math.PI / 2"
+					}
+				},
+				["hall.scene.add", "=wing.root"],
+				{
+					"let": {
+						"desk": "=table(2.1, 1.0, 0.8, 0x77706a)"
+					}
+				},
+				["desk.position.set", 0.2, 0, 1],
+				{
+					"let": {
+						"plan": "=add(desk, new T.PlaneGeometry(1.9, 0.9).rotateX(-Math.PI / 2), bigPlan(), [0, 0.804, 0])"
+					}
+				},
+				{
+					"set": {
+						"plan.castShadow": false
+					}
+				},
+				{
+					"let": {
+						"pile": "=heap(0.95)"
+					}
+				},
+				["pile.root.position.set", 0.6, 0, 0.15],
+				["hall.scene.add", "=wall.root", "=desk", "=pile.root"],
+				{
+					"let": {
+						"hands": {
+							"$": [
+								"s.desk",
+								{
+									"warm": 0.15,
+									"top": "oak",
+									"back": "=0x2b2825",
+									"reach": 4
+								}
+							]
+						},
+						"sums": {
+							"$": [
+								"sheet",
+								2.9,
+								2.1,
+								"=s.stuff",
+								{
+									"rules": 0.35
+								}
+							]
+						},
+						"loops": "=sheet(2.9, 2.1, s.stuff)",
+						"written": {
+							"$": [
+								"strokes",
+								{
+									"$then": [
+										{
+											"$": [
+												"[...\"1024\"].map",
+												{
+													"$fn": ["sign", "i"],
+													"give": {
+														"sign": "=sign",
+														"x": "=0.5 + 0.36 * i",
+														"y": 1.42,
+														"high": 0.36
+													}
+												}
+											]
+										},
+										[
+											".concat",
+											{
+												"$": [
+													"[...\"- 98\"].flatMap",
+													{
+														"$fn": ["sign", "i"],
+														"give": {
+															"$if": "sign === \" \"",
+															"then": [],
+															"else": [
+																{
+																	"sign": "=sign",
+																	"x": "=0.5 + 0.36 * i",
+																	"y": 0.86,
+																	"high": 0.36
+																}
+															]
+														}
+													}
+												]
+											},
+											[
+												{
+													"sign": "9",
+													"x": 0.86,
+													"y": 0.25,
+													"high": 0.36
+												},
+												{
+													"sign": "2",
+													"x": 1.22,
+													"y": 0.25,
+													"high": 0.36
+												},
+												{
+													"sign": "6",
+													"x": 1.58,
+													"y": 0.25,
+													"high": 0.36
+												}
+											]
+										]
+									]
+								}
+							]
+						},
+						"ring": {
+							"$": [
+								"strokes",
+								[
+									{
+										"sign": "0",
+										"x": 0.45,
+										"y": 0.5,
+										"high": 1.1,
+										"wide": 3
+									},
+									{
+										"sign": "'=",
+										"x": 1.2,
+										"y": 1.45,
+										"high": 0.3,
+										"wide": 0.6
+									}
+								]
+							]
+						},
+						"pen": {
+							"$": [
+								"s.hands.writer",
+								"=roles.wescoff",
+								{
+									"kind": "pencil",
+									"stuff": "=s.stuff"
+								}
+							]
+						}
+					}
+				},
+				["hands.scene.add", "=sums.root", "=loops.root", "=pen.root"],
+				{
+					"note": "盤に伸びる手。大きさは部屋に合わせる。"
+				},
+				{
+					"let": {
+						"[worker, plugs]": {
+							"$": [
+								"[roles.snyder, roles.mcnulty].map",
+								{
+									"$fn": ["who"],
+									"do": [
+										{
+											"let": {
+												"it": "=s.hands.hand(\"pinch\", who)"
+											}
+										},
+										["it.root.scale.setScalar", 0.1],
+										["hall.scene.add", "=it.root"],
+										{
+											"give": "=it"
+										}
+									]
+								}
+							]
+						},
+						"changed": "=new T.Vector3(1.25 - 0.19 + 0.127 * 2, 0.96 + 0.17 * 2, -0.98)",
+						"knob": "=add(hall.scene, box(0.012, 0.075, 0.02, 0.003), s.stuff.red, [changed.x, changed.y, changed.z + 0.02])",
+						"L": {
+							"$": [
+								"Object.fromEntries",
+								{
+									"$then": [
+										[
+											"8-1",
+											"8-2",
+											"8-3",
+											"8-4",
+											"8-5",
+											"8-6",
+											"8-7",
+											"8-8",
+											"8-9",
+											"8-10",
+											"8-11",
+											"8-12",
+											"8-13",
+											"8-14"
+										],
+										[".map", "=(id) => [id, line(id)]"]
+									]
+								}
+							]
+						},
+						"of": "=(id) => L[id]"
+					}
+				},
+				{
+					"note": "夜の一回目。地面に着いても、同じ間でくり返し続ける。"
+				},
+				{
+					"let": {
+						"night": "=of(\"8-7\").start + 2",
+						"lands": "=of(\"8-8\").start + 0.9",
+						"pace": "=(lands - night) / LAPS"
+					}
+				},
+				{
+					"note": "朝の二回目。"
+				},
+				{
+					"let": {
+						"again": "=of(\"8-11\").start + 0.5",
+						"quick": "=5.4 / LAPS",
+						"settles": "=again + 5.4",
+						"run": {
+							"$fn": ["time"],
+							"do": [
+								{
+									"if": "time < of(\"8-10\").start",
+									"do": [
+										{
+											"give": {
+												"laps": "=Math.max(0, (time - night) / pace)",
+												"linked": 0,
+												"leaves": 0
+											}
+										}
+									]
+								},
+								{
+									"if": "time < again",
+									"do": [
+										{
+											"give": {
+												"laps": 0,
+												"linked": "=over(time, switched, 0.5)",
+												"leaves": 0
+											}
+										}
+									]
+								},
+								{
+									"give": {
+										"laps": "=Math.min(LAPS, (time - again) / quick)",
+										"linked": 1,
+										"leaves": "=Math.min(1, Math.max(0, (time - settles) / 1.7))"
+									}
+								}
+							]
+						},
+						"switched": "=of(\"8-10\").stop - 0.6",
+						"cast": {
+							"$fn": ["names"],
+							"do": [
+								{
+									"for": "[a, b]",
+									"of": "=six",
+									"do": [
+										{
+											"for": "role",
+											"of": ["=a", "=b"],
+											"do": [
+												{
+													"set": {
+														"people.of(role).actor.object.visible": "=names.includes(role)"
+													}
+												}
+											]
+										}
+									]
+								},
+								{
+									"for": "role",
+									"of": "=names",
+									"do": [["hall.scene.add", "=people.of(role).actor.object"]]
+								}
+							]
+						},
+						"planAt": "=new T.Vector3(0.2, 0.82, 1.0)"
+					}
+				},
+				{
+					"note": "机を囲む六人。奥に四人、左右に一人ずつ。"
+				},
+				{
+					"let": {
+						"around": {
+							"lichterman": [-0.72, 0.18, 0.35],
+							"wescoff": [-0.22, 0.1, 0.12],
+							"mcnulty": [0.3, 0.08, -0.05],
+							"bilas": [0.8, 0.14, -0.3],
+							"snyder": [-1.2, 0.78, 1.15],
+							"jennings": [1.6, 0.8, -1.2]
+						}
+					}
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["{ id, time, since, said, after, beat }"],
+							"do": [
+								{
+									"let": {
+										"blink": "=time * 5.5"
+									}
+								},
+								{
+									"set": {
+										"plugs.root.visible": false,
+										"worker.root.visible": false,
+										"knob.visible": false,
+										"pile.root.visible": false,
+										"desk.visible": false
+									}
+								},
+								{
+									"for": "cord",
+									"of": "=wall.cords",
+									"do": [
+										{
+											"set": {
+												"cord.visible": true
+											}
+										}
+									]
+								},
+								["wing.pose", "=blink", 1, "=id === \"8-14\" ? 0 : 0.8"],
+								{
+									"if": "id === \"8-1\" || id === \"8-2\"",
+									"do": [
+										{
+											"let": {
+												"moves": "=id === \"8-1\""
+											}
+										},
+										{
+											"set": {
+												"slow.root.visible": "=moves",
+												"fast.root.visible": "=beside.root.visible = !moves",
+												"beside.root.children[0].visible": "=beside.root.children[1].visible = beside.root.children[2].visible = false"
+											}
+										},
+										{
+											"let": {
+												"on": "=moves ? over(Math.sin(time * 3.1), -0.25, 0.5) : over(Math.sin((time - of(\"8-2\").start) * (1.6 + 1.1 * Math.max(0, said - 3))), 0, 0.12)"
+											}
+										},
+										["slow.pose", "=on"],
+										{
+											"note": "通しているときと、止めているときを、明るさで見分ける。"
+										},
+										["fast.glow", "=0.12 + 0.88 * on"],
+										["beside.pose", "=on"],
+										{
+											"let": {
+												"p": "=over(since, 0, 7)"
+											}
+										},
+										{
+											"if": "moves",
+											"do": [
+												[
+													"s.shoot",
+													"=near.scene",
+													["=0.9 - 0.4 * p", 1.9, "=4.6 - 0.5 * p"],
+													[0, 0.95, 0],
+													30
+												]
+											],
+											"else": [
+												[
+													"s.shoot",
+													"=near.scene",
+													["=0.7 - 0.3 * p", 1.9, "=6.0 - 0.5 * p"],
+													[0.15, 1.05, 0],
+													30
+												]
+											]
+										}
+									],
+									"else": [
+										{
+											"if": "id === \"8-3\" && after < 0.2",
+											"do": [
+												["cast", []],
+												["hall.night", 0.55],
+												["wall.pose", "=blink", "=over(since, 0.3, 4.5)", 1],
+												{
+													"let": {
+														"p": "=over(since, 0, 11)"
+													}
+												},
+												[
+													"s.plain",
+													"=() => s.shoot(hall.scene, [-1.6 + 0.8 * p, 1.6, 3.7 - 0.5 * p], [1.1, 1.3, -1], 40)"
+												],
+												[
+													"s.place",
+													"=since",
+													0.5,
+													6,
+													"アメリカ　ENIAC　エニアック"
+												]
+											],
+											"else": [
+												{
+													"if": "id === \"8-3\" || id === \"8-5\"",
+													"do": [
+														{
+															"let": {
+																"counts": "=id === \"8-3\""
+															}
+														},
+														{
+															"set": {
+																"wheels.root.visible": "=paper.root.visible = counts",
+																"order.root.visible": "=!counts"
+															}
+														},
+														{
+															"if": "counts",
+															"do": [
+																{
+																	"note": "一度目は、目では追えない。二度目は、けたごとに。"
+																},
+																{
+																	"let": {
+																		"t": "=after - 0.2",
+																		"first": "=over(t, 1.3, 0.09)",
+																		"slowly": "=t < 4 ? [first, first, first, first] : [0, 1, 2, 3].map((i) => over(t, 5 + 0.85 * i, 0.45))"
+																	}
+																},
+																[
+																	"wheels.pose",
+																	[
+																		"=9 + slowly[0]",
+																		"=9 + slowly[1]",
+																		"=9 + slowly[2]",
+																		"=slowly[3]"
+																	]
+																],
+																[
+																	"s.shoot",
+																	"=model.scene",
+																	[0.4, 0.75, "=9.4 - 0.5 * over(t, 4, 3)"],
+																	[0, -0.12, 0],
+																	32
+																],
+																["s.note", "=t", 0.1, 7.5, "しくみの模型"]
+															],
+															"else": [
+																{
+																	"let": {
+																		"long": "=beat.speech.take.seconds"
+																	}
+																},
+																[
+																	"order.pose",
+																	"=Math.max(0, said + 0.4) / (long / 3.2)",
+																	1,
+																	"=over(said, long - 1.1, 0.9)"
+																],
+																[
+																	"s.shoot",
+																	"=model.scene",
+																	["=0.5 - 0.3 * over(since, 0, 9)", 0.75, 8.6],
+																	[0, 0.3, 0],
+																	32
+																],
+																["s.note", "=since", 0.4, 7, "手順の模型"]
+															]
+														}
+													],
+													"else": [
+														{
+															"if": "id === \"8-4\"",
+															"do": [
+																["hall.night", 0],
+																["wall.pose", "=blink", 1, 0.6],
+																{
+																	"set": {
+																		"desk.visible": true
+																	}
+																},
+																["cast", "=six.flatMap(([a, b]) => [a, b])"],
+																{
+																	"for": "[role, [x, z, yaw]]",
+																	"of": "=Object.entries(around)",
+																	"do": [
+																		[
+																			"people.of(role).pose",
+																			{
+																				"$": [
+																					"stands",
+																					{
+																						"at": ["=x", "=z"],
+																						"yaw": "=yaw",
+																						"sees": ["plan", 1],
+																						"mood": ["calm", 1]
+																					}
+																				]
+																			},
+																			"=time",
+																			{
+																				"plan": "=planAt.clone().add(new T.Vector3((x - 0.2) * 0.35, 0, 0))"
+																			}
+																		]
+																	]
+																},
+																{
+																	"note": "声のあと、二人ずつ。"
+																},
+																{
+																	"let": {
+																		"turn": "=Math.min(2, Math.floor((after - 0.3) / 3.1))"
+																	}
+																},
+																{
+																	"if": "after < 0.3",
+																	"do": [
+																		{
+																			"let": {
+																				"p": "=over(since, 0, 11)"
+																			}
+																		},
+																		[
+																			"s.plain",
+																			"=() => s.shoot(hall.scene, [2.5 - 0.5 * p, 2.0, 3.1 - 0.1 * p], [0.25, 1.08, 0.45], 34)"
+																		],
+																		[
+																			"s.place",
+																			"=since",
+																			0.4,
+																			5.5,
+																			"大砲の弾の道すじを計算する、戦争のための機械だった"
+																		]
+																	],
+																	"else": [
+																		{
+																			"let": {
+																				"t": "=after - 0.3 - turn * 3.1",
+																				"[a, b, first, second]": "=six[turn]"
+																			}
+																		},
+																		["cast", ["=a", "=b"]],
+																		{
+																			"for": "[i, role]",
+																			"of": "=[a, b].entries()",
+																			"do": [
+																				[
+																					"people.of(role).pose",
+																					{
+																						"$": [
+																							"stands",
+																							{
+																								"at": [
+																									"=i ? 0.46 : -0.06",
+																									"=i ? 0.2 : 0.06"
+																								],
+																								"yaw": "=i ? -0.35 : 0.3",
+																								"sees": ["plan", 1],
+																								"mood": ["calm", 1]
+																							}
+																						]
+																					},
+																					"=time",
+																					{
+																						"plan": "=planAt"
+																					}
+																				]
+																			]
+																		},
+																		{
+																			"let": {
+																				"side": "=turn === 1 ? -1 : 1"
+																			}
+																		},
+																		[
+																			"s.plain",
+																			"=() => s.shoot(hall.scene, [0.2 + side * (0.95 - 0.06 * t), 1.52, 1.75], [0.2 - side * 0.03, 1.35, 0.1], 30)"
+																		],
+																		[
+																			"s.place",
+																			"=t",
+																			0.1,
+																			2.6,
+																			"=`${first}　　${second}`"
+																		]
+																	]
+																}
+															],
+															"else": [
+																{
+																	"if": "id === \"8-6\"",
+																	"do": [
+																		{
+																			"let": {
+																				"long": "=beat.speech.take.seconds"
+																			}
+																		},
+																		{
+																			"if": "said < long * 0.55",
+																			"do": [
+																				{
+																					"let": {
+																						"loopy": "=said > long * 0.26"
+																					}
+																				},
+																				{
+																					"set": {
+																						"sums.root.visible": "=!loopy",
+																						"loops.root.visible": "=loopy"
+																					}
+																				},
+																				{
+																					"let": {
+																						"t": "=loopy ? (said - long * 0.26) * 0.9 : since * 1.1"
+																					}
+																				},
+																				[
+																					"sums.write",
+																					[
+																						{
+																							"ink": "=written",
+																							"until": "=1.6 + t"
+																						}
+																					]
+																				],
+																				[
+																					"loops.write",
+																					[
+																						{
+																							"ink": "=ring",
+																							"until": "=0.35 + t * 0.8"
+																						}
+																					]
+																				],
+																				{
+																					"let": {
+																						"tip": "=loopy ? ring.tip(0.35 + t * 0.8) : written.tip(1.6 + t)",
+																						"at": "=(loopy ? loops : sums).at(tip.x, tip.y, 0.01 + 0.08 * tip.up)"
+																					}
+																				},
+																				[
+																					"reach",
+																					"=pen",
+																					["=at.x", "=at.y", "=at.z"]
+																				],
+																				[
+																					"s.shoot",
+																					"=hands.scene",
+																					[0.1, 4.9, 2.6],
+																					[0.1, 0, 0.12],
+																					32
+																				]
+																			],
+																			"else": [
+																				["hall.night", 0],
+																				["cast", ["mcnulty"]],
+																				["wall.pose", "=blink", 1, 0.7],
+																				{
+																					"let": {
+																						"plug": "=wall.plugs[36].clone().add(wall.root.position)",
+																						"work": "=0.06 * Math.max(0, Math.sin(time * 2.4))"
+																					}
+																				},
+																				[
+																					"people.of(\"mcnulty\").pose",
+																					{
+																						"$": [
+																							"stands",
+																							{
+																								"at": ["=plug.x - 0.72", -0.4],
+																								"yaw": 2.2,
+																								"sees": ["plug", 1],
+																								"mood": ["calm", 1]
+																							}
+																						]
+																					},
+																					"=time",
+																					{
+																						"plug": "=plug"
+																					}
+																				],
+																				{
+																					"set": {
+																						"plugs.root.visible": true
+																					}
+																				},
+																				[
+																					"plugs.root.rotation.set",
+																					-0.6,
+																					-0.2,
+																					0.3,
+																					"YXZ"
+																				],
+																				[
+																					"reach",
+																					"=plugs",
+																					[
+																						"=plug.x",
+																						"=plug.y",
+																						"=plug.z + 0.03 + work"
+																					]
+																				],
+																				[
+																					"s.plain",
+																					"=() => s.shoot(hall.scene, [plug.x + 0.7, 1.25, 0.85], [plug.x - 0.22, 0.66, -0.8], 36)"
+																				]
+																			]
+																		}
+																	],
+																	"else": [
+																		{
+																			"if": "id === \"8-14\"",
+																			"do": [
+																				["hall.night", 0.15],
+																				["cast", []],
+																				["wall.pose", 0, 1, 0],
+																				{
+																					"let": {
+																						"pulled": "=over(since, 0.2, 7) * wall.cords.length"
+																					}
+																				},
+																				{
+																					"for": "[i, cord]",
+																					"of": "=wall.cords.entries()",
+																					"do": [
+																						{
+																							"set": {
+																								"cord.visible": "=i >= pulled"
+																							}
+																						}
+																					]
+																				},
+																				{
+																					"set": {
+																						"pile.root.visible": true
+																					}
+																				},
+																				{
+																					"for": "[i, cord]",
+																					"of": "=pile.cords.entries()",
+																					"do": [
+																						{
+																							"set": {
+																								"cord.visible": "=i < pulled / wall.cords.length * pile.cords.length"
+																							}
+																						}
+																					]
+																				},
+																				{
+																					"let": {
+																						"p": "=over(since, 0, 9)"
+																					}
+																				},
+																				[
+																					"s.plain",
+																					"=() => s.shoot(hall.scene, [-0.5 + 0.5 * p, 1.6, 2.7 - 0.2 * p], [0.6, 0.32, 0], 36)"
+																				]
+																			],
+																			"else": [
+																				{
+																					"note": "夜から朝へ。左に部屋、右に計算の絵と手順の模型。"
+																				},
+																				{
+																					"let": {
+																						"show": "=id === \"8-13\"",
+																						"morning": "=id === \"8-10\" ? over(since, 0, 1.6) : id === \"8-11\" || id === \"8-12\" || show ? 1 : 0",
+																						"dusk": "=id === \"8-7\" ? over(since, 0, 1.8) : 1"
+																					}
+																				},
+																				["hall.night", "=dusk * (1 - morning)"],
+																				["cast", ["snyder", "jennings"]],
+																				{
+																					"let": {
+																						"{ laps, linked, leaves }": "=run(time)",
+																						"going": "=leaves < 1 && id !== \"8-10\" && (time < of(\"8-10\").start || time > again)"
+																					}
+																				},
+																				[
+																					"wall.pose",
+																					"=going || show ? blink * (show ? 3 : 1) : 0",
+																					1,
+																					1
+																				],
+																				{
+																					"let": {
+																						"seen": {
+																							"panel": "=new T.Vector3(0.72, 1.75, -1)",
+																							"knob": "=changed",
+																							"plugs": "=new T.Vector3(0.4, 0.55, -0.9)",
+																							"snyder": "=new T.Vector3(0.12, 1.55, 0.2)",
+																							"jennings": "=new T.Vector3(-0.5, 1.52, 0.36)",
+																							"out": "=new T.Vector3(0.9, 1.5, -1.6)"
+																						}
+																					}
+																				},
+																				{
+																					"note": "この時刻の構図。同じ画が続かないように、行の中でも替える。"
+																				},
+																				{
+																					"let": {
+																						"view": "=id === \"8-7\" ? since < 5.4 ? \"behind\" : since < 10.8 ? \"faces\" : \"screens\" : id === \"8-8\" ? since < 5.4 ? \"screens\" : \"faces\" : id === \"8-9\" ? since < 4.8 ? \"jennings\" : since < 9.8 ? \"panel\" : \"behind\" : id === \"8-10\" ? since < 4.2 ? \"snyder\" : after < 0.6 ? \"knob\" : \"screens\" : id === \"8-11\" ? time < settles + 2.1 ? \"screens\" : \"faces\" : id === \"8-12\" ? since < 5.6 || after > 0.3 ? \"faces\" : \"jennings\" : since < 4.8 ? \"behind\" : \"faces\"",
+																						"works": "=view === \"panel\"",
+																						"alone": "=view === \"snyder\" || view === \"knob\"",
+																						"checks": "=id === \"8-9\" ? Math.floor(since / 2.6) % 3 : 0",
+																						"relief": "=over(time, settles + 0.9, 0.8)",
+																						"eased": "=id === \"8-11\" || id === \"8-12\" || show"
+																					}
+																				},
+																				[
+																					"people.of(\"snyder\").pose",
+																					{
+																						"$": [
+																							"stands",
+																							{
+																								"at": "=alone ? [0.95, -0.3] : works ? [0.86, -0.34] : [0.12, 0.2]",
+																								"yaw": "=alone ? 2.65 : works ? 2.9 : 2.3 - (eased ? 0.4 * relief : 0)",
+																								"sees": "=alone ? [\"knob\", 1] : eased ? [\"jennings\", relief, \"panel\"] : [works ? \"plugs\" : [\"panel\", \"plugs\", \"knob\"][checks], 1]",
+																								"mood": "=eased ? [\"glad\", relief, \"grave\"] : [id === \"8-7\" ? \"calm\" : \"troubled\", 0.8]"
+																							}
+																						]
+																					},
+																					"=time",
+																					"=seen"
+																				],
+																				[
+																					"people.of(\"jennings\").pose",
+																					{
+																						"$": [
+																							"stands",
+																							{
+																								"at": "=works ? [0.12, -0.3] : [-0.5, 0.36]",
+																								"yaw": "=works ? 2.7 : 2.1",
+																								"sees": "=id === \"8-10\" || eased && view === \"faces\" ? [\"snyder\", 1] : view === \"jennings\" && id === \"8-12\" ? [\"out\", 1] : [[\"plugs\", \"panel\", \"panel\"][checks], 1]",
+																								"mood": "=eased ? [\"glad\", relief, \"troubled\"] : [id === \"8-7\" ? \"calm\" : \"troubled\", 0.8]",
+																								"more": {
+																									"$if": "(id === \"8-9\" || id === \"8-12\") && said > 0 && after < 0",
+																									"then": {
+																										"says": {
+																											"since": "=said",
+																											"long": "=beat.speech.take.seconds"
+																										}
+																									},
+																									"else": {}
+																								}
+																							}
+																						]
+																					},
+																					"=time",
+																					"=seen"
+																				],
+																				{
+																					"let": {
+																						"turns": "=over(time, switched, 0.18)"
+																					}
+																				},
+																				{
+																					"set": {
+																						"knob.visible": true,
+																						"knob.rotation.z": "=-0.9 + 1.4 * turns"
+																					}
+																				},
+																				{
+																					"let": {
+																						"p": "=over(since, 0, 9)",
+																						"behind": "=() => s.plain(() => s.shoot(hall.scene, [-0.9 + 0.1 * p, 1.52, 2.55 - 0.15 * p], [0.52, 1.28, -0.4], 38))"
+																					}
+																				},
+																				{
+																					"note": "盤の側から見る顔。手前の盤は外し、向かいにも盤が並ぶ部屋にする。"
+																				},
+																				{
+																					"let": {
+																						"facing": {
+																							"$fn": ["eye", "to", "fov"],
+																							"do": [
+																								{
+																									"set": {
+																										"knob.visible": false,
+																										"wall.root.visible": false
+																									}
+																								},
+																								[
+																									"wing.root.position.set",
+																									0.2,
+																									0,
+																									3
+																								],
+																								{
+																									"set": {
+																										"wing.root.rotation.y": "=Math.PI"
+																									}
+																								},
+																								[
+																									"s.plain",
+																									"=() => s.shoot(hall.scene, eye, to, fov)"
+																								],
+																								{
+																									"set": {
+																										"knob.visible": true,
+																										"wall.root.visible": true
+																									}
+																								},
+																								[
+																									"wing.root.position.set",
+																									-3.3,
+																									0,
+																									1.3
+																								],
+																								{
+																									"set": {
+																										"wing.root.rotation.y": "=Math.PI / 2"
+																									}
+																								}
+																							]
+																						},
+																						"chest": {
+																							"snyder": "=new T.Vector3(0.12, 1.31, 0.15)",
+																							"jennings": "=new T.Vector3(-0.5, 1.25, 0.31)"
+																						}
+																					}
+																				},
+																				{
+																					"note": "計算の絵と手順の模型を、画面いっぱいに並べる。"
+																				},
+																				{
+																					"let": {
+																						"screens": {
+																							"$fn": [],
+																							"do": [
+																								["behind"],
+																								["s.dark", 0.72],
+																								[
+																									"flight",
+																									"=s",
+																									"=laps",
+																									[90, 215, 1000, 600]
+																								],
+																								{
+																									"set": {
+																										"paper.root.visible": false,
+																										"wheels.root.visible": false,
+																										"order.root.visible": true
+																									}
+																								},
+																								[
+																									"order.pose",
+																									"=laps",
+																									"=linked",
+																									"=leaves"
+																								],
+																								[
+																									"s.inset",
+																									"=model.scene",
+																									[
+																										[0, 0.5, 7.1],
+																										[0, 0.36, 0],
+																										41
+																									],
+																									[1120, 215, 710, 600]
+																								]
+																							]
+																						}
+																					}
+																				},
+																				{
+																					"if": "view === \"screens\"",
+																					"do": [["screens"]],
+																					"else": [
+																						{
+																							"if": "view === \"knob\"",
+																							"do": [
+																								{
+																									"set": {
+																										"worker.root.visible": true,
+																										"people.of(\"jennings\").actor.object.visible": false,
+																										"people.of(\"snyder\").actor.object.visible": false
+																									}
+																								},
+																								[
+																									"worker.root.rotation.set",
+																									-1.15,
+																									0.3,
+																									"=0.35 - 0.3 * turns",
+																									"YXZ"
+																								],
+																								[
+																									"reach",
+																									"=worker",
+																									[
+																										"=changed.x + 0.012",
+																										"=changed.y + 0.03",
+																										"=changed.z + 0.05 + 0.25 * (1 - over(since, 4.2, 0.9))"
+																									]
+																								],
+																								[
+																									"s.plain",
+																									"=() => s.shoot(hall.scene, [changed.x + 0.25, changed.y + 0.12, 0.05], [changed.x, changed.y - 0.02, -1], 30)"
+																								]
+																							],
+																							"else": [
+																								{
+																									"if": "view === \"faces\"",
+																									"do": [
+																										[
+																											"facing",
+																											[
+																												"=0.66 - 0.06 * p",
+																												1.6,
+																												-1.45
+																											],
+																											[-0.2, 1.46, 0.28],
+																											37
+																										],
+																										{
+																											"if": "id === \"8-7\"",
+																											"do": [
+																												[
+																													"s.named",
+																													"=since",
+																													6,
+																													4.3,
+																													"=chest.snyder",
+																													"ベティ・スナイダー"
+																												],
+																												[
+																													"s.named",
+																													"=since",
+																													6.5,
+																													3.8,
+																													"=chest.jennings",
+																													"ジェニングス"
+																												]
+																											]
+																										},
+																										{
+																											"if": "id === \"8-12\"",
+																											"do": [
+																												[
+																													"s.named",
+																													"=since",
+																													1.6,
+																													3.6,
+																													"=chest.snyder",
+																													"ベティ・スナイダー"
+																												]
+																											]
+																										}
+																									],
+																									"else": [
+																										{
+																											"if": "view === \"jennings\"",
+																											"do": [
+																												[
+																													"facing",
+																													[
+																														-0.12,
+																														1.56,
+																														"=-0.95 + 0.06 * p"
+																													],
+																													[-0.46, 1.46, 0.36],
+																													35
+																												]
+																											],
+																											"else": [
+																												{
+																													"if": "view === \"snyder\"",
+																													"do": [
+																														[
+																															"facing",
+																															[
+																																"=1.42 - 0.06 * p",
+																																1.6,
+																																-1.5
+																															],
+																															[0.86, 1.5, -0.3],
+																															37
+																														],
+																														[
+																															"s.named",
+																															"=since",
+																															0.6,
+																															3.2,
+																															"=new T.Vector3(0.95, 1.27, -0.35)",
+																															"ベティ・スナイダー"
+																														]
+																													],
+																													"else": [
+																														{
+																															"if": "view === \"panel\"",
+																															"do": [
+																																{
+																																	"note": "盤ぞいに、低い所から。線をたどる二人。"
+																																},
+																																[
+																																	"s.plain",
+																																	"=() => s.shoot(hall.scene, [2.5 - 0.15 * p, 1.15, 0.95], [0.3, 1.24, -0.55], 40)"
+																																]
+																															],
+																															"else": [
+																																["behind"],
+																																[
+																																	"flight",
+																																	"=s",
+																																	"=show ? LAPS * over(since, 1.6, 1.3) : laps",
+																																	[
+																																		1120, 90,
+																																		720, 400
+																																	]
+																																],
+																																{
+																																	"if": "!show",
+																																	"do": [
+																																		{
+																																			"set": {
+																																				"paper.root.visible": false,
+																																				"wheels.root.visible": false,
+																																				"order.root.visible": true
+																																			}
+																																		},
+																																		[
+																																			"order.pose",
+																																			"=laps",
+																																			"=linked",
+																																			"=leaves"
+																																		],
+																																		[
+																																			"s.inset",
+																																			"=model.scene",
+																																			[
+																																				[
+																																					0,
+																																					0.5,
+																																					7.1
+																																				],
+																																				[
+																																					0,
+																																					0.36,
+																																					0
+																																				],
+																																				30
+																																			],
+																																			[
+																																				1120,
+																																				520,
+																																				720, 350
+																																			]
+																																		]
+																																	]
+																																}
+																															]
+																														}
+																													]
+																												}
+																											]
+																										}
+																									]
+																								}
+																							]
+																						}
+																					]
+																				},
+																				{
+																					"if": "id === \"8-7\"",
+																					"do": [
+																						[
+																							"s.place",
+																							"=since",
+																							0.8,
+																							4.2,
+																							"1946年2月14日の夜　翌日の実演の前",
+																							"ジェニングスの回想をもとにした場面"
+																						]
+																					]
+																				},
+																				{
+																					"if": "id === \"8-9\" || id === \"8-12\"",
+																					"do": [
+																						[
+																							"s.note",
+																							"=since",
+																							0.3,
+																							6,
+																							"ジェニングスの回想から"
+																						]
+																					]
+																				}
+																			]
+																		}
+																	]
+																}
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								},
+								["s.dark", "=1 - over(time, of(\"8-1\").start, 0.6)"],
+								["s.dark", "=over(time, of(\"8-14\").end - 0.6, 0.6)"]
+							],
+							"method": true
+						},
+						"dispose": "=() => hall.dispose()"
+					}
+				}
+			]
+		}
+	]
+}

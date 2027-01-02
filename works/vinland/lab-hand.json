@@ -1,0 +1,448 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/arm/limb": ["limbs"],
+		"../../film/arm/shapes": ["mixed", "shaped", "shapes"],
+		"../../film/tabletop": ["pencil", "pointed"],
+		"../../film/workbench/kit": ["add", "box"],
+		"../../src/acting/writing": ["heldPen", "heldTurn", "leanOf"],
+		"../../src/acting/turns": ["frame", "X", "Y", "Z"],
+		"./craft": ["group"],
+		"./lab-room": ["finish"]
+	},
+	"gives": ["researcher", "labHand"],
+	"do": [
+		{
+			"let": {
+				"researcher": {
+					"seed": 21719,
+					"sex": 0.6,
+					"age": 40,
+					"costume": "work.scientist",
+					"body": {},
+					"wear": {
+						"top": "tee",
+						"over": "labCoat",
+						"overColour": "#f1f4f4",
+						"pushed": 0.235,
+						"gloves": "medicalGloves",
+						"glovesColour": "#70bce1",
+						"watch": "none"
+					}
+				}
+			}
+		},
+		{
+			"note": "The cut timber is 48 mm across, the forked branch 30 mm. Open the last"
+		},
+		{
+			"note": "three fingers progressively so the pads rest on the curved surface."
+		},
+		{
+			"let": {
+				"timber": {
+					"...": "=shapes.cup",
+					"middle": [19, 26, 16, 0],
+					"ring": [17, 23, 15, 0],
+					"pinky": [14, 20, 12, -1]
+				},
+				"fork": {
+					"...": "=shapes.rim",
+					"middle": [30, 33, 16, 0],
+					"ring": [25, 30, 16, 0],
+					"pinky": [20, 26, 16, -1]
+				}
+			}
+		},
+		{
+			"note": "Local +Z points to the tips. The two steel leaves flex apart as the chip drops."
+		},
+		{
+			"def": "forceps",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"root": "=new T.Group()",
+						"steel": "=finish(0xbac7ce, 0.83, 0.27)",
+						"arms": {
+							"$": [
+								"[-1, 1].map",
+								{
+									"$fn": ["side"],
+									"do": [
+										{
+											"let": {
+												"leaf": "=group(root, 0, 0, -0.128)",
+												"edge": "=new T.Shape()"
+											}
+										},
+										["edge.moveTo", 0, -0.003],
+										["edge.lineTo", 0.083, -0.0045],
+										["edge.lineTo", 0.127, -0.00065],
+										["edge.lineTo", 0.128, 0.00065],
+										["edge.lineTo", 0.083, 0.0045],
+										["edge.lineTo", 0, 0.003],
+										["edge.closePath"],
+										{
+											"let": {
+												"metal": {
+													"$": [
+														"new T.ExtrudeGeometry",
+														"=edge",
+														{
+															"depth": 0.0008,
+															"bevelSize": 0.0002,
+															"bevelThickness": 0.0002,
+															"bevelSegments": 2
+														}
+													]
+												},
+												"part": "=add(leaf, metal, steel, [side * 0.0006 + 0.0004, 0, 0])"
+											}
+										},
+										{
+											"set": {
+												"part.rotation.y": "=-Math.PI / 2"
+											}
+										},
+										{
+											"for": "i",
+											"from": 0,
+											"below": 18,
+											"do": [
+												[
+													"add",
+													"=leaf",
+													"=box(0.0005, 0.006, 0.0006, 0.0002)",
+													"=steel",
+													["=side * 0.0012", 0, "=0.036 + i * 0.002"]
+												]
+											]
+										},
+										{
+											"give": {
+												"leaf": "=leaf",
+												"side": "=side"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				},
+				{
+					"give": {
+						"root": "=root",
+						"open": {
+							"$fn": ["much"],
+							"do": [
+								{
+									"for": "{ leaf, side }",
+									"of": "=arms",
+									"do": [
+										{
+											"set": {
+												"leaf.rotation.y": "=side * (0.004 + much * 0.029)"
+											}
+										}
+									]
+								}
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "Use the same hand and wrist for lifting the wood, the forceps and the pencil.\nThe paper is an enlargement on the XY plane. Real tools work on the XZ bench."
+		},
+		{
+			"async": "labHand",
+			"takes": ["parent", "known"],
+			"do": [
+				{
+					"let": {
+						"make": "=await limbs(known)",
+						"limb": "=make(researcher, \"right\")"
+					}
+				},
+				[
+					"limb.lit",
+					{
+						"light": [0.87, 0.92, 0.98],
+						"shade": [0.83, 0.9, 1],
+						"skin": [0.96, 0.98, 1],
+						"blush": 0,
+						"side": -1
+					}
+				],
+				{
+					"let": {
+						"wrist": "=group(parent)"
+					}
+				},
+				["wrist.add", "=limb.root"],
+				{
+					"let": {
+						"turn": "=(shape) => shaped(shape, limb.hand, \"right\")",
+						"bones": "=new Set()"
+					}
+				},
+				[
+					"limb.root.traverse",
+					{
+						"$fn": ["o"],
+						"do": [
+							{
+								"if": "!(o instanceof T.SkinnedMesh)",
+								"do": [
+									{
+										"give": "=undefined"
+									}
+								]
+							},
+							["bones.add", "=o.skeleton"],
+							{
+								"note": "Keep the same cel shading on the white sleeve and the adjoining glove."
+							},
+							{
+								"set": {
+									"o.receiveShadow": false
+								}
+							},
+							{
+								"if": "o.geometry.hasAttribute(\"rest\") && o.material instanceof T.MeshLambertMaterial",
+								"do": [
+									{
+										"set": {
+											"o.castShadow": true
+										}
+									}
+								]
+							}
+						]
+					}
+				],
+				{
+					"let": {
+						"fingersLeft": "=frame(Z.clone().negate(), X.clone().negate(), Y)",
+						"onPaper": "=new T.Quaternion().setFromAxisAngle(X, Math.PI / 2)",
+						"lean": "=new T.Quaternion().setFromAxisAngle(Y, Math.PI).multiply(leanOf(\"right\", 0, -0.26, 42))",
+						"fingers": "=Z.clone().applyQuaternion(lean)",
+						"back": "=Y.clone().applyQuaternion(lean)",
+						"writing": "=frame(fingers.clone().cross(back), fingers, back).premultiply(onPaper)",
+						"{ grip, shaft, nib }": "=heldPen(limb.hand, \"right\", limb.long)",
+						"along": "=limb.own(shaft)",
+						"end": "=heldTurn(along, limb.own(limb.hand.faces))",
+						"lead": "=pointed(await pencil(), 0.178, 0.178)",
+						"tongs": "=forceps()"
+					}
+				},
+				{
+					"for": "tool",
+					"of": ["=lead", "=tongs.root"],
+					"do": [
+						["wrist.add", "=tool"],
+						["tool.quaternion.copy", "=end"]
+					]
+				},
+				{
+					"note": "Point farther down the shaft than a writing grip so the knuckles"
+				},
+				{
+					"note": "leave the data point visible in the overhead shot."
+				},
+				["lead.position.copy(limb.own(nib)).addScaledVector", "=along", -0.034],
+				[
+					"tongs.root.position.copy(limb.own(grip)).addScaledVector",
+					"=along",
+					-0.074
+				],
+				{
+					"let": {
+						"set": {
+							"$fn": ["q", "scale", "shape", "after = shape", "much = 0"],
+							"do": [
+								{
+									"set": {
+										"wrist.visible": true
+									}
+								},
+								["wrist.scale.setScalar", "=scale"],
+								["wrist.quaternion.copy", "=q"],
+								{
+									"set": {
+										"tongs.root.visible": false,
+										"lead.visible": false
+									}
+								},
+								{
+									"let": {
+										"elbow": "=new T.Vector3(1, 0.29, 0.21)"
+									}
+								},
+								{
+									"if": "scale > 1",
+									"do": [
+										["elbow.set(0.91, 0.09, 0.52).applyQuaternion", "=onPaper"]
+									]
+								},
+								[
+									"limb.pose",
+									"=mixed(turn(shape), turn(after), much)",
+									"=elbow.applyQuaternion(q.clone().invert())"
+								]
+							]
+						}
+					}
+				},
+				{
+					"def": "contact",
+					"takes": ["to", "at"],
+					"do": [
+						[
+							"wrist.position.copy(to).sub",
+							"=at.clone().multiplyScalar(wrist.scale.x).applyQuaternion(wrist.quaternion)"
+						]
+					]
+				},
+				{
+					"give": {
+						"take": {
+							"$fn": ["wood", "small", "approach"],
+							"do": [
+								{
+									"let": {
+										"q": "=fingersLeft.clone().premultiply(new T.Quaternion().setFromAxisAngle(Z, small ? 0 : 0.14)).premultiply(wood.quaternion)"
+									}
+								},
+								["set", "=q", 1, "rest", "=small ? fork : timber", "=approach"],
+								{
+									"let": {
+										"center": "=(small ? new T.Vector3(-0.011, 0.008, 0.06) : new T.Vector3(0.004, 0.013, -0.018)).applyQuaternion(wood.quaternion).add(wood.position)"
+									}
+								},
+								{
+									"set": {
+										"center.y +": "=0.095 * (1 - approach)",
+										"center.x +": "=0.15 * (1 - approach)"
+									}
+								},
+								[
+									"contact",
+									"=center",
+									"=limb.at(\"index\").lerp(limb.at(\"thumb\"), 0.5)"
+								]
+							],
+							"method": true
+						},
+						"deposit": {
+							"$fn": ["at", "open"],
+							"do": [
+								{
+									"let": {
+										"q": "=new T.Quaternion().setFromUnitVectors(along.clone().applyQuaternion(fingersLeft), new T.Vector3(0.49, 0.87, 0.05).normalize()).multiply(fingersLeft)"
+									}
+								},
+								["set", "=q", 1, "pen"],
+								{
+									"set": {
+										"tongs.root.visible": true
+									}
+								},
+								["contact", "=at", "=tongs.root.position"],
+								["tongs.open", "=open"]
+							],
+							"method": true
+						},
+						"press": {
+							"$fn": ["at"],
+							"do": [
+								{
+									"let": {
+										"q": "=fingersLeft.clone().premultiply(new T.Quaternion().setFromAxisAngle(Z, 0.57))"
+									}
+								},
+								["set", "=q", 1, "point"],
+								{
+									"note": "The writing face sits half a millimetre below the raised ring."
+								},
+								[
+									"contact",
+									"=at.clone().add(new T.Vector3(-0.0011, -0.00042, 0))",
+									"=limb.at(\"index\")"
+								]
+							],
+							"method": true
+						},
+						"steady": {
+							"$fn": ["x", "y"],
+							"do": [
+								{
+									"let": {
+										"q": "=fingersLeft.clone().premultiply(new T.Quaternion().setFromAxisAngle(Z, 0.22))"
+									}
+								},
+								["set", "=q.premultiply(onPaper)", 2.4, "two"],
+								[
+									"contact",
+									"=new T.Vector3(x, y, 0.016)",
+									"=limb.at(\"middle\")"
+								]
+							],
+							"method": true
+						},
+						"trace": {
+							"$fn": ["x", "y"],
+							"do": [
+								["set", "=writing", 2.63, "pen"],
+								{
+									"set": {
+										"lead.visible": true
+									}
+								},
+								["contact", "=new T.Vector3(x, y, 0.003)", "=lead.position"]
+							],
+							"method": true
+						},
+						"sync": {
+							"$fn": [],
+							"do": [
+								{
+									"if": "!wrist.visible",
+									"do": [
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"note": "Shadow and paper shots use different render passes. Do not let the"
+								},
+								{
+									"note": "previous shadow pass supply this frame's bone matrices on a seek."
+								},
+								["wrist.updateWorldMatrix", true, true],
+								{
+									"for": "skeleton",
+									"of": "=bones",
+									"do": [["skeleton.update"]]
+								}
+							],
+							"method": true
+						},
+						"dispose": {
+							"$fn": [],
+							"do": [["limb.root.removeFromParent"], ["limb.dispose"]],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

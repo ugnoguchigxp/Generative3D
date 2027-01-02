@@ -1,0 +1,276 @@
+{
+	"format": "film",
+	"needs": {
+		"./kit": ["G", "V", "jitter"],
+		"./surface": ["surface", "pigment", "skin"]
+	},
+	"gives": ["yam", "tuber", "soilSlice"],
+	"do": [
+		{
+			"note": " 手持ちのサツマイモと、解説で土を透かして見せる自然薯。"
+		},
+		{
+			"def": "sweet",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"g": "=surface()"
+					}
+				},
+				{
+					"let": {
+						"r": "=jitter(828)"
+					}
+				},
+				{
+					"def": "root",
+					"takes": ["u", "v"],
+					"do": [
+						{
+							"let": {
+								"a": "=u*Math.PI*2"
+							}
+						},
+						{
+							"let": {
+								"w": "=(.032+.007*v)*(Math.sin(v*Math.PI)**.57)*(.97+.05*Math.cos(a*4+v*9)+.027*r())"
+							}
+						},
+						{
+							"let": {
+								"c": "=pigment('#96384a',.68+.5*r()+.12*Math.sin(a*7+v*3)+.071*Math.sin(a*45+v*9.6))"
+							}
+						},
+						{
+							"let": {
+								"pit": "=Math.cos(13*a+v*25)*Math.cos(v*23+a*4)"
+							}
+						},
+						{
+							"if": "pit>.981",
+							"do": [
+								{
+									"run": "=c.lerp(pigment('#d9894b'),.61)"
+								}
+							]
+						},
+						{
+							"give": "=[V(-.117+.229*v,.008*Math.sin(v*6.28)+w*Math.cos(a),w*Math.sin(a)*1.053),c]"
+						}
+					]
+				},
+				{
+					"run": "=g.grid(122,138,root)"
+				},
+				{
+					"give": "=g.finish()"
+				}
+			]
+		},
+		{
+			"def": "yam",
+			"takes": ["p", "x", "z", "a=0"],
+			"do": [
+				{
+					"let": {
+						"g": "=G(p,x,.036,z,.06,a,0)"
+					}
+				},
+				{
+					"run": "=skin(g,'yam',sweet)"
+				},
+				{
+					"give": "=g"
+				}
+			]
+		},
+		{
+			"def": "tuber",
+			"takes": ["p"],
+			"do": [
+				{
+					"def": "wild",
+					"takes": [],
+					"do": [
+						{
+							"let": {
+								"s": "=surface()"
+							}
+						},
+						{
+							"let": {
+								"r": "=jitter(842)"
+							}
+						},
+						{
+							"def": "root",
+							"takes": ["u", "v"],
+							"do": [
+								{
+									"let": {
+										"a": "=u*2*Math.PI"
+									}
+								},
+								{
+									"let": {
+										"w": "=(.016+.029*v)*Math.sin(v*Math.PI)**.32*(1+.044*Math.cos(a*4+13*v)+.044*r())"
+									}
+								},
+								{
+									"let": {
+										"d": "=.119*v**1.88+.008*Math.cos(v*10)"
+									}
+								},
+								{
+									"let": {
+										"c": "=pigment('#be894c',.67+.45*r()+.18*Math.sin(63*v+3*a))"
+									}
+								},
+								{
+									"give": "=[V(d-.013+w*Math.cos(a),-.386*v,w*Math.sin(a)),c]"
+								}
+							]
+						},
+						{
+							"run": "=s.grid(96,112,root)"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=255",
+							"do": [
+								{
+									"let": {
+										"v": "=r()"
+									}
+								},
+								{
+									"let": {
+										"u": "=r()"
+									}
+								},
+								{
+									"let": {
+										"pt": "=root(u,v)[0]"
+									}
+								},
+								{
+									"let": {
+										"l": "=.013+r()*.052"
+									}
+								},
+								{
+									"run": "=s.fibre(pt,pt.clone().add(V(l*Math.cos(u*6.28),-.011-r()*.051,l*Math.sin(u*6.28))),.0016,pigment('#8c5329'),pigment('#e3b57f'))"
+								}
+							]
+						},
+						{
+							"give": "=s.finish()"
+						}
+					]
+				},
+				{
+					"run": "=skin(p,'mountain-yam',wild)"
+				}
+			]
+		},
+		{
+			"def": "soilSlice",
+			"takes": ["p"],
+			"do": [
+				{
+					"def": "earth",
+					"takes": [],
+					"do": [
+						{
+							"let": {
+								"g": "=surface()"
+							}
+						},
+						{
+							"let": {
+								"r": "=jitter(94)"
+							}
+						},
+						{
+							"def": "ground",
+							"takes": ["u"],
+							"do": [
+								{
+									"give": "=-.073+.004*Math.sin(14*u)+.003*Math.sin(33*u)"
+								}
+							]
+						},
+						{
+							"def": "layer",
+							"takes": ["u", "v"],
+							"do": [
+								{
+									"let": {
+										"depth": "=1-v"
+									}
+								},
+								{
+									"let": {
+										"y": "=ground(u)-.443*depth"
+									}
+								},
+								{
+									"let": {
+										"h": "=depth+.014*Math.cos(18*u)+.017*r()"
+									}
+								},
+								{
+									"let": {
+										"c": "=pigment(h<.036?'#6d6e35':h<.19?'#533929':h<.64?'#734529':'#9f6843',.55+.75*r()+.12*Math.sin(31*h+2*u))"
+									}
+								},
+								{
+									"if": "r()>.977",
+									"do": [
+										{
+											"run": "=c.lerp(pigment('#c39f80'),.49)"
+										}
+									]
+								},
+								{
+									"give": "=[V((u-.5)*.991,y,-.084+.003*r()),c]"
+								}
+							]
+						},
+						{
+							"run": "=g.grid(195,89,layer)"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=378",
+							"do": [
+								{
+									"let": {
+										"u": "=r()"
+									}
+								},
+								{
+									"let": {
+										"pt": "=V((u-.5)*.99,ground(u)-.006,-.076)"
+									}
+								},
+								{
+									"run": "=g.fibre(pt,pt.clone().add(V(.023*(r()-.58),.009+.034*r(),.013*r())),.0026,pigment('#7c7834'),pigment(i%3?'#969748':'#bca665'))"
+								}
+							]
+						},
+						{
+							"give": "=g.finish()"
+						}
+					]
+				},
+				{
+					"run": "=skin(p,'forest-soil',earth)"
+				}
+			]
+		}
+	]
+}

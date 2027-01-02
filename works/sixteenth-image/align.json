@@ -1,0 +1,304 @@
+{
+	"format": "film",
+	"needs": {
+		"./ink": ["gold", "ice", "white", "faint", "rng", "sat", "smooth", "blend"],
+		"./hubble": ["starPlate"]
+	},
+	"gives": ["align"],
+	"do": [
+		{
+			"let": {
+				"spots": [
+					[320, 55],
+					[436, 127],
+					[284, 148],
+					[240, 184],
+					[222, 185],
+					[210, 202],
+					[339, 216],
+					[478, 254],
+					[57, 274],
+					[193, 261],
+					[225, 268],
+					[187, 313],
+					[274, 323],
+					[280, 319],
+					[365, 324],
+					[559, 342],
+					[136, 343],
+					[169, 386]
+				]
+			}
+		},
+		{
+			"def": "grid",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"tiles": "=[]"
+					}
+				},
+				{
+					"for": "i",
+					"from": 0,
+					"below": 5,
+					"do": [
+						{
+							"for": "j",
+							"from": 0,
+							"below": 5,
+							"do": [
+								{
+									"let": {
+										"a": "=i-2",
+										"d": "=j-2"
+									}
+								},
+								{
+									"if": "Math.abs(a+d)<=2&&(a!==0||d!==0)",
+									"do": [
+										{
+											"run": "=tiles.push([1.5*a,Math.sqrt(3)*(d+a/2)])"
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=tiles"
+				}
+			]
+		},
+		{
+			"def": "align",
+			"takes": ["p", "at", "im", "stage"],
+			"do": [
+				{
+					"let": {
+						"{c,box,dot,shine,line,text,label,source,star,frame,fit}": "=p",
+						"{t,scene:s,q,local,b,left,ch}": "=at"
+					}
+				},
+				{
+					"let": {
+						"credit": "='NASA / STScI'"
+					}
+				},
+				{
+					"if": "q<1.75",
+					"do": [
+						{
+							"run": "=label('2022年2月','ウェッブの試し撮り')"
+						},
+						{
+							"run": "=fit(im.lee,579,480,528,658)"
+						},
+						{
+							"run": "=text('リー・ファインバーグ',579,851,35)"
+						},
+						{
+							"run": "=starPlate(p,im,1334,480,524,0)"
+						},
+						{
+							"run": "=text('ハッブルのときは……',1334,829,35,faint)"
+						},
+						{
+							"run": "=source(credit)"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "q<3.5",
+					"do": [
+						{
+							"let": {
+								"n": "=Math.floor(18*smooth(2.92,3.43,q))"
+							}
+						},
+						{
+							"run": "=fit(im.eighteen,960,463,1200,813)"
+						},
+						{
+							"run": "=label('ウェッブ','最初の試験画像')"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 18,
+							"do": [
+								{
+									"if": "i<n",
+									"do": [
+										{
+											"let": {
+												"[x,y]": "=spots[i]"
+											}
+										},
+										{
+											"run": "=text(String(i+1),360+x*1.875+(i===12?-21:i===13?22:0),56+y*1.875+(i===4||i===12?23:-24),25,gold)"
+										}
+									]
+								}
+							]
+						},
+						{
+							"run": "=source(credit)"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "q<7.87",
+					"do": [
+						{
+							"let": {
+								"motion": "=smooth(6.34,6.56,q)-smooth(6.63,6.8,q)+smooth(6.84,7,q)"
+							}
+						},
+						{
+							"run": "=stage.facets(q,motion)"
+						},
+						{
+							"run": "=label('鏡と星の像',q<5?'18枚の主鏡　／　左は試験画像':'一枚の角度を変える　／　説明図')"
+						},
+						{
+							"if": "q<5",
+							"do": [
+								{
+									"run": "=fit(im.eighteen,560,478,961,671)"
+								},
+								{
+									"run": "=source(credit)"
+								},
+								{
+									"give": "=undefined"
+								}
+							]
+						},
+						{
+							"run": "=box(76,159,966,648,'#040610',10)"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 18,
+							"do": [
+								{
+									"let": {
+										"[x,y]": "=spots[i]",
+										"shift": "=i===14?79*motion:0",
+										"X": "=76+x*1.5+shift",
+										"Y": "=159+y*1.5-shift*0.64"
+									}
+								},
+								{
+									"run": "=star(X,Y,4.2,white)"
+								},
+								{
+									"if": "i===14&&q>=7",
+									"do": [
+										{
+											"run": "=frame(X,Y,78,78,ice)"
+										}
+									]
+								}
+							]
+						},
+						{
+							"run": "=source('動かす量と位置は見比べるための例')"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "q<8.39",
+					"do": [
+						{
+							"run": "=fit(im.hex,960,468,812,812)"
+						},
+						{
+							"run": "=label('調整の途中','鏡と同じ配置に並べる')"
+						},
+						{
+							"run": "=source(credit)"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "q<8.92",
+					"do": [
+						{
+							"let": {
+								"tiles": "=grid()"
+							}
+						},
+						{
+							"run": "=label('像を重ねる','説明図')"
+						},
+						{
+							"run": "=box(543,72,834,794,'#03060f')"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": 18,
+							"do": [
+								{
+									"let": {
+										"[x,y]": "=tiles[i]",
+										"k": "=1-smooth(8.4+0.14*(i%3),8.6+0.14*(i%3),q)"
+									}
+								},
+								{
+									"run": "=star(960+96*x*k,460+96*y*k,5.1,white)"
+								}
+							]
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"if": "q>=9.66",
+					"do": [
+						{
+							"run": "=fit(im.leeLab,960,453,1322,762)"
+						},
+						{
+							"run": "=label('試験画像を説明するファインバーグ')"
+						},
+						{
+							"run": "=source('NASA / Bill Ingalls')"
+						},
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"run": "=fit(im.stack,960,474,833,833)"
+				},
+				{
+					"run": "=label('重なった星の像','次は波面の調整へ')"
+				},
+				{
+					"run": "=source(credit)"
+				}
+			]
+		}
+	]
+}

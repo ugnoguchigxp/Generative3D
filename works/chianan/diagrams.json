@@ -1,0 +1,377 @@
+{
+	"format": "film",
+	"needs": {
+		"./paper": ["paper", "type"],
+		"../../src/algorithms/random": ["randomOf"]
+	},
+	"gives": ["diagram"],
+	"do": [
+		{
+			"note": "給水の暦と水路の模式図。陳の希望と実際を同じ十二か月の位置で比べる。地籍や史料の複製ではない。"
+		},
+		{
+			"def": "diagram",
+			"takes": ["mode"],
+			"do": [
+				{
+					"let": {
+						"page": "=paper(24)",
+						"c": "=page.getContext('2d')",
+						"blue": "#215f67",
+						"red": "#903e29",
+						"brown": "#514832"
+					}
+				},
+				{
+					"def": "stroke",
+					"takes": ["v", "size", "color"],
+					"do": [
+						{
+							"set": {
+								"c.strokeStyle": "=color",
+								"c.lineWidth": "=size"
+							}
+						},
+						["c.beginPath"],
+						{
+							"for": "[x,y]",
+							"of": "=v",
+							"do": [
+								{
+									"run": "=c.lineTo(x,y)"
+								}
+							]
+						},
+						["c.stroke"]
+					]
+				},
+				{
+					"def": "label",
+					"takes": ["words", "x", "y", "size=51", "ink=brown"],
+					"do": [
+						{
+							"run": "=type(c,size,ink)"
+						},
+						{
+							"run": "=c.fillText(words,x,y)"
+						}
+					]
+				},
+				{
+					"let": {
+						"calendar": "=['summer','spring'].includes(mode)"
+					}
+				},
+				{
+					"if": "calendar",
+					"do": [
+						{
+							"let": {
+								"proposed": "=mode==='spring'"
+							}
+						},
+						{
+							"run": "=label(proposed?'陳油の望む給水':'稲に水を送る月',720,240,74)"
+						},
+						{
+							"loop": "let i=0",
+							"while": "i<12",
+							"then": "i++",
+							"do": [
+								{
+									"let": {
+										"x": "=183+i*97.6",
+										"use": "=proposed?i>=2&&i<=4:i>=5&&i<=8"
+									}
+								},
+								{
+									"set": {
+										"c.fillStyle": "=use?blue:'#d7c59d'"
+									}
+								},
+								{
+									"run": "=c.fillRect(x-45,362,90,223)"
+								},
+								{
+									"run": "=label(i+1,x,463,61,use?'#ffedd1':brown)"
+								},
+								{
+									"run": "=label('月',x,539,42,use?'#ffedd1':brown)"
+								}
+							]
+						},
+						{
+							"let": {
+								"x": "=proposed?336:627"
+							}
+						},
+						{
+							"run": "=stroke([[x,604],[x,643],[963+(proposed?-340:0),643],[963+(proposed?-340:0),604]],7,red)"
+						},
+						{
+							"run": "=label(proposed?'三月 〜 五月　雨の少ない時期':'六月 〜 九月　川があふれる時期',720,776,55,red)"
+						}
+					],
+					"else": [
+						{
+							"if": "mode==='tunnel'",
+							"do": [
+								{
+									"run": "=label('烏山嶺　導水トンネル',720,214,68)"
+								},
+								{
+									"let": {
+										"ridge": "=[[132,695],[294,607],[382,472],[535,412],[656,291],[780,365],[929,314],[1001,486],[1120,577],[1308,690]]"
+									}
+								},
+								{
+									"run": "=stroke(ridge,6,brown)"
+								},
+								{
+									"run": "=c.lineTo(1309,742)"
+								},
+								{
+									"run": "=c.lineTo(134,742)"
+								},
+								{
+									"set": {
+										"c.fillStyle": "#a79f6e"
+									}
+								},
+								["c.fill"],
+								{
+									"loop": "let i=0",
+									"while": "i<16",
+									"then": "i++",
+									"do": [
+										{
+											"run": "=stroke([[350+i*50,657],[425+i*50,514+Math.sin(i*.53)*61]],3,'#797447')"
+										}
+									]
+								},
+								{
+									"run": "=stroke([[182,694],[1251,694]],26,blue)"
+								},
+								{
+									"run": "=stroke([[1096,641],[1194,693],[1096,742]],14,blue)"
+								},
+								{
+									"run": "=label('曾文渓',244,548,51,blue)"
+								},
+								{
+									"run": "=label('烏山頭',1205,533,51,blue)"
+								},
+								{
+									"run": "=label('三キロあまり',720,826,49)"
+								}
+							],
+							"else": [
+								{
+									"if": "mode==='plan'",
+									"do": [
+										{
+											"run": "=label('烏山頭堰堤　断面',720,224,68)"
+										},
+										{
+											"loop": "let i=0",
+											"while": "i<16",
+											"then": "i++",
+											"do": [
+												{
+													"run": "=stroke([[149,311+i*26],[1290,311+i*26]],1,'#c3ae87')"
+												}
+											]
+										},
+										{
+											"run": "=stroke([[124,704],[628,342],[810,342],[1315,704],[124,704]],8,blue)"
+										},
+										{
+											"for": "s",
+											"of": "=[-1,1]",
+											"do": [
+												{
+													"run": "=stroke([[720+s*56,344],[720+s*181,704]],4,red)"
+												},
+												{
+													"loop": "let i=0",
+													"while": "i<10",
+													"then": "i++",
+													"do": [
+														{
+															"run": "=stroke([[720+s*(77+i*47),397+i*32],[720+s*(81+i*21),406+i*31]],2,brown)"
+														}
+													]
+												}
+											]
+										},
+										{
+											"set": {
+												"c.fillStyle": "=red"
+											}
+										},
+										{
+											"run": "=c.fillRect(701,594,38,107)"
+										},
+										{
+											"run": "=label('土',720,513,58)"
+										},
+										{
+											"run": "=label('砂 礫',399,650,50)"
+										},
+										{
+											"run": "=label('砂 礫',1041,650,50)"
+										},
+										{
+											"run": "=label('低い壁',720,798,43)"
+										}
+									],
+									"else": [
+										{
+											"if": "mode==='discount'",
+											"do": [
+												{
+													"run": "=label('特別水租',720,266,89)"
+												},
+												{
+													"run": "=label('十五円八十銭',431,495,85)"
+												},
+												{
+													"run": "=label('八円',1094,518,128,red)"
+												},
+												{
+													"run": "=stroke([[761,460],[916,460],[879,420]],7,red)"
+												},
+												{
+													"run": "=stroke([[916,460],[879,500]],7,red)"
+												},
+												{
+													"run": "=label('一九三一年　九月分',720,733,58)"
+												}
+											],
+											"else": [
+												{
+													"let": {
+														"small": "=mode==='narrow'",
+														"wide": "=mode==='overview'",
+														"rng": "=randomOf(83,1440)"
+													}
+												},
+												{
+													"run": "=label(small?'給水する区域':wide?'二つの水源':'嘉南平原',720,193,69)"
+												},
+												{
+													"loop": "let i=0",
+													"while": "i<7",
+													"then": "i++",
+													"do": [
+														{
+															"loop": "let j=0",
+															"while": "j<6",
+															"then": "j++",
+															"do": [
+																{
+																	"let": {
+																		"x": "=327+i*101",
+																		"y": "=314+j*72"
+																	}
+																},
+																{
+																	"set": {
+																		"c.fillStyle": "=small&&i<3?'#b3986a':['#afb37b','#a3b68c','#c3b96d'][Math.floor(rng()*3)]"
+																	}
+																},
+																{
+																	"run": "=c.fillRect(x,y,95,65)"
+																},
+																{
+																	"loop": "let n=1",
+																	"while": "n<=4",
+																	"then": "n++",
+																	"do": [
+																		{
+																			"run": "=stroke([[x+16*n,y+3],[x+16*n,y+61]],2,'#80775066')"
+																		}
+																	]
+																}
+															]
+														}
+													]
+												},
+												{
+													"for": "y",
+													"of": "=[316,456,601,740]",
+													"do": [
+														{
+															"run": "=stroke([[1029,y],[small?625:321,y]],12,blue)"
+														},
+														{
+															"loop": "let i=0",
+															"while": "i<(small?4:7)",
+															"then": "i++",
+															"do": [
+																{
+																	"run": "=stroke([[1029-101*i,y],[1029-101*i,y+60]],6,blue)"
+																}
+															]
+														}
+													]
+												},
+												{
+													"if": "!small",
+													"do": [
+														{
+															"run": "=stroke([[149,751],[208,692],[258,694],[316,652],[318,310]],13,'#9a5334')"
+														},
+														{
+															"run": "=label('排水',190,583,48,red)"
+														}
+													]
+												},
+												{
+													"run": "=stroke([[1034,739],[1034,302],[1157,302],[1197,245]],19,blue)"
+												},
+												{
+													"set": {
+														"c.fillStyle": "=blue"
+													}
+												},
+												["c.beginPath"],
+												{
+													"run": "=c.ellipse(1156,310,73,37,-.26,0,Math.PI*2)"
+												},
+												["c.fill"],
+												{
+													"run": "=label('烏山頭',1193,428,50,blue)"
+												},
+												{
+													"run": "=label('用水',1168,599,48,blue)"
+												},
+												{
+													"if": "wide",
+													"do": [
+														{
+															"run": "=stroke([[238,229],[332,261],[461,245],[563,266],[647,251],[688,315]],17,blue)"
+														},
+														{
+															"run": "=label('濁水渓',327,186,49,blue)"
+														}
+													]
+												},
+												{
+													"run": "=label(small?'水を引く土地を小さくする':wide?'用水路と排水路　およそ一万六千キロ':'曾文渓　―　烏山頭　―　田畑',718,827,41)"
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"give": "=page"
+				}
+			]
+		}
+	]
+}

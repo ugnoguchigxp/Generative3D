@@ -1,0 +1,179 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"./solids": ["geometry", "form", "maps", "materials"]
+	},
+	"gives": ["blob", "stamp"],
+	"do": [
+		{
+			"def": "blob",
+			"takes": ["p", "x", "y", "z", "w", "d", "alpha=.3"],
+			"do": [
+				{
+					"let": {
+						"key": "='shade'+alpha"
+					}
+				},
+				{
+					"if": "!materials.has(key)",
+					"do": [
+						{
+							"let": {
+								"sheet": "=document.createElement('canvas')"
+							}
+						},
+						{
+							"set": {
+								"sheet.width": "=96"
+							}
+						},
+						{
+							"set": {
+								"sheet.height": "=96"
+							}
+						},
+						{
+							"let": {
+								"c": "=sheet.getContext('2d')"
+							}
+						},
+						{
+							"let": {
+								"g": "=c.createRadialGradient(48,48,0,48,48,48)"
+							}
+						},
+						{
+							"run": "=g.addColorStop(0,'rgba(30,16,12,1)')"
+						},
+						{
+							"run": "=g.addColorStop(.6,'rgba(30,16,12,.55)')"
+						},
+						{
+							"run": "=g.addColorStop(1,'rgba(30,16,12,0)')"
+						},
+						{
+							"set": {
+								"c.fillStyle": "=g"
+							}
+						},
+						{
+							"run": "=c.fillRect(0,0,96,96)"
+						},
+						{
+							"let": {
+								"map": "=new T.CanvasTexture(sheet)"
+							}
+						},
+						{
+							"run": "=maps.push(map)"
+						},
+						{
+							"run": "=materials.set(key,new T.MeshBasicMaterial({map,transparent:true,opacity:alpha,depthWrite:false}))"
+						}
+					]
+				},
+				{
+					"give": "=form(p,geometry('plane',()=>new T.PlaneGeometry()),materials.get(key),x,y,z,w,1*d,1,-Math.PI/2)"
+				}
+			]
+		},
+		{
+			"def": "stamp",
+			"takes": [
+				"p",
+				"x",
+				"y",
+				"z",
+				"w",
+				"h",
+				"text",
+				"color='#263e3e'",
+				"paper='#f6eacb'",
+				"rx=0"
+			],
+			"do": [
+				{
+					"let": {
+						"key": "=text+color+paper+h/w"
+					}
+				},
+				{
+					"if": "!materials.has(key)",
+					"do": [
+						{
+							"let": {
+								"board": "=document.createElement('canvas')"
+							}
+						},
+						{
+							"set": {
+								"board.width": "=768"
+							}
+						},
+						{
+							"set": {
+								"board.height": "=Math.round(768*h/w)"
+							}
+						},
+						{
+							"let": {
+								"c": "=board.getContext('2d')"
+							}
+						},
+						{
+							"set": {
+								"c.fillStyle": "=paper"
+							}
+						},
+						{
+							"run": "=c.fillRect(0,0,768,board.height)"
+						},
+						{
+							"set": {
+								"c.fillStyle": "=color"
+							}
+						},
+						{
+							"set": {
+								"c.font": "='bold '+Math.min(690/text.length,board.height*.72)+'px sans-serif'"
+							}
+						},
+						{
+							"set": {
+								"c.textBaseline": "='middle'"
+							}
+						},
+						{
+							"set": {
+								"c.textAlign": "='center'"
+							}
+						},
+						{
+							"run": "=c.fillText(text,384,board.height*.52)"
+						},
+						{
+							"let": {
+								"map": "=new T.CanvasTexture(board)"
+							}
+						},
+						{
+							"set": {
+								"map.colorSpace": "=T.SRGBColorSpace"
+							}
+						},
+						{
+							"run": "=maps.push(map)"
+						},
+						{
+							"run": "=materials.set(key,new T.MeshBasicMaterial({map}))"
+						}
+					]
+				},
+				{
+					"give": "=form(p,geometry('plane',()=>new T.PlaneGeometry()),materials.get(key),x,y,z,w,h,1,rx)"
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,126 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../src/parts/buildings/plant": ["raise"],
+		"../../src/parts/buildings/writer": ["createWriter"],
+		"../../src/parts/works/shape": ["works"],
+		"../../src/parts/works/standard": ["standardWorks"],
+		"../../src/algorithms/random": ["randomOf"],
+		"../../src/parts/buildings/three": ["createSceneBuildings"],
+		"../../src/parts/climate/atmosphere": ["atmosphere"],
+		"../../src/stages/open-light": ["createOpenLight"],
+		"../../src/parts/sun-shadows": ["createSunShadows"]
+	},
+	"gives": ["facilities"],
+	"do": [
+		{
+			"note": "共用の屋外舞台の空、大気、日照を、配管・タンク・建屋にも渡す。作業区画の影は静止しているので最初に一度だけ焼く。"
+		},
+		{
+			"def": "facilities",
+			"takes": ["renderer", "root", "jw", "plan"],
+			"do": [
+				{
+					"let": {
+						"seed": "=jw?251:31",
+						"weather": "={cloud:jw?0.79:0.32,thick:jw?0.82:0.44,sun:jw?0.56:0.94,visibility:jw?0.31:0.44,wet:jw?0.21:0,rain:0,snow:0,fog:0.09,cover:0,waves:0.23,tower:jw?0.36:0.08,wind:3.5}",
+						"light": "=atmosphere({elevation:jw?42:34,turn:0.28,month:0.63,season:jw?1.35:0.56,lit:0,turned:246,weather})",
+						"open": "=createOpenLight(renderer,{clear:1,grass:0.1})",
+						"uniforms": "=open.shared",
+						"shadow": "={half:193,away:345,far:725,size:1536,soft:0.25,lift:0.12,bias:0.085}",
+						"sun": "=createSunShadows(renderer,uniforms,shadow)",
+						"maker": "=createSceneBuildings({uniforms,shadow})",
+						"yard": "={out:createWriter(),works:works(),vents:[]}"
+					}
+				},
+				{
+					"run": "=open.set(light,0)"
+				},
+				{
+					"for": "unit",
+					"of": "=plan",
+					"do": [
+						{
+							"let": {
+								"[kind,x,z,w,d]": "=unit",
+								"mark": "=seed*521+x*19+z*7"
+							}
+						},
+						{
+							"run": "=raise(yard,{kind,x,z,w,d,trade:'chemical',seed:mark,ends:{left:true,right:true}},randomOf(mark))"
+						}
+					]
+				},
+				{
+					"let": {
+						"built": "=maker.build(yard.out.values)",
+						"tanks": "=standardWorks(yard.works)",
+						"ray": "=open.unproject",
+						"rotation": "=new T.Matrix4()"
+					}
+				},
+				{
+					"set": {
+						"built.casters.position.y": -8,
+						"built.group.position.y": -8,
+						"tanks.position.y": -8
+					}
+				},
+				{
+					"run": "=root.add(built.group,tanks,...open.sky.meshes)"
+				},
+				{
+					"run": "=sun.casters.add(built.casters)"
+				},
+				{
+					"if": "sun.aim(light,new T.Vector3(-18,0,-104),new T.Vector3())",
+					"do": [
+						{
+							"run": "=sun.draw()"
+						}
+					]
+				},
+				{
+					"def": "lightAt",
+					"takes": ["camera", "key", "clock"],
+					"do": [
+						{
+							"run": "=key.position.fromArray(light.sun).multiplyScalar(164)"
+						},
+						{
+							"run": "=camera.updateMatrixWorld()"
+						},
+						{
+							"run": "=ray.copy(camera.projectionMatrixInverse).premultiply(rotation.extractRotation(camera.matrixWorld))"
+						},
+						{
+							"run": "=open.sky.render({light,ray,eye:camera.position.toArray(),seed,clock,still:true})"
+						}
+					]
+				},
+				{
+					"def": "dispose",
+					"takes": [],
+					"do": [
+						{
+							"run": "=root.remove(built.group,...open.sky.meshes)"
+						},
+						{
+							"run": "=maker.dispose()"
+						},
+						{
+							"run": "=sun.dispose()"
+						},
+						{
+							"run": "=open.dispose()"
+						}
+					]
+				},
+				{
+					"give": "={lightAt,dispose}"
+				}
+			]
+		}
+	]
+}

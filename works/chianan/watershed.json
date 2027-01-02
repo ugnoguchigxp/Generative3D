@@ -1,0 +1,202 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/workshop": ["group"],
+		"./light": ["soft"],
+		"../../src/algorithms/random": ["randomOf"],
+		"../../src/parts/terrain/standard": ["groundSheet"],
+		"../../src/parts/trees/grove": ["grove"],
+		"./landscape": ["grasses", "hillHeight", "plant"]
+	},
+	"gives": ["watershed"],
+	"do": [
+		{
+			"note": "共用の丘陵を谷の両側に置き、同じ地面の高さから汀、水の色、木の根元を求める。"
+		},
+		{
+			"def": "watershed",
+			"takes": ["w", "g", "lake"],
+			"do": [
+				{
+					"let": {
+						"rnd": "=randomOf(1930,136)",
+						"hills": "=group(g)",
+						"trees": "=[]"
+					}
+				},
+				{
+					"def": "relief",
+					"takes": ["x", "z"],
+					"do": [
+						{
+							"let": {
+								"center": "=2.6*Math.sin(z*.26)+2.14*Math.cos(z*.33)",
+								"wash": "=Math.abs(x-center)",
+								"fan": "=2.45+.84*Math.sin(z*.69)+1.77*Math.cos(x*.17-z*.21)+Math.max(0,z)*.88",
+								"side": "=soft(wash,fan,fan+11)",
+								"ridges": "=Math.max(6.5*hillHeight(0,x+13,z+13,53),7.5*hillHeight(1,x-16,z+17,56),10*hillHeight(2,x+2,z+37,69))"
+							}
+						},
+						{
+							"give": "=-1.87+side*(2.8+ridges)*soft(7-z,0,9)+.2*Math.sin(.38*x+z*.27)"
+						}
+					]
+				},
+				{
+					"def": "cover",
+					"takes": ["x", "z", "normal"],
+					"do": [
+						{
+							"let": {
+								"woodland": "=soft(relief(x,z-23.5),.08,.92)",
+								"rock": "=(1-soft(normal,.43,.72))*.42"
+							}
+						},
+						{
+							"give": "={turf:woodland*.45,heath:woodland*.2,rock,shingle:0,sand:1-woodland,weed:0,trodden:0,moss:woodland*.67}"
+						}
+					]
+				},
+				{
+					"let": {
+						"ground": "=groundSheet({height:(x,z)=>relief(x,z-23.5),cover},{wide:118,deep:61},{step:.52,water:-.14})"
+					}
+				},
+				[
+					"w.mesh",
+					"=hills",
+					"=ground.geometry",
+					"=ground.material",
+					0,
+					0,
+					-23.5
+				],
+				{
+					"for": "i",
+					"from": 0,
+					"below": 680,
+					"do": [
+						{
+							"let": {
+								"x": "=(i%34-16.5+(rnd()-.5)*.85)*2.1",
+								"z": "=5-(Math.floor(i/34)+(rnd()-.5)*.85)*2.1",
+								"y": "=relief(x,z)",
+								"turn": "=rnd()*2*Math.PI",
+								"high": "=(2.1+rnd()*2.7)*(.42+.58*soft(y,.23,2.45))"
+							}
+						},
+						{
+							"if": "y>.29",
+							"do": [["trees.push", "={x,y:y-.07,z,high,turn}"]]
+						}
+					]
+				},
+				{
+					"let": {
+						"r": "=randomOf(65,53)",
+						"points": "=[]",
+						"stone": "=new T.DodecahedronGeometry(1,0)"
+					}
+				},
+				{
+					"loop": "let i=0",
+					"while": "i<5200",
+					"then": "i++",
+					"do": [
+						{
+							"let": {
+								"x": "=(r()-.5)*43",
+								"z": "=6-r()*29",
+								"y": "=relief(x,z)"
+							}
+						},
+						{
+							"if": "y<-.36||y>.72",
+							"do": ["continue"]
+						},
+						{
+							"if": "y>-.094",
+							"do": [
+								{
+									"run": "=points.push([x,y,z])"
+								}
+							]
+						},
+						{
+							"if": "i%4===0&&y>.13",
+							"do": [
+								["trees.push", "={x,y:y-.08,z,high:.63+r()*.56,turn:i*.71}"]
+							],
+							"else": [
+								{
+									"let": {
+										"size": "=.061+r()**2*.307",
+										"o": "=w.mesh(hills,stone,[0x847361,0xb29973,0xa39579,0x635748,0x957859][i%5],x,y-.047,z)"
+									}
+								},
+								{
+									"run": "=o.scale.set(size*1.41,size*.94,size)"
+								},
+								{
+									"run": "=o.rotation.set(r()*.711,r()*6,r()*.504)"
+								}
+							]
+						}
+					]
+				},
+				["plant", "=hills", "=grove('forest',trees)"],
+				{
+					"run": "=grasses(hills,points.length*7,(i,v)=>[points[i%points.length][0]+(v()-.5)*.344,points[i%points.length][1]-.053,points[i%points.length][2]+(v()-.5)*.314,.075+v()*.389],117,0x524a26,[0x8e9d47,0xb3b858,0xe1c776])"
+				},
+				{
+					"let": {
+						"surface": "=lake.layer.geometry",
+						"grid": "=surface.getAttribute('position')",
+						"tints": "=[]",
+						"color": "=new T.Color()",
+						"deep": "=new T.Color(0x376c76)",
+						"shallows": "=new T.Color(0x7b9f82)",
+						"shade": "=new T.Color(0x294a3e)"
+					}
+				},
+				{
+					"loop": "let i=0",
+					"while": "i<grid.count",
+					"then": "i++",
+					"do": [
+						{
+							"let": {
+								"x": "=grid.getX(i)",
+								"z": "=grid.getZ(i)-15",
+								"landY": "=relief(x,z)",
+								"edge": "=soft(landY,-1.37,-.15)",
+								"shadow": "=soft(relief(x,z-2.9),-.2,1.32)"
+							}
+						},
+						{
+							"run": "=color.copy(deep).lerp(shallows,edge).lerp(shade,shadow*.71)"
+						},
+						{
+							"run": "=color.multiplyScalar(.944+.12*Math.sin(z*.89+x*.17)+.09*r())"
+						},
+						{
+							"run": "=tints.push(...color.toArray())"
+						}
+					]
+				},
+				{
+					"run": "=surface.setAttribute(\"color\",new T.Float32BufferAttribute(tints,3))"
+				},
+				{
+					"run": "=lake.layer.material.color.setHex(0xffffff)"
+				},
+				{
+					"set": {
+						"lake.layer.material.vertexColors": true
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,407 @@
+/** Late Baroque court dress, the eighteenth century and the cutaway coats of the early nineteenth. */
+import { c, kind, type TopCut } from "../wear-kind";
+import { jacket } from "../wear-overs";
+import { gold, modernHair, type Role, type World } from "./world";
+
+const silk = c("sky", "rose", "sage", "lavender", "cream");
+const velvet = c("wine", "forest", "plum", "indigo", "teal");
+const wool = c("black", "charcoal", "brown", "navy", "tea");
+const tops = [
+	kind({
+		name: "coronationRobe",
+		label: "金の刺繍の戴冠式の長衣",
+		style: "formal",
+		dress: true,
+		measured: true,
+		top: {
+			hem: 0.13,
+			ease: 0.021,
+			loose: 0.66,
+			below: 1,
+			waist: 1.09,
+			flare: 0.145,
+			gathers: 12,
+			neck: "boat",
+			collar: "none",
+			sleeve: 1.94,
+			sleeveEase: 0.025,
+			cuff: "plain",
+		},
+		details: ["coronation"],
+		colours: c("white", "cream"),
+	}),
+	kind({
+		name: "pannierGown",
+		label: "パニエで裾を広げた宮廷ドレス",
+		sex: -1,
+		style: "formal",
+		dress: true,
+		measured: true,
+		top: {
+			hem: 0.055,
+			ease: 0.012,
+			loose: 0.36,
+			below: 1,
+			flare: 0.14,
+			waist: 1.085,
+			pannier: 0.19,
+			gathers: 14,
+			neck: "square",
+			collar: "none",
+			sleeve: 1.23,
+			sleeveEase: 0.016,
+			cuff: "bell",
+		},
+		details: ["stomacher"],
+		colours: silk,
+	}),
+	kind({
+		name: "courtVest",
+		label: "前ボタンの長いジレ",
+		under: true,
+		style: "formal",
+		top: {
+			hem: 0.905,
+			ease: 0.009,
+			loose: 0.38,
+			neck: "band",
+			collar: "none",
+			sleeve: 0,
+			strap: 0.134,
+		},
+		details: ["placket", "buttons", "welt"],
+		colours: c("cream", "white", "sand", "stone"),
+	}),
+];
+
+/** The fronts turn back below the last button. The broader skirts of a justaucorps start lower. */
+const habit: TopCut = {
+	...jacket,
+	hem: 0.535,
+	waist: 1.09,
+	loose: 0.54,
+	below: 0.9,
+	flare: 0.14,
+	neck: "band",
+	collar: "stand",
+	padded: 0.018,
+	sleeveEase: 0.019,
+	cuff: "plain",
+	open: [
+		[0.53, 0.178],
+		[0.87, 0.141],
+		[1.07, 0.029],
+		[1.28, 0.032],
+		[1.47, 0.045],
+	],
+};
+const overs = [
+	kind({
+		name: "justaucorps",
+		label: "金糸飾りのジュストコール",
+		style: "formal",
+		top: {
+			...habit,
+			hem: 0.49,
+			neck: "wide",
+			collar: "none",
+			flare: 0.2,
+			cuff: "bell",
+			open: [
+				[0.49, 0.132],
+				[0.84, 0.054],
+				[1.04, 0.026],
+				[1.28, 0.034],
+				[1.45, 0.047],
+			],
+		},
+		details: ["lowFlaps", "goldBraid"],
+		colours: velvet,
+	}),
+	kind({
+		name: "cutawayCoat",
+		label: "前裾を切り上げた礼服",
+		style: "formal",
+		top: { ...habit, flare: 0.078, neck: "tailored", collar: "lapel" },
+		details: ["lowFlaps", "coatButtons"],
+		colours: wool,
+	}),
+	kind({
+		name: "continentalCoat",
+		label: "大陸軍の折り返し襟の軍服",
+		style: "formal",
+		top: habit,
+		details: ["lowFlaps", "buffFacings"],
+		colours: c("navy", "indigo"),
+	}),
+	kind({
+		name: "artilleryCoat",
+		label: "砲兵士官の赤い縁の青い上着",
+		style: "formal",
+		top: { ...habit, padded: 0.01, flare: 0.105 },
+		details: ["lowFlaps", "artillery"],
+		colours: c("navy", "indigo"),
+	}),
+	kind({
+		name: "campaignCoat",
+		label: "イタリア遠征の将軍の帯付き軍服",
+		style: "formal",
+		top: {
+			...habit,
+			padded: 0.024,
+			flare: 0.07,
+			open: [
+				[0.535, 0.184],
+				[0.935, 0.105],
+				[1.032, 0],
+				[1.22, 0],
+				[1.45, 0.065],
+			],
+		},
+		details: ["campaign"],
+		colours: c("navy", "indigo"),
+	}),
+	kind({
+		name: "imperialCoat",
+		label: "金の肩章と勲章の帝政期の軍服",
+		style: "formal",
+		top: {
+			...habit,
+			padded: 0.027,
+			flare: 0.06,
+			open: [
+				[0.535, 0.18],
+				[0.92, 0.152],
+				[1.055, 0.01],
+				[1.32, 0.014],
+				[1.45, 0.048],
+			],
+		},
+		details: ["seamWaist", "imperialFacings"],
+		colours: c("navy", "forest"),
+	}),
+];
+
+const lady: Role = {
+	name: "lady",
+	label: "ロココの貴婦人",
+	ages: [18, 80],
+	often: [8, 0],
+	women: { top: ["pannierGown"], bottom: ["none"], shoes: ["flats"] },
+	hairStyle: { kind: "pouf", bald: "none" },
+	tights: [10, ["white"]],
+	necklace: [10, ["pearls"], []],
+	colours: { trim: c("cream", "white"), shoes: silk },
+};
+const gentleman: Role = {
+	name: "gentleman",
+	label: "18世紀の紳士",
+	ages: [18, 85],
+	often: [0, 6],
+	men: {
+		top: ["courtVest"],
+		over: [10, ["cutawayCoat"]],
+		bottom: ["breeches"],
+		shoes: ["leather"],
+	},
+	hairStyle: { kind: "powderedQueue", bald: "none" },
+	beard: [0, ["none"]],
+	necklace: [10, [], ["cravat"]],
+	tights: [10, ["silkHose"]],
+	colours: { trim: gold, bottom: wool },
+};
+const courtier: Role = {
+	...gentleman,
+	name: "courtier",
+	label: "バロックの宮廷人",
+	often: [0, 4],
+	men: { ...gentleman.men!, over: [10, ["justaucorps"]] },
+	hairStyle: { kind: "bigCurls", long: 0.65, bald: "none" },
+	colours: { trim: gold, bottom: velvet },
+	suit: "always",
+	overPatterns: ["plain"],
+};
+const officer: Role = {
+	...gentleman,
+	name: "officer",
+	label: "帝政期の士官",
+	often: [0, 2],
+	men: {
+		...gentleman.men!,
+		over: [10, ["imperialCoat"]],
+		shoes: ["tallBoots"],
+	},
+	hat: [10, ["bicorne"]],
+	hatColours: ["#26252b"],
+	hairStyle: { kind: "sweptBack", bald: "none" },
+	colours: { top: c("white"), bottom: c("cream"), trim: c("wine") },
+};
+
+const named = (
+	role: Role,
+	name: string,
+	label: string,
+	age: number,
+	own: Partial<Role>,
+): Role => ({
+	...role,
+	name,
+	label,
+	ages: [age, age],
+	often: [0, 0],
+	...own,
+});
+const washington = named(
+	gentleman,
+	"washington",
+	"ワシントンの大統領礼服",
+	62,
+	{
+		hairColour: "silver",
+		colours: {
+			top: ["#34323a"],
+			over: ["#24242a"],
+			bottom: ["#29282d"],
+			trim: c("stone"),
+		},
+	},
+);
+export const baroque: World = {
+	name: "baroque",
+	label: "バロック・ロココから帝政期の欧米",
+	blend: "northEuropean",
+	garments: { top: tops, over: overs },
+	leathers: ["#302a29", "#392d28"],
+	never: ["watch", "glasses", "belt", "earrings"],
+	unknown: modernHair,
+	roles: [
+		lady,
+		courtier,
+		gentleman,
+		officer,
+		named(lady, "marieAntoinette", "マリー・アントワネットの宮廷ドレス", 28, {
+			hairColour: "paleBlond",
+			hairStyle: { kind: "pouf", full: 0.6, bald: "none" },
+			colours: { top: ["#88afc9"], trim: ["#fbf1df"], shoes: c("sky") },
+		}),
+		named(courtier, "mozart", "モーツァルトの赤い宮廷服", 25, {
+			suit: false,
+			hairColour: "silver",
+			hairStyle: { kind: "powderedCurls", long: 0, bald: "none" },
+			colours: {
+				top: ["#ede3ca"],
+				over: ["#a53e3c"],
+				bottom: ["#733939"],
+				trim: ["#e7c483"],
+			},
+		}),
+		named(officer, "napoleon", "ナポレオンの二角帽と軍服", 43, {
+			hairColour: "darkBrown",
+			colours: {
+				top: c("white"),
+				over: ["#243653"],
+				bottom: c("white"),
+				trim: ["#a33b3d"],
+			},
+		}),
+		named(gentleman, "napoleonArtillery", "ナポレオンの砲兵士官服", 19, {
+			men: {
+				...gentleman.men!,
+				over: [10, ["artilleryCoat"]],
+				shoes: ["tallBoots"],
+			},
+			hairColour: "darkBrown",
+			hairStyle: {
+				kind: "powderedQueue",
+				full: -0.3,
+				long: -0.4,
+				bald: "none",
+			},
+			colours: {
+				top: ["#364c76"],
+				over: ["#304974"],
+				bottom: ["#34496d"],
+				trim: ["#ae4141"],
+			},
+		}),
+		named(
+			gentleman,
+			"napoleonItaly",
+			"「小さな伍長」と呼ばれたイタリア遠征の将軍服",
+			26,
+			{
+				men: {
+					...gentleman.men!,
+					over: [10, ["campaignCoat"]],
+					shoes: ["tallBoots"],
+				},
+				hairColour: "darkBrown",
+				hairStyle: {
+					kind: "mediumWaves",
+					long: 0.6,
+					full: -0.3,
+					part: 0.65,
+					bald: "none",
+				},
+				colours: {
+					top: ["#28364e"],
+					over: ["#233551"],
+					bottom: ["#e3d8ba"],
+					trim: ["#a93532"],
+				},
+			},
+		),
+		named(gentleman, "napoleonCoronation", "ナポレオンの戴冠式の礼装", 35, {
+			men: { top: ["coronationRobe"], bottom: ["none"], shoes: ["leather"] },
+			hairColour: "darkBrown",
+			hairStyle: { kind: "sweptBack", full: -0.32, recess: 0.28, bald: "none" },
+			hat: [10, ["laurel"]],
+			hatColours: ["#e4b54e"],
+			shoulders: [10, ["imperialCloak"]],
+			gloves: [10, ["gloves"]],
+			never: ["necklace"],
+			colours: {
+				top: ["#f4ecdb"],
+				shoulders: ["#952339"],
+				trim: ["#c49946"],
+				gloves: c("white"),
+				shoes: c("cream"),
+			},
+		}),
+		washington,
+		named(washington, "washingtonGeneral", "ワシントンの総司令官の軍服", 46, {
+			men: {
+				...gentleman.men!,
+				over: [10, ["continentalCoat"]],
+				shoes: ["tallBoots"],
+			},
+			colours: {
+				top: ["#ead9ac"],
+				over: ["#2b4260"],
+				bottom: ["#e5d4b0"],
+				trim: ["#dbbc84"],
+			},
+		}),
+		named(gentleman, "goethe", "晩年のゲーテの礼服", 79, {
+			men: { ...gentleman.men!, bottom: ["straight"] },
+			hairStyle: { kind: "backWaves", full: 0.3, recess: 0.5, bald: "none" },
+			hairColour: "grey",
+			colours: {
+				top: ["#534a44"],
+				over: ["#303138"],
+				bottom: ["#302e30"],
+				trim: gold,
+			},
+		}),
+		named(gentleman, "rousseau", "ルソーの茶色の上着", 41, {
+			hairStyle: { kind: "powderedCurls", full: 0.5, long: 0.8, bald: "none" },
+			hairColour: "silver",
+			colours: {
+				top: ["#aa885a"],
+				over: ["#8e6944"],
+				bottom: ["#644f3c"],
+				trim: gold,
+			},
+		}),
+	],
+};

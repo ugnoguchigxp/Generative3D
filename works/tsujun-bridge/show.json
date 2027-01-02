@@ -1,0 +1,225 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/strata/set": ["lens"],
+		"../../film/strata/kit": ["edge"],
+		"../../film/caption": ["drawDialogue"],
+		"../../film/poster": ["poster"],
+		"./cast.json": ["default as roles"],
+		"./script": ["announced", "titleAt"],
+		"./timing": ["cuts", "duration"],
+		"./crossing": ["crossing"],
+		"./lettering": ["ink"],
+		"../../film/ease": ["clamp", "ease"],
+		"./notes": ["notes", "endCard"],
+		"../../film/cast": ["cast"],
+		"../../film/workbench/hand": ["hands"],
+		"./office": ["office"],
+		"./palm": ["palm"],
+		"./yard": ["yard"],
+		"./hose": ["hose"],
+		"./passage": ["passage"],
+		"./inside": ["inside"],
+		"./mortar": ["mortar"],
+		"./plateau": ["plateau"]
+	},
+	"gives": ["create"],
+	"do": [
+		{
+			"async": "create",
+			"takes": ["{renderer,width,height}"],
+			"do": [
+				{ "let": { "canvas": "=document.createElement('canvas')" } },
+				{ "set": { "canvas.width": "=width", "canvas.height": "=height" } },
+				{
+					"let": {
+						"c": "=canvas.getContext('2d')",
+						"cam": "=lens(renderer,16/9)",
+						"lettering": "=ink(c)",
+						"front": "=await poster(renderer,{...announced,who:roles.futa,feels:'calm',day:true})",
+						"hire": "=await cast()",
+						"make": "=await hands(hire.actors)",
+						"valley": "=await crossing(hire)"
+					}
+				},
+				{
+					"let": {
+						"room": "=await office(renderer,hire)",
+						"palmView": "=palm(make)",
+						"yardView": "=await yard(hire)",
+						"hoseView": "=hose()",
+						"passageView": "=passage()",
+						"insideView": "=inside()",
+						"mortarView": "=await mortar(make)",
+						"plateauView": "=plateau()"
+					}
+				},
+				{
+					"def": "draw",
+					"takes": ["{time}"],
+					"do": [
+						{
+							"let": {
+								"cut": "=cuts.find(v=>time<v.to)??cuts.at(-1)",
+								"k": "=cut.key",
+								"s": "=time-cut.from",
+								"u": "=clamp(s/(cut.to-cut.from))",
+								"voice": "=cut.voices.find(v=>time>=v.from&&time<v.to)",
+								"proposal": "=k===604&&time>=cut.voices[1].from||k===605&&time<cut.voices[1].from-.45"
+							}
+						},
+						{
+							"let": {
+								"state": "={...lettering,cam,c,cut,k,u,s,t:time,voice,phase:(i,a=0,b=.8)=>ease(time,(cut.voices[i]?.from??cut.from)+a,(cut.voices[i]?.from??cut.from)+b)}"
+							}
+						},
+						{ "run": "=c.setTransform(width/1920,0,0,height/1080,0,0)" },
+						{ "run": "=c.save()" },
+						{ "run": "=lettering.rect(0,0,1920,1080,'#112b30')" },
+						{
+							"if": "k!==1106",
+							"do": [
+								{
+									"if": "[202,203,403,409,501,502,503,504,506,507,601,906,1004].includes(k)",
+									"do": [{ "run": "=room.shoot(state)" }],
+									"else": [
+										{
+											"if": "[705,706,1005,1006].includes(k)",
+											"do": [{ "run": "=palmView.shoot(state)" }],
+											"else": [
+												{
+													"if": "!proposal&&[401,402,404,405,406,407,408,505,508,605,701,702,707,1001,1002,1003,1007,1008,1009,1010].includes(k)",
+													"do": [{ "run": "=yardView.shoot(state)" }],
+													"else": [
+														{
+															"if": "[301,302,303,304].includes(k)",
+															"do": [{ "run": "=hoseView.shoot(state)" }],
+															"else": [
+																{
+																	"if": "proposal||[204,205,602,802,803,806,807,808].includes(k)&&(k!==808||u<.585)",
+																	"do": [
+																		{ "run": "=passageView.shoot(state)" }
+																	],
+																	"else": [
+																		{
+																			"if": "[804,1104].includes(k)",
+																			"do": [
+																				{ "run": "=insideView.shoot(state)" }
+																			],
+																			"else": [
+																				{
+																					"if": "[703,704].includes(k)",
+																					"do": [
+																						{
+																							"run": "=mortarView.shoot(state)"
+																						}
+																					],
+																					"else": [
+																						{
+																							"if": "[104,201,805,901,902,1105].includes(k)&&(k!==104||u>=.365)",
+																							"do": [
+																								{
+																									"run": "=plateauView.shoot(state)"
+																								}
+																							],
+																							"else": [
+																								{
+																									"run": "=valley.shoot(state)"
+																								}
+																							]
+																						}
+																					]
+																				}
+																			]
+																		}
+																	]
+																}
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								},
+								{
+									"note": "題では保之助の肖像を一覧と同じ向きに保ち、カメラだけを寄せる。"
+								},
+								{
+									"if": "k===101",
+									"do": [{ "run": "=front.over(c,titleAt,u)" }],
+									"else": [{ "run": "=edge(c,.27)" }]
+								},
+								{
+									"if": "k===102",
+									"do": [{ "run": "=lettering.tag('熊本県　山都町')" }]
+								},
+								{ "run": "=notes(state)" },
+								{
+									"if": "voice",
+									"do": [{ "run": "=drawDialogue(c,voice.text)" }]
+								}
+							],
+							"else": [{ "run": "=endCard(state)" }]
+						},
+						{
+							"if": "time>duration-1.6",
+							"do": [
+								{
+									"set": {
+										"c.globalAlpha": "=ease(time,duration-1.6,duration-.12)"
+									}
+								},
+								{ "run": "=lettering.rect(0,0,1920,1080,'#07161d')" }
+							]
+						},
+						{ "run": "=c.restore()" },
+						{ "give": "=canvas" }
+					]
+				},
+				{
+					"note": "共通の再生準備中に各舞台を一度描く。実際の再生と同じ時刻から画を作る。"
+				},
+				{
+					"async": "prepare",
+					"takes": ["told"],
+					"do": [
+						{
+							"let": {
+								"opens": "=[101,403,302,401,701,704,705,803,804,1008,1105]"
+							}
+						},
+						{
+							"for": "[i,key]",
+							"of": "=opens.entries()",
+							"do": [
+								{ "let": { "cut": "=cuts.find(o=>o.key===key)" } },
+								{ "run": "=draw({time:(cut.from+cut.to)*.5})" },
+								{ "run": "=told((i+1)/opens.length)" },
+								{ "run": "=await new Promise(done=>setTimeout(done))" }
+							]
+						}
+					]
+				},
+				{
+					"def": "dispose",
+					"takes": [],
+					"do": [
+						{ "run": "=front.dispose()" },
+						{ "run": "=valley.dispose()" },
+						{ "run": "=room.dispose()" },
+						{ "run": "=palmView.dispose()" },
+						{ "run": "=yardView.dispose()" },
+						{ "run": "=hoseView.dispose()" },
+						{ "run": "=passageView.dispose()" },
+						{ "run": "=insideView.dispose()" },
+						{ "run": "=mortarView.dispose()" },
+						{ "run": "=plateauView.dispose()" },
+						{ "run": "=make.dispose()" }
+					]
+				},
+				{ "give": "={canvas,draw,prepare,dispose}" }
+			]
+		}
+	]
+}

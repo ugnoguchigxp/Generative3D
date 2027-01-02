@@ -1,0 +1,68 @@
+{
+	"format": "film",
+	"needs": {
+		"../../film/poster": ["aside"],
+		"./kit": ["edge"],
+		"./set": ["airs", "blend", "toward"]
+	},
+	"gives": ["title"],
+	"do": [
+		{
+			"note": "題の画。夜明け前の都の空に、一つの星。題字は film/poster.ts が重ねる。"
+		},
+		{
+			"def": "title",
+			"takes": ["kit", "part"],
+			"do": [
+				{
+					"let": {
+						"{ city, walkers }": "=kit.at"
+					}
+				},
+				{
+					"set": {
+						"walkers.object.visible": false
+					}
+				},
+				[
+					"city.air",
+					{
+						"...": "=blend(airs.night, airs.early, 0.55)",
+						"from": "=airs.early.from",
+						"stars": 0.72
+					}
+				],
+				["city.focus", [0, 0, 40], 60],
+				{
+					"note": "この星が話の主役。縮めた絵でも、ほかの星と見分けられる大きさにする。"
+				},
+				["city.star.set", 1, 0, "=3.4 + 0.25 * part"],
+				{
+					"let": {
+						"eye": [4, 7.4, 5],
+						"way": "=toward(86, 21)"
+					}
+				},
+				[
+					"aside",
+					"=kit.lens.camera",
+					{
+						"eye": "=eye",
+						"to": [
+							"=eye[0] + way[0] * 40",
+							"=eye[1] + way[1] * 40",
+							"=eye[2] + way[2] * 40"
+						],
+						"fov": 40,
+						"near": 0.1
+					},
+					"=part"
+				],
+				["kit.lens.camera.updateMatrixWorld", true],
+				["city.ready", "=eye", 0],
+				["kit.lens.take", "=kit.c", "=city"],
+				["edge", "=kit.c", 0.4]
+			]
+		}
+	]
+}

@@ -1,0 +1,338 @@
+{
+	"format": "film",
+	"needs": {
+		"../../../film/strata/kit": [
+			"ball",
+			"bar",
+			"box",
+			"joined",
+			"mesh",
+			"plain",
+			"rod",
+			"rough",
+			"turned",
+			"wooden",
+			"woven"
+		],
+		"three": ["* as T"]
+	},
+	"gives": ["steamLocomotive"],
+	"do": [
+		{
+			"note": "軌道面が y=0、前が +x。機関車と炭水車の前端を x=0 にそろえる。車輪とロッドの位相は走行距離から求める。"
+		},
+		{
+			"let": {
+				"american": {
+					"long": 15.5,
+					"gauge": 1.435,
+					"cab": -7.55,
+					"wide": 2.46,
+					"boiler": [-7.4, -1.15, 2.32, 0.76],
+					"stack": [-1.73, 4.14],
+					"driver": 0.97,
+					"drivers": [-4.38, -6.49],
+					"small": [-1.6, -2.91, -10.43, -11.23, -13.16, -13.96],
+					"cylinder": -2.73,
+					"tender": [-15.42, -8.93, 2.06]
+				},
+				"d51": {
+					"long": 19.73,
+					"gauge": 1.067,
+					"cab": -10.58,
+					"wide": 2.76,
+					"boiler": [-10.56, -1.0, 2.5, 0.91],
+					"stack": [-2.55, 3.95],
+					"driver": 0.7,
+					"drivers": [-3.66, -5.26, -6.86, -8.46],
+					"small": [-1.83, -10.34, -13.44, -14.59, -17.17, -18.32],
+					"cylinder": -2.35,
+					"tender": [-19.63, -12.25, 2.66]
+				}
+			}
+		},
+		{
+			"def": "steamLocomotive",
+			"takes": ["{ japanese = false }"],
+			"do": [
+				{
+					"let": {
+						"design": "=japanese ? d51 : american",
+						"object": "=new T.Group()",
+						"paint": "=plain(japanese ? '#333639' : '#343f3b', 0.53, { metalness: 0.19 })",
+						"smokeBox": "=plain('#505052', 0.69, { metalness: 0.22 })",
+						"iron": "=plain('#3d4141', 0.61, { metalness: 0.26 })",
+						"steel": "=plain('#86817a', 0.44, { metalness: 0.33 })",
+						"brass": "=plain('#ab8a56', 0.44, { metalness: 0.33 })",
+						"beam": "=plain(japanese ? '#794841' : '#774439', 0.67)",
+						"black": "=plain('#282728', 0.9)",
+						"lamp": "=plain('#e2cc9b', 0.32, { emissive: '#b79b70', emissiveIntensity: 0.23 })",
+						"wood": "=wooden('#6f4a36', 'y')"
+					}
+				},
+				{
+					"let": {
+						"{ long, gauge, cab, wide, boiler, stack, driver, drivers, small, cylinder, tender }": "=design",
+						"[firebox, smokefront, boilerY, radius]": "=design.boiler",
+						"[tail, bunker, tankTop]": "=design.tender",
+						"[chimney, rim]": "=design.stack",
+						"pipe": "=(r, length, x, y, z = 0) => rod(r, length, 32).rotateZ(Math.PI / 2).translate(x, y, z)",
+						"sides": [-1, 1],
+						"roof": 3.96
+					}
+				},
+				{
+					"note": "円筒のボイラー、煙室扉、前照灯、運転室の窓と手すり。D51のランボードと煙突は低く、アメリカ形は高い煙突と斜めの排障器。"
+				},
+				[
+					"object.add",
+					"=mesh(joined([pipe(radius, smokefront - firebox, (firebox + smokefront) / 2, boilerY), box(1.74, 1.46, wide * 0.69).translate(cab + 1.28, 1.79, 0), ...sides.map((s) => box(-firebox - 0.15, 0.105, 0.34).translate(firebox / 2 - 0.27, japanese ? 1.92 : 1.54, s * (wide / 2 - 0.24)))]), paint)"
+				],
+				[
+					"object.add",
+					"=mesh(joined([pipe(radius * 1.02, 1.25, smokefront + 0.18, boilerY), pipe(radius * 0.89, 0.12, smokefront + 0.85, boilerY), pipe(0.13, 0.17, smokefront + 0.96, boilerY), turned([[0.24, boilerY + radius - 0.04], [0.16, rim - 0.34], [0.17, rim - 0.13], [0.25, rim - 0.09], [0.25, rim], [0.16, rim], [0.16, rim - 0.13], [0, rim - 0.13]], 24).translate(chimney, 0, 0), ...[-3.5, -5.15].map((x) => turned([[0.36, 0], [0.35, 0.24], [0.29, 0.39], [0.16, 0.45], [0, 0.45]], 22).translate(x, boilerY + radius - 0.07, 0))]), smokeBox)"
+				],
+				[
+					"object.add",
+					"=mesh(joined([...sides.flatMap((s) => [bar([firebox + 0.75, boilerY + 0.05, s * 0.96], [smokefront + 0.37, boilerY + 0.05, s * 0.96], 0.024), ...[firebox + 1.1, -4.1, -1.36].map((x) => bar([x, boilerY + 0.05, s * 0.74], [x, boilerY + 0.05, s * 0.96], 0.022))]), ...[-2.9, -4.58, firebox + 1.1].map((x) => pipe(radius + 0.016, 0.045, x, boilerY))]), steel)"
+				],
+				[
+					"object.add",
+					"=mesh(joined([...sides.map((s) => pipe(0.31, 0.82, cylinder, driver + 0.04, s * (gauge / 2 + 0.34))), box(0.37, 0.33, wide * 0.92).translate(-0.28, 0.81, 0), box(0.28, 0.25, 0.33).translate(-0.015, 0.68, 0), box(-cab + 0.37, japanese ? 0.46 : 0.32, wide * 0.57).translate((cab - 0.72) / 2, japanese ? 1.35 : 1.2, 0), ...sides.map((s) => box(2.35, 0.19, 0.1).translate(-1.95, 0.76, s * (gauge / 2 - 0.06))), ...sides.map((s) => bar([-1.41, 1.21, s * 0.47], [-0.21, 0.87, s * 0.59], 0.073))]), iron)"
+				],
+				[
+					"object.add",
+					"=mesh(box(0.16, 0.25, wide * 0.92).translate(-0.12, 0.88, 0), beam)"
+				],
+				{
+					"if": "japanese",
+					"do": [
+						[
+							"object.add",
+							"=mesh(joined([bar([-2.07, 3.3, -0.69], [-2.07, 3.3, 0.69], 0.25, 0.25, 24), box(0.18, 0.13, wide * 0.83).translate(-0.16, 0.42, 0)]), paint)"
+						],
+						[
+							"object.add",
+							"=mesh(box(0.05, 0.22, 0.54).translate(smokefront + 0.97, boilerY + 0.36, 0), brass)"
+						]
+					],
+					"else": [
+						[
+							"object.add",
+							"=mesh(joined([...Array.from({ length: 9 }, (_, i) => (i - 4) * 0.22).map((z) => bar([0.06, 0.29, z * 1.18], [-0.73, 0.91, z], 0.049, 0.037, 6)), bar([0.07, 0.3, -1.06], [0.07, 0.3, 1.06], 0.065, 0.065, 8)]), beam)"
+						],
+						[
+							"object.add",
+							"=mesh(joined([turned([[0.21, 0], [0.19, 0.44], [0, 0.44]], 20).translate(-4.43, boilerY + radius - 0.02, 0), box(0.41, 0.41, 0.46).translate(-0.84, 3.22, 0)]), brass)"
+						]
+					]
+				},
+				[
+					"object.add",
+					"=mesh(pipe(0.16, 0.22, japanese ? -0.27 : -0.63, japanese ? 3.47 : 3.22), lamp)"
+				],
+				[
+					"object.add",
+					"=mesh(joined([box(2.09, 0.14, wide * 0.94).translate(cab, 1.72, 0), box(0.11, 0.92, wide * 0.91).translate(cab + 0.98, 2.34, 0), ...sides.flatMap((s) => [box(2.04, 0.94, 0.1).translate(cab, 2.24, s * wide * 0.45), ...[-0.95, 0.11, 0.94].map((x) => box(0.15, 1.25, 0.12).translate(cab + x, 3.19, s * wide * 0.45)), box(2.04, 0.16, 0.12).translate(cab, 3.74, s * wide * 0.45)]), box(2.22, 0.13, wide).translate(cab - 0.04, roof - 0.11, 0)]), japanese ? paint : wood)"
+				],
+				[
+					"object.add",
+					"=mesh(woven(1, 14, (u, v) => [cab + (u - 0.5) * 2.29, roof - 0.14 * (2 * v - 1) ** 2, (0.5 - v) * (wide + 0.05)]), smokeBox)"
+				],
+				[
+					"object.add",
+					"=mesh(joined([...sides.flatMap((s) => [box(0.55, 0.13, 0.32).translate(cab - 0.93, 1.35, s * wide * 0.48), box(0.42, 0.1, 0.29).translate(cab - 0.93, 1.04, s * wide * 0.48), bar([cab - 1.01, 1.28, s * wide * 0.49], [cab - 1.01, 2.64, s * wide * 0.49], 0.026)])]), steel)"
+				],
+				{
+					"note": "炭水車。側板の内側に炭を盛り、後ろの車両への連結器は低く置く。"
+				},
+				{
+					"let": {
+						"tankX": "=(bunker + tail) / 2",
+						"tankLength": "=bunker - tail"
+					}
+				},
+				[
+					"object.add",
+					"=mesh(joined([box(tankLength, tankTop - 1.02, wide * 0.89).translate(tankX, (tankTop + 1.02) / 2, 0), ...sides.map((s) => box(tankLength, 0.24, 0.1).translate(tankX, tankTop + 0.07, s * wide * 0.43)), box(0.12, 0.24, wide * 0.89).translate(tail, tankTop + 0.07, 0), box(tankLength + 0.32, 0.22, wide * 0.79).translate(tankX, 0.98, 0), box(-bunker + cab - 0.6, 0.16, 0.52).translate((bunker + cab - 0.6) / 2, 1.02, 0)]), paint)"
+				],
+				[
+					"object.add",
+					"=mesh(joined([...Array.from({ length: 44 }, (_, i, u = (i * 0.618) % 1, v = (i * 0.381 + 0.2 * rough(i, 4)) % 1) => ball(0.12 + 0.11 * rough(i, 9), 9).scale(1.9, 0.85, 1.5).translate(bunker - 0.34 - u * tankLength * 0.68, tankTop + 0.02 + 0.17 * Math.sin(u * Math.PI), (v - 0.5) * wide * 0.66)), box(0.35, 0.16, 0.23).translate(tail, 0.8, 0)]), black)"
+				],
+				{
+					"note": "踏面がレールの真上に来るように輪軸を置く。動輪とクランクピンを一緒に回す。"
+				},
+				[
+					"object.add",
+					"=mesh(joined(small.filter((x) => x < bunker).flatMap((x) => [-1, 1].map((s) => box(0.37, 0.51, 0.15).translate(x, 0.69, s * (gauge / 2 - 0.089))))), iron)"
+				],
+				{
+					"let": {
+						"axles": "=[]",
+						"rods": "=[]",
+						"pin": "=driver * 0.31",
+						"wheelZ": "=gauge / 2"
+					}
+				},
+				{
+					"for": "[radius, positions]",
+					"of": "=[[0.42, small], [driver, drivers]]",
+					"do": [
+						{
+							"let": {
+								"drive": "=radius === driver",
+								"depth": "=drive ? 0.19 : 0.14"
+							}
+						},
+						{
+							"let": {
+								"rimShape": "=new T.TorusGeometry(radius - depth / 2, depth / 2, 8, 30)",
+								"spokeShape": "=joined([rod(radius * 0.22, depth * 1.24, 16).rotateX(Math.PI / 2), ...Array.from({ length: drive ? 12 : 8 }, (_, i) => box(radius * 0.8, radius * 0.098, depth * 0.74).translate(radius * 0.49, 0, 0).rotateZ(i * Math.PI * 2 / (drive ? 12 : 8)))])",
+								"axleShape": "=rod(depth * 0.56, gauge, 12).rotateX(Math.PI / 2)"
+							}
+						},
+						{
+							"for": "x",
+							"of": "=positions",
+							"do": [
+								{
+									"let": {
+										"axle": "=new T.Group()"
+									}
+								},
+								["axle.position.set", "=x", "=radius", 0],
+								["axle.add", "=mesh(axleShape, iron)"],
+								{
+									"for": "s",
+									"of": "=sides",
+									"do": [
+										{
+											"let": {
+												"wheel": "=new T.Group()"
+											}
+										},
+										["wheel.position.set", 0, 0, "=s * wheelZ"],
+										{
+											"set": {
+												"wheel.rotation.z": "=drive && s > 0 ? Math.PI / 2 : 0"
+											}
+										},
+										[
+											"wheel.add",
+											"=mesh(rimShape, steel)",
+											"=mesh(spokeShape, iron)"
+										],
+										{
+											"if": "drive",
+											"do": [
+												[
+													"wheel.add",
+													"=mesh(rod(0.102, 0.16, 14).rotateX(Math.PI / 2).translate(pin, 0, s * 0.114), steel)"
+												]
+											]
+										},
+										["axle.add", "=wheel"]
+									]
+								},
+								["axles.push", "={ axle, radius }"],
+								["object.add", "=axle"]
+							]
+						}
+					]
+				},
+				{
+					"for": "s",
+					"of": "=sides",
+					"do": [
+						{
+							"let": {
+								"z": "=s * (wheelZ + 0.185)",
+								"coupling": "=mesh(box(drivers[0] - drivers.at(-1) + 0.27, 0.115, 0.09), steel)",
+								"main": "=mesh(box(1, 0.15, 0.095), steel)",
+								"guide": "=s * (wheelZ + 0.27)"
+							}
+						},
+						[
+							"object.add",
+							"=coupling",
+							"=main",
+							"=mesh(bar([cylinder - 0.2, driver + 0.04, guide], [drivers[0] - 0.21, driver + 0.04, guide], 0.035), iron)"
+						],
+						["rods.push", "={ s, z, coupling, main }"]
+					]
+				},
+				{
+					"give": {
+						"object": "=object",
+						"long": "=long",
+						"chimney": "=[chimney, rim, 0]",
+						"roll": {
+							"$fn": ["distance"],
+							"do": [
+								{
+									"for": "{ axle, radius }",
+									"of": "=axles",
+									"do": [
+										{
+											"set": {
+												"axle.rotation.z": "=-distance / radius"
+											}
+										}
+									]
+								},
+								{
+									"for": "{ s, z, coupling, main }",
+									"of": "=rods",
+									"do": [
+										{
+											"let": {
+												"phase": "=-distance / driver + (s > 0 ? Math.PI / 2 : 0)"
+											}
+										},
+										{
+											"let": {
+												"x": "=pin * Math.cos(phase)",
+												"y": "=driver + pin * Math.sin(phase)"
+											}
+										},
+										[
+											"coupling.position.set",
+											"=(drivers[0] + drivers.at(-1)) / 2 + x",
+											"=y",
+											"=z"
+										],
+										{
+											"let": {
+												"front": "=cylinder - 0.42",
+												"pinX": "=drivers[japanese ? 1 : 0] + x"
+											}
+										},
+										{
+											"let": {
+												"dx": "=pinX - front",
+												"dy": "=y - driver - 0.04"
+											}
+										},
+										[
+											"main.position.set",
+											"=(pinX + front) / 2",
+											"=(y + driver + 0.04) / 2",
+											"=z + s * 0.052"
+										],
+										{
+											"set": {
+												"main.rotation.z": "=Math.atan2(dy, dx)",
+												"main.scale.x": "=Math.hypot(dx, dy) + 0.12"
+											}
+										}
+									]
+								}
+							]
+						}
+					}
+				}
+			]
+		}
+	]
+}

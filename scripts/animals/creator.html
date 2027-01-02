@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="ja">
+	<head>
+		<meta charset="utf-8" />
+		<title>4足動物クリエイター</title>
+		<style>
+			:root {
+				color-scheme: light;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				font:
+					13px/1.4 -apple-system,
+					BlinkMacSystemFont,
+					sans-serif;
+				background: #f6f5f2;
+				color: #2f2924;
+				display: flex;
+				height: 100vh;
+				overflow: hidden;
+			}
+			#viewport {
+				flex: 1;
+				position: relative;
+				min-width: 0;
+			}
+			#viewport canvas {
+				width: 100%;
+				height: 100%;
+				display: block;
+			}
+			#hud {
+				position: absolute;
+				top: 10px;
+				left: 12px;
+				font-size: 12px;
+				background: rgba(246, 245, 242, 0.88);
+				padding: 4px 9px;
+				border-radius: 6px;
+				border: 1px solid #dedad2;
+			}
+			#panel {
+				width: 320px;
+				border-left: 1px solid #dedad2;
+				background: #fbfaf8;
+				overflow-y: auto;
+				padding: 12px;
+				display: flex;
+				flex-direction: column;
+				gap: 10px;
+			}
+			h1 {
+				font-size: 15px;
+				margin: 0 0 2px;
+			}
+			h2 {
+				font-size: 12px;
+				margin: 8px 0 4px;
+				color: #665d54;
+				text-transform: uppercase;
+				letter-spacing: 0.04em;
+				border-bottom: 1px solid #e6e2da;
+				padding-bottom: 2px;
+			}
+			label {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 8px;
+				margin: 3px 0;
+			}
+			label span {
+				flex: 0 0 92px;
+				font-size: 12px;
+			}
+			input[type="range"] {
+				flex: 1;
+			}
+			select,
+			input[type="number"],
+			input[type="color"] {
+				font: inherit;
+				padding: 2px 4px;
+				border: 1px solid #cbc5ba;
+				border-radius: 4px;
+				background: #fff;
+			}
+			button {
+				font: inherit;
+				padding: 5px 9px;
+				border: 1px solid #bfb8ac;
+				background: #fff;
+				border-radius: 5px;
+				cursor: pointer;
+			}
+			button:hover {
+				background: #efece6;
+			}
+			.row {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 5px;
+			}
+			.chip {
+				padding: 3px 7px;
+				font-size: 11px;
+				border-radius: 99px;
+			}
+			#coat-colours button {
+				width: 44px;
+				height: 22px;
+				border-radius: 6px;
+				border: 1px solid #43372933;
+			}
+			#coat-colours button[aria-pressed="true"] {
+				outline: 2px solid #4c423a;
+				outline-offset: 1px;
+			}
+			#dog-moods h2 {
+				margin: 0 0 7px;
+			}
+			#dog-moods label {
+				margin: 6px 0;
+			}
+			#btn-moods {
+				width: 100%;
+				background: #f3efe8;
+			}
+			.chip.active {
+				background: #3b322c;
+				color: #f6f5f2;
+				border-color: #3b322c;
+			}
+			[hidden] {
+				display: none !important;
+			}
+			#cat-panel {
+				padding: 10px;
+				background: #eeeae2;
+				border-radius: 10px;
+			}
+			#cat-panel h2 {
+				margin: 9px 0 6px;
+			}
+			#cat-panel select {
+				min-width: 0;
+				width: 100%;
+			}
+			#cat-panel label span {
+				flex-basis: 88px;
+			}
+			#cat-panel input[type="range"] {
+				min-width: 60px;
+				accent-color: #536b64;
+			}
+			#cat-panel output {
+				font-variant-numeric: tabular-nums;
+				min-width: 36px;
+				text-align: right;
+			}
+			#cat-panel input[type="number"] {
+				width: 96px;
+			}
+			#cat-panel .row {
+				gap: 5px;
+			}
+			#cat-panel summary {
+				cursor: pointer;
+				font-weight: 600;
+				margin: 7px 0;
+			}
+		</style>
+	</head>
+	<body>
+		<div id="viewport"><div id="hud">読み込み中…</div></div>
+		<div id="panel">
+			<h1>4足動物クリエイター</h1>
+			<div class="row">
+				<button id="btn-rand">ランダム</button>
+				<button id="btn-reset">リセット</button>
+				<button id="btn-json">JSON 保存</button>
+				<button id="btn-load">JSON 読込</button>
+				<input id="file-json" type="file" accept=".json" hidden />
+				<button id="btn-glb">GLB 書出</button>
+			</div>
+			<h2>種プリセット (<span id="species-count"></span>種)</h2>
+			<div id="species-chips" class="row"></div>
+			<section id="cat-panel" hidden>
+				<label
+					><span>猫の品種</span
+					><select id="cat-breed">
+						<option value="">従来のイエネコ</option>
+					</select></label
+				>
+				<div class="row" role="group" aria-label="猫の見え方">
+					<button data-yaw="0">正面</button><button data-yaw="-45">斜め</button>
+					<button data-yaw="-90">真横</button
+					><button data-yaw="45">反対側</button
+					><button data-yaw="">全身</button>
+				</div>
+				<div id="cat-editor" hidden>
+					<h2>猫のしぐさ</h2>
+					<div
+						class="row"
+						role="group"
+						aria-label="猫のしぐさ"
+						id="cat-gestures"
+					></div>
+					<div class="row">
+						<button id="cat-pause">一時停止</button>
+						<input
+							id="cat-time"
+							type="range"
+							min="0"
+							max="3"
+							step="0.01"
+							value="0"
+							aria-label="しぐさの秒数"
+							disabled
+						/>
+					</div>
+					<label
+						><span>猫の毛柄</span
+						><select id="cat-marking"></select
+					></label>
+					<details open>
+						<summary>顔立ちと毛の調整</summary>
+						<div id="cat-dials"></div>
+						<label><span>虹彩</span><input type="color" id="cat-iris" /></label>
+						<label
+							><span>鼻の色</span><input type="color" id="cat-nose-colour"
+						/></label>
+						<label
+							><span>柄のシード</span
+							><input type="number" id="cat-seed" min="0" step="1"
+						/></label>
+					</details>
+				</div>
+			</section>
+			<h2 data-other-animals>ブレンド（同一系統内）</h2>
+			<label data-other-animals
+				><span>相手種</span
+				><select id="mix-with">
+					<option value="">なし</option>
+				</select></label
+			>
+			<label data-other-animals
+				><span>配合量</span
+				><input id="mix-amt" type="range" min="0" max="1" step="0.02" value="0"
+			/></label>
+			<h2>基本・体格</h2>
+			<label
+				><span>肩高 (m)</span
+				><input
+					id="shoulder"
+					type="range"
+					min="0.15"
+					max="1.35"
+					step="0.01"
+					value="0.39"
+			/></label>
+			<label
+				><span>性別</span
+				><input id="sex" type="range" min="-1" max="1" step="0.05" value="0.5"
+			/></label>
+			<label
+				><span>年齢</span
+				><input id="age" type="range" min="0.2" max="1.5" step="0.05" value="1"
+			/></label>
+			<h2>動作・ポーズ</h2>
+			<div id="motion-chips" class="row"></div>
+			<section id="dog-moods">
+				<h2>犬の気分</h2>
+				<div
+					class="row"
+					role="group"
+					aria-label="犬の気分"
+					id="mood-chips"
+				></div>
+				<label
+					><span
+						>強さ
+						<output id="mood-level" for="mood-strength">100%</output></span
+					>
+					<input
+						id="mood-strength"
+						type="range"
+						min="0"
+						max="100"
+						value="100"
+						step="1"
+						aria-label="気分の強さ"
+				/></label>
+				<button id="btn-moods">GLB 書出（基本6＋気分4）</button>
+			</section>
+			<h2>被毛・瞳孔・色</h2>
+			<label
+				><span>毛の種類</span
+				><select id="coat-kind"></select
+			></label>
+			<div
+				id="coat-colours"
+				role="group"
+				aria-label="毛色見本"
+				class="row"
+			></div>
+			<label id="generic-pattern"
+				><span>毛柄</span
+				><select id="pattern"></select
+			></label>
+			<label data-other-animals
+				><span>瞳孔型</span
+				><select id="pupil"></select
+			></label>
+			<label
+				><span>主色</span><input id="col-base" type="color" value="#b88a59"
+			/></label>
+			<label
+				><span>副色</span><input id="col-sub" type="color" value="#dfd7ca"
+			/></label>
+			<label
+				><span>差し色</span><input id="col-acc" type="color" value="#8f6a47"
+			/></label>
+			<h2 data-other-animals>部位（角・たてがみ・羊毛・尾）</h2>
+			<label data-other-animals
+				><span>角の型</span
+				><select id="horn-kind"></select
+			></label>
+			<label data-other-animals
+				><span>角の量</span
+				><input
+					id="horn-amt"
+					type="range"
+					min="0"
+					max="1"
+					step="0.01"
+					value="0"
+			/></label>
+			<label data-other-animals
+				><span>たてがみ</span
+				><input id="mane" type="range" min="0" max="1" step="0.02" value="0"
+			/></label>
+			<label
+				><span>襟毛/頬毛</span
+				><input id="ruff" type="range" min="0" max="1" step="0.02" value="0"
+			/></label>
+			<label data-other-animals
+				><span>羊毛/カール</span
+				><input id="wool" type="range" min="0" max="1" step="0.02" value="0"
+			/></label>
+			<label data-other-animals
+				><span>あごひげ</span
+				><input id="beard" type="range" min="0" max="1" step="0.02" value="0"
+			/></label>
+			<label
+				><span>尾のふさふさ</span
+				><input
+					id="tail-bush"
+					type="range"
+					min="0"
+					max="1"
+					step="0.02"
+					value="0.5"
+			/></label>
+			<h2>形状つまみ</h2>
+			<div id="dials"></div>
+		</div>
+		<script type="text/plain" id="model"></script>
+		<script type="module" id="code"></script>
+	</body>
+</html>

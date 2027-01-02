@@ -1,0 +1,660 @@
+{
+	"format": "film",
+	"needs": {
+		"./grain": ["cellOf"],
+		"./kit": ["clamp", "during", "mix", "over", "sway"],
+		"./lab": ["TOP"],
+		"./props": ["cage", "mouse", "torch"],
+		"./stage": ["dolly"],
+		"./timing": ["share"],
+		"./ward": ["clock"],
+		"./world": ["near", "spots"]
+	},
+	"gives": ["fourAndFour"],
+	"do": [
+		{
+			"note": "4 四ひきと四ひき。"
+		},
+		{
+			"note": "日記の、一ぺージ。書いたところまでが見える。"
+		},
+		{
+			"def": "diary",
+			"takes": ["{ c }", "seen", "written"],
+			"do": [
+				{
+					"if": "seen <= 0",
+					"do": [
+						{
+							"give": "=undefined"
+						}
+					]
+				},
+				{
+					"let": {
+						"rows": ["ペニシリンは、", "ほんとうに役に立つ", "かもしれない。"]
+					}
+				},
+				["c.save"],
+				{
+					"set": {
+						"c.globalAlpha": "=seen"
+					}
+				},
+				["c.translate", 1290, 490],
+				["c.rotate", 0.035],
+				{
+					"set": {
+						"c.shadowColor": "#00000090",
+						"c.shadowBlur": 40,
+						"c.fillStyle": "#d9ceb4"
+					}
+				},
+				["c.fillRect", -430, -330, 860, 660],
+				{
+					"set": {
+						"c.shadowBlur": 0
+					}
+				},
+				{
+					"let": {
+						"g": "=c.createLinearGradient(-430, 0, -330, 0)"
+					}
+				},
+				["g.addColorStop", 0, "#8f8167"],
+				["g.addColorStop", 1, "#8f816700"],
+				{
+					"set": {
+						"c.fillStyle": "=g"
+					}
+				},
+				["c.fillRect", -430, -330, 100, 660],
+				{
+					"set": {
+						"c.strokeStyle": "#a99c82",
+						"c.lineWidth": 2
+					}
+				},
+				{
+					"loop": "let y = -210",
+					"while": "y < 320",
+					"then": "y += 104",
+					"do": [
+						["c.beginPath"],
+						["c.moveTo", -370, "=y"],
+						["c.lineTo", 390, "=y"],
+						["c.stroke"]
+					]
+				},
+				{
+					"set": {
+						"c.fillStyle": "#3f3a45",
+						"c.font": "600 72px \"Klee One\",\"YuKyokasho Yoko\",\"Hiragino Mincho ProN\",serif",
+						"c.textBaseline": "alphabetic"
+					}
+				},
+				{
+					"let": {
+						"left": "=Math.floor(written * rows.join(\"\").length)"
+					}
+				},
+				{
+					"for": "[i, row]",
+					"of": "=rows.entries()",
+					"do": [
+						[
+							"c.fillText",
+							"=row.slice(0, Math.max(0, left))",
+							-345,
+							"=-120 + i * 104 * 1.0"
+						],
+						{
+							"set": {
+								"left -": "=row.length"
+							}
+						}
+					]
+				},
+				["c.restore"]
+			]
+		},
+		{
+			"def": "fourAndFour",
+			"takes": ["w"],
+			"do": [
+				{
+					"let": {
+						"{ s, people, oxford }": "=w",
+						"set": "=oxford.dress()",
+						"boxes": {
+							"$": [
+								"[-0.42, 0.42].map",
+								{
+									"$fn": ["x"],
+									"do": [
+										{
+											"let": {
+												"it": "=cage()"
+											}
+										},
+										["it.root.position.set", "=x", "=TOP", 0.04],
+										["set.add", "=it.root"],
+										{
+											"give": "=it"
+										}
+									]
+								}
+							]
+						},
+						"mice": {
+							"$then": [
+								[0, 1, 2, 3, 4, 5, 6, 7],
+								[
+									".map",
+									{
+										"$fn": ["i"],
+										"do": [
+											{
+												"let": {
+													"it": "=mouse(i % 3 ? 0xd3cec2 : 0xc9c2b2)"
+												}
+											},
+											["boxes[i < 4 ? 0 : 1].root.add", "=it.root"],
+											{
+												"give": "=it"
+											}
+										]
+									}
+								]
+							]
+						},
+						"dial": "=clock(0.2)"
+					}
+				},
+				["dial.root.position.set", 0.05, 2.62, -1.7],
+				["set.add", "=dial.root"],
+				{
+					"let": {
+						"light": "=torch()"
+					}
+				},
+				["set.add", "=light.root"],
+				{
+					"note": "箱の中を、行ったり来たり。`awake` が 0 なら、じっとする。"
+				},
+				{
+					"let": {
+						"scurry": {
+							"$fn": ["t", "awake", "runs"],
+							"do": [
+								{
+									"set": {
+										"boxes[1].wheel.rotation.z": "=runs ? t * 7 : 0"
+									}
+								},
+								{
+									"for": "[i, { root, head, tail }]",
+									"of": "=mice.entries()",
+									"do": [
+										{
+											"let": {
+												"n": "=i % 4"
+											}
+										},
+										{
+											"if": "runs && i === 7",
+											"do": [
+												{
+													"note": "回し車で走る、一ぴき。"
+												},
+												[
+													"root.position.set",
+													0.13,
+													"=0.063 + 0.004 * Math.abs(Math.sin(t * 24))",
+													-0.02
+												],
+												[
+													"root.rotation.set",
+													0,
+													"=Math.PI",
+													"=0.05 * Math.sin(t * 24)"
+												],
+												"continue"
+											]
+										},
+										{
+											"let": {
+												"x": "=-0.15 + n * 0.095 + awake * 0.035 * sway(t, i * 3.7, 0.9)",
+												"z": "=(n % 2 ? 0.07 : -0.05) + awake * 0.03 * sway(t, i * 5.1 + 2, 0.8)"
+											}
+										},
+										[
+											"root.position.set",
+											"=x",
+											"=0.037 + awake * 0.002 * Math.abs(Math.sin(t * 9 + i))",
+											"=z"
+										],
+										[
+											"root.rotation.set",
+											0,
+											"=n * 1.9 + awake * 0.9 * sway(t, i * 2.3, 0.6)",
+											0
+										],
+										{
+											"set": {
+												"head.rotation.z": "=awake * 0.16 * Math.sin(t * 6 + i * 2)",
+												"tail.rotation.y": "=awake * 0.3 * Math.sin(t * 3 + i)"
+											}
+										}
+									]
+								}
+							]
+						},
+						"LEFT": [-0.42, "=TOP + 0.13", 0.04],
+						"RIGHT": [0.42, "=TOP + 0.13", 0.04]
+					}
+				},
+				{
+					"give": {
+						"draw": {
+							"$fn": ["now"],
+							"do": [
+								{
+									"let": {
+										"{ row, time: t, since, said, after }": "=now"
+									}
+								},
+								["oxford.use", "=set"],
+								{
+									"for": "{ root }",
+									"of": "=boxes",
+									"do": [
+										{
+											"set": {
+												"root.visible": true
+											}
+										}
+									]
+								},
+								{
+									"if": "row === 1",
+									"do": [
+										["oxford.night", 0],
+										{
+											"set": {
+												"light.root.visible": false
+											}
+										},
+										{
+											"for": "{ root }",
+											"of": "=mice",
+											"do": [
+												{
+													"set": {
+														"root.visible": true
+													}
+												}
+											]
+										},
+										["dial.set", 11],
+										["scurry", "=t", 1, false],
+										[
+											"people.act",
+											"=oxford.scene",
+											"florey",
+											{
+												"at": [0.95, -0.66],
+												"yaw": -0.4,
+												"looks": ["=...RIGHT"],
+												"mood": "grave"
+											},
+											"=t"
+										],
+										[
+											"people.act",
+											"=oxford.scene",
+											"heatley",
+											{
+												"at": [-1.02, -0.66],
+												"yaw": 0.4,
+												"looks": ["=...LEFT"],
+												"mood": "grave"
+											},
+											"=t"
+										],
+										{
+											"let": {
+												"given": "=share(\"4-1\", 0.42)",
+												"go": "=over(t, share(\"4-1\", 0.1), 1.6)"
+											}
+										},
+										[
+											"oxford.plain",
+											"=dolly([[0, 1.72, 3.1], [0, 1.38, -0.2], 34], [[0, 1.46, 1.75], [0, 1.08, 0], 33], go)"
+										],
+										[
+											"s.place",
+											"=since",
+											0.3,
+											3.4,
+											"オックスフォード大学",
+											"1940年5月25日　土曜日"
+										],
+										{
+											"let": {
+												"names": "=over(t, given, 0.4)"
+											}
+										},
+										[
+											"s.named",
+											"=names",
+											[-0.42, "=TOP + 0.36", 0.1],
+											"薬　なし",
+											46
+										],
+										[
+											"s.named",
+											"=names",
+											[0.42, "=TOP + 0.36", 0.1],
+											"薬　あり",
+											46
+										],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"if": "row === 2",
+									"do": [
+										{
+											"let": {
+												"start": "=since"
+											}
+										},
+										{
+											"if": "start < 2.8",
+											"do": [
+												{
+													"note": "昼から、夜中の三時四十五分まで。"
+												},
+												{
+													"let": {
+														"k": "=over(start, 0.2, 2.4)"
+													}
+												},
+												["oxford.night", "=over(start, 0.5, 1.7)"],
+												{
+													"set": {
+														"light.root.visible": false
+													}
+												},
+												["dial.set", "=mix(12, 27.75, k)"],
+												["scurry", "=t", 1, false],
+												[
+													"oxford.plain",
+													[[0.05, 2.5, 0.3], [0.05, 2.55, -1.7], 32]
+												],
+												{
+													"give": "=undefined"
+												}
+											]
+										},
+										["oxford.night", 1],
+										["dial.set", 27.75],
+										{
+											"set": {
+												"light.root.visible": true
+											}
+										},
+										{
+											"for": "[i, { root }]",
+											"of": "=mice.entries()",
+											"do": [
+												{
+													"set": {
+														"root.visible": "=i > 3"
+													}
+												}
+											]
+										},
+										["scurry", "=t", 1, true],
+										{
+											"let": {
+												"k": "=over(start, 3, 2.4)",
+												"lit": [0, "=TOP", 0.16]
+											}
+										},
+										["light.root.position.set", "=...lit"],
+										{
+											"set": {
+												"light.root.visible": "=start > 5.2",
+												"light.light.intensity": "=(0.62 + 0.04 * Math.sin(t * 11)) * over(start, 5.2, 0.5)"
+											}
+										},
+										{
+											"let": {
+												"look": "=t < share(\"4-2\", 0.42) ? LEFT : RIGHT"
+											}
+										},
+										[
+											"people.act",
+											"=oxford.scene",
+											"heatley",
+											{
+												"at": ["=mix(2.1, 0.12, k)", -0.62],
+												"yaw": "=-0.2 * (1 - k)",
+												"looks": ["=...look"],
+												"looked": ["=...LEFT"],
+												"turns": "=share(\"4-2\", 0.42) - now.beat.start",
+												"mood": "grave",
+												"...": {
+													"$&&": [
+														"=k > 0 && k < 1",
+														{
+															"goes": {
+																"to": [0.12, -0.62],
+																"when": 0,
+																"pace": 0.9,
+																"ends": 0
+															},
+															"at": [2.1, -0.62]
+														}
+													]
+												}
+											},
+											"=start - 3"
+										],
+										{
+											"let": {
+												"all": [[0, 1.55, 2.5], [0, 1.25, -0.2], 34],
+												"left": [[-0.42, 1.32, 1.05], [-0.42, 1.06, 0], 32],
+												"right": [[0.42, 1.3, 0.95], [0.43, 1.05, 0], 32]
+											}
+										},
+										{
+											"if": "said < -1",
+											"do": [
+												[
+													"oxford.plain",
+													"=dolly(all, [[0, 1.5, 2.1], [0, 1.22, -0.2], 34], over(start, 3, 5))"
+												]
+											],
+											"else": [
+												{
+													"if": "t < share(\"4-2\", 0.46)",
+													"do": [
+														[
+															"oxford.plain",
+															"=dolly(left, [[-0.42, 1.3, 0.95], [-0.42, 1.06, 0], 32], over(said, -1, 5))"
+														]
+													],
+													"else": [
+														{
+															"if": "after < 1.6",
+															"do": [
+																[
+																	"oxford.plain",
+																	"=dolly(right, [[0.42, 1.24, 0.72], [0.45, 1.05, 0], 32], over(t, share(\"4-2\", 0.46), 5))"
+																]
+															],
+															"else": [
+																[
+																	"oxford.plain",
+																	"=dolly([[0.34, 1.6, 1.05], [0.1, 1.5, -0.6], 30], [[0.3, 1.6, 0.9], [0.1, 1.5, -0.6], 30], over(after, 1.6, 3))"
+																]
+															]
+														}
+													]
+												}
+											]
+										},
+										{
+											"if": "said >= -1 && after < 1.6",
+											"do": [
+												{
+													"let": {
+														"first": "=t < share(\"4-2\", 0.46)"
+													}
+												},
+												[
+													"s.named",
+													1,
+													["=first ? -0.42 : 0.42", "=TOP + 0.33", 0.1],
+													"=first ? \"薬　なし\" : \"薬　あり\"",
+													42
+												]
+											]
+										},
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"if": "row === 3",
+									"do": [
+										["oxford.night", 1],
+										{
+											"set": {
+												"light.root.visible": true
+											}
+										},
+										["light.root.position.set", -0.05, "=TOP", 0.12],
+										{
+											"set": {
+												"light.light.intensity": 0.7
+											}
+										},
+										{
+											"for": "{ root }",
+											"of": "=mice",
+											"do": [
+												{
+													"set": {
+														"root.visible": false
+													}
+												}
+											]
+										},
+										{
+											"for": "{ root }",
+											"of": "=boxes",
+											"do": [
+												{
+													"set": {
+														"root.visible": false
+													}
+												}
+											]
+										},
+										[
+											"people.act",
+											"=oxford.scene",
+											"heatley",
+											{
+												"at": [-0.48, -0.58],
+												"yaw": 0.15,
+												"looks": [-0.32, "=TOP", 0.1],
+												"does": "handle",
+												"since": -3,
+												"mood": "calm"
+											},
+											"=t"
+										],
+										[
+											"oxford.plain",
+											"=dolly([[0.35, 1.62, 1.9], [0.0, 1.35, -0.4], 33], [[0.25, 1.6, 1.7], [0.0, 1.35, -0.4], 33], over(since, 0, 7))"
+										],
+										{
+											"for": "{ root }",
+											"of": "=boxes",
+											"do": [
+												{
+													"set": {
+														"root.visible": true
+													}
+												}
+											]
+										},
+										[
+											"diary",
+											"=s",
+											"=over(since, 0.7, 0.6)",
+											"=clamp((t - now.beat.spoken) / (now.beat.stop - now.beat.spoken))"
+										],
+										{
+											"give": "=undefined"
+										}
+									]
+								},
+								{
+									"let": {
+										"y": "=spots(0.55).rin[1]"
+									}
+								},
+								[
+									"w.inside",
+									{
+										"time": "=t",
+										"share": 0.55,
+										"night": 1,
+										"dark": true,
+										"each": {
+											"$fn": ["i", "one"],
+											"give": {
+												"...": "=one",
+												"turn": "=0.5 * Math.sin(t * 0.8 + i)",
+												"cell": "=cellOf(t > now.beat.stop - 0.6 ? \"glad\" : \"calm\", false, true)"
+											}
+										}
+									},
+									"=dolly(near(y, 5.4), near(y, 4.2), over(since, 0, 5))",
+									[
+										{
+											"$": [
+												"w.play",
+												"=now",
+												"elder",
+												{
+													"at": [0, "=y", 2.5],
+													"feels": "moved",
+													"was": "wonder",
+													"when": "=now.beat.spoken - 0.2",
+													"turn": "=0.35 * during(t, now.beat.start + 0.2, now.beat.spoken - 0.1, 0.5)",
+													"hands": "guard",
+													"held": "rest"
+												}
+											]
+										}
+									]
+								]
+							],
+							"method": true
+						}
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,264 @@
+{
+	"format": "film",
+	"needs": {
+		"three": ["* as T"],
+		"../../film/strata/kit": [
+			"mesh",
+			"plain",
+			"wooden",
+			"box",
+			"rod",
+			"joined",
+			"letGo"
+		],
+		"../../film/strata/set": ["setOf", "airs"],
+		"../../film/ease": ["clamp", "ease", "mix"],
+		"./flow": ["pathOf", "current", "gauge"]
+	},
+	"gives": ["hose"],
+	"do": [
+		{
+			"note": "透明管の両端は鉛直で、底からの高さと管内を進む距離がそのまま対応する。同じ水面に落ち着いてから基準線を引く。"
+		},
+		{
+			"def": "hose",
+			"takes": [],
+			"do": [
+				{
+					"let": {
+						"place": "=setOf({...airs.desk,from:[-.67,.91,1.29],power:2.7,soft:1.92})",
+						"scene": "=place.scene",
+						"oak": "=wooden('#805334')",
+						"brass": "=plain('#d7b471',.44,{metalness:.22})",
+						"deep": "=plain('#123640')",
+						"marks": "=[]"
+					}
+				},
+				{ "run": "=place.focus([0,1.9,0],5.8)" },
+				{
+					"run": "=scene.add(mesh(box(23,.22,9).translate(0,-.117,0),oak),mesh(box(20,10,.19).translate(0,3.27,-1.28),deep))"
+				},
+				{
+					"for": "y",
+					"of": "=[.17,5.08]",
+					"do": [
+						{
+							"run": "=scene.add(mesh(box(16,.09,.12).translate(0,y,-1.14),brass))"
+						}
+					]
+				},
+				{
+					"for": "side",
+					"of": "=[-1,1]",
+					"do": [
+						{
+							"run": "=scene.add(mesh(box(.26,4.37,.165).translate(3.69*side,2.257,-.768),wooden('#b98c50','y')))"
+						},
+						{
+							"for": "i",
+							"from": 0,
+							"below": "=42",
+							"do": [
+								{
+									"run": "=marks.push(box(i%5===0?.207:.104,.015,.02).translate((3.65+(i%5===0?.04:0))*side,.28+.1*i,-.68))"
+								}
+							]
+						},
+						{
+							"for": "y",
+							"of": "=[1.19,2.22]",
+							"do": [
+								{
+									"run": "=scene.add(mesh(rod(.054,.63).rotateX(1.571).translate(side*3.12,y,-.445),brass),mesh(new T.TorusGeometry(.249,.028,9,32).rotateX(1.571).translate(side*3.12,y,0),brass))"
+								}
+							]
+						}
+					]
+				},
+				{ "run": "=scene.add(mesh(joined(marks),deep))" },
+				{ "let": { "back": "=scene.children.find(o=>o.material===deep)" } },
+				{ "set": { "back.receiveShadow": "=false" } },
+				{
+					"let": {
+						"curve": "=h=>pathOf([[-3.12,4.38,0],[-3.12,2.43,0],[-3.12,1,0],[-3,.685,0],[-2.68,.52,0],[-1.89,.514,0],[0,.514,0],[1.89,.514,0],[2.68,.52,0],[3,.685,0],[3.12,1,0],[3.12,1.81,0],[3.12,h,0]],.36)"
+					}
+				},
+				{
+					"let": {
+						"tall": "=curve(4.38)",
+						"short": "=curve(2.65)",
+						"first": "=current(scene,tall,.207)",
+						"next": "=current(scene,short,.207)",
+						"feed": "=current(scene,pathOf([[-4.72,4.74,0],[-3.73,4.74,0],[-3.29,4.65,0],[-3.11,4.44,0],[-3.12,.65,0]]),.077,false)"
+					}
+				},
+				{
+					"let": {
+						"turn": "=pathOf([[3.12,2.64,0],[3.27,2.84,0],[3.51,2.8,0],[3.78,2.38,0],[4.01,1.58,0],[4.22,.409,0]],.38)",
+						"pour": "=current(scene,turn,.084,false)",
+						"basin": "=new T.Group()"
+					}
+				},
+				{ "run": "=scene.add(basin)" },
+				{
+					"let": {
+						"vessel": "=mesh(new T.LatheGeometry([[.002,.028],[.33,.028],[.48,.12],[.63,.47],[.59,.479],[.43,.17],[.24,.09],[.002,.089]].map(p=>new T.Vector2(...p)),44),plain('#e6dabb'))"
+					}
+				},
+				{
+					"let": {
+						"pool": "=mesh(rod(.552,.026,36),plain('#278d9a',.23))",
+						"circle": "=mesh(new T.TorusGeometry(.27,.016,7,42).rotateX(Math.PI/2),plain('#baf4f9'))"
+					}
+				},
+				{ "run": "=basin.add(vessel,pool,circle)" },
+				{ "run": "=basin.position.set(4.13,0,0)" },
+				{
+					"let": {
+						"change": "=wooden('#ab7142','x')",
+						"casing": "=mesh(new T.TubeGeometry(short,152,.251,4,false),change)"
+					}
+				},
+				{ "run": "=scene.add(casing)" },
+				{ "set": { "change.transparent": "=true" } },
+				{
+					"def": "shoot",
+					"takes": ["state"],
+					"do": [
+						{
+							"let": {
+								"{cam,c,t,k,u,s,line,phase}": "=state",
+								"p": "=ease(u,0,1)",
+								"trial": "=k===303||k===304",
+								"level": "=ease(u,0,.55)",
+								"wobble": "=Math.sin(s*4.4)*.17*(1-ease(u,.45,.78))*ease(u,.31,.48)",
+								"swollen": "=phase(1,-1.73,.81)"
+							}
+						},
+						{
+							"let": {
+								"path": "=trial?short:tall",
+								"tube": "=trial?next:first",
+								"surface": "=k===301?1.61:k===302?1.61+2.01*level:3.62"
+							}
+						},
+						{
+							"let": {
+								"off": "=(4.38-surface)/path.getLength()",
+								"low": "=off+(k===302?wobble/path.getLength():0)",
+								"high": "=k===302?1-off+wobble/path.getLength():1"
+							}
+						},
+						{
+							"if": "k===301",
+							"do": [
+								{ "let": { "rise": "=ease(u,.68,.96)" } },
+								{
+									"set": {
+										"low": "=(4.38-.565-1.045*rise)/path.getLength()",
+										"high": "=mix(low,1-low,ease(u,.295,.707))"
+									}
+								}
+							]
+						},
+						{
+							"if": "k===303",
+							"do": [
+								{ "let": { "rise": "=ease(u,.163,.456)" } },
+								{
+									"set": {
+										"low": "=(4.38-mix(2.22,3.62,rise))/path.getLength()",
+										"high": "=1-.43*(1-swollen)/path.getLength()"
+									}
+								}
+							]
+						},
+						{
+							"set": {
+								"next.shell.visible": "=trial",
+								"first.shell.visible": "=!trial",
+								"basin.visible": "=trial",
+								"feed.shell.visible": "=k===301?u>.17:k===302?u<.45:true",
+								"pour.shell.visible": "=trial"
+							}
+						},
+						{ "let": { "flow": "=k===304?1:swollen" } },
+						{
+							"run": "=tube.pump(low,high,k===302?Math.min(s,5):t,k===302?.019:.068)"
+						},
+						{ "run": "=pour.pump(0,flow,t,.234)" },
+						{
+							"run": "=feed.pump(0,(k===301?ease(u,.17,.298):1)*clamp((1.97+low*path.getLength())/5.53),t,.25)"
+						},
+						{ "let": { "rip": "=(t*1.83)%1" } },
+						{
+							"set": {
+								"pool.position.y": "=.341+.067*flow",
+								"circle.position.y": "=pool.position.y+.02",
+								"circle.visible": "=flow>.97"
+							}
+						},
+						{ "run": "=circle.scale.setScalar(1.45*rip)" },
+						{
+							"set": {
+								"casing.visible": "=k===304&&u>.76",
+								"change.opacity": "=ease(u,.76,1)"
+							}
+						},
+						{
+							"let": {
+								"v": "={eye:[k===301?-1.47+1.47*p:0,2.75+.37*(1-p),9.86],to:[trial?.42:0,2.25,0],fov:33.4}"
+							}
+						},
+						{
+							"if": "k===304",
+							"do": [
+								{
+									"set": {
+										"v": "={eye:[.32+1.1*p,1.44,5.05-1.43*p],to:[2.58,.816,0],fov:32}"
+									}
+								}
+							]
+						},
+						{ "run": "=cam.shoot(c,place,v,.065)" },
+						{
+							"if": "k===302&&u>.712||k===303&&u<.593",
+							"do": [
+								{
+									"run": "=gauge(state,[-3.65,3.62,.28],[3.65,3.62,.28],k===302?'同じ高さ':'',.5)"
+								}
+							]
+						},
+						{
+							"if": "k===304&&u>.307&&u<.825",
+							"do": [
+								{
+									"for": "[x,y,dx,dy]",
+									"of": "=[[2.19,.514,0,-.31],[2.19,.514,0,.41],[3.12,1.17,.44,0],[3.12,1.17,-.44,0],[2.968,.683,.31,-.29]]",
+									"do": [
+										{
+											"let": {
+												"[a,b]": "=cam.spot([x,y,.27])",
+												"[h,j]": "=cam.spot([x+dx,y+dy,.27])",
+												"d": "=Math.atan2(j-b,h-a)"
+											}
+										},
+										{ "run": "=c.save()" },
+										{ "run": "=c.translate(a,b)" },
+										{ "run": "=c.rotate(d)" },
+										{ "run": "=c.scale(.85+.14*Math.sin(4*s),1)" },
+										{
+											"run": "=line('M0 0 H119 M89 -19 L119 0 89 19','#ffde80',12)"
+										},
+										{ "run": "=c.restore()" }
+									]
+								}
+							]
+						}
+					]
+				},
+				{ "give": "={shoot,dispose:()=>letGo(scene)}" }
+			]
+		}
+	]
+}
